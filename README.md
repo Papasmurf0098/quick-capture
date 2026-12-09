@@ -13,3 +13,5 @@ An iPhone-first inbox for to-dos and ideas. Type or use the keyboard microphone,
 Choose up to three priorities. Deadlines surface automatically and never become priorities on their own. Unfinished priorities stay accessible under Previously planned. Long-term goals can each carry a concrete next step. Existing local entries and backups remain compatible.
 
 To pick a priority, tap **Add to Today** on an item. The list resets at local midnight; unfinished priorities can be picked again from **Previously planned**.
+
+Tap **Edit** to correct a saved entry without changing its date, goal list, or Today priority.
