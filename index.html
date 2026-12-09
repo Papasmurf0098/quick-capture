@@ -2,34 +2,83 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="theme-color" content="#eaf2f6"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{font:16px/1.55 system-ui,sans-serif;color:#172636;background:#eaf2f6;--ink:#172636;--blue:#173f74;--sub:#3b5569;--line:#bed0db;--paper:#fbfdff}*{box-sizing:border-box}body{margin:0}main{max-width:760px;margin:auto;padding:clamp(20px,5vw,54px) clamp(15px,4vw,32px)}header{padding:21px 0 28px;border-top:5px solid var(--blue)}.label{letter-spacing:.14em;text-transform:uppercase;font-weight:750;font-size:.78rem;color:var(--blue)}h1{font:clamp(2.55rem,8vw,4.2rem)/1.08 Georgia,serif;letter-spacing:-.045em;margin:.2em 0 .16em}p{margin:.3em 0;color:var(--sub)}form,.entry{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:16px}form label{display:block;font-weight:750;margin-bottom:8px}textarea{width:100%;resize:vertical;min-height:85px;border:1px solid #7896ab;border-radius:8px;background:#fff;color:var(--ink);padding:10px}textarea,button,select,input{font:inherit}button,select,input[type=date]{min-height:42px;color:var(--blue);border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:5px 10px}button{cursor:pointer;font-weight:650}.primary,button[aria-pressed=true]{color:white;background:var(--blue);border-color:var(--blue)}.row,nav,.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row{justify-content:space-between;margin-top:5px}.hint,.meta,footer{font-size:.87rem;color:var(--sub)}nav{margin:22px 0 14px}h2{font-size:1.22rem;margin:12px 0}.entry{margin:9px 0}.entry p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);margin:0 0 6px}.actions{margin-top:9px}.empty{padding:18px;border:1px dashed #92aab9;border-radius:10px}footer{margin-top:25px;border-top:1px solid var(--line);padding-top:13px}#status{min-height:1.55em;margin:7px 0 0;color:var(--blue)}:focus-visible{outline:3px solid #a35409;outline-offset:2px}@media(max-width:430px){form,.entry{padding:12px}nav button{flex:1 1 42%}}
-</style></head><body><main>
+.today-section{margin:0 0 20px}.today-section h3{margin:0 0 7px;font-size:1rem;color:var(--blue)}.today-section .entry{margin:6px 0}.empty{margin:0}.next-editor{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.next-editor input{min-height:42px;border-radius:8px;border:1px solid #7896ab;padding:5px 9px;min-width:0;flex:1 1 190px}.quiet{font-size:.9rem}.overdue{color:#8a3514;font-weight:700}.today-section details{margin-top:8px}.today-section summary{cursor:pointer;color:var(--blue);font-weight:650}.today-section button{font-size:.92rem}.capture-jump{white-space:nowrap}</style></head><body><main>
 <header><div class="label">Personal inbox</div><h1>Quick Capture</h1><p>Get it out of your head. Sort it out later.</p></header>
-<form id="capture"><label for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" maxlength="4000" rows="2" required></textarea><div class="row"><button class="primary" type="submit">Capture</button><span class="hint">Type or use your keyboard mic</span></div><div id="status" role="status"></div></form>
 <nav aria-label="Lists" id="views"></nav>
 <section aria-labelledby="heading"><h2 id="heading" tabindex="-1"></h2><div id="entries"></div></section>
+<form id="capture"><label for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" maxlength="4000" rows="2" required></textarea><div class="row"><button class="primary" type="submit">Capture</button><span class="hint">Type or use your keyboard mic</span></div><div id="status" role="status"></div></form>
 <footer><p>Entries are saved on this device in this app. No account, sync, or push reminders. Export a backup before clearing app data.</p><div class="row"><button type="button" id="export">Export backup</button><button type="button" id="import">Import backup</button><input hidden id="file" type="file" accept=".json,application/json"></div></footer>
 </main><script>
 "use strict";
 const KEY="quick-capture-v1", labels={inbox:"Inbox",short:"Short-term",long:"Long-term",done:"Done"};
 const get=id=>document.getElementById(id);
 const make=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;return node};
-let entries=[],view="inbox";
+let entries=[],view="today";
+const views={today:"Today",...labels};
+function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+let viewedDay=dayKey();
+function humanDate(date){const [y,m,d]=date.split("-").map(Number);const local=new Date(0);local.setFullYear(y,m-1,d);local.setHours(12,0,0,0);return local.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",...(y!==new Date().getFullYear()?{year:"numeric"}:{})})}
 const announce=(msg)=>{get("status").textContent=msg};
-function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=4000&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
+function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=4000&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
 try{const data=JSON.parse(localStorage.getItem(KEY)||"[]");if(!Array.isArray(data)||!data.every(valid))throw Error();entries=data}catch{announce("Could not read saved items. Export a backup of any new items before closing.")}
 function save(next,message){let saved=true;try{localStorage.setItem(KEY,JSON.stringify(next))}catch{saved=false}entries=next;render();announce(saved?message:message+" Browser storage is unavailable. Export to keep a copy.")}
 function update(id,fields,message){save(entries.map(e=>e.id===id?{...e,...fields}:e),message)}
-function add(text){text=text.trim();if(!text)return false;view="inbox";const id=globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random();save([{id,text,bucket:"inbox",done:false,created:Date.now(),due:""},...entries],"Captured in Inbox.");return true}
+function add(text){text=text.trim();if(!text)return false;if(view!=="today")view="inbox";const id=globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random();save([{id,text,bucket:"inbox",done:false,created:Date.now(),due:""},...entries],"Captured in Inbox.");return true}
 function group(e){return e.done?"done":e.bucket}
+function plan(id){
+ const item=entries.find(e=>e.id===id);if(!item||item.done)return;
+ const today=dayKey();
+ if(item.plannedFor===today){update(id,{plannedFor:""},"Removed from Today. The original item is still saved.");return}
+ if(entries.filter(e=>!e.done&&e.plannedFor===today).length>=3){announce("Today already has three priorities. Remove or finish one before adding another.");return}
+ update(id,{plannedFor:today},"Added to Today.");
+}
+function todayView(root){
+ const today=dayKey();viewedDay=today;
+ const date=make("p",humanDate(today));date.className="quiet";root.append(date);
+ const jump=make("button","Quick Capture");jump.type="button";jump.className="capture-jump";jump.onclick=()=>get("thought").focus();root.append(jump);
+ const active=entries.filter(e=>!e.done);
+ function section(title){const part=make("section");part.className="today-section";part.append(make("h3",title));root.append(part);return part}
+ function row(e,kind){
+  const card=make("article");card.className="entry";card.append(make("p",e.text));
+  if(e.due){const due=make("div",(e.due<today?"Overdue · ":e.due===today?"Due today · ":"Due · ")+humanDate(e.due));due.className=e.due<today?"overdue":"meta";card.append(due)}
+  if(kind==="goal"){const next=make("div",e.nextStep?"Next: "+e.nextStep:"No next step yet.");next.className="quiet";card.append(next)}
+  const actions=make("div");actions.className="actions";
+  if(kind==="priority"){const done=make("button","Mark done");done.onclick=()=>{update(e.id,{done:true},"Marked done.");get("heading").focus()};actions.append(done)}
+  if(kind==="goal"){const edit=make("button","Edit next step");edit.onclick=()=>{view="long";render();const input=document.getElementById("next-"+e.id);if(input)input.focus()};actions.append(edit)}
+  const planned=e.plannedFor===today;
+  if(!planned||kind==="priority"){const pick=make("button",planned?"Remove from Today":"Add to Today");pick.onclick=()=>plan(e.id);actions.append(pick)}
+  if(actions.childNodes.length)card.append(actions);return card;
+ }
+ function fill(target,list,kind,fallback){
+  if(!list.length){const p=make("p",fallback);p.className="empty";target.append(p);return}
+  for(const e of list)target.append(row(e,kind));
+ }
+ const priorities=active.filter(e=>e.plannedFor===today);
+ fill(section("My priorities · "+priorities.length+"/3"),priorities,"priority","Nothing picked yet. Add a priority from the inbox, a goal, or a deadline below.");
+ const dated=active.filter(e=>e.due).sort((a,b)=>a.due.localeCompare(b.due)||a.created-b.created);
+ const boundary=new Date();boundary.setDate(boundary.getDate()+7);const week=dayKey(boundary);
+ const dueSoon=dated.filter(e=>e.due<=week);
+ const dueSection=section("Deadlines & dates");
+ fill(dueSection,dueSoon,"deadline","Nothing due in the next seven days.");
+ const later=dated.filter(e=>e.due>week);
+ if(later.length){const details=make("details");details.append(make("summary","Later dates · "+later.length));for(const e of later)details.append(row(e,"deadline"));dueSection.append(details)}
+ const past=active.filter(e=>e.plannedFor&&e.plannedFor<today);
+ if(past.length){const unfinished=section("Previously planned");const details=make("details");details.append(make("summary","Unfinished priorities · "+past.length));for(const e of past)details.append(row(e,"past"));unfinished.append(details)}
+ fill(section("Long-term goals"),active.filter(e=>e.bucket==="long"),"goal","Move an inbox item to Long-term to see it here.");
+}
 function render(){
- get("views").replaceChildren();get("entries").replaceChildren();get("heading").textContent=labels[view];
- for(const key of Object.keys(labels)){const b=make("button",labels[key]+" · "+entries.filter(e=>group(e)===key).length);b.type="button";b.setAttribute("aria-pressed",String(key===view));b.onclick=()=>{view=key;render();get("heading").focus()};get("views").append(b)}
+ get("views").replaceChildren();get("entries").replaceChildren();get("heading").textContent=views[view];
+ for(const key of Object.keys(views)){const b=make("button",key==="today"?"Today":views[key]+" · "+entries.filter(e=>group(e)===key).length);b.type="button";b.setAttribute("aria-pressed",String(key===view));b.onclick=()=>{view=key;render();get("heading").focus()};get("views").append(b)}
+ if(view==="today"){todayView(get("entries"));return}
  const list=entries.filter(e=>group(e)===view);
  if(!list.length){const p=make("p",view==="inbox"?"Inbox is clear. Your next thought goes above.":"Nothing here yet.");p.className="empty";get("entries").append(p)}
  for(const e of list){const card=make("article");card.className="entry";const meta=make("div","Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due?" · Due "+e.due:""));meta.className="meta";card.append(make("p",e.text),meta);
  const actions=make("div");actions.className="actions";const done=make("button",e.done?"Restore":"Mark done");done.onclick=()=>{update(e.id,{done:!e.done},e.done?"Restored to "+labels[e.bucket]+".":"Marked done.");get("heading").focus()};actions.append(done);
  if(!e.done){const move=make("select");move.setAttribute("aria-label","Move item");for(const key of ["inbox","short","long"]){const opt=make("option",labels[key]);opt.value=key;move.append(opt)}move.value=e.bucket;move.onchange=()=>{update(e.id,{bucket:move.value},"Moved to "+labels[move.value]+".");get("heading").focus()};const date=make("input");date.type="date";date.value=e.due;date.setAttribute("aria-label","Optional due date");date.onchange=()=>{update(e.id,{due:date.value},date.value?"Due date saved.":"Due date cleared.");get("heading").focus()};actions.append(move,date)}
- card.append(actions);get("entries").append(card)}
+ if(!e.done){const planned=e.plannedFor===dayKey();const pick=make("button",planned?"Remove from Today":"Add to Today");pick.onclick=()=>plan(e.id);actions.append(pick)}
+ card.append(actions);
+ if(e.bucket==="long"&&!e.done){const editor=make("div");editor.className="next-editor";const input=make("input");input.id="next-"+e.id;input.setAttribute("aria-label","Next step for "+e.text);input.placeholder="One concrete next step";input.maxLength=200;input.value=typeof e.nextStep==="string"?e.nextStep:"";const set=()=>update(e.id,{nextStep:input.value.trim()},"Next step saved.");const button=make("button","Save next step");button.onclick=set;input.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();set()}};editor.append(input,button);card.append(editor)}
+ get("entries").append(card)}
 }
 get("capture").onsubmit=event=>{event.preventDefault();const input=get("thought");if(add(input.value))input.value="";input.focus()};
 get("thought").onkeydown=event=>{if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){event.preventDefault();get("capture").requestSubmit()}};
@@ -37,5 +86,6 @@ get("export").onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringif
 get("import").onclick=()=>get("file").click();
 get("file").onchange=async(event)=>{const file=event.target.files[0];try{if(!file)return;const data=JSON.parse(await file.text());if(!Array.isArray(data)||!data.every(valid))throw Error();const ids=new Set(entries.map(e=>e.id));const fresh=data.filter(e=>{if(ids.has(e.id))return false;ids.add(e.id);return true});if(fresh.length)save([...entries,...fresh],"Imported "+fresh.length+" item(s).");else announce("No new items in that backup.")}catch{announce("Could not import that Quick Capture backup.")}finally{event.target.value=""}};
 render();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&view==="today"&&viewedDay!==dayKey())render()});
 if(globalThis.navigator?.serviceWorker){navigator.serviceWorker.register("./sw.js").catch(()=>{});}
 </script></body></html>

@@ -7,3 +7,7 @@ An iPhone-first inbox for to-dos and ideas. Type or use the keyboard microphone,
 - Open it while online once to prepare offline use. Start adding important notes after launching from the Home Screen. Notes are local to the browser/app instance and do not sync.
 - Export a backup before clearing browser data, removing the Home Screen app, or changing phones.
 - Dates are recorded in the app, not sent as notifications. There is no server or push service.
+
+## Today
+
+Choose up to three priorities. Deadlines surface automatically and never become priorities on their own. Unfinished priorities stay accessible under Previously planned. Long-term goals can each carry a concrete next step. Existing local entries and backups remain compatible.
