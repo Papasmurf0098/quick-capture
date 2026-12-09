@@ -1,2 +1,9 @@
-# quick-capture
-An iPhone-first inbox for quick thoughts, to-dos, and goals. Entries are stored on-device.
+# Quick Capture
+
+An iPhone-first inbox for to-dos and ideas. Type or use the keyboard microphone, then save without a date or category. Later, sort into short- or long-term goals, set a date, or mark an item done.
+
+- Publish the repository root on GitHub Pages.
+- Open the deployed URL in Safari on the iPhone, open the Share sheet, choose Add to Home Screen, and enable Open as Web App if shown.
+- Open it while online once to prepare offline use. Start adding important notes after launching from the Home Screen. Notes are local to the browser/app instance and do not sync.
+- Export a backup before clearing browser data, removing the Home Screen app, or changing phones.
+- Dates are recorded in the app, not sent as notifications. There is no server or push service.

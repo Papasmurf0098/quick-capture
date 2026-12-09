@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="theme-color" content="#eaf2f6"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<style>
+:root{font:16px/1.55 system-ui,sans-serif;color:#172636;background:#eaf2f6;--ink:#172636;--blue:#173f74;--sub:#3b5569;--line:#bed0db;--paper:#fbfdff}*{box-sizing:border-box}body{margin:0}main{max-width:760px;margin:auto;padding:clamp(20px,5vw,54px) clamp(15px,4vw,32px)}header{padding:21px 0 28px;border-top:5px solid var(--blue)}.label{letter-spacing:.14em;text-transform:uppercase;font-weight:750;font-size:.78rem;color:var(--blue)}h1{font:clamp(2.55rem,8vw,4.2rem)/1.08 Georgia,serif;letter-spacing:-.045em;margin:.2em 0 .16em}p{margin:.3em 0;color:var(--sub)}form,.entry{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:16px}form label{display:block;font-weight:750;margin-bottom:8px}textarea{width:100%;resize:vertical;min-height:85px;border:1px solid #7896ab;border-radius:8px;background:#fff;color:var(--ink);padding:10px}textarea,button,select,input{font:inherit}button,select,input[type=date]{min-height:42px;color:var(--blue);border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:5px 10px}button{cursor:pointer;font-weight:650}.primary,button[aria-pressed=true]{color:white;background:var(--blue);border-color:var(--blue)}.row,nav,.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row{justify-content:space-between;margin-top:5px}.hint,.meta,footer{font-size:.87rem;color:var(--sub)}nav{margin:22px 0 14px}h2{font-size:1.22rem;margin:12px 0}.entry{margin:9px 0}.entry p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);margin:0 0 6px}.actions{margin-top:9px}.empty{padding:18px;border:1px dashed #92aab9;border-radius:10px}footer{margin-top:25px;border-top:1px solid var(--line);padding-top:13px}#status{min-height:1.55em;margin:7px 0 0;color:var(--blue)}:focus-visible{outline:3px solid #a35409;outline-offset:2px}@media(max-width:430px){form,.entry{padding:12px}nav button{flex:1 1 42%}}
+</style></head><body><main>
+<header><div class="label">Personal inbox</div><h1>Quick Capture</h1><p>Get it out of your head. Sort it out later.</p></header>
+<form id="capture"><label for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" maxlength="4000" rows="2" required></textarea><div class="row"><button class="primary" type="submit">Capture</button><span class="hint">Type or use your keyboard mic</span></div><div id="status" role="status"></div></form>
+<nav aria-label="Lists" id="views"></nav>
+<section aria-labelledby="heading"><h2 id="heading" tabindex="-1"></h2><div id="entries"></div></section>
+<footer><p>Entries are saved on this device in this app. No account, sync, or push reminders. Export a backup before clearing app data.</p><div class="row"><button type="button" id="export">Export backup</button><button type="button" id="import">Import backup</button><input hidden id="file" type="file" accept=".json,application/json"></div></footer>
+</main><script>
+"use strict";
+const KEY="quick-capture-v1", labels={inbox:"Inbox",short:"Short-term",long:"Long-term",done:"Done"};
+const get=id=>document.getElementById(id);
+const make=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;return node};
+let entries=[],view="inbox";
+const announce=(msg)=>{get("status").textContent=msg};
+function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=4000&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
+try{const data=JSON.parse(localStorage.getItem(KEY)||"[]");if(!Array.isArray(data)||!data.every(valid))throw Error();entries=data}catch{announce("Could not read saved items. Export a backup of any new items before closing.")}
+function save(next,message){let saved=true;try{localStorage.setItem(KEY,JSON.stringify(next))}catch{saved=false}entries=next;render();announce(saved?message:message+" Browser storage is unavailable. Export to keep a copy.")}
+function update(id,fields,message){save(entries.map(e=>e.id===id?{...e,...fields}:e),message)}
+function add(text){text=text.trim();if(!text)return false;view="inbox";const id=globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random();save([{id,text,bucket:"inbox",done:false,created:Date.now(),due:""},...entries],"Captured in Inbox.");return true}
+function group(e){return e.done?"done":e.bucket}
+function render(){
+ get("views").replaceChildren();get("entries").replaceChildren();get("heading").textContent=labels[view];
+ for(const key of Object.keys(labels)){const b=make("button",labels[key]+" · "+entries.filter(e=>group(e)===key).length);b.type="button";b.setAttribute("aria-pressed",String(key===view));b.onclick=()=>{view=key;render();get("heading").focus()};get("views").append(b)}
+ const list=entries.filter(e=>group(e)===view);
+ if(!list.length){const p=make("p",view==="inbox"?"Inbox is clear. Your next thought goes above.":"Nothing here yet.");p.className="empty";get("entries").append(p)}
+ for(const e of list){const card=make("article");card.className="entry";const meta=make("div","Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due?" · Due "+e.due:""));meta.className="meta";card.append(make("p",e.text),meta);
+ const actions=make("div");actions.className="actions";const done=make("button",e.done?"Restore":"Mark done");done.onclick=()=>{update(e.id,{done:!e.done},e.done?"Restored to "+labels[e.bucket]+".":"Marked done.");get("heading").focus()};actions.append(done);
+ if(!e.done){const move=make("select");move.setAttribute("aria-label","Move item");for(const key of ["inbox","short","long"]){const opt=make("option",labels[key]);opt.value=key;move.append(opt)}move.value=e.bucket;move.onchange=()=>{update(e.id,{bucket:move.value},"Moved to "+labels[move.value]+".");get("heading").focus()};const date=make("input");date.type="date";date.value=e.due;date.setAttribute("aria-label","Optional due date");date.onchange=()=>{update(e.id,{due:date.value},date.value?"Due date saved.":"Due date cleared.");get("heading").focus()};actions.append(move,date)}
+ card.append(actions);get("entries").append(card)}
+}
+get("capture").onsubmit=event=>{event.preventDefault();const input=get("thought");if(add(input.value))input.value="";input.focus()};
+get("thought").onkeydown=event=>{if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){event.preventDefault();get("capture").requestSubmit()}};
+get("export").onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(entries,null,2)],{type:"application/json"}));const a=make("a");a.href=url;a.download="quick-capture-backup.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);announce("Backup exported.")};
+get("import").onclick=()=>get("file").click();
+get("file").onchange=async(event)=>{const file=event.target.files[0];try{if(!file)return;const data=JSON.parse(await file.text());if(!Array.isArray(data)||!data.every(valid))throw Error();const ids=new Set(entries.map(e=>e.id));const fresh=data.filter(e=>{if(ids.has(e.id))return false;ids.add(e.id);return true});if(fresh.length)save([...entries,...fresh],"Imported "+fresh.length+" item(s).");else announce("No new items in that backup.")}catch{announce("Could not import that Quick Capture backup.")}finally{event.target.value=""}};
+render();
+if(globalThis.navigator?.serviceWorker){navigator.serviceWorker.register("./sw.js").catch(()=>{});}
+</script></body></html>
