@@ -21,7 +21,7 @@ function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery
  const date=class extends Date {constructor(...xs){super(...(xs.length?xs:[2026,11,9,12]))}};
  vm.runInNewContext(script,{Date:date,Blob,setTimeout(){},URL:{createObjectURL(blob){downloads.push(blob);return "blob:test"}},document:{body:new Node("body"),getElementById:get,createElement:tag=>new Node(tag),addEventListener(){}},localStorage:{getItem(k){return store.get(k)??null},setItem(k,v){if(k===recovery&&failRecovery)throw Error('Storage full');writes.push(k);store.set(k,v)}}});
  function button(id, name){const matches=find(get(id),n=>n.tag==='button'&&n.textContent===name);assert.equal(matches.length,1,name);matches[0].onclick()}
- return {jumpToCapture:()=>get("jump-capture").onclick?.(),captureFocused:()=>get("thought").focused===true,dateVisible:()=>get("today-date").hidden===false,setField(id,value){const input=find(get('entries'),n=>n.id===id)[0];assert.ok(input,id);input.value=value},search(q){const field=find(get('entries'),n=>n.id==='search-query')[0];field.value=q;field.oninput()},review(){return find(get('entries'),n=>n.tag==='details'&&n.childNodes[0]?.textContent?.startsWith('Review Inbox'))[0]},heading:()=>get('heading').textContent,undoVisible:()=>get('undo-completion').hidden===false,undo:()=>get('undo-completion').onclick(),tab:name=>button('views',name),downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,importRows:rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}}),click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
+ return {moveTo(bucket){const move=find(get("entries"),n=>n.tag==="select")[0];assert.ok(move);move.value=bucket;move.onchange()},capture(text){get("thought").value=text;get("capture").onsubmit({preventDefault(){}})},jumpToCapture:()=>get("jump-capture").onclick?.(),captureFocused:()=>get("thought").focused===true,dateVisible:()=>get("today-date").hidden===false,setField(id,value){const input=find(get('entries'),n=>n.id===id)[0];assert.ok(input,id);input.value=value},search(q){const field=find(get('entries'),n=>n.id==='search-query')[0];field.value=q;field.oninput()},review(){return find(get('entries'),n=>n.tag==='details'&&n.childNodes[0]?.textContent?.startsWith('Review Inbox'))[0]},heading:()=>get('heading').textContent,undoVisible:()=>get('undo-completion').hidden===false,undo:()=>get('undo-completion').onclick(),tab:name=>button('views',name),downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,importRows:rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}}),click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
 }
 const row=(id,rest)=>({id,text:id,bucket:'inbox',done:false,created:0,due:'',...rest});
 const active=(n)=>Array.from({length:n},(_,i)=>row('priority'+i,{plannedFor:today}));
@@ -291,4 +291,34 @@ test('the header date shows on Today and not on list views',()=>{
  assert.ok(app.dateVisible());
  app.tab('Inbox · 1');assert.equal(app.dateVisible(),false);
  app.tab('Today');assert.ok(app.dateVisible());
+});
+
+test('parking a picked item as an idea preserves its text and date but removes it from Today',()=>{
+ const item=row('Make a garden map',{due:today,plannedFor:today});
+ const app=load([item]);app.tab('Inbox · 1');app.moveTo('ideas');
+ assert.deepEqual(app.stored(),[{...item,bucket:'ideas',plannedFor:''}]);
+ app.tab('Today');assert.equal(app.nodes('h3')[0],'My priorities · 0/3');
+ assert.ok(!app.nodes('p').includes(item.text));
+ app.tab('Inbox · 0');app.click('Ideas · 1');assert.equal(app.heading(),'Ideas');
+ assert.ok(!app.nodes('button').includes('Mark done'));
+ assert.ok(!app.nodes('button').includes('Add to Today'));
+ app.moveTo('inbox');app.tab('Today');
+ assert.ok(app.nodes('p').includes(item.text));
+ assert.equal(app.nodes('h3')[0],'My priorities · 0/3');
+});
+
+test('capture on Ideas saves a thought there without making an Inbox item',()=>{
+ const app=load([]);app.tab('Inbox · 0');app.click('Ideas · 0');
+ app.capture('Backyard reading nook');
+ assert.equal(app.heading(),'Ideas');assert.equal(app.stored()[0].bucket,'ideas');
+ app.tab('Inbox · 0');assert.ok(!app.nodes('p').includes('Backyard reading nook'));
+});
+
+test('Ideas survive backup import and Search opens the original idea',async()=>{
+ const idea=row('Ceramic lamp designs',{bucket:'ideas',due:today,plannedFor:today});
+ const app=load([]);await app.importRows([idea]);
+ assert.deepEqual(app.stored(),[idea]);
+ assert.equal(app.nodes('h3')[0],'My priorities · 0/3');
+ app.tab('Search');app.search('ceramic');app.click('Open item');
+ assert.equal(app.heading(),'Ideas');assert.ok(app.nodes('p').includes(idea.text));
 });
