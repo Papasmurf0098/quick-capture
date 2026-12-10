@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="theme-color" content="#eaf2f6"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{font:16px/1.55 system-ui,sans-serif;color:#172636;background:#eaf2f6;--ink:#172636;--blue:#173f74;--sub:#3b5569;--line:#bed0db;--paper:#fbfdff}*{box-sizing:border-box}body{margin:0}main{max-width:760px;margin:auto;padding:clamp(20px,5vw,54px) clamp(15px,4vw,32px)}header{padding:21px 0 28px;border-top:5px solid var(--blue)}.label{letter-spacing:.14em;text-transform:uppercase;font-weight:750;font-size:.78rem;color:var(--blue)}h1{font:clamp(2.55rem,8vw,4.2rem)/1.08 Georgia,serif;letter-spacing:-.045em;margin:.2em 0 .16em}p{margin:.3em 0;color:var(--sub)}form,.entry{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:16px}form label{display:block;font-weight:750;margin-bottom:8px}textarea{width:100%;resize:vertical;min-height:85px;border:1px solid #7896ab;border-radius:8px;background:#fff;color:var(--ink);padding:10px}textarea,button,select,input{font:inherit}button,select,input[type=date]{min-height:42px;color:var(--blue);border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:5px 10px}button{cursor:pointer;font-weight:650}.primary,button[aria-pressed=true]{color:white;background:var(--blue);border-color:var(--blue)}.row,nav,.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row{justify-content:space-between;margin-top:5px}.hint,.meta,footer{font-size:.87rem;color:var(--sub)}nav{margin:22px 0 14px}h2{font-size:1.22rem;margin:12px 0}.entry{margin:9px 0}.entry p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);margin:0 0 6px}.actions{margin-top:9px}.empty{padding:18px;border:1px dashed #92aab9;border-radius:10px}footer{margin-top:25px;border-top:1px solid var(--line);padding-top:13px}#status{min-height:1.55em;margin:7px 0 0;color:var(--blue)}:focus-visible{outline:3px solid #a35409;outline-offset:2px}@media(max-width:430px){form,.entry{padding:12px}nav button{flex:1 1 42%}}
-.today-section{margin:0 0 20px}.today-section h3{margin:0 0 7px;font-size:1rem;color:var(--blue)}.today-section .entry{margin:6px 0}.empty{margin:0}.next-editor{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.next-editor input{min-height:42px;border-radius:8px;border:1px solid #7896ab;padding:5px 9px;min-width:0;flex:1 1 190px}.quiet{font-size:.9rem}.overdue{color:#8a3514;font-weight:700}.today-section details{margin-top:8px}.today-section summary{cursor:pointer;color:var(--blue);font-weight:650}#review-inbox-summary{min-height:44px;padding-block:11px}.today-section button{font-size:.92rem}.capture-jump{white-space:nowrap}.edit-entry{margin-top:10px;padding:0;border:0}.edit-entry textarea{min-height:70px}.edit-entry label{font-size:.9rem}.edit-entry .actions{margin-top:4px}.deadline-group{margin-top:12px}.deadline-group h4{font-size:.93rem;margin:0 0 3px}.deadline-meta{display:flex;flex-wrap:wrap;gap:5px 10px;align-items:center}.today-tag{padding:2px 7px;border:1px solid var(--line);border-radius:999px;color:var(--blue);font-weight:650;white-space:nowrap}</style></head><body><main>
+.today-section{margin:0 0 20px}.today-section h3{margin:0 0 7px;font-size:1rem;color:var(--blue)}.today-section .entry{margin:6px 0}.empty{margin:0}.next-editor{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.next-editor input{min-height:42px;border-radius:8px;border:1px solid #7896ab;padding:5px 9px;min-width:0;flex:1 1 190px}.quiet{font-size:.9rem}.overdue{color:#8a3514;font-weight:700}.today-section details{margin-top:8px}.today-section summary{cursor:pointer;color:var(--blue);font-weight:650}#review-inbox-summary{min-height:44px;padding-block:11px}.today-section button{font-size:.92rem}.capture-jump{white-space:nowrap}.edit-entry{margin-top:10px;padding:0;border:0}.edit-entry textarea{min-height:70px}.edit-entry label{font-size:.9rem}.edit-entry .actions{margin-top:4px}.deadline-group{margin-top:12px}.deadline-group h4{font-size:.93rem;margin:0 0 3px}.deadline-meta{display:flex;flex-wrap:wrap;gap:5px 10px;align-items:center}.today-tag{padding:2px 7px;border:1px solid var(--line);border-radius:999px;color:var(--blue);font-weight:650;white-space:nowrap}.search-label{display:block;margin:8px 0 4px}.search-query{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:inherit;font-size:16px;padding:8px 10px}.search-results .actions button{min-height:44px}</style></head><body><main>
 <header><div class="label">Personal inbox</div><h1>Quick Capture</h1><p>Get it out of your head. Sort it out later.</p></header>
 <nav aria-label="Lists" id="views"></nav>
 <section aria-labelledby="heading"><h2 id="heading" tabindex="-1"></h2><button id="undo-completion" type="button" hidden>Undo completion</button><div id="entries"></div></section>
@@ -13,8 +13,8 @@
 const KEY="quick-capture-v1", labels={inbox:"Inbox",short:"Short-term",long:"Long-term",done:"Done"};
 const get=id=>document.getElementById(id);
 const make=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;return node};
-let entries=[],view="today",undoDoneId=null,inboxReviewOpen=false;
-const views={today:"Today",...labels};
+let entries=[],view="today",undoDoneId=null,inboxReviewOpen=false,searchQuery="";
+const views={today:"Today",...labels,search:"Search"};
 function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 let viewedDay=dayKey();
 function humanDate(date){const [y,m,d]=date.split("-").map(Number);const local=new Date(0);local.setFullYear(y,m-1,d);local.setHours(12,0,0,0);return local.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",...(y!==new Date().getFullYear()?{year:"numeric"}:{})})}
@@ -185,14 +185,42 @@ function todayView(root){
  if(past.length){const unfinished=section("Previously planned");const details=make("details");details.append(make("summary","Unfinished priorities · "+past.length));for(const e of past)details.append(row(e,"past"));unfinished.append(details)}
  fill(section("Long-term goals"),active.filter(e=>e.bucket==="long"),"goal","Move an inbox item to Long-term to see it here.");
 }
+function searchKey(value){return value.normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase()}
+function searchView(root){
+ const label=make("label","Search saved items");label.className="search-label";label.htmlFor="search-query";
+ const input=make("input");input.id="search-query";input.className="search-query";input.type="search";input.placeholder="Find a thought, task, or goal";input.autocomplete="off";input.value=searchQuery;
+ const results=make("div");results.className="search-results";
+ const summary=make("p","");summary.className="quiet";summary.setAttribute("role","status");
+ root.append(label,input,summary,results);
+ function refresh(){
+  results.replaceChildren();
+  const query=searchKey(searchQuery).trim();
+  if(!query){summary.textContent="Type a word to find a saved item.";return}
+  const words=query.split(/\s+/);
+  const matches=entries.filter(e=>{const text=searchKey(e.text+" "+(e.nextStep||""));return words.every(word=>text.includes(word))}).sort((a,b)=>b.created-a.created);
+  summary.textContent=matches.length?matches.length+(matches.length===1?" match":" matches"):"No matching items.";
+  for(const e of matches){
+   const card=make("article");card.className="entry";card.append(make("p",e.text));
+   const label=make("div",labels[group(e)]+(e.due?" · Due "+humanDate(e.due):""));label.className="meta";card.append(label);
+   if(e.nextStep){const step=make("div","Next: "+e.nextStep);step.className="quiet";card.append(step)}
+   const actions=make("div");actions.className="actions";
+   const open=make("button","Open item");open.type="button";open.setAttribute("aria-label","Open "+e.text);
+   open.onclick=()=>{view=group(e);render();(get("entry-"+e.id)??get("heading")).focus()};
+   actions.append(open);card.append(actions);results.append(card);
+  }
+ }
+ input.oninput=()=>{searchQuery=input.value;refresh()};
+ refresh();
+}
 function render(){
  get("undo-completion").hidden=undoDoneId===null;
  get("views").replaceChildren();get("entries").replaceChildren();get("heading").textContent=views[view];
- for(const key of Object.keys(views)){const b=make("button",key==="today"?"Today":views[key]+" · "+entries.filter(e=>group(e)===key).length);b.type="button";b.setAttribute("aria-pressed",String(key===view));b.onclick=()=>{view=key;render();get("heading").focus()};get("views").append(b)}
+ for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key).length);b.type="button";b.setAttribute("aria-pressed",String(key===view));b.onclick=()=>{view=key;render();(key==="search"?get("search-query"):get("heading")).focus()};get("views").append(b)}
  if(view==="today"){todayView(get("entries"));return}
+ if(view==="search"){searchView(get("entries"));return}
  const list=entries.filter(e=>group(e)===view);
  if(!list.length){const p=make("p",view==="inbox"?"Inbox is clear. Your next thought goes above.":"Nothing here yet.");p.className="empty";get("entries").append(p)}
- for(const e of list){const card=make("article");card.className="entry";const meta=make("div","Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due?" · Due "+e.due:""));meta.className="meta";card.append(make("p",e.text),meta);
+ for(const e of list){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const meta=make("div","Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due?" · Due "+e.due:""));meta.className="meta";card.append(make("p",e.text),meta);
  const actions=make("div");actions.className="actions";const done=make("button",e.done?"Restore":"Mark done");done.onclick=()=>{if(e.done){restore(e);get("heading").focus()}else markDone(e)};actions.append(done,editButton(e,card));
  if(!e.done){const move=make("select");move.setAttribute("aria-label","Move item");for(const key of ["inbox","short","long"]){const opt=make("option",labels[key]);opt.value=key;move.append(opt)}move.value=e.bucket;move.onchange=()=>{update(e.id,{bucket:move.value},"Moved to "+labels[move.value]+".");get("heading").focus()};const date=make("input");date.type="date";date.value=e.due;date.setAttribute("aria-label","Optional due date");date.onchange=()=>{update(e.id,{due:date.value},date.value?"Due date saved.":"Due date cleared.");get("heading").focus()};actions.append(move,date)}
  if(!e.done){const planned=e.plannedFor===dayKey();const pick=make("button",planned?"Remove from Today":"Add to Today");pick.onclick=()=>plan(e.id);actions.append(pick)}

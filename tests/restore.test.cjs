@@ -21,7 +21,7 @@ function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery
  const date=class extends Date {constructor(...xs){super(...(xs.length?xs:[2026,11,9,12]))}};
  vm.runInNewContext(script,{Date:date,Blob,setTimeout(){},URL:{createObjectURL(blob){downloads.push(blob);return "blob:test"}},document:{body:new Node("body"),getElementById:get,createElement:tag=>new Node(tag),addEventListener(){}},localStorage:{getItem(k){return store.get(k)??null},setItem(k,v){if(k===recovery&&failRecovery)throw Error('Storage full');writes.push(k);store.set(k,v)}}});
  function button(id, name){const matches=find(get(id),n=>n.tag==='button'&&n.textContent===name);assert.equal(matches.length,1,name);matches[0].onclick()}
- return {review(){return find(get('entries'),n=>n.tag==='details'&&n.childNodes[0]?.textContent?.startsWith('Review Inbox'))[0]},heading:()=>get('heading').textContent,undoVisible:()=>get('undo-completion').hidden===false,undo:()=>get('undo-completion').onclick(),tab:name=>button('views',name),downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,importRows:rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}}),click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
+ return {search(q){const field=find(get('entries'),n=>n.id==='search-query')[0];field.value=q;field.oninput()},review(){return find(get('entries'),n=>n.tag==='details'&&n.childNodes[0]?.textContent?.startsWith('Review Inbox'))[0]},heading:()=>get('heading').textContent,undoVisible:()=>get('undo-completion').hidden===false,undo:()=>get('undo-completion').onclick(),tab:name=>button('views',name),downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,importRows:rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}}),click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
 }
 const row=(id,rest)=>({id,text:id,bucket:'inbox',done:false,created:0,due:'',...rest});
 const active=(n)=>Array.from({length:n},(_,i)=>row('priority'+i,{plannedFor:today}));
@@ -222,4 +222,27 @@ test('the deadline list identifies already-picked items without adding a second 
  assert.equal(app.nodes('span').filter(x=>x==='On Today').length,1);
  assert.equal(app.nodes('button').filter(x=>x==='Add to Today').length,1);
  assert.deepEqual(app.stored(),data);
+});
+
+test('Search finds saved thoughts across all lists, including accents and completed entries, without writes',()=>{
+ const data=[row('Café idea',{bucket:'long',nextStep:'Ask the manager',created:4}),row('Cafe follow-up',{done:true,created:3}),row('Book notes',{created:1})];
+ const app=load(data);app.tab('Search');
+ assert.ok(app.nodes('p').includes('Type a word to find a saved item.'));
+ app.search(' CAFE ');
+ assert.deepEqual(app.nodes('p'),['2 matches','Café idea','Cafe follow-up']);
+ assert.ok(app.nodes('div').includes('Long-term'));
+ assert.ok(app.nodes('div').includes('Done'));
+ app.search('manager');assert.deepEqual(app.nodes('p'),['1 match','Café idea']);
+ app.search('missing');assert.deepEqual(app.nodes('p'),['No matching items.']);
+ assert.deepEqual(app.stored(),data);
+ assert.deepEqual(app.writes,[]);
+});
+test('Open item takes you to the original list and search keeps the query during this session only',()=>{
+ const data=[row('Call landlord',{bucket:'short',due:today}),row('Legacy idea')];
+ const app=load(data);app.tab('Search');app.search('LANDLORD');app.click('Open item');
+ assert.ok(app.nodes('p').includes('Call landlord'));
+ assert.ok(app.nodes('div').some(text=>text?.includes('Due '+today)));
+ app.tab('Search');assert.deepEqual(app.nodes('p'),['1 match','Call landlord']);
+ const reopened=load(app.stored());reopened.tab('Search');
+ assert.ok(reopened.nodes('p').includes('Type a word to find a saved item.'));
 });
