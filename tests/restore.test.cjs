@@ -21,7 +21,7 @@ function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery
  const date=class extends Date {constructor(...xs){super(...(xs.length?xs:[2026,11,9,12]))}};
  vm.runInNewContext(script,{Date:date,Blob,setTimeout(){},URL:{createObjectURL(blob){downloads.push(blob);return "blob:test"}},document:{body:new Node("body"),getElementById:get,createElement:tag=>new Node(tag),addEventListener(){}},localStorage:{getItem(k){return store.get(k)??null},setItem(k,v){if(k===recovery&&failRecovery)throw Error('Storage full');writes.push(k);store.set(k,v)}}});
  function button(id, name){const matches=find(get(id),n=>n.tag==='button'&&n.textContent===name);assert.equal(matches.length,1,name);matches[0].onclick()}
- return {downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,importRows:rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}}),click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
+ return {undoVisible:()=>get('undo-completion').hidden===false,undo:()=>get('undo-completion').onclick(),tab:name=>button('views',name),downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,importRows:rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}}),click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
 }
 const row=(id,rest)=>({id,text:id,bucket:'inbox',done:false,created:0,due:'',...rest});
 const active=(n)=>Array.from({length:n},(_,i)=>row('priority'+i,{plannedFor:today}));
@@ -138,4 +138,38 @@ test('a failed or conflicting recovery write leaves original unreadable bytes un
   assert.deepEqual(app.writes,[]);
   assert.match(app.status(),/not saved/i);
  }
+});
+
+test('Undo restores the just-completed Today item with its date, list and chosen priority',()=>{
+ const choice=row('Call the mechanic',{plannedFor:today,bucket:'short',due:today});
+ const app=load([choice]);
+ assert.equal(app.undoVisible(),false);
+ app.click('Mark done');
+ assert.equal(app.stored()[0].done,true);
+ assert.equal(app.undoVisible(),true);
+ assert.equal(app.nodes('h3')[0],'My priorities · 0/3');
+ app.undo();
+ assert.deepEqual(app.stored(),[choice]);
+ assert.equal(app.nodes('h3')[0],'My priorities · 1/3');
+ assert.equal(app.undoVisible(),false);
+});
+test('Undo targets only the most recent completion and works from the Inbox',()=>{
+ const entries=[row('Second'),row('Already done',{done:true})];
+ const app=load(entries);
+ app.tab('Inbox · 1');
+ app.click('Mark done');
+ assert.equal(app.undoVisible(),true);
+ app.undo();
+ assert.deepEqual(app.stored(),entries);
+});
+test('another saved change clears undo; the item remains recoverable in Done',async()=>{
+ const choice=row('Call the mechanic',{plannedFor:today});
+ const app=load([choice]);
+ app.click('Mark done');
+ assert.equal(app.undoVisible(),true);
+ await app.importRows([row('New task')]);
+ assert.equal(app.undoVisible(),false);
+ assert.equal(app.stored()[0].done,true);
+ app.restore();
+ assert.deepEqual(app.stored(),[choice,row('New task')]);
 });

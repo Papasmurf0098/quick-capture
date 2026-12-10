@@ -5,7 +5,7 @@
 .today-section{margin:0 0 20px}.today-section h3{margin:0 0 7px;font-size:1rem;color:var(--blue)}.today-section .entry{margin:6px 0}.empty{margin:0}.next-editor{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.next-editor input{min-height:42px;border-radius:8px;border:1px solid #7896ab;padding:5px 9px;min-width:0;flex:1 1 190px}.quiet{font-size:.9rem}.overdue{color:#8a3514;font-weight:700}.today-section details{margin-top:8px}.today-section summary{cursor:pointer;color:var(--blue);font-weight:650}.today-section button{font-size:.92rem}.capture-jump{white-space:nowrap}.edit-entry{margin-top:10px;padding:0;border:0}.edit-entry textarea{min-height:70px}.edit-entry label{font-size:.9rem}.edit-entry .actions{margin-top:4px}</style></head><body><main>
 <header><div class="label">Personal inbox</div><h1>Quick Capture</h1><p>Get it out of your head. Sort it out later.</p></header>
 <nav aria-label="Lists" id="views"></nav>
-<section aria-labelledby="heading"><h2 id="heading" tabindex="-1"></h2><div id="entries"></div></section>
+<section aria-labelledby="heading"><h2 id="heading" tabindex="-1"></h2><button id="undo-completion" type="button" hidden>Undo completion</button><div id="entries"></div></section>
 <form id="capture"><label for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" maxlength="4000" rows="2" required></textarea><div class="row"><button class="primary" type="submit">Capture</button><span class="hint">Type or use your keyboard mic</span></div><div id="status" role="status"></div></form><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
 <footer><p>Entries are saved on this device in this app. No account, sync, or push reminders. Export a backup before clearing app data.</p><div class="row"><button type="button" id="export">Export backup</button><button type="button" id="import">Import backup</button><input hidden id="file" type="file" accept=".json,application/json"></div></footer>
 </main><script>
@@ -13,7 +13,7 @@
 const KEY="quick-capture-v1", labels={inbox:"Inbox",short:"Short-term",long:"Long-term",done:"Done"};
 const get=id=>document.getElementById(id);
 const make=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;return node};
-let entries=[],view="today";
+let entries=[],view="today",undoDoneId=null;
 const views={today:"Today",...labels};
 function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 let viewedDay=dayKey();
@@ -39,7 +39,7 @@ try{
 }catch{readBlocked=true}
 try{recoveryCopy=localStorage.getItem(RECOVERY_KEY)}catch{}
 storageNotice();
-function save(next,message){
+function save(next,message,undoId=null){
  let saved=true;
  try{
   if(readBlocked)throw Error();
@@ -52,10 +52,10 @@ function save(next,message){
   }
   localStorage.setItem(KEY,JSON.stringify(next));unreadable=null;
  }catch{saved=false}
- entries=next;render();storageNotice();
+ entries=next;undoDoneId=undoId;render();storageNotice();
  announce(saved?message:"Changes are only in this session, not saved on this device. Export a backup before closing.");
 }
-function update(id,fields,message){save(entries.map(e=>e.id===id?{...e,...fields}:e),message)}
+function update(id,fields,message,undoId=null){save(entries.map(e=>e.id===id?{...e,...fields}:e),message,undoId)}
 const newId=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random();
 function add(text){text=text.trim();if(!text)return false;if(view!=="today")view="inbox";const id=newId();save([{id,text,bucket:"inbox",done:false,created:Date.now(),due:""},...entries],"Captured in Inbox.");return true}
 function editButton(e,card){
@@ -85,6 +85,10 @@ const MAX_PRIORITIES=3;
 const isPriorityOn=(entry,day)=>!entry.done&&entry.plannedFor===day;
 const priorityCount=(day,list=entries)=>list.filter(e=>isPriorityOn(e,day)).length;
 function todayIsFull(today){return priorityCount(today)>=MAX_PRIORITIES}
+function markDone(e){
+ update(e.id,{done:true},"Marked done. Undo completion is available.",e.id);
+ get("undo-completion").focus();
+}
 function restore(e){
  const today=dayKey();
  const full=e.plannedFor===today&&todayIsFull(today);
@@ -122,7 +126,7 @@ function todayView(root){
   if(kind==="priority"&&e.goalId){const goal=entries.find(g=>g.id===e.goalId);if(goal){const context=make("p","Goal: "+goal.text);context.className="quiet";card.append(context)}}
   if(step?.done||step?.plannedFor===today){const status=make("p",step.done?"Next step done. Choose a new one when you’re ready.":"Next step is on Today.");status.className="quiet";card.append(status)}
   const actions=make("div");actions.className="actions";
-  if(kind==="priority"){actions.append(editButton(e,card));const done=make("button","Mark done");done.onclick=()=>{update(e.id,{done:true},"Marked done.");get("heading").focus()};actions.append(done)}
+  if(kind==="priority"){actions.append(editButton(e,card));const done=make("button","Mark done");done.onclick=()=>markDone(e);actions.append(done)}
   if(kind==="goal"){const edit=make("button","Edit next step");edit.onclick=()=>{view="long";render();const input=document.getElementById("next-"+e.id);if(input)input.focus()};actions.append(edit)}
   const planned=e.plannedFor===today;
   if(kind==="goal"){
@@ -148,19 +152,24 @@ function todayView(root){
  fill(section("Long-term goals"),active.filter(e=>e.bucket==="long"),"goal","Move an inbox item to Long-term to see it here.");
 }
 function render(){
+ get("undo-completion").hidden=undoDoneId===null;
  get("views").replaceChildren();get("entries").replaceChildren();get("heading").textContent=views[view];
  for(const key of Object.keys(views)){const b=make("button",key==="today"?"Today":views[key]+" · "+entries.filter(e=>group(e)===key).length);b.type="button";b.setAttribute("aria-pressed",String(key===view));b.onclick=()=>{view=key;render();get("heading").focus()};get("views").append(b)}
  if(view==="today"){todayView(get("entries"));return}
  const list=entries.filter(e=>group(e)===view);
  if(!list.length){const p=make("p",view==="inbox"?"Inbox is clear. Your next thought goes above.":"Nothing here yet.");p.className="empty";get("entries").append(p)}
  for(const e of list){const card=make("article");card.className="entry";const meta=make("div","Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due?" · Due "+e.due:""));meta.className="meta";card.append(make("p",e.text),meta);
- const actions=make("div");actions.className="actions";const done=make("button",e.done?"Restore":"Mark done");done.onclick=()=>{if(e.done)restore(e);else update(e.id,{done:true},"Marked done.");get("heading").focus()};actions.append(done,editButton(e,card));
+ const actions=make("div");actions.className="actions";const done=make("button",e.done?"Restore":"Mark done");done.onclick=()=>{if(e.done){restore(e);get("heading").focus()}else markDone(e)};actions.append(done,editButton(e,card));
  if(!e.done){const move=make("select");move.setAttribute("aria-label","Move item");for(const key of ["inbox","short","long"]){const opt=make("option",labels[key]);opt.value=key;move.append(opt)}move.value=e.bucket;move.onchange=()=>{update(e.id,{bucket:move.value},"Moved to "+labels[move.value]+".");get("heading").focus()};const date=make("input");date.type="date";date.value=e.due;date.setAttribute("aria-label","Optional due date");date.onchange=()=>{update(e.id,{due:date.value},date.value?"Due date saved.":"Due date cleared.");get("heading").focus()};actions.append(move,date)}
  if(!e.done){const planned=e.plannedFor===dayKey();const pick=make("button",planned?"Remove from Today":"Add to Today");pick.onclick=()=>plan(e.id);actions.append(pick)}
  card.append(actions);
  if(e.bucket==="long"&&!e.done){const editor=make("div");editor.className="next-editor";const input=make("input");input.id="next-"+e.id;input.setAttribute("aria-label","Next step for "+e.text);input.placeholder="One concrete next step";input.maxLength=200;input.value=typeof e.nextStep==="string"?e.nextStep:"";const set=()=>update(e.id,{nextStep:input.value.trim()},"Next step saved.");const button=make("button","Save next step");button.onclick=set;input.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();set()}};editor.append(input,button);card.append(editor)}
  get("entries").append(card)}
 }
+get("undo-completion").onclick=()=>{
+ const item=entries.find(e=>e.id===undoDoneId&&e.done);if(!item)return;
+ restore(item);get("heading").focus();
+};
 get("capture").onsubmit=event=>{event.preventDefault();const input=get("thought");if(add(input.value))input.value="";input.focus()};
 get("thought").onkeydown=event=>{if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){event.preventDefault();get("capture").requestSubmit()}};
 function download(contents,type,name){const url=URL.createObjectURL(new Blob([contents],{type}));const a=make("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
