@@ -49,3 +49,5 @@ In Today’s **Review Inbox**, use **Move to…** to file a thought under Short-
 If another open tab sharing the same storage has saved newer entries, a stale save is blocked. Tap **Load latest entries**, then retry. Text in the main capture box stays put; finish or copy any unfinished list edits first. This does not sync separate devices or browser profiles.
 
 Unfinished text in the capture box is kept as one local draft and restored after reopening. **Discard draft** clears it without touching saved entries, and a successful capture clears the draft. Drafts are not part of exported backups.
+
+In **Short-term**, use **Show** to separate tasks with a deadline, tasks without one, and important dates. Dated views run earliest to latest. Filtering does not change your tasks or daily priorities.

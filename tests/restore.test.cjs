@@ -21,7 +21,7 @@ function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery
  const date=class extends Date {constructor(...xs){super(...(xs.length?xs:now))}};
  vm.runInNewContext(script,{Date:date,Blob,setTimeout(){},URL:{createObjectURL(blob){downloads.push(blob);return "blob:test"}},document:{body:new Node("body"),getElementById:get,createElement:tag=>new Node(tag),addEventListener(){}},localStorage:{getItem(k){return store.get(k)??null},setItem(k,v){if(k===primary&&failPrimary||k===recovery&&failRecovery)throw Error('Storage full');writes.push(k);store.set(k,v)},removeItem(k){store.delete(k)}}});
  function button(id, name){const matches=find(get(id),n=>n.tag==='button'&&n.textContent===name);assert.equal(matches.length,1,name);matches[0].onclick()}
- return {captureOpen:()=>get("capture").hidden===false,captureButton:()=>get("jump-capture").textContent,toggleFocused:()=>get("jump-capture").focused===true,escapeCapture:()=>get("capture").onkeydown?.({key:"Escape",preventDefault(){}}),typeDraft(text){get("thought").value=text;get("thought").oninput?.()},discard:()=>get("discard-draft").onclick?.(),draftNotice:()=>get("draft-notice").textContent,refresh:()=>get("refresh-entries").onclick(),refreshVisible:()=>get("refresh-entries").hidden===false,draft:()=>get("thought").value,reviewMove(id,value){const move=find(get("entries"),n=>n.id===("review-move-"+id))[0];assert.ok(move);move.value=value;move.onchange()},pickTomorrow(id){const picker=find(get("entries"),n=>n.id==="tomorrow-pick")[0];assert.ok(picker,"Tomorrow picker");picker.value=id;picker.onchange()},saveDate(text,date){const form=find(get("entries"),n=>n.id==="important-date-form")[0];assert.ok(form);find(form,n=>n.id==="important-date-title")[0].value=text;find(form,n=>n.id==="important-date-day")[0].value=date;form.onsubmit({preventDefault(){}})},clickInPriority(text,name){const card=find(get("entries"),n=>n.tag==="article"&&n.childNodes[0]?.textContent===text)[0];assert.ok(card,text);const target=find(card,n=>n.tag==="button"&&n.textContent===name)[0];assert.ok(target,name);target.onclick()},order(){return find(get("entries"),n=>n.tag==="section")[0].childNodes.filter(n=>n.tag==="article").map(n=>n.childNodes[0].textContent)},moveTo(bucket){const move=find(get("entries"),n=>n.tag==="select")[0];assert.ok(move);move.value=bucket;move.onchange()},capture(text){get("thought").value=text;get("capture").onsubmit({preventDefault(){}})},jumpToCapture:()=>get("jump-capture").onclick?.(),captureFocused:()=>get("thought").focused===true,dateVisible:()=>get("today-date").hidden===false,setField(id,value){const input=find(get('entries'),n=>n.id===id)[0];assert.ok(input,id);input.value=value},search(q){const field=find(get('entries'),n=>n.id==='search-query')[0];field.value=q;field.oninput()},review(){return find(get('entries'),n=>n.tag==='details'&&n.childNodes[0]?.textContent?.startsWith('Review Inbox'))[0]},heading:()=>get('heading').textContent,undoVisible:()=>get('undo-completion').hidden===false,undo:()=>get('undo-completion').onclick(),tab:name=>button('views',name),downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,importRows:rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}}),click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
+ return {shortFilter(value){const select=find(get("entries"),n=>n.id==="short-filter")[0];assert.ok(select,"Short-term filter");select.value=value;select.onchange()},shortFilterValue:()=>find(get("entries"),n=>n.id==="short-filter")[0]?.value,cardTitles:()=>find(get("entries"),n=>n.tag==="article").map(n=>n.childNodes[0].textContent),captureOpen:()=>get("capture").hidden===false,captureButton:()=>get("jump-capture").textContent,toggleFocused:()=>get("jump-capture").focused===true,escapeCapture:()=>get("capture").onkeydown?.({key:"Escape",preventDefault(){}}),typeDraft(text){get("thought").value=text;get("thought").oninput?.()},discard:()=>get("discard-draft").onclick?.(),draftNotice:()=>get("draft-notice").textContent,refresh:()=>get("refresh-entries").onclick(),refreshVisible:()=>get("refresh-entries").hidden===false,draft:()=>get("thought").value,reviewMove(id,value){const move=find(get("entries"),n=>n.id===("review-move-"+id))[0];assert.ok(move);move.value=value;move.onchange()},pickTomorrow(id){const picker=find(get("entries"),n=>n.id==="tomorrow-pick")[0];assert.ok(picker,"Tomorrow picker");picker.value=id;picker.onchange()},saveDate(text,date){const form=find(get("entries"),n=>n.id==="important-date-form")[0];assert.ok(form);find(form,n=>n.id==="important-date-title")[0].value=text;find(form,n=>n.id==="important-date-day")[0].value=date;form.onsubmit({preventDefault(){}})},clickInPriority(text,name){const card=find(get("entries"),n=>n.tag==="article"&&n.childNodes[0]?.textContent===text)[0];assert.ok(card,text);const target=find(card,n=>n.tag==="button"&&n.textContent===name)[0];assert.ok(target,name);target.onclick()},order(){return find(get("entries"),n=>n.tag==="section")[0].childNodes.filter(n=>n.tag==="article").map(n=>n.childNodes[0].textContent)},moveTo(bucket){const move=find(get("entries"),n=>n.tag==="select")[0];assert.ok(move);move.value=bucket;move.onchange()},capture(text){get("thought").value=text;get("capture").onsubmit({preventDefault(){}})},jumpToCapture:()=>get("jump-capture").onclick?.(),captureFocused:()=>get("thought").focused===true,dateVisible:()=>get("today-date").hidden===false,setField(id,value){const input=find(get('entries'),n=>n.id===id)[0];assert.ok(input,id);input.value=value},search(q){const field=find(get('entries'),n=>n.id==='search-query')[0];field.value=q;field.oninput()},review(){return find(get('entries'),n=>n.tag==='details'&&n.childNodes[0]?.textContent?.startsWith('Review Inbox'))[0]},heading:()=>get('heading').textContent,undoVisible:()=>get('undo-completion').hidden===false,undo:()=>get('undo-completion').onclick(),tab:name=>button('views',name),downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,importRows:rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}}),click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
 }
 const row=(id,rest)=>({id,text:id,bucket:'inbox',done:false,created:0,due:'',...rest});
 const active=(n)=>Array.from({length:n},(_,i)=>row('priority'+i,{plannedFor:today}));
@@ -241,7 +241,7 @@ test('Open item takes you to the original list and search keeps the query during
  const data=[row('Call landlord',{bucket:'short',due:today}),row('Legacy idea')];
  const app=load(data);app.tab('Search');app.search('LANDLORD');app.click('Open item');
  assert.ok(app.nodes('p').includes('Call landlord'));
- assert.ok(app.nodes('div').some(text=>text?.includes('Due '+today)));
+ assert.ok(app.nodes('div').some(text=>text?.startsWith('Due · ')));
  app.tab('Search');assert.deepEqual(app.nodes('p'),['1 match','Call landlord']);
  const reopened=load(app.stored());reopened.tab('Search');
  assert.ok(reopened.nodes('p').includes('Type a word to find a saved item.'));
@@ -600,4 +600,35 @@ test('a rejected capture leaves the box open for retry',()=>{
  assert.equal(app.captureOpen(),true);
  assert.equal(app.draft(),'Keep my text');
  assert.match(app.status(),/couldn’t save/i);
+});
+
+test('Short-term can show deadlines in date order, undated tasks, or events without changing any entries',()=>{
+ const base=[row('Later',{bucket:'short',due:'2026-12-29'}),row('Appointment',{bucket:'short',kind:'date',due:today}),row('No date',{bucket:'short'}),row('Overdue',{bucket:'short',due:yesterday}),row('Inbox dated',{due:today}),row('Archived',{bucket:'short',kind:'date',due:today,done:true})];
+ const app=load(base);app.tab('Short-term · 4');
+ assert.deepEqual(app.cardTitles(),['Later','Appointment','No date','Overdue']);
+ app.shortFilter('deadline');assert.deepEqual(app.cardTitles(),['Overdue','Later']);
+ app.shortFilter('undated');assert.deepEqual(app.cardTitles(),['No date']);
+ app.shortFilter('event');assert.deepEqual(app.cardTitles(),['Appointment']);
+ app.shortFilter('all');assert.deepEqual(app.cardTitles(),['Later','Appointment','No date','Overdue']);
+ assert.deepEqual(app.stored(),base);assert.deepEqual(app.writes,[]);
+});
+
+test('filter stays available after an empty result and Search can open an excluded item',()=>{
+ const base=[row('Appointment',{bucket:'short',kind:'date',due:today})];
+ const app=load(base);app.tab('Short-term · 1');app.shortFilter('deadline');
+ assert.deepEqual(app.cardTitles(),[]);assert.equal(app.shortFilterValue(),'deadline');
+ assert.ok(app.nodes('p').includes('No short-term tasks with a deadline.'));
+ app.tab('Search');app.search('appointment');app.click('Open item');
+ assert.deepEqual(app.cardTitles(),['Appointment']);
+ assert.equal(app.shortFilterValue(),'all');
+ assert.deepEqual(app.writes,[]);
+});
+
+test('Edit date on Today opens the event even when Short-term was filtered to tasks',()=>{
+ const base=[row('Appointment',{bucket:'short',kind:'date',due:today}),row('Errand',{bucket:'short'})];
+ const app=load(base);app.tab('Short-term · 2');app.shortFilter('undated');
+ app.tab('Today');app.click('Edit date');
+ assert.equal(app.heading(),'Short-term');
+ assert.ok(app.cardTitles().includes('Appointment'));
+ assert.equal(app.shortFilterValue(),'all');
 });

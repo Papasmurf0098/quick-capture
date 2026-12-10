@@ -12,6 +12,9 @@
 #draft-notice{color:var(--sub);font-size:.875rem;overflow-wrap:anywhere}
 #capture:not([hidden]){margin-block:10px 0}
 #status:not(:empty){margin-top:6px}
+#short-filter-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:10px}
+#short-filter{min-height:44px;max-width:100%;min-width:0;font-size:16px}
+#short-filter-count{color:var(--sub);font-size:.875rem}
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -24,7 +27,7 @@
 const KEY="quick-capture-v1", labels={inbox:"Inbox",short:"Short-term",long:"Long-term",ideas:"Ideas",done:"Done"};
 const get=id=>document.getElementById(id);
 const make=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;return node};
-let entries=[],view="today",undoDoneId=null,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="";
+let entries=[],view="today",undoDoneId=null,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all";
 const views={today:"Today",inbox:labels.inbox,short:labels.short,long:labels.long,done:labels.done,search:"Search"};
 function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 let viewedDay=dayKey();
@@ -334,7 +337,7 @@ function todayView(root){
   if(kind==="goal"){
    if(e.nextStep&&!planned&&!step?.done&&!isPriorityOn(step,today)){const pick=make("button","Add next step to Today");pick.onclick=()=>pickNextStep(e);actions.append(pick)}
   }else if(kind==="date"){
-   const edit=make("button","Edit date");edit.type="button";edit.onclick=()=>{view="short";render();(get("entry-"+e.id)??get("heading")).focus()};actions.append(edit);
+   const edit=make("button","Edit date");edit.type="button";edit.onclick=()=>{view="short";shortFilter="all";render();(get("entry-"+e.id)??get("heading")).focus()};actions.append(edit);
   }else if(!planned||kind==="priority"){
    const pick=make("button",planned?"Remove from Today":"Add to Today");
    pick.onclick=()=>{if(kind==="inbox")reviewReceipt="";plan(e.id);if(kind==="inbox"){const updated=get("review-inbox-summary");(updated??get("heading")).focus()}};
@@ -415,12 +418,34 @@ function searchView(root){
    if(e.milestone)card.append(milestoneLine(e))
    const actions=make("div");actions.className="actions";
    const open=make("button","Open item");open.type="button";open.setAttribute("aria-label","Open "+e.text);
-   open.onclick=()=>{view=group(e);render();(get("entry-"+e.id)??get("heading")).focus()};
+   open.onclick=()=>{view=group(e);if(view==="short")shortFilter="all";render();(get("entry-"+e.id)??get("heading")).focus()};
    actions.append(open);card.append(actions);results.append(card);
   }
  }
  input.oninput=()=>{searchQuery=input.value;refresh()};
  refresh();
+}
+const shortFilters={
+ all:{label:"All items",empty:"Nothing here yet."},
+ deadline:{label:"With a deadline",empty:"No short-term tasks with a deadline."},
+ undated:{label:"No deadline",empty:"No short-term tasks without a deadline."},
+ event:{label:"Important dates",empty:"No important dates in this list."}
+};
+function showShortFilter(all,root){
+ const shown=shortFilter==="all"?all:shortFilter==="event"?all.filter(e=>e.kind==="date"):
+  all.filter(e=>e.kind!=="date"&&realDate(e.due)===(shortFilter==="deadline"));
+ if(shortFilter==="deadline"||shortFilter==="event")shown.sort((a,b)=>a.due.localeCompare(b.due));
+ if(all.length||shortFilter!=="all"){
+  const bar=make("div");bar.id="short-filter-bar";
+  const label=make("label","Show");label.htmlFor="short-filter";
+  const select=make("select");select.id="short-filter";select.setAttribute("aria-label","Show short-term items");
+  for(const [key,info] of Object.entries(shortFilters)){const option=make("option",info.label);option.value=key;select.append(option)}
+  select.value=shortFilter;
+  select.onchange=()=>{if(Object.hasOwn(shortFilters,select.value)){shortFilter=select.value;render();get("short-filter")?.focus()}};
+  const count=make("span",shortFilter==="all"?"":shown.length+" of "+all.length+" shown");
+  count.id="short-filter-count";count.setAttribute("role","status");bar.append(label,select,count);root.append(bar);
+ }
+ return shown;
 }
 function render(){
  reviewStatusNode=null;
@@ -441,9 +466,12 @@ function render(){
   const note=make("p","Save thoughts here without putting them on Today. Move an idea to Inbox when you want to act on it.");
   note.className="ideas-note quiet";get("entries").append(note);
  }
- const list=entries.filter(e=>group(e)===view);
- if(!list.length){const p=make("p",view==="inbox"?"Inbox is clear. Tap New capture to add a thought.":"Nothing here yet.");p.className="empty";get("entries").append(p)}
- for(const e of list){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const meta=make("div",e.kind==="date"?"Important date · "+humanDate(e.due):"Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due&&e.bucket!=="ideas"?" · Due "+e.due:""));meta.className="meta";card.append(make("p",e.text),meta);
+ const all=entries.filter(e=>group(e)===view), list=view==="short"?showShortFilter(all,get("entries")):all;
+ if(!list.length){const p=make("p",view==="inbox"?"Inbox is clear. Tap New capture to add a thought.":view==="short"?shortFilters[shortFilter].empty:"Nothing here yet.");p.className="empty";get("entries").append(p)}
+ for(const e of list){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const shortDue=view==="short"&&e.kind!=="date"&&realDate(e.due);
+ const late=shortDue&&e.due<dayKey();
+ const meta=make("div",e.kind==="date"?"Important date · "+humanDate(e.due):shortDue?(late?"Overdue · ":"Due · ")+humanDate(e.due):"Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due&&e.bucket!=="ideas"&&view!=="short"?" · Due "+e.due:""));
+ meta.className=late?"meta overdue":"meta";card.append(make("p",e.text),meta);
  const actions=make("div");actions.className="actions";if(e.bucket!=="ideas"||e.done){const done=make("button",e.done?"Restore":e.kind==="date"?"Archive date":"Mark done");done.onclick=()=>{if(e.done){restore(e);get("heading").focus()}else markDone(e)};actions.append(done)}actions.append(editButton(e,card));
  if(!e.done&&e.kind==="date"){
   const date=make("input");date.type="date";date.value=e.due;date.required=true;date.setAttribute("aria-label","Change important date");
