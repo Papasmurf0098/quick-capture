@@ -35,3 +35,5 @@ On a long-term goal, open **Add a milestone** to name one outcome that would sho
 **New capture** at the top of every screen jumps straight to the typing or dictation field. Today puts the date beside its heading so your priorities start sooner.
 
 Tap **Ideas** in the Inbox to save thoughts without turning them into tasks. You can also pick **Ideas** in an existing item’s move menu. Parked ideas stay off Today and remain searchable. If you move an idea back to a task list, it keeps its original due date but does not become a Today priority automatically.
+
+When you have more than one Today priority, use **Put first** to move a task to the top of the list. This only changes the order of the priorities you already chose for that day, not their deadlines or original lists.

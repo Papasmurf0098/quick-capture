@@ -21,7 +21,7 @@ function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"
 let viewedDay=dayKey();
 function humanDate(date){const [y,m,d]=date.split("-").map(Number);const local=new Date(0);local.setFullYear(y,m-1,d);local.setHours(12,0,0,0);return local.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",...(y!==new Date().getFullYear()?{year:"numeric"}:{})})}
 const announce=(msg)=>{get("status").textContent=msg};
-function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=4000&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&(e.milestone===undefined||typeof e.milestone==="string"&&e.milestone.length<=160)&&(e.milestoneReached===undefined||typeof e.milestoneReached==="boolean")&&(e.goalId===undefined||typeof e.goalId==="string")&&(e.goalStep===undefined||typeof e.goalStep==="string"&&e.goalStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
+function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=4000&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&(e.todayRank===undefined||Number.isSafeInteger(e.todayRank)&&e.todayRank>=0)&&(e.milestone===undefined||typeof e.milestone==="string"&&e.milestone.length<=160)&&(e.milestoneReached===undefined||typeof e.milestoneReached==="boolean")&&(e.goalId===undefined||typeof e.goalId==="string")&&(e.goalStep===undefined||typeof e.goalStep==="string"&&e.goalStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
 const RECOVERY_KEY=KEY+"-recovery";
 let unreadable=null,recoveryCopy=null,readBlocked=false;
 function storageNotice(){
@@ -86,6 +86,17 @@ function group(e){return e.done?"done":e.bucket}
 const MAX_PRIORITIES=3;
 const isPriorityOn=(entry,day)=>!entry.done&&entry.bucket!=="ideas"&&entry.plannedFor===day;
 const priorityCount=(day,list=entries)=>list.filter(e=>isPriorityOn(e,day)).length;
+function prioritiesOn(day){
+ return entries.filter(e=>isPriorityOn(e,day)).sort((a,b)=>(a.todayRank??Number.MAX_SAFE_INTEGER)-(b.todayRank??Number.MAX_SAFE_INTEGER));
+}
+function putFirst(id){
+ const order=prioritiesOn(dayKey()),at=order.findIndex(e=>e.id===id);
+ if(at<1)return;
+ order.unshift(order.splice(at,1)[0]);
+ const ranked=new Map(order.map((e,i)=>[e.id,i]));
+ save(entries.map(e=>ranked.has(e.id)?{...e,todayRank:ranked.get(e.id)}:e),"Moved to the top of Today.");
+ (get("priority-"+id)??get("heading")).focus();
+}
 function todayIsFull(today){return priorityCount(today)>=MAX_PRIORITIES}
 function markDone(e){
  update(e.id,{done:true},"Marked done. Undo completion is available.",e.id);
@@ -99,9 +110,9 @@ function restore(e){
 function plan(id){
  const item=entries.find(e=>e.id===id);if(!item||item.done||item.bucket==="ideas")return;
  const today=dayKey();
- if(item.plannedFor===today){update(id,{plannedFor:""},"Removed from Today. The original item is still saved.");return}
+ if(item.plannedFor===today){update(id,{plannedFor:"",todayRank:undefined},"Removed from Today. The original item is still saved.");return}
  if(todayIsFull(today)){announce("Today already has three priorities. Remove or finish one before adding another.");return}
- update(id,{plannedFor:today},"Added to Today.");
+ update(id,{plannedFor:today,todayRank:undefined},"Added to Today.");
 }
 function linkedStep(goal){return entries.find(e=>e.bucket!=="ideas"&&e.goalId===goal.id&&e.goalStep===goal.nextStep)}
 function pickNextStep(goal){
@@ -147,6 +158,7 @@ function todayView(root){
  const today=dayKey();viewedDay=today;
  get("today-date").textContent=humanDate(today);
  const active=entries.filter(e=>!e.done&&e.bucket!=="ideas");
+ const priorities=prioritiesOn(today);
  function section(title){const part=make("section");part.className="today-section";part.append(make("h3",title));root.append(part);return part}
  function row(e,kind){
   const card=make("article");card.className="entry";card.append(make("p",e.text));
@@ -166,7 +178,13 @@ function todayView(root){
   if(kind==="priority"&&e.goalId){const goal=entries.find(g=>g.id===e.goalId);if(goal){const context=make("p","Goal: "+goal.text);context.className="quiet";card.append(context)}}
   if(step?.done||step?.plannedFor===today){const status=make("p",step.done?"Next step done. Choose a new one when you’re ready.":"Next step is on Today.");status.className="quiet";card.append(status)}
   const actions=make("div");actions.className="actions";
-  if(kind==="priority"){actions.append(editButton(e,card));const done=make("button","Mark done");done.onclick=()=>markDone(e);actions.append(done)}
+  if(kind==="priority"){
+   card.id="priority-"+e.id;card.tabIndex=-1;actions.append(editButton(e,card));
+   const done=make("button","Mark done");done.onclick=()=>markDone(e);actions.append(done);
+   if(e!==priorities[0]){
+    const first=make("button","Put first");first.type="button";first.setAttribute("aria-label","Put "+e.text+" first");first.onclick=()=>putFirst(e.id);actions.append(first);
+   }
+  }
   if(kind==="goal"){const edit=make("button","Edit goal");edit.onclick=()=>{view="long";render();(get("entry-"+e.id)??get("heading")).focus()};actions.append(edit)}
   const planned=e.plannedFor===today;
   if(kind==="goal"){
@@ -182,7 +200,6 @@ function todayView(root){
   if(!list.length){const p=make("p",fallback);p.className="empty";target.append(p);return}
   for(const e of list)target.append(row(e,kind));
  }
- const priorities=active.filter(e=>e.plannedFor===today);
  const prioritySection=section("My priorities · "+priorities.length+"/"+MAX_PRIORITIES);
  fill(prioritySection,priorities,"priority","Nothing picked yet. Add a priority from the Inbox, a goal, or a deadline below.");
  const inbox=active.filter(e=>e.bucket==="inbox"&&e.plannedFor!==today).sort((a,b)=>b.created-a.created);
@@ -291,8 +308,8 @@ get("file").onchange=async(event)=>{
   const fresh=data.filter(e=>{if(ids.has(e.id))return false;ids.add(e.id);return true});
   if(!fresh.length){announce("No new items in that backup.");return}
   const today=dayKey(),incoming=priorityCount(today,fresh);
-  const conflict=incoming>0&&priorityCount(today)+incoming>MAX_PRIORITIES;
-  const imported=conflict?fresh.map(e=>isPriorityOn(e,today)?{...e,plannedFor:""}:e):fresh;
+  const local=priorityCount(today),conflict=incoming>0&&local+incoming>MAX_PRIORITIES;
+  const imported=fresh.map(e=>isPriorityOn(e,today)?(conflict?{...e,plannedFor:"",todayRank:undefined}:local?{...e,todayRank:undefined}:e):e);
   save([...entries,...imported],"Imported "+fresh.length+" item(s)."+(conflict?" The backup’s Today picks didn’t fit. Find those items in their original lists and choose their priorities yourself.":""));
  }catch{announce("Could not import that Quick Capture backup.")}finally{event.target.value=""}
 };
