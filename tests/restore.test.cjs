@@ -12,16 +12,16 @@ class Node {
  click(){}
  remove(){}
 }
-function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,now=[2026,11,9,12]}={}){
+function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,failPrimary=false,now=[2026,11,9,12]}={}){
  const ids=new Map();
  const get=id=>{if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
  const find=(parent,fn)=>parent.childNodes.flatMap(child=>[...(fn(child)?[child]:[]),...find(child,fn)]);
  const primary="quick-capture-v1", recovery=primary+"-recovery";
  const store=sharedStore??new Map([[primary,raw]]), writes=[], downloads=[];if(previousRecovery!==null)store.set(recovery,previousRecovery);
  const date=class extends Date {constructor(...xs){super(...(xs.length?xs:now))}};
- vm.runInNewContext(script,{Date:date,Blob,setTimeout(){},URL:{createObjectURL(blob){downloads.push(blob);return "blob:test"}},document:{body:new Node("body"),getElementById:get,createElement:tag=>new Node(tag),addEventListener(){}},localStorage:{getItem(k){return store.get(k)??null},setItem(k,v){if(k===recovery&&failRecovery)throw Error('Storage full');writes.push(k);store.set(k,v)}}});
+ vm.runInNewContext(script,{Date:date,Blob,setTimeout(){},URL:{createObjectURL(blob){downloads.push(blob);return "blob:test"}},document:{body:new Node("body"),getElementById:get,createElement:tag=>new Node(tag),addEventListener(){}},localStorage:{getItem(k){return store.get(k)??null},setItem(k,v){if(k===primary&&failPrimary||k===recovery&&failRecovery)throw Error('Storage full');writes.push(k);store.set(k,v)},removeItem(k){store.delete(k)}}});
  function button(id, name){const matches=find(get(id),n=>n.tag==='button'&&n.textContent===name);assert.equal(matches.length,1,name);matches[0].onclick()}
- return {refresh:()=>get("refresh-entries").onclick(),refreshVisible:()=>get("refresh-entries").hidden===false,draft:()=>get("thought").value,reviewMove(id,value){const move=find(get("entries"),n=>n.id===("review-move-"+id))[0];assert.ok(move);move.value=value;move.onchange()},pickTomorrow(id){const picker=find(get("entries"),n=>n.id==="tomorrow-pick")[0];assert.ok(picker,"Tomorrow picker");picker.value=id;picker.onchange()},saveDate(text,date){const form=find(get("entries"),n=>n.id==="important-date-form")[0];assert.ok(form);find(form,n=>n.id==="important-date-title")[0].value=text;find(form,n=>n.id==="important-date-day")[0].value=date;form.onsubmit({preventDefault(){}})},clickInPriority(text,name){const card=find(get("entries"),n=>n.tag==="article"&&n.childNodes[0]?.textContent===text)[0];assert.ok(card,text);const target=find(card,n=>n.tag==="button"&&n.textContent===name)[0];assert.ok(target,name);target.onclick()},order(){return find(get("entries"),n=>n.tag==="section")[0].childNodes.filter(n=>n.tag==="article").map(n=>n.childNodes[0].textContent)},moveTo(bucket){const move=find(get("entries"),n=>n.tag==="select")[0];assert.ok(move);move.value=bucket;move.onchange()},capture(text){get("thought").value=text;get("capture").onsubmit({preventDefault(){}})},jumpToCapture:()=>get("jump-capture").onclick?.(),captureFocused:()=>get("thought").focused===true,dateVisible:()=>get("today-date").hidden===false,setField(id,value){const input=find(get('entries'),n=>n.id===id)[0];assert.ok(input,id);input.value=value},search(q){const field=find(get('entries'),n=>n.id==='search-query')[0];field.value=q;field.oninput()},review(){return find(get('entries'),n=>n.tag==='details'&&n.childNodes[0]?.textContent?.startsWith('Review Inbox'))[0]},heading:()=>get('heading').textContent,undoVisible:()=>get('undo-completion').hidden===false,undo:()=>get('undo-completion').onclick(),tab:name=>button('views',name),downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,importRows:rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}}),click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
+ return {typeDraft(text){get("thought").value=text;get("thought").oninput?.()},discard:()=>get("discard-draft").onclick?.(),draftNotice:()=>get("draft-notice").textContent,refresh:()=>get("refresh-entries").onclick(),refreshVisible:()=>get("refresh-entries").hidden===false,draft:()=>get("thought").value,reviewMove(id,value){const move=find(get("entries"),n=>n.id===("review-move-"+id))[0];assert.ok(move);move.value=value;move.onchange()},pickTomorrow(id){const picker=find(get("entries"),n=>n.id==="tomorrow-pick")[0];assert.ok(picker,"Tomorrow picker");picker.value=id;picker.onchange()},saveDate(text,date){const form=find(get("entries"),n=>n.id==="important-date-form")[0];assert.ok(form);find(form,n=>n.id==="important-date-title")[0].value=text;find(form,n=>n.id==="important-date-day")[0].value=date;form.onsubmit({preventDefault(){}})},clickInPriority(text,name){const card=find(get("entries"),n=>n.tag==="article"&&n.childNodes[0]?.textContent===text)[0];assert.ok(card,text);const target=find(card,n=>n.tag==="button"&&n.textContent===name)[0];assert.ok(target,name);target.onclick()},order(){return find(get("entries"),n=>n.tag==="section")[0].childNodes.filter(n=>n.tag==="article").map(n=>n.childNodes[0].textContent)},moveTo(bucket){const move=find(get("entries"),n=>n.tag==="select")[0];assert.ok(move);move.value=bucket;move.onchange()},capture(text){get("thought").value=text;get("capture").onsubmit({preventDefault(){}})},jumpToCapture:()=>get("jump-capture").onclick?.(),captureFocused:()=>get("thought").focused===true,dateVisible:()=>get("today-date").hidden===false,setField(id,value){const input=find(get('entries'),n=>n.id===id)[0];assert.ok(input,id);input.value=value},search(q){const field=find(get('entries'),n=>n.id==='search-query')[0];field.value=q;field.oninput()},review(){return find(get('entries'),n=>n.tag==='details'&&n.childNodes[0]?.textContent?.startsWith('Review Inbox'))[0]},heading:()=>get('heading').textContent,undoVisible:()=>get('undo-completion').hidden===false,undo:()=>get('undo-completion').onclick(),tab:name=>button('views',name),downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,importRows:rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}}),click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
 }
 const row=(id,rest)=>({id,text:id,bucket:'inbox',done:false,created:0,due:'',...rest});
 const active=(n)=>Array.from({length:n},(_,i)=>row('priority'+i,{plannedFor:today}));
@@ -521,4 +521,48 @@ test('refresh of a corrupted update keeps the capture draft and original recover
  second.capture(second.draft());
  assert.equal(second.recovery(),'Unreadable data!');
  assert.equal(second.stored()[0].text,'Preserved draft');
+});
+
+test('an unfinished multiline capture returns on reopen, then saves once with no draft left',()=>{
+ const base=[row('Original')], sharedStore=new Map([['quick-capture-v1',JSON.stringify(base)]]);
+ const text='Call the mechanic\nAsk for a quote';
+ const app=load(base,{sharedStore});app.typeDraft(text);
+ assert.deepEqual(app.stored(),base);
+ const reopened=load(base,{sharedStore});
+ assert.equal(reopened.draft(),text);
+ assert.match(reopened.draftNotice(),/restored/i);
+ reopened.capture(reopened.draft());
+ assert.deepEqual(reopened.stored().map(e=>e.text),[text,'Original']);
+ assert.ok(!load([],{sharedStore}).draft());
+});
+
+test('discarding an unfinished draft does not remove or modify existing entries',()=>{
+ const base=[row('Existing')], sharedStore=new Map([['quick-capture-v1',JSON.stringify(base)]]);
+ const app=load(base,{sharedStore});app.typeDraft('Discard me');app.discard();
+ assert.ok(!app.draft());
+ assert.ok(!load(base,{sharedStore}).draft());
+ assert.deepEqual(app.stored(),base);
+});
+
+test('an older tab cannot wipe a newer draft when it saves its own text',()=>{
+ const base=[row('Existing')], sharedStore=new Map([['quick-capture-v1',JSON.stringify(base)]]);
+ const first=load(base,{sharedStore}), second=load(base,{sharedStore});
+ first.typeDraft('Preserve my draft');
+ second.typeDraft('Other capture');
+ assert.match(second.draftNotice(),/another tab/i);
+ second.capture(second.draft());
+ assert.equal(load(base,{sharedStore}).draft(),'Preserve my draft');
+ assert.equal(second.stored()[0].text,'Other capture');
+});
+
+test('a failed capture write leaves its draft recoverable and does not create duplicates on retry',()=>{
+ const base=[row('Existing')], sharedStore=new Map([['quick-capture-v1',JSON.stringify(base)]]);
+ const app=load(base,{sharedStore,failPrimary:true});
+ app.typeDraft('Try again later');
+ app.capture(app.draft());
+ assert.equal(app.draft(),'Try again later');
+ assert.deepEqual(app.stored(),base);
+ const reopened=load(base,{sharedStore});
+ reopened.capture(reopened.draft());
+ assert.equal(reopened.stored().filter(e=>e.text==='Try again later').length,1);
 });

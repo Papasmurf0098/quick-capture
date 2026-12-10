@@ -7,12 +7,15 @@
 .ideas-link{min-height:44px;margin:0 0 5px}.ideas-note{margin:2px 0 9px;color:var(--sub)}.date-form{margin:7px 0}.date-form .date-fields{display:grid;gap:9px;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.date-form input{width:100%;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--paper);color:var(--ink);font-size:16px}.date-form button,.add-date-summary{min-height:44px}.add-date-summary{padding-block:10px}.date-tag{color:var(--blue);font-weight:650}@media(max-width:430px){.date-form .date-fields{grid-template-columns:minmax(0,1fr)}}.tomorrow-summary{min-height:44px;padding-block:10px}.tomorrow-plan{padding:9px 0}.tomorrow-plan label{display:block;margin-bottom:4px}.tomorrow-plan select{width:100%;min-width:0;min-height:44px;font-size:16px}.tomorrow-plan ol{margin:0 0 10px;padding-inline-start:1.3em}.tomorrow-plan li{margin:6px 0;overflow-wrap:anywhere}.tomorrow-plan li button{display:block;min-height:44px;margin-top:3px}.review-sort{min-height:44px;min-width:0;max-width:100%;font-size:16px}.review-receipt:not(:empty){margin:6px 0;color:var(--blue)}.review-receipt:empty{margin:0}.completed-summary{min-height:44px;padding-block:10px}.completed-list{margin:0 0 8px;padding-inline-start:1.35em;color:var(--sub)}.completed-list li{margin:4px 0;overflow-wrap:anywhere;white-space:pre-wrap}.completed-open{min-height:44px}#refresh-panel:not([hidden]){margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
 #refresh-panel p{margin:0 0 8px}
 #refresh-entries{min-height:44px}
+#draft-controls:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin:4px 0}
+#discard-draft{min-height:44px;font-size:.875rem}
+#draft-notice{color:var(--sub);font-size:.875rem;overflow-wrap:anywhere}
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button">New capture</button></header>
 <nav aria-label="Lists" id="views"></nav>
 <section aria-labelledby="heading"><div class="view-header"><h2 id="heading" tabindex="-1"></h2><p id="today-date" class="quiet" hidden></p></div><button id="undo-completion" type="button" hidden>Undo completion</button><div id="entries"></div></section>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
-<form id="capture"><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" maxlength="4000" rows="2" required></textarea><div class="row"><button id="capture-submit" class="primary" type="submit">Capture</button><span class="hint">Type or use your keyboard mic</span></div><div id="status" role="status"></div></form><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
+<form id="capture"><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" maxlength="4000" rows="2" required></textarea><div class="row"><button id="capture-submit" class="primary" type="submit">Capture</button><span class="hint">Type or use your keyboard mic</span></div><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="discard-draft" type="button">Discard draft</button></div><div id="status" role="status"></div></form><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
 <footer><p>Entries are saved on this device in this app. No account, sync, or push reminders. Export a backup before clearing app data.</p><div class="row"><button type="button" id="export">Export backup</button><button type="button" id="import">Import backup</button><input hidden id="file" type="file" accept=".json,application/json"></div></footer>
 </main><script>
 "use strict";
@@ -65,7 +68,7 @@ get("refresh-entries").onclick=()=>{
  announce("Latest entries loaded. Retry your change.");
  (get("thought").value?get("thought"):get("heading")).focus();
 };
-function save(next,message,undoId=null){
+function save(next,message,undoId=null,requireDisk=false){
  let saved=true;
  try{
   if(readBlocked)throw Error();
@@ -80,7 +83,10 @@ function save(next,message,undoId=null){
   }
   const raw=JSON.stringify(next);
   localStorage.setItem(KEY,raw);loadedRaw=raw;unreadable=null;
- }catch{saved=false}
+ }catch{
+  if(requireDisk){announce("Couldn’t save this capture. Your text is still here; try again or copy it.");return false}
+  saved=false;
+ }
  sessionChanges=!saved;showRefresh(false);
  entries=next;undoDoneId=undoId;render();storageNotice();
  announce(saved?message:"Changes are only in this session, not saved on this device. Export a backup before closing.");
@@ -88,7 +94,15 @@ function save(next,message,undoId=null){
 }
 function update(id,fields,message,undoId=null){return save(entries.map(e=>e.id===id?{...e,...fields}:e),message,undoId)}
 const newId=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random();
-function add(text){text=text.trim();if(!text)return false;const bucket=view==="ideas"?"ideas":"inbox";if(view!=="today")view=bucket;const id=newId();return save([{id,text,bucket,done:false,created:Date.now(),due:""},...entries],bucket==="ideas"?"Idea saved.":"Captured in Inbox.");}
+function add(text){
+ text=text.trim();if(!text)return false;
+ const previous=view,bucket=view==="ideas"?"ideas":"inbox";
+ if(view!=="today")view=bucket;
+ const id=newId();
+ const saved=save([{id,text,bucket,done:false,created:Date.now(),due:""},...entries],bucket==="ideas"?"Idea saved.":"Captured in Inbox.",null,true);
+ if(!saved)view=previous;
+ return saved;
+}
 function editButton(e,card){
  const edit=make("button","Edit");edit.type="button";edit.setAttribute("aria-label","Edit "+e.text);
  edit.onclick=()=>{
@@ -448,7 +462,46 @@ get("undo-completion").onclick=()=>{
  restore(item);get("heading").focus();
 };
 get("jump-capture").onclick=()=>get("thought").focus();
-get("capture").onsubmit=event=>{event.preventDefault();const input=get("thought");if(add(input.value))input.value="";input.focus()};
+const DRAFT_KEY=KEY+"-draft", captureInput=get("thought");
+let savedDraft=null;
+function draftStatus(message=""){
+ get("draft-controls").hidden=!captureInput.value;
+ get("draft-notice").textContent=message;
+}
+function writeDraft(text){
+ const draft=text||null;
+ try{
+  if(localStorage.getItem(DRAFT_KEY)!==savedDraft)return "conflict";
+  if(draft!==savedDraft){
+   if(draft===null)localStorage.removeItem(DRAFT_KEY);
+   else localStorage.setItem(DRAFT_KEY,draft);
+   savedDraft=draft;
+  }
+  return "ok";
+ }catch{return "error"}
+}
+function rememberDraft(){
+ const result=writeDraft(captureInput.value);
+ draftStatus(result==="conflict"?"Another tab has a draft. This text is only in this tab.":result==="error"?"This draft couldn’t be kept after closing.":"Draft kept on this device.");
+}
+try{
+ savedDraft=localStorage.getItem(DRAFT_KEY);
+ if(savedDraft&&savedDraft.length<=4000){captureInput.value=savedDraft;draftStatus("Draft restored.")}
+}catch{}
+captureInput.oninput=rememberDraft;
+get("discard-draft").onclick=()=>{
+ if(writeDraft("")==="error"){draftStatus("Couldn’t discard this draft. Try again.");return}
+ captureInput.value="";draftStatus();announce("Draft discarded.");captureInput.focus();
+};
+get("capture").onsubmit=event=>{
+ event.preventDefault();
+ if(add(captureInput.value)){
+  const cleared=writeDraft("");
+  captureInput.value="";draftStatus();
+  if(cleared==="error")announce("Item saved, but the old draft couldn’t be cleared.");
+ }else if(captureInput.value)rememberDraft();
+ captureInput.focus();
+};
 get("thought").onkeydown=event=>{if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){event.preventDefault();get("capture").requestSubmit()}};
 function download(contents,type,name){const url=URL.createObjectURL(new Blob([contents],{type}));const a=make("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 get("export").onclick=()=>{download(JSON.stringify(entries,null,2),"application/json","quick-capture-backup.json");announce("Backup exported.")};
