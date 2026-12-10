@@ -15,6 +15,8 @@
 #short-filter-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:10px}
 #short-filter{min-height:44px;max-width:100%;min-width:0;font-size:16px}
 #short-filter-count{color:var(--sub);font-size:.875rem}
+#review-order-bar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 0 8px}
+#review-order{min-height:44px;max-width:100%;min-width:0;font-size:16px}
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -27,7 +29,7 @@
 const KEY="quick-capture-v1", labels={inbox:"Inbox",short:"Short-term",long:"Long-term",ideas:"Ideas",done:"Done"};
 const get=id=>document.getElementById(id);
 const make=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;return node};
-let entries=[],view="today",undoDoneId=null,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all";
+let entries=[],view="today",undoDoneId=null,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all",reviewOrder="newest";
 const views={today:"Today",inbox:labels.inbox,short:labels.short,long:labels.long,done:labels.done,search:"Search"};
 function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 let viewedDay=dayKey();
@@ -362,11 +364,27 @@ function todayView(root){
   const show=make("button","Open Done");show.type="button";show.className="completed-open";show.onclick=()=>{view="done";render();get("heading").focus()};
   panel.append(summary,list,show);prioritySection.append(panel);
  }
- const inbox=active.filter(e=>e.bucket==="inbox"&&!isPriorityOn(e,today)).sort((a,b)=>b.created-a.created);
+ const inbox=active.filter(e=>e.bucket==="inbox"&&!isPriorityOn(e,today)).sort((a,b)=>reviewOrder==="oldest"?a.created-b.created:b.created-a.created);
  if(inbox.length){
   const details=make("details");details.open=inboxReviewOpen;
   details.ontoggle=()=>{inboxReviewOpen=details.open};
   const summary=make("summary","Review Inbox · "+inbox.length);summary.id="review-inbox-summary";details.append(summary);
+  if(inbox.length>3||reviewOrder==="oldest"){
+   const bar=make("div");bar.id="review-order-bar";
+   const label=make("label","Order");label.htmlFor="review-order";
+   const select=make("select");select.id="review-order";select.setAttribute("aria-label","Inbox review order");
+   for(const [key,text] of [["newest","Newest first"],["oldest","Oldest first"]]){
+    const option=make("option",text);option.value=key;select.append(option);
+   }
+   select.value=reviewOrder;
+   select.onchange=()=>{
+    if(select.value!=="newest"&&select.value!=="oldest")return;
+    reviewOrder=select.value;inboxReviewOpen=true;render();
+    (get("review-order")??get("review-inbox-summary")??get("heading")).focus();
+   };
+   const count=make("span",Math.min(inbox.length,3)+" of "+inbox.length+" shown");count.className="hint";
+   bar.append(label,select,count);details.append(bar);
+  }
   for(const e of inbox.slice(0,3))details.append(row(e,"inbox"));
   if(inbox.length>3){const more=make("button","Open full Inbox");more.type="button";more.onclick=()=>{view="inbox";render();get("heading").focus()};details.append(more)}
   prioritySection.append(details);
