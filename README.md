@@ -43,3 +43,5 @@ Use **Add important date** under **Deadlines & dates** on Today for an appointme
 Use **Plan tomorrow** under My priorities to choose up to three saved tasks for the next day. Those choices appear on Today when that local date arrives. You can choose the same task for both days, and changing one plan doesn’t change the other. Imports preserve your existing plans if there isn’t room for more picks.
 
 In Today’s **Review Inbox**, use **Move to…** to file a thought under Short-term, Long-term, or Ideas without leaving Today. Moving to a task list preserves existing plans. Moving to Ideas takes the item off your plans, but keeps its text and date.
+
+**Completed today** appears under My priorities once you finish a task. It stays visible through the same local day and doesn’t use a priority slot. The Done list still includes older items; the app doesn’t guess when old entries were completed.

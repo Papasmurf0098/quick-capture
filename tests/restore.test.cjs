@@ -454,3 +454,30 @@ test('parking an inbox thought leaves a receipt and does not delete it',()=>{
  assert.ok(app.nodes('p').some(line=>line?.includes('Saved in Ideas')));
  app.tab('Inbox · 0');app.click('Ideas · 1');assert.ok(app.nodes('p').includes(thought.text));
 });
+
+test('completed tasks remain visible on their day across reload without taking a priority slot',()=>{
+ const app=load([row('Finish draft',{plannedFor:today})]);app.click('Mark done');
+ const view=load(app.stored());
+ assert.ok(view.nodes('summary').includes('Completed today · 1'));
+ assert.deepEqual(view.nodes('li'),['Finish draft']);
+ assert.ok(view.nodes('p').includes('No priorities left on Today.'));
+ assert.equal(view.nodes('h3')[0],'My priorities · 0/3');
+ const next=load(app.stored(),{now:[2026,11,10,8]});
+ assert.ok(!next.nodes('summary').some(x=>x.startsWith('Completed today')));
+ next.tab('Done · 1');assert.ok(next.nodes('p').includes('Finish draft'));
+});
+
+test('undo removes today’s completion and keeps the saved original item',()=>{
+ const original=row('Send draft',{plannedFor:today,due:today});
+ const app=load([original]);app.click('Mark done');
+ assert.equal(app.stored()[0].completedOn,today);app.undo();
+ assert.deepEqual(app.stored(),[original]);
+ assert.ok(!app.nodes('summary').some(x=>x.startsWith('Completed today')));
+});
+
+test('existing Done items and archived dates are not reported as completed tasks today',()=>{
+ const app=load([row('Old entry',{done:true,plannedFor:today}),row('Birthday',{kind:'date',bucket:'short',due:today})]);
+ app.tab('Short-term · 1');app.click('Archive date');app.tab('Today');
+ assert.ok(!app.nodes('summary').some(x=>x.startsWith('Completed today')));
+ app.tab('Done · 2');assert.ok(app.nodes('p').includes('Old entry'));
+});
