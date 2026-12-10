@@ -4,7 +4,7 @@
 :root{font:16px/1.55 system-ui,sans-serif;color:#172636;background:#eaf2f6;--ink:#172636;--blue:#173f74;--sub:#3b5569;--line:#bed0db;--paper:#fbfdff}*{box-sizing:border-box}body{margin:0}main{max-width:760px;margin:auto;padding:clamp(20px,5vw,54px) clamp(15px,4vw,32px)}header{padding:21px 0 28px;border-top:5px solid var(--blue)}.label{letter-spacing:.14em;text-transform:uppercase;font-weight:750;font-size:.78rem;color:var(--blue)}h1{font:clamp(2.55rem,8vw,4.2rem)/1.08 Georgia,serif;letter-spacing:-.045em;margin:.2em 0 .16em}p{margin:.3em 0;color:var(--sub)}form,.entry{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:16px}form label{display:block;font-weight:750;margin-bottom:8px}textarea{width:100%;resize:vertical;min-height:85px;border:1px solid #7896ab;border-radius:8px;background:#fff;color:var(--ink);padding:10px}textarea,button,select,input{font:inherit}button,select,input[type=date]{min-height:42px;color:var(--blue);border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:5px 10px}button{cursor:pointer;font-weight:650}.primary,button[aria-pressed=true]{color:white;background:var(--blue);border-color:var(--blue)}.row,nav,.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row{justify-content:space-between;margin-top:5px}.hint,.meta,footer{font-size:.87rem;color:var(--sub)}nav{margin:22px 0 14px}h2{font-size:1.22rem;margin:12px 0}.entry{margin:9px 0}.entry p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);margin:0 0 6px}.actions{margin-top:9px}.empty{padding:18px;border:1px dashed #92aab9;border-radius:10px}footer{margin-top:25px;border-top:1px solid var(--line);padding-top:13px}#status{min-height:1.55em;margin:7px 0 0;color:var(--blue)}:focus-visible{outline:3px solid #a35409;outline-offset:2px}@media(max-width:430px){form,.entry{padding:12px}nav button{flex:1 1 42%}}
 .today-section{margin:0 0 20px}.today-section h3{margin:0 0 7px;font-size:1rem;color:var(--blue)}.today-section .entry{margin:6px 0}.empty{margin:0}.next-editor{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.next-editor input{min-height:42px;border-radius:8px;border:1px solid #7896ab;padding:5px 9px;min-width:0;flex:1 1 190px}.quiet{font-size:.9rem}.overdue{color:#8a3514;font-weight:700}.today-section details{margin-top:8px}.today-section summary{cursor:pointer;color:var(--blue);font-weight:650}#review-inbox-summary{min-height:44px;padding-block:11px}.today-section button{font-size:.92rem}.edit-entry{margin-top:10px;padding:0;border:0}.edit-entry textarea{min-height:70px}.edit-entry label{font-size:.9rem}.edit-entry .actions{margin-top:4px}.deadline-group{margin-top:12px}.deadline-group h4{font-size:.93rem;margin:0 0 3px}.deadline-meta{display:flex;flex-wrap:wrap;gap:5px 10px;align-items:center}.today-tag{padding:2px 7px;border:1px solid var(--line);border-radius:999px;color:var(--blue);font-weight:650;white-space:nowrap}.search-label{display:block;margin:8px 0 4px}.search-query{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:inherit;font-size:16px;padding:8px 10px}.search-results .actions button{min-height:44px}.milestone{margin-top:7px;padding:4px 8px;border-inline-start:3px solid #7896ab;background:#edf4fa;color:var(--ink);overflow-wrap:anywhere}.milestone.reached{border-color:#4a795e;background:#edf6ef}.milestone-editor{margin-top:9px}.milestone-editor summary{cursor:pointer;color:var(--blue);font-weight:650;min-height:44px;padding-block:10px;overflow-wrap:anywhere}.milestone-editor label,.milestone-editor .hint{display:block}.milestone-editor button,.milestone-editor input{min-height:44px}.next-editor button{max-width:100%}.masthead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:13px 0 4px}.masthead h1{font-size:clamp(1.5rem,6vw,3rem);margin:0}.masthead button{min-height:44px;font-size:.875rem;white-space:nowrap}.view-header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;column-gap:12px;padding-block:2px 8px}.view-header h2,.view-header p{margin:0}.view-header p{color:var(--sub)}nav{margin:14px 0 12px}
 @media(max-width:430px){main{padding-top:12px}nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 10px}nav button{min-height:44px;padding:4px;font-size:.8125rem;line-height:1.15;overflow-wrap:anywhere}.masthead button{padding-inline:8px}.today-section .actions button{min-height:44px}}
-.ideas-link{min-height:44px;margin:0 0 5px}.ideas-note{margin:2px 0 9px;color:var(--sub)}</style></head><body><main>
+.ideas-link{min-height:44px;margin:0 0 5px}.ideas-note{margin:2px 0 9px;color:var(--sub)}.date-form{margin:7px 0}.date-form .date-fields{display:grid;gap:9px;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.date-form input{width:100%;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--paper);color:var(--ink);font-size:16px}.date-form button,.add-date-summary{min-height:44px}.add-date-summary{padding-block:10px}.date-tag{color:var(--blue);font-weight:650}@media(max-width:430px){.date-form .date-fields{grid-template-columns:minmax(0,1fr)}}</style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button">New capture</button></header>
 <nav aria-label="Lists" id="views"></nav>
 <section aria-labelledby="heading"><div class="view-header"><h2 id="heading" tabindex="-1"></h2><p id="today-date" class="quiet" hidden></p></div><button id="undo-completion" type="button" hidden>Undo completion</button><div id="entries"></div></section>
@@ -21,7 +21,11 @@ function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"
 let viewedDay=dayKey();
 function humanDate(date){const [y,m,d]=date.split("-").map(Number);const local=new Date(0);local.setFullYear(y,m-1,d);local.setHours(12,0,0,0);return local.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",...(y!==new Date().getFullYear()?{year:"numeric"}:{})})}
 const announce=(msg)=>{get("status").textContent=msg};
-function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=4000&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&(e.todayRank===undefined||Number.isSafeInteger(e.todayRank)&&e.todayRank>=0)&&(e.milestone===undefined||typeof e.milestone==="string"&&e.milestone.length<=160)&&(e.milestoneReached===undefined||typeof e.milestoneReached==="boolean")&&(e.goalId===undefined||typeof e.goalId==="string")&&(e.goalStep===undefined||typeof e.goalStep==="string"&&e.goalStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
+function realDate(value){
+ if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value)||value.startsWith("0000"))return false;
+ const date=new Date(value+"T00:00:00Z");return Number.isFinite(+date)&&date.toISOString().slice(0,10)===value;
+}
+function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=4000&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&(e.kind===undefined||e.kind==="date"&&e.bucket==="short"&&realDate(e.due))&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&(e.todayRank===undefined||Number.isSafeInteger(e.todayRank)&&e.todayRank>=0)&&(e.milestone===undefined||typeof e.milestone==="string"&&e.milestone.length<=160)&&(e.milestoneReached===undefined||typeof e.milestoneReached==="boolean")&&(e.goalId===undefined||typeof e.goalId==="string")&&(e.goalStep===undefined||typeof e.goalStep==="string"&&e.goalStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
 const RECOVERY_KEY=KEY+"-recovery";
 let unreadable=null,recoveryCopy=null,readBlocked=false;
 function storageNotice(){
@@ -84,7 +88,7 @@ function editButton(e,card){
 }
 function group(e){return e.done?"done":e.bucket}
 const MAX_PRIORITIES=3;
-const isPriorityOn=(entry,day)=>!entry.done&&entry.bucket!=="ideas"&&entry.plannedFor===day;
+const isPriorityOn=(entry,day)=>!entry.done&&entry.bucket!=="ideas"&&entry.kind!=="date"&&entry.plannedFor===day;
 const priorityCount=(day,list=entries)=>list.filter(e=>isPriorityOn(e,day)).length;
 function prioritiesOn(day){
  return entries.filter(e=>isPriorityOn(e,day)).sort((a,b)=>(a.todayRank??Number.MAX_SAFE_INTEGER)-(b.todayRank??Number.MAX_SAFE_INTEGER));
@@ -99,16 +103,16 @@ function putFirst(id){
 }
 function todayIsFull(today){return priorityCount(today)>=MAX_PRIORITIES}
 function markDone(e){
- update(e.id,{done:true},"Marked done. Undo completion is available.",e.id);
+ update(e.id,{done:true},e.kind==="date"?"Date archived. Undo is available.":"Marked done. Undo completion is available.",e.id);
  get("undo-completion").focus();
 }
 function restore(e){
  const today=dayKey();
- const full=e.plannedFor===today&&todayIsFull(today);
+ const full=e.kind!=="date"&&e.plannedFor===today&&todayIsFull(today);
  update(e.id,full?{done:false,plannedFor:""}:{done:false},"Restored to "+labels[e.bucket]+(full?". Today is full, so this item wasn’t added to Today.":"."));
 }
 function plan(id){
- const item=entries.find(e=>e.id===id);if(!item||item.done||item.bucket==="ideas")return;
+ const item=entries.find(e=>e.id===id);if(!item||item.done||item.bucket==="ideas"||item.kind==="date")return;
  const today=dayKey();
  if(item.plannedFor===today){update(id,{plannedFor:"",todayRank:undefined},"Removed from Today. The original item is still saved.");return}
  if(todayIsFull(today)){announce("Today already has three priorities. Remove or finish one before adding another.");return}
@@ -154,6 +158,29 @@ function milestoneEditor(e){
  }
  panel.append(summary,label,hint,row);return panel;
 }
+function dateForm(){
+ const panel=make("details"),summary=make("summary","Add important date");summary.className="add-date-summary";summary.id="add-date-summary";
+ const form=make("form");form.className="date-form";form.id="important-date-form";
+ const fields=make("div");fields.className="date-fields";
+ function field(name,id,type){
+  const group=make("div"),label=make("label",name),input=make("input");
+  input.id=id;input.type=type;input.required=true;label.htmlFor=id;
+  group.append(label,input);fields.append(group);return input;
+ }
+ const title=field("What’s happening?","important-date-title","text");title.maxLength=4000;
+ const date=field("Date","important-date-day","date");
+ const actions=make("div");actions.className="actions";
+ const button=make("button","Save date");button.className="primary";button.type="submit";
+ const error=make("p","");error.setAttribute("role","status");
+ actions.append(button);form.append(fields,actions,error);panel.append(summary,form);
+ form.onsubmit=event=>{
+  event.preventDefault();const name=title.value.trim();
+  if(!name||name.length>4000||!realDate(date.value)){error.textContent="Enter a name and a valid date.";return}
+  save([{id:newId(),text:name,bucket:"short",kind:"date",done:false,created:Date.now(),due:date.value},...entries],"Important date saved.");
+  get(summary.id).focus();
+ };
+ return panel;
+}
 function todayView(root){
  const today=dayKey();viewedDay=today;
  get("today-date").textContent=humanDate(today);
@@ -164,7 +191,7 @@ function todayView(root){
   const card=make("article");card.className="entry";card.append(make("p",e.text));
   if(e.due){
    const due=make("div");
-   if(kind==="deadline"){
+   if(kind==="date"){due.className="meta date-tag";due.textContent=humanDate(e.due)+" · Important date"}else if(kind==="deadline"){
     due.className="meta deadline-meta";due.append(make("span",humanDate(e.due)));
     if(e.plannedFor===today){const badge=make("span","On Today");badge.className="today-tag";due.append(badge)}
    }else{
@@ -189,6 +216,8 @@ function todayView(root){
   const planned=e.plannedFor===today;
   if(kind==="goal"){
    if(e.nextStep&&!planned&&!step?.done&&step?.plannedFor!==today){const pick=make("button","Add next step to Today");pick.onclick=()=>pickNextStep(e);actions.append(pick)}
+  }else if(kind==="date"){
+   const edit=make("button","Edit date");edit.type="button";edit.onclick=()=>{view="short";render();(get("entry-"+e.id)??get("heading")).focus()};actions.append(edit);
   }else if(!planned||kind==="priority"){
    const pick=make("button",planned?"Remove from Today":"Add to Today");
    pick.onclick=()=>{plan(e.id);if(kind==="inbox"){const updated=get("review-inbox-summary");(updated??get("heading")).focus()}};
@@ -212,6 +241,7 @@ function todayView(root){
   prioritySection.append(details);
  }
  const dated=active.filter(e=>e.due).sort((a,b)=>a.due.localeCompare(b.due)||a.created-b.created);
+ const tasks=dated.filter(e=>e.kind!=="date"),dates=dated.filter(e=>e.kind==="date");
  const boundary=new Date();boundary.setDate(boundary.getDate()+7);const week=dayKey(boundary);
  const dueSection=section("Deadlines & dates");
  function deadlineGroup(title,list){
@@ -219,16 +249,18 @@ function todayView(root){
   const group=make("div");group.className="deadline-group";
   const heading=make("h4",title);if(title==="Overdue")heading.className="overdue";
   group.append(heading);
-  for(const e of list)group.append(row(e,"deadline"));
+  for(const e of list)group.append(row(e,e.kind==="date"?"date":"deadline"));
   dueSection.append(group);
  }
- deadlineGroup("Due today",dated.filter(e=>e.due===today));
- deadlineGroup("Overdue",dated.filter(e=>e.due<today));
+ deadlineGroup("Happening today",dates.filter(e=>e.due===today));
+ deadlineGroup("Due today",tasks.filter(e=>e.due===today));
+ deadlineGroup("Overdue",tasks.filter(e=>e.due<today));
  deadlineGroup("Next 7 days",dated.filter(e=>e.due>today&&e.due<=week));
- if(!dated.some(e=>e.due<=week))fill(dueSection,[],"deadline","Nothing due in the next seven days.");
+ if(!tasks.some(e=>e.due<=week)&&!dates.some(e=>e.due>=today&&e.due<=week))fill(dueSection,[],"deadline","Nothing due in the next seven days.");
  const later=dated.filter(e=>e.due>week);
- if(later.length){const details=make("details");details.append(make("summary","Later dates · "+later.length));for(const e of later)details.append(row(e,"deadline"));dueSection.append(details)}
- const past=active.filter(e=>e.plannedFor&&e.plannedFor<today);
+ if(later.length){const details=make("details");details.append(make("summary","Later dates · "+later.length));for(const e of later)details.append(row(e,e.kind==="date"?"date":"deadline"));dueSection.append(details)}
+ dueSection.append(dateForm());
+ const past=active.filter(e=>e.kind!=="date"&&e.plannedFor&&e.plannedFor<today);
  if(past.length){const unfinished=section("Previously planned");const details=make("details");details.append(make("summary","Unfinished priorities · "+past.length));for(const e of past)details.append(row(e,"past"));unfinished.append(details)}
  fill(section("Long-term goals"),active.filter(e=>e.bucket==="long"),"goal","Move an inbox item to Long-term to see it here.");
 }
@@ -248,7 +280,7 @@ function searchView(root){
   summary.textContent=matches.length?matches.length+(matches.length===1?" match":" matches"):"No matching items.";
   for(const e of matches){
    const card=make("article");card.className="entry";card.append(make("p",e.text));
-   const label=make("div",labels[group(e)]+(e.due&&e.bucket!=="ideas"?" · Due "+humanDate(e.due):""));label.className="meta";card.append(label);
+   const label=make("div",labels[group(e)]+(e.due&&e.bucket!=="ideas"?(e.kind==="date"?" · Important date: ":" · Due ")+humanDate(e.due):""));label.className="meta";card.append(label);
    if(e.nextStep){const step=make("div","Next: "+e.nextStep);step.className="quiet";card.append(step)}
    if(e.milestone)card.append(milestoneLine(e))
    const actions=make("div");actions.className="actions";
@@ -280,10 +312,15 @@ function render(){
  }
  const list=entries.filter(e=>group(e)===view);
  if(!list.length){const p=make("p",view==="inbox"?"Inbox is clear. Tap New capture to add a thought.":"Nothing here yet.");p.className="empty";get("entries").append(p)}
- for(const e of list){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const meta=make("div","Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due&&e.bucket!=="ideas"?" · Due "+e.due:""));meta.className="meta";card.append(make("p",e.text),meta);
- const actions=make("div");actions.className="actions";if(e.bucket!=="ideas"||e.done){const done=make("button",e.done?"Restore":"Mark done");done.onclick=()=>{if(e.done){restore(e);get("heading").focus()}else markDone(e)};actions.append(done)}actions.append(editButton(e,card));
- if(!e.done){const move=make("select");move.setAttribute("aria-label","Move item");for(const key of ["inbox","short","long","ideas"]){const opt=make("option",labels[key]);opt.value=key;move.append(opt)}move.value=e.bucket;move.onchange=()=>{if(move.value!==e.bucket){const parking=move.value==="ideas";update(e.id,{bucket:move.value,...(parking||e.bucket==="ideas"?{plannedFor:""}:{})},parking?"Saved in Ideas, off Today.":"Moved to "+labels[move.value]+".");}get("heading").focus()};actions.append(move);if(e.bucket!=="ideas"){const date=make("input");date.type="date";date.value=e.due;date.setAttribute("aria-label","Optional due date");date.onchange=()=>{update(e.id,{due:date.value},date.value?"Due date saved.":"Due date cleared.");get("heading").focus()};actions.append(date)}}
- if(!e.done&&e.bucket!=="ideas"){const planned=e.plannedFor===dayKey();const pick=make("button",planned?"Remove from Today":"Add to Today");pick.onclick=()=>plan(e.id);actions.append(pick)}
+ for(const e of list){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const meta=make("div",e.kind==="date"?"Important date · "+humanDate(e.due):"Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due&&e.bucket!=="ideas"?" · Due "+e.due:""));meta.className="meta";card.append(make("p",e.text),meta);
+ const actions=make("div");actions.className="actions";if(e.bucket!=="ideas"||e.done){const done=make("button",e.done?"Restore":e.kind==="date"?"Archive date":"Mark done");done.onclick=()=>{if(e.done){restore(e);get("heading").focus()}else markDone(e)};actions.append(done)}actions.append(editButton(e,card));
+ if(!e.done&&e.kind==="date"){
+  const date=make("input");date.type="date";date.value=e.due;date.required=true;date.setAttribute("aria-label","Change important date");
+  date.onchange=()=>{if(!realDate(date.value)){date.value=e.due;announce("Keep a valid date or archive this entry.");return}update(e.id,{due:date.value},"Important date updated.");(get("entry-"+e.id)??get("heading")).focus()};
+  actions.append(date);
+ }
+ if(!e.done&&e.kind!=="date"){const move=make("select");move.setAttribute("aria-label","Move item");for(const key of ["inbox","short","long","ideas"]){const opt=make("option",labels[key]);opt.value=key;move.append(opt)}move.value=e.bucket;move.onchange=()=>{if(move.value!==e.bucket){const parking=move.value==="ideas";update(e.id,{bucket:move.value,...(parking||e.bucket==="ideas"?{plannedFor:""}:{})},parking?"Saved in Ideas, off Today.":"Moved to "+labels[move.value]+".");}get("heading").focus()};actions.append(move);if(e.bucket!=="ideas"){const date=make("input");date.type="date";date.value=e.due;date.setAttribute("aria-label","Optional due date");date.onchange=()=>{update(e.id,{due:date.value},date.value?"Due date saved.":"Due date cleared.");get("heading").focus()};actions.append(date)}}
+ if(!e.done&&e.bucket!=="ideas"&&e.kind!=="date"){const planned=e.plannedFor===dayKey();const pick=make("button",planned?"Remove from Today":"Add to Today");pick.onclick=()=>plan(e.id);actions.append(pick)}
  card.append(actions);
  if(e.bucket==="long"&&!e.done){const editor=make("div");editor.className="next-editor";const input=make("input");input.id="next-"+e.id;input.setAttribute("aria-label","Next step for "+e.text);input.placeholder="One concrete next step";input.maxLength=200;input.value=typeof e.nextStep==="string"?e.nextStep:"";const set=()=>update(e.id,{nextStep:input.value.trim()},"Next step saved.");const button=make("button","Save next step");button.onclick=set;input.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();set()}};editor.append(input,button);card.append(editor,milestoneEditor(e))}
  get("entries").append(card)}

@@ -37,3 +37,5 @@ On a long-term goal, open **Add a milestone** to name one outcome that would sho
 Tap **Ideas** in the Inbox to save thoughts without turning them into tasks. You can also pick **Ideas** in an existing item’s move menu. Parked ideas stay off Today and remain searchable. If you move an idea back to a task list, it keeps its original due date but does not become a Today priority automatically.
 
 When you have more than one Today priority, use **Put first** to move a task to the top of the list. This only changes the order of the priorities you already chose for that day, not their deadlines or original lists.
+
+Use **Add important date** under **Deadlines & dates** on Today for an appointment, birthday, or other event. These dates don’t occupy a priority slot or become overdue. Open **Edit date** or find the entry in Short-term or Search to change or archive it. Important dates don’t send notifications or repeat automatically.
