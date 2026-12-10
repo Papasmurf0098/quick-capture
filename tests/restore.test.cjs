@@ -21,7 +21,7 @@ function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery
  const date=class extends Date {constructor(...xs){super(...(xs.length?xs:[2026,11,9,12]))}};
  vm.runInNewContext(script,{Date:date,Blob,setTimeout(){},URL:{createObjectURL(blob){downloads.push(blob);return "blob:test"}},document:{body:new Node("body"),getElementById:get,createElement:tag=>new Node(tag),addEventListener(){}},localStorage:{getItem(k){return store.get(k)??null},setItem(k,v){if(k===recovery&&failRecovery)throw Error('Storage full');writes.push(k);store.set(k,v)}}});
  function button(id, name){const matches=find(get(id),n=>n.tag==='button'&&n.textContent===name);assert.equal(matches.length,1,name);matches[0].onclick()}
- return {search(q){const field=find(get('entries'),n=>n.id==='search-query')[0];field.value=q;field.oninput()},review(){return find(get('entries'),n=>n.tag==='details'&&n.childNodes[0]?.textContent?.startsWith('Review Inbox'))[0]},heading:()=>get('heading').textContent,undoVisible:()=>get('undo-completion').hidden===false,undo:()=>get('undo-completion').onclick(),tab:name=>button('views',name),downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,importRows:rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}}),click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
+ return {setField(id,value){const input=find(get('entries'),n=>n.id===id)[0];assert.ok(input,id);input.value=value},search(q){const field=find(get('entries'),n=>n.id==='search-query')[0];field.value=q;field.oninput()},review(){return find(get('entries'),n=>n.tag==='details'&&n.childNodes[0]?.textContent?.startsWith('Review Inbox'))[0]},heading:()=>get('heading').textContent,undoVisible:()=>get('undo-completion').hidden===false,undo:()=>get('undo-completion').onclick(),tab:name=>button('views',name),downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,importRows:rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}}),click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
 }
 const row=(id,rest)=>({id,text:id,bucket:'inbox',done:false,created:0,due:'',...rest});
 const active=(n)=>Array.from({length:n},(_,i)=>row('priority'+i,{plannedFor:today}));
@@ -77,7 +77,7 @@ test('choosing a goal step when priorities are full adds no task and changes no 
 });
 test('a goal without a next step is not promoted by the goal card',()=>{
  const app=load([row('Goal',{bucket:'long'})]);
- assert.ok(app.nodes('button').includes('Edit next step'));
+ assert.ok(app.nodes('button').includes('Edit goal'));
  assert.ok(!app.nodes('button').includes('Add next step to Today'));
  assert.ok(!app.nodes('button').includes('Add to Today'));
 });
@@ -245,4 +245,34 @@ test('Open item takes you to the original list and search keeps the query during
  app.tab('Search');assert.deepEqual(app.nodes('p'),['1 match','Call landlord']);
  const reopened=load(app.stored());reopened.tab('Search');
  assert.ok(reopened.nodes('p').includes('Type a word to find a saved item.'));
+});
+
+test('saving and reaching a milestone does not change the goal, next step, or chosen priorities',()=>{
+ const goal=row('Start a garden',{bucket:'long',nextStep:'Measure the bed',due:today});
+ const app=load([...active(1),goal]);app.tab('Long-term · 1');
+ app.setField('milestone-'+goal.id,'  First bed planted  ');app.click('Save milestone');
+ assert.deepEqual(app.stored().at(-1),{...goal,milestone:'First bed planted',milestoneReached:false});
+ app.click('Mark milestone reached');
+ assert.deepEqual(app.stored().at(-1),{...goal,milestone:'First bed planted',milestoneReached:true});
+ const reopened=load(app.stored());
+ assert.ok(reopened.nodes('div').includes('Milestone reached: First bed planted'));
+ assert.equal(reopened.nodes('h3')[0],'My priorities · 1/3');
+ reopened.tab('Long-term · 1');reopened.click('Reopen milestone');
+ assert.equal(reopened.stored().at(-1).milestoneReached,false);
+});
+
+test('replacing a milestone starts it fresh, and clearing it hides it from Today',()=>{
+ const goal=row('Start a garden',{bucket:'long',milestone:'First bed planted',milestoneReached:true});
+ const app=load([goal]);app.tab('Long-term · 1');
+ app.setField('milestone-'+goal.id,'First harvest');app.click('Save milestone');
+ assert.equal(app.stored()[0].milestoneReached,false);
+ app.setField('milestone-'+goal.id,'');app.click('Save milestone');app.tab('Today');
+ assert.ok(!app.nodes('div').some(x=>x?.startsWith('Milestone')));
+});
+test('backup import and Search retain the milestone on its original goal',async()=>{
+ const goal=row('Start a garden',{bucket:'long',milestone:'First harvest',milestoneReached:true});
+ const app=load([]);await app.importRows([goal]);assert.deepEqual(app.stored(),[goal]);
+ app.tab('Search');app.search('harvest');
+ assert.ok(app.nodes('p').includes(goal.text));
+ assert.ok(app.nodes('div').includes('Milestone reached: First harvest'));
 });
