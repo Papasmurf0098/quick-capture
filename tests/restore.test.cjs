@@ -9,16 +9,19 @@ class Node {
  replaceChildren(){this.childNodes=[]}
  setAttribute(){}
  focus(){}
+ click(){}
+ remove(){}
 }
-function load(rows){
+function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null}={}){
  const ids=new Map();
  const get=id=>{if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
  const find=(parent,fn)=>parent.childNodes.flatMap(child=>[...(fn(child)?[child]:[]),...find(child,fn)]);
- let stored=JSON.stringify(rows);
+ const primary="quick-capture-v1", recovery=primary+"-recovery";
+ const store=new Map([[primary,raw]]), writes=[], downloads=[];if(previousRecovery!==null)store.set(recovery,previousRecovery);
  const date=class extends Date {constructor(...xs){super(...(xs.length?xs:[2026,11,9,12]))}};
- vm.runInNewContext(script,{Date:date,document:{getElementById:get,createElement:tag=>new Node(tag),addEventListener(){}},localStorage:{getItem(k){assert.equal(k,'quick-capture-v1');return stored},setItem(k,v){assert.equal(k,'quick-capture-v1');stored=v}}});
+ vm.runInNewContext(script,{Date:date,Blob,setTimeout(){},URL:{createObjectURL(blob){downloads.push(blob);return "blob:test"}},document:{body:new Node("body"),getElementById:get,createElement:tag=>new Node(tag),addEventListener(){}},localStorage:{getItem(k){return store.get(k)??null},setItem(k,v){if(k===recovery&&failRecovery)throw Error('Storage full');writes.push(k);store.set(k,v)}}});
  function button(id, name){const matches=find(get(id),n=>n.tag==='button'&&n.textContent===name);assert.equal(matches.length,1,name);matches[0].onclick()}
- return {importRows:rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}}),click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(stored),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
+ return {downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,importRows:rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}}),click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
 }
 const row=(id,rest)=>({id,text:id,bucket:'inbox',done:false,created:0,due:'',...rest});
 const active=(n)=>Array.from({length:n},(_,i)=>row('priority'+i,{plannedFor:today}));
@@ -109,4 +112,30 @@ test('a backup restores Today picks when they fit, ignoring duplicate IDs and co
  await app.importRows([first,first,second,done,legacy,{...local[0],text:'Different copy'}]);
  assert.equal(app.nodes('h3')[0],'My priorities · 3/3');
  assert.deepEqual(app.stored(),[...local,first,second,done,legacy]);
+});
+
+test('the first save copies unreadable storage before replacing it and retains readable entries',async()=>{
+ const good=row('Keep me'), fresh=row('New');
+ const raw=JSON.stringify([good,{id:'unknown shape',note:'Please preserve this too'}],null,2);
+ const app=load([], {raw});
+ assert.deepEqual(app.writes,[]);
+ await app.importRows([fresh]);
+ assert.deepEqual(app.writes,['quick-capture-v1-recovery','quick-capture-v1']);
+ assert.equal(app.recovery(),raw);
+ assert.deepEqual(app.stored(),[good,fresh]);
+ assert.match(app.warning(),/recovery data/i);
+ const reopened=load(app.stored(),{previousRecovery:raw});
+ assert.match(reopened.warning(),/recovery data/i);
+ reopened.exportRecovery();
+ assert.equal(await reopened.downloads[0].text(),raw);
+});
+test('a failed or conflicting recovery write leaves original unreadable bytes untouched',async()=>{
+ for(const settings of [{failRecovery:true},{previousRecovery:'An older copy'}]){
+  const raw='Unfinished backup \n{';
+  const app=load([], {raw,...settings});
+  await app.importRows([row('New')]);
+  assert.equal(app.raw(),raw);
+  assert.deepEqual(app.writes,[]);
+  assert.match(app.status(),/not saved/i);
+ }
 });

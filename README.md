@@ -19,3 +19,5 @@ Tap **Edit** to correct a saved entry without changing its date, goal list, or T
 Under **Long-term goals** on Today, tap **Add next step to Today** to pick the concrete action without marking the whole goal done. Removing a step from Today keeps the task; adding it again reuses that task.
 
 Importing a backup never replaces existing entries. If there isn’t room for all the backup’s new Today priorities, the app imports those tasks to their original lists and leaves your current priorities alone.
+
+If local storage contains unreadable entries, Quick Capture keeps the entries it can read and preserves the original before saving any changes. **Download recovery data** appears only when there’s an original copy to save. If storage cannot safely keep the copy, the app leaves the original alone and prompts you to export your session.

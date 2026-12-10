@@ -6,7 +6,7 @@
 <header><div class="label">Personal inbox</div><h1>Quick Capture</h1><p>Get it out of your head. Sort it out later.</p></header>
 <nav aria-label="Lists" id="views"></nav>
 <section aria-labelledby="heading"><h2 id="heading" tabindex="-1"></h2><div id="entries"></div></section>
-<form id="capture"><label for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" maxlength="4000" rows="2" required></textarea><div class="row"><button class="primary" type="submit">Capture</button><span class="hint">Type or use your keyboard mic</span></div><div id="status" role="status"></div></form>
+<form id="capture"><label for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" maxlength="4000" rows="2" required></textarea><div class="row"><button class="primary" type="submit">Capture</button><span class="hint">Type or use your keyboard mic</span></div><div id="status" role="status"></div></form><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
 <footer><p>Entries are saved on this device in this app. No account, sync, or push reminders. Export a backup before clearing app data.</p><div class="row"><button type="button" id="export">Export backup</button><button type="button" id="import">Import backup</button><input hidden id="file" type="file" accept=".json,application/json"></div></footer>
 </main><script>
 "use strict";
@@ -20,8 +20,41 @@ let viewedDay=dayKey();
 function humanDate(date){const [y,m,d]=date.split("-").map(Number);const local=new Date(0);local.setFullYear(y,m-1,d);local.setHours(12,0,0,0);return local.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",...(y!==new Date().getFullYear()?{year:"numeric"}:{})})}
 const announce=(msg)=>{get("status").textContent=msg};
 function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=4000&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&(e.goalId===undefined||typeof e.goalId==="string")&&(e.goalStep===undefined||typeof e.goalStep==="string"&&e.goalStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
-try{const data=JSON.parse(localStorage.getItem(KEY)||"[]");if(!Array.isArray(data)||!data.every(valid))throw Error();entries=data}catch{announce("Could not read saved items. Export a backup of any new items before closing.")}
-function save(next,message){let saved=true;try{localStorage.setItem(KEY,JSON.stringify(next))}catch{saved=false}entries=next;render();announce(saved?message:message+" Browser storage is unavailable. Export to keep a copy.")}
+const RECOVERY_KEY=KEY+"-recovery";
+let unreadable=null,recoveryCopy=null,readBlocked=false;
+function storageNotice(){
+ const note=get("storage-warning"), button=get("export-recovery");
+ note.textContent=unreadable!==null?"Some saved data couldn’t be read. Download recovery data to keep an original copy.":recoveryCopy!==null?"An original copy of unreadable entries is available as recovery data.":readBlocked?"Browser storage couldn’t be opened. Export a backup before closing.":"";
+ note.hidden=!note.textContent;button.hidden=unreadable===null&&recoveryCopy===null;
+}
+try{
+ const raw=localStorage.getItem(KEY);
+ if(raw!==null){
+  try{
+   const data=JSON.parse(raw);
+   if(Array.isArray(data))entries=data.filter(valid);
+   if(!Array.isArray(data)||entries.length!==data.length)unreadable=raw;
+  }catch{unreadable=raw}
+ }
+}catch{readBlocked=true}
+try{recoveryCopy=localStorage.getItem(RECOVERY_KEY)}catch{}
+storageNotice();
+function save(next,message){
+ let saved=true;
+ try{
+  if(readBlocked)throw Error();
+  if(unreadable!==null){
+   if(localStorage.getItem(KEY)!==unreadable)throw Error();
+   const existing=localStorage.getItem(RECOVERY_KEY);
+   if(existing!==null&&existing!==unreadable)throw Error();
+   if(existing===null)localStorage.setItem(RECOVERY_KEY,unreadable);
+   recoveryCopy=unreadable;
+  }
+  localStorage.setItem(KEY,JSON.stringify(next));unreadable=null;
+ }catch{saved=false}
+ entries=next;render();storageNotice();
+ announce(saved?message:"Changes are only in this session, not saved on this device. Export a backup before closing.");
+}
 function update(id,fields,message){save(entries.map(e=>e.id===id?{...e,...fields}:e),message)}
 const newId=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random();
 function add(text){text=text.trim();if(!text)return false;if(view!=="today")view="inbox";const id=newId();save([{id,text,bucket:"inbox",done:false,created:Date.now(),due:""},...entries],"Captured in Inbox.");return true}
@@ -130,7 +163,9 @@ function render(){
 }
 get("capture").onsubmit=event=>{event.preventDefault();const input=get("thought");if(add(input.value))input.value="";input.focus()};
 get("thought").onkeydown=event=>{if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){event.preventDefault();get("capture").requestSubmit()}};
-get("export").onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(entries,null,2)],{type:"application/json"}));const a=make("a");a.href=url;a.download="quick-capture-backup.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);announce("Backup exported.")};
+function download(contents,type,name){const url=URL.createObjectURL(new Blob([contents],{type}));const a=make("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+get("export").onclick=()=>{download(JSON.stringify(entries,null,2),"application/json","quick-capture-backup.json");announce("Backup exported.")};
+get("export-recovery").onclick=()=>{const raw=unreadable??recoveryCopy;if(raw===null)return;download(raw,"text/plain","quick-capture-recovery.txt");announce("Recovery data exported.")};
 get("import").onclick=()=>get("file").click();
 get("file").onchange=async(event)=>{
  const file=event.target.files[0];
