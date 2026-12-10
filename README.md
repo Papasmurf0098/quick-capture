@@ -39,3 +39,5 @@ Tap **Ideas** in the Inbox to save thoughts without turning them into tasks. You
 When you have more than one Today priority, use **Put first** to move a task to the top of the list. This only changes the order of the priorities you already chose for that day, not their deadlines or original lists.
 
 Use **Add important date** under **Deadlines & dates** on Today for an appointment, birthday, or other event. These dates don’t occupy a priority slot or become overdue. Open **Edit date** or find the entry in Short-term or Search to change or archive it. Important dates don’t send notifications or repeat automatically.
+
+Use **Plan tomorrow** under My priorities to choose up to three saved tasks for the next day. Those choices appear on Today when that local date arrives. You can choose the same task for both days, and changing one plan doesn’t change the other. Imports preserve your existing plans if there isn’t room for more picks.

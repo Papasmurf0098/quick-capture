@@ -12,16 +12,16 @@ class Node {
  click(){}
  remove(){}
 }
-function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null}={}){
+function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,now=[2026,11,9,12]}={}){
  const ids=new Map();
  const get=id=>{if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
  const find=(parent,fn)=>parent.childNodes.flatMap(child=>[...(fn(child)?[child]:[]),...find(child,fn)]);
  const primary="quick-capture-v1", recovery=primary+"-recovery";
  const store=new Map([[primary,raw]]), writes=[], downloads=[];if(previousRecovery!==null)store.set(recovery,previousRecovery);
- const date=class extends Date {constructor(...xs){super(...(xs.length?xs:[2026,11,9,12]))}};
+ const date=class extends Date {constructor(...xs){super(...(xs.length?xs:now))}};
  vm.runInNewContext(script,{Date:date,Blob,setTimeout(){},URL:{createObjectURL(blob){downloads.push(blob);return "blob:test"}},document:{body:new Node("body"),getElementById:get,createElement:tag=>new Node(tag),addEventListener(){}},localStorage:{getItem(k){return store.get(k)??null},setItem(k,v){if(k===recovery&&failRecovery)throw Error('Storage full');writes.push(k);store.set(k,v)}}});
  function button(id, name){const matches=find(get(id),n=>n.tag==='button'&&n.textContent===name);assert.equal(matches.length,1,name);matches[0].onclick()}
- return {saveDate(text,date){const form=find(get("entries"),n=>n.id==="important-date-form")[0];assert.ok(form);find(form,n=>n.id==="important-date-title")[0].value=text;find(form,n=>n.id==="important-date-day")[0].value=date;form.onsubmit({preventDefault(){}})},clickInPriority(text,name){const card=find(get("entries"),n=>n.tag==="article"&&n.childNodes[0]?.textContent===text)[0];assert.ok(card,text);const target=find(card,n=>n.tag==="button"&&n.textContent===name)[0];assert.ok(target,name);target.onclick()},order(){return find(get("entries"),n=>n.tag==="section")[0].childNodes.filter(n=>n.tag==="article").map(n=>n.childNodes[0].textContent)},moveTo(bucket){const move=find(get("entries"),n=>n.tag==="select")[0];assert.ok(move);move.value=bucket;move.onchange()},capture(text){get("thought").value=text;get("capture").onsubmit({preventDefault(){}})},jumpToCapture:()=>get("jump-capture").onclick?.(),captureFocused:()=>get("thought").focused===true,dateVisible:()=>get("today-date").hidden===false,setField(id,value){const input=find(get('entries'),n=>n.id===id)[0];assert.ok(input,id);input.value=value},search(q){const field=find(get('entries'),n=>n.id==='search-query')[0];field.value=q;field.oninput()},review(){return find(get('entries'),n=>n.tag==='details'&&n.childNodes[0]?.textContent?.startsWith('Review Inbox'))[0]},heading:()=>get('heading').textContent,undoVisible:()=>get('undo-completion').hidden===false,undo:()=>get('undo-completion').onclick(),tab:name=>button('views',name),downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,importRows:rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}}),click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
+ return {pickTomorrow(id){const picker=find(get("entries"),n=>n.id==="tomorrow-pick")[0];assert.ok(picker,"Tomorrow picker");picker.value=id;picker.onchange()},saveDate(text,date){const form=find(get("entries"),n=>n.id==="important-date-form")[0];assert.ok(form);find(form,n=>n.id==="important-date-title")[0].value=text;find(form,n=>n.id==="important-date-day")[0].value=date;form.onsubmit({preventDefault(){}})},clickInPriority(text,name){const card=find(get("entries"),n=>n.tag==="article"&&n.childNodes[0]?.textContent===text)[0];assert.ok(card,text);const target=find(card,n=>n.tag==="button"&&n.textContent===name)[0];assert.ok(target,name);target.onclick()},order(){return find(get("entries"),n=>n.tag==="section")[0].childNodes.filter(n=>n.tag==="article").map(n=>n.childNodes[0].textContent)},moveTo(bucket){const move=find(get("entries"),n=>n.tag==="select")[0];assert.ok(move);move.value=bucket;move.onchange()},capture(text){get("thought").value=text;get("capture").onsubmit({preventDefault(){}})},jumpToCapture:()=>get("jump-capture").onclick?.(),captureFocused:()=>get("thought").focused===true,dateVisible:()=>get("today-date").hidden===false,setField(id,value){const input=find(get('entries'),n=>n.id===id)[0];assert.ok(input,id);input.value=value},search(q){const field=find(get('entries'),n=>n.id==='search-query')[0];field.value=q;field.oninput()},review(){return find(get('entries'),n=>n.tag==='details'&&n.childNodes[0]?.textContent?.startsWith('Review Inbox'))[0]},heading:()=>get('heading').textContent,undoVisible:()=>get('undo-completion').hidden===false,undo:()=>get('undo-completion').onclick(),tab:name=>button('views',name),downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,importRows:rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}}),click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
 }
 const row=(id,rest)=>({id,text:id,bucket:'inbox',done:false,created:0,due:'',...rest});
 const active=(n)=>Array.from({length:n},(_,i)=>row('priority'+i,{plannedFor:today}));
@@ -381,4 +381,53 @@ test('important dates need an actual calendar date and a title',()=>{
  const app=load([]);
  app.saveDate('Invalid','2026-02-30');app.saveDate(' ',today);
  assert.deepEqual(app.stored(),[]);
+});
+
+test('choosing the same task tomorrow does not remove it from Today',()=>{
+ const task=row('Call the dentist',{plannedFor:today,todayRank:0});
+ const app=load([task]);app.pickTomorrow(task.id);
+ assert.deepEqual(app.order(),[task.text]);
+ assert.equal(app.stored()[0].plannedFor,today);
+ assert.equal(app.stored()[0].extraPlanFor,'2026-12-10');
+ const morning=load(app.stored(),{now:[2026,11,10,8]});
+ assert.deepEqual(morning.order(),[task.text]);
+ morning.clickInPriority(task.text,'Remove from Today');
+ assert.deepEqual(morning.order(),[]);
+ assert.equal(morning.stored()[0].plannedFor,today);
+});
+
+test('a backup cannot overfill tomorrow, and keeps both local choices and imported tasks',async()=>{
+ const day='2026-12-10';
+ const local=[row('Local one',{extraPlanFor:day}),row('Local two',{plannedFor:day})];
+ const imported=[row('Imported one',{plannedFor:day}),row('Imported two',{plannedFor:today,extraPlanFor:day})];
+ const app=load(local);await app.importRows(imported);
+ const data=app.stored();
+ assert.equal(data.length,4);
+ assert.deepEqual(data.slice(0,2),local);
+ assert.equal(data[3].plannedFor,today);
+ assert.deepEqual(load(data,{now:[2026,11,10,8]}).order(),['Local one','Local two']);
+});
+
+test('the tomorrow cap refuses a fourth choice; removing one never alters Today',()=>{
+ const day='2026-12-10';
+ const app=load([row('A',{plannedFor:today,extraPlanFor:day}),row('B',{extraPlanFor:day}),row('C',{extraPlanFor:day}),row('D')]);
+ app.pickTomorrow('D');
+ assert.ok(!app.stored().at(-1).extraPlanFor);
+ app.click('Remove A from tomorrow');
+ assert.deepEqual(app.order(),['A']);
+ app.pickTomorrow('D');
+ assert.deepEqual(load(app.stored(),{now:[2026,11,10,8]}).order(),['B','C','D']);
+});
+
+test('tomorrow is the next local calendar day across the spring clock change',()=>{
+ const app=load([row('Cross DST')],{now:[2026,2,7,23,30]});app.pickTomorrow('Cross DST');
+ assert.equal(app.stored()[0].extraPlanFor||app.stored()[0].plannedFor,'2026-03-08');
+});
+
+test('restoring a completed task cannot take a fourth slot in tomorrow’s plan',()=>{
+ const day='2026-12-10';
+ const app=load([row('Finished here',{done:true,plannedFor:today,extraPlanFor:day}),...['A','B','C'].map(id=>row(id,{extraPlanFor:day}))]);
+ app.restore();
+ assert.deepEqual(app.order(),['Finished here']);
+ assert.deepEqual(load(app.stored(),{now:[2026,11,10,8]}).order(),['A','B','C']);
 });
