@@ -10,12 +10,14 @@
 #draft-controls:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin:4px 0}
 #discard-draft{min-height:44px;font-size:.875rem}
 #draft-notice{color:var(--sub);font-size:.875rem;overflow-wrap:anywhere}
+#capture:not([hidden]){margin-block:10px 0}
+#status:not(:empty){margin-top:6px}
 </style></head><body><main>
-<header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button">New capture</button></header>
+<header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
+<div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
+<form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" maxlength="4000" rows="2" required></textarea><div class="row"><button id="capture-submit" class="primary" type="submit">Capture</button><span class="hint">Type or use your keyboard mic</span></div><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="discard-draft" type="button">Discard draft</button></div></form><div id="status" role="status"></div><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
 <nav aria-label="Lists" id="views"></nav>
 <section aria-labelledby="heading"><div class="view-header"><h2 id="heading" tabindex="-1"></h2><p id="today-date" class="quiet" hidden></p></div><button id="undo-completion" type="button" hidden>Undo completion</button><div id="entries"></div></section>
-<div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
-<form id="capture"><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" maxlength="4000" rows="2" required></textarea><div class="row"><button id="capture-submit" class="primary" type="submit">Capture</button><span class="hint">Type or use your keyboard mic</span></div><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="discard-draft" type="button">Discard draft</button></div><div id="status" role="status"></div></form><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
 <footer><p>Entries are saved on this device in this app. No account, sync, or push reminders. Export a backup before clearing app data.</p><div class="row"><button type="button" id="export">Export backup</button><button type="button" id="import">Import backup</button><input hidden id="file" type="file" accept=".json,application/json"></div></footer>
 </main><script>
 "use strict";
@@ -66,7 +68,7 @@ get("refresh-entries").onclick=()=>{
  }catch{announce("Couldn’t load the latest entries. Try again or export a backup.");return}
  showRefresh(false);render();storageNotice();
  announce("Latest entries loaded. Retry your change.");
- (get("thought").value?get("thought"):get("heading")).focus();
+ (!get("capture").hidden&&get("thought").value?get("thought"):get("heading")).focus();
 };
 function save(next,message,undoId=null,requireDisk=false){
  let saved=true;
@@ -96,12 +98,9 @@ function update(id,fields,message,undoId=null){return save(entries.map(e=>e.id==
 const newId=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random();
 function add(text){
  text=text.trim();if(!text)return false;
- const previous=view,bucket=view==="ideas"?"ideas":"inbox";
- if(view!=="today")view=bucket;
+ const bucket=view==="ideas"?"ideas":"inbox";
  const id=newId();
- const saved=save([{id,text,bucket,done:false,created:Date.now(),due:""},...entries],bucket==="ideas"?"Idea saved.":"Captured in Inbox.",null,true);
- if(!saved)view=previous;
- return saved;
+ return save([{id,text,bucket,done:false,created:Date.now(),due:""},...entries],bucket==="ideas"?"Idea saved.":"Captured in Inbox.",null,true);
 }
 function editButton(e,card){
  const edit=make("button","Edit");edit.type="button";edit.setAttribute("aria-label","Edit "+e.text);
@@ -461,9 +460,20 @@ get("undo-completion").onclick=()=>{
  const item=entries.find(e=>e.id===undoDoneId&&e.done);if(!item)return;
  restore(item);get("heading").focus();
 };
-get("jump-capture").onclick=()=>get("thought").focus();
+
 const DRAFT_KEY=KEY+"-draft", captureInput=get("thought");
 let savedDraft=null;
+const captureForm=get("capture"), captureToggle=get("jump-capture");
+function showCapture(show,focus=true){
+ captureForm.hidden=!show;
+ captureToggle.setAttribute("aria-expanded",String(show));
+ captureToggle.textContent=show?"Close capture":captureInput.value?"Resume draft":"New capture";
+ if(focus)(show?captureInput:captureToggle).focus();
+}
+captureToggle.onclick=()=>showCapture(captureForm.hidden);
+captureForm.onkeydown=event=>{
+ if(event.key==="Escape"&&!event.isComposing){event.preventDefault();showCapture(false)}
+};
 function draftStatus(message=""){
  get("draft-controls").hidden=!captureInput.value;
  get("draft-notice").textContent=message;
@@ -488,6 +498,7 @@ try{
  savedDraft=localStorage.getItem(DRAFT_KEY);
  if(savedDraft&&savedDraft.length<=4000){captureInput.value=savedDraft;draftStatus("Draft restored.")}
 }catch{}
+showCapture(false,false);
 captureInput.oninput=rememberDraft;
 get("discard-draft").onclick=()=>{
  if(writeDraft("")==="error"){draftStatus("Couldn’t discard this draft. Try again.");return}
@@ -499,8 +510,11 @@ get("capture").onsubmit=event=>{
   const cleared=writeDraft("");
   captureInput.value="";draftStatus();
   if(cleared==="error")announce("Item saved, but the old draft couldn’t be cleared.");
- }else if(captureInput.value)rememberDraft();
- captureInput.focus();
+  showCapture(false);
+ }else{
+  if(captureInput.value)rememberDraft();
+  showCapture(true);
+ }
 };
 get("thought").onkeydown=event=>{if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){event.preventDefault();get("capture").requestSubmit()}};
 function download(contents,type,name){const url=URL.createObjectURL(new Blob([contents],{type}));const a=make("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}

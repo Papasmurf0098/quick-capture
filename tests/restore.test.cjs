@@ -21,7 +21,7 @@ function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery
  const date=class extends Date {constructor(...xs){super(...(xs.length?xs:now))}};
  vm.runInNewContext(script,{Date:date,Blob,setTimeout(){},URL:{createObjectURL(blob){downloads.push(blob);return "blob:test"}},document:{body:new Node("body"),getElementById:get,createElement:tag=>new Node(tag),addEventListener(){}},localStorage:{getItem(k){return store.get(k)??null},setItem(k,v){if(k===primary&&failPrimary||k===recovery&&failRecovery)throw Error('Storage full');writes.push(k);store.set(k,v)},removeItem(k){store.delete(k)}}});
  function button(id, name){const matches=find(get(id),n=>n.tag==='button'&&n.textContent===name);assert.equal(matches.length,1,name);matches[0].onclick()}
- return {typeDraft(text){get("thought").value=text;get("thought").oninput?.()},discard:()=>get("discard-draft").onclick?.(),draftNotice:()=>get("draft-notice").textContent,refresh:()=>get("refresh-entries").onclick(),refreshVisible:()=>get("refresh-entries").hidden===false,draft:()=>get("thought").value,reviewMove(id,value){const move=find(get("entries"),n=>n.id===("review-move-"+id))[0];assert.ok(move);move.value=value;move.onchange()},pickTomorrow(id){const picker=find(get("entries"),n=>n.id==="tomorrow-pick")[0];assert.ok(picker,"Tomorrow picker");picker.value=id;picker.onchange()},saveDate(text,date){const form=find(get("entries"),n=>n.id==="important-date-form")[0];assert.ok(form);find(form,n=>n.id==="important-date-title")[0].value=text;find(form,n=>n.id==="important-date-day")[0].value=date;form.onsubmit({preventDefault(){}})},clickInPriority(text,name){const card=find(get("entries"),n=>n.tag==="article"&&n.childNodes[0]?.textContent===text)[0];assert.ok(card,text);const target=find(card,n=>n.tag==="button"&&n.textContent===name)[0];assert.ok(target,name);target.onclick()},order(){return find(get("entries"),n=>n.tag==="section")[0].childNodes.filter(n=>n.tag==="article").map(n=>n.childNodes[0].textContent)},moveTo(bucket){const move=find(get("entries"),n=>n.tag==="select")[0];assert.ok(move);move.value=bucket;move.onchange()},capture(text){get("thought").value=text;get("capture").onsubmit({preventDefault(){}})},jumpToCapture:()=>get("jump-capture").onclick?.(),captureFocused:()=>get("thought").focused===true,dateVisible:()=>get("today-date").hidden===false,setField(id,value){const input=find(get('entries'),n=>n.id===id)[0];assert.ok(input,id);input.value=value},search(q){const field=find(get('entries'),n=>n.id==='search-query')[0];field.value=q;field.oninput()},review(){return find(get('entries'),n=>n.tag==='details'&&n.childNodes[0]?.textContent?.startsWith('Review Inbox'))[0]},heading:()=>get('heading').textContent,undoVisible:()=>get('undo-completion').hidden===false,undo:()=>get('undo-completion').onclick(),tab:name=>button('views',name),downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,importRows:rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}}),click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
+ return {captureOpen:()=>get("capture").hidden===false,captureButton:()=>get("jump-capture").textContent,toggleFocused:()=>get("jump-capture").focused===true,escapeCapture:()=>get("capture").onkeydown?.({key:"Escape",preventDefault(){}}),typeDraft(text){get("thought").value=text;get("thought").oninput?.()},discard:()=>get("discard-draft").onclick?.(),draftNotice:()=>get("draft-notice").textContent,refresh:()=>get("refresh-entries").onclick(),refreshVisible:()=>get("refresh-entries").hidden===false,draft:()=>get("thought").value,reviewMove(id,value){const move=find(get("entries"),n=>n.id===("review-move-"+id))[0];assert.ok(move);move.value=value;move.onchange()},pickTomorrow(id){const picker=find(get("entries"),n=>n.id==="tomorrow-pick")[0];assert.ok(picker,"Tomorrow picker");picker.value=id;picker.onchange()},saveDate(text,date){const form=find(get("entries"),n=>n.id==="important-date-form")[0];assert.ok(form);find(form,n=>n.id==="important-date-title")[0].value=text;find(form,n=>n.id==="important-date-day")[0].value=date;form.onsubmit({preventDefault(){}})},clickInPriority(text,name){const card=find(get("entries"),n=>n.tag==="article"&&n.childNodes[0]?.textContent===text)[0];assert.ok(card,text);const target=find(card,n=>n.tag==="button"&&n.textContent===name)[0];assert.ok(target,name);target.onclick()},order(){return find(get("entries"),n=>n.tag==="section")[0].childNodes.filter(n=>n.tag==="article").map(n=>n.childNodes[0].textContent)},moveTo(bucket){const move=find(get("entries"),n=>n.tag==="select")[0];assert.ok(move);move.value=bucket;move.onchange()},capture(text){get("thought").value=text;get("capture").onsubmit({preventDefault(){}})},jumpToCapture:()=>get("jump-capture").onclick?.(),captureFocused:()=>get("thought").focused===true,dateVisible:()=>get("today-date").hidden===false,setField(id,value){const input=find(get('entries'),n=>n.id===id)[0];assert.ok(input,id);input.value=value},search(q){const field=find(get('entries'),n=>n.id==='search-query')[0];field.value=q;field.oninput()},review(){return find(get('entries'),n=>n.tag==='details'&&n.childNodes[0]?.textContent?.startsWith('Review Inbox'))[0]},heading:()=>get('heading').textContent,undoVisible:()=>get('undo-completion').hidden===false,undo:()=>get('undo-completion').onclick(),tab:name=>button('views',name),downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,importRows:rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}}),click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
 }
 const row=(id,rest)=>({id,text:id,bucket:'inbox',done:false,created:0,due:'',...rest});
 const active=(n)=>Array.from({length:n},(_,i)=>row('priority'+i,{plannedFor:today}));
@@ -565,4 +565,39 @@ test('a failed capture write leaves its draft recoverable and does not create du
  const reopened=load(base,{sharedStore});
  reopened.capture(reopened.draft());
  assert.equal(reopened.stored().filter(e=>e.text==='Try again later').length,1);
+});
+
+test('capture opens above the current list and saving returns to it rather than switching to Inbox',()=>{
+ const app=load([row('My goal',{bucket:'long'})]);
+ app.tab('Long-term · 1');assert.equal(app.captureOpen(),false);
+ app.jumpToCapture();assert.equal(app.captureOpen(),true);assert.equal(app.captureFocused(),true);
+ app.capture('A quick new task');
+ assert.equal(app.heading(),'Long-term');
+ assert.equal(app.captureOpen(),false);assert.equal(app.toggleFocused(),true);
+ assert.equal(app.stored()[0].bucket,'inbox');
+});
+
+test('closing capture keeps the draft and opens the same text next time',()=>{
+ const app=load([]);
+ app.jumpToCapture();app.typeDraft('Finish this later');app.escapeCapture();
+ assert.equal(app.captureOpen(),false);assert.equal(app.captureButton(),'Resume draft');
+ app.jumpToCapture();assert.equal(app.captureOpen(),true);
+ assert.equal(app.draft(),'Finish this later');
+});
+
+test('reopening with a draft keeps the Today view unobstructed until Resume draft is tapped',()=>{
+ const sharedStore=new Map([['quick-capture-v1','[]']]);
+ const first=load([],{sharedStore});first.jumpToCapture();first.typeDraft('Still here');
+ const reopened=load([],{sharedStore});
+ assert.equal(reopened.heading(),'Today');assert.equal(reopened.captureOpen(),false);
+ assert.equal(reopened.captureButton(),'Resume draft');
+ reopened.jumpToCapture();assert.equal(reopened.draft(),'Still here');
+});
+
+test('a rejected capture leaves the box open for retry',()=>{
+ const app=load([],{failPrimary:true});
+ app.jumpToCapture();app.capture('Keep my text');
+ assert.equal(app.captureOpen(),true);
+ assert.equal(app.draft(),'Keep my text');
+ assert.match(app.status(),/couldn’t save/i);
 });
