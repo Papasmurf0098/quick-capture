@@ -19,11 +19,12 @@ function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"
 let viewedDay=dayKey();
 function humanDate(date){const [y,m,d]=date.split("-").map(Number);const local=new Date(0);local.setFullYear(y,m-1,d);local.setHours(12,0,0,0);return local.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",...(y!==new Date().getFullYear()?{year:"numeric"}:{})})}
 const announce=(msg)=>{get("status").textContent=msg};
-function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=4000&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
+function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=4000&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&(e.goalId===undefined||typeof e.goalId==="string")&&(e.goalStep===undefined||typeof e.goalStep==="string"&&e.goalStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
 try{const data=JSON.parse(localStorage.getItem(KEY)||"[]");if(!Array.isArray(data)||!data.every(valid))throw Error();entries=data}catch{announce("Could not read saved items. Export a backup of any new items before closing.")}
 function save(next,message){let saved=true;try{localStorage.setItem(KEY,JSON.stringify(next))}catch{saved=false}entries=next;render();announce(saved?message:message+" Browser storage is unavailable. Export to keep a copy.")}
 function update(id,fields,message){save(entries.map(e=>e.id===id?{...e,...fields}:e),message)}
-function add(text){text=text.trim();if(!text)return false;if(view!=="today")view="inbox";const id=globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random();save([{id,text,bucket:"inbox",done:false,created:Date.now(),due:""},...entries],"Captured in Inbox.");return true}
+const newId=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random();
+function add(text){text=text.trim();if(!text)return false;if(view!=="today")view="inbox";const id=newId();save([{id,text,bucket:"inbox",done:false,created:Date.now(),due:""},...entries],"Captured in Inbox.");return true}
 function editButton(e,card){
  const edit=make("button","Edit");edit.type="button";edit.setAttribute("aria-label","Edit "+e.text);
  edit.onclick=()=>{
@@ -60,6 +61,17 @@ function plan(id){
  if(todayIsFull(today)){announce("Today already has three priorities. Remove or finish one before adding another.");return}
  update(id,{plannedFor:today},"Added to Today.");
 }
+function linkedStep(goal){return entries.find(e=>e.goalId===goal.id&&e.goalStep===goal.nextStep)}
+function pickNextStep(goal){
+ const step=goal.nextStep;if(!step)return;
+ const today=dayKey(),existing=linkedStep(goal);
+ if(existing?.done||existing?.plannedFor===today)return;
+ if(todayIsFull(today)){announce("Today already has three priorities. Remove or finish one before adding another.");return}
+ if(existing){plan(existing.id)}else{
+  save([{id:newId(),text:step,bucket:"short",done:false,created:Date.now(),due:"",plannedFor:today,goalId:goal.id,goalStep:step},...entries],"Added the next step to Today.");
+ }
+ get("heading").focus();
+}
 function todayView(root){
  const today=dayKey();viewedDay=today;
  const date=make("p",humanDate(today));date.className="quiet";root.append(date);
@@ -69,12 +81,17 @@ function todayView(root){
  function row(e,kind){
   const card=make("article");card.className="entry";card.append(make("p",e.text));
   if(e.due){const due=make("div",(e.due<today?"Overdue · ":e.due===today?"Due today · ":"Due · ")+humanDate(e.due));due.className=e.due<today?"overdue":"meta";card.append(due)}
+  const step=kind==="goal"&&e.nextStep?linkedStep(e):null;
   if(kind==="goal"){const next=make("div",e.nextStep?"Next: "+e.nextStep:"No next step yet.");next.className="quiet";card.append(next)}
+  if(kind==="priority"&&e.goalId){const goal=entries.find(g=>g.id===e.goalId);if(goal){const context=make("p","Goal: "+goal.text);context.className="quiet";card.append(context)}}
+  if(step?.done||step?.plannedFor===today){const status=make("p",step.done?"Next step done. Choose a new one when you’re ready.":"Next step is on Today.");status.className="quiet";card.append(status)}
   const actions=make("div");actions.className="actions";
   if(kind==="priority"){actions.append(editButton(e,card));const done=make("button","Mark done");done.onclick=()=>{update(e.id,{done:true},"Marked done.");get("heading").focus()};actions.append(done)}
   if(kind==="goal"){const edit=make("button","Edit next step");edit.onclick=()=>{view="long";render();const input=document.getElementById("next-"+e.id);if(input)input.focus()};actions.append(edit)}
   const planned=e.plannedFor===today;
-  if(!planned||kind==="priority"){const pick=make("button",planned?"Remove from Today":"Add to Today");pick.onclick=()=>plan(e.id);actions.append(pick)}
+  if(kind==="goal"){
+   if(e.nextStep&&!planned&&!step?.done&&step?.plannedFor!==today){const pick=make("button","Add next step to Today");pick.onclick=()=>pickNextStep(e);actions.append(pick)}
+  }else if(!planned||kind==="priority"){const pick=make("button",planned?"Remove from Today":"Add to Today");pick.onclick=()=>plan(e.id);actions.append(pick)}
   if(actions.childNodes.length)card.append(actions);return card;
  }
  function fill(target,list,kind,fallback){

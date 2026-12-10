@@ -15,3 +15,5 @@ Choose up to three priorities. Deadlines surface automatically and never become 
 To pick a priority, tap **Add to Today** on an item. The list resets at local midnight; unfinished priorities can be picked again from **Previously planned**.
 
 Tap **Edit** to correct a saved entry without changing its date, goal list, or Today priority.
+
+Under **Long-term goals** on Today, tap **Add next step to Today** to pick the concrete action without marking the whole goal done. Removing a step from Today keeps the task; adding it again reuses that task.

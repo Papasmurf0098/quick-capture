@@ -18,7 +18,7 @@ function load(rows){
  const date=class extends Date {constructor(...xs){super(...(xs.length?xs:[2026,11,9,12]))}};
  vm.runInNewContext(script,{Date:date,document:{getElementById:get,createElement:tag=>new Node(tag),addEventListener(){}},localStorage:{getItem(k){assert.equal(k,'quick-capture-v1');return stored},setItem(k,v){assert.equal(k,'quick-capture-v1');stored=v}}});
  function button(id, name){const matches=find(get(id),n=>n.tag==='button'&&n.textContent===name);assert.equal(matches.length,1,name);matches[0].onclick()}
- return {restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(stored),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
+ return {click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(stored),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
 }
 const row=(id,rest)=>({id,text:id,bucket:'inbox',done:false,created:0,due:'',...rest});
 const active=(n)=>Array.from({length:n},(_,i)=>row('priority'+i,{plannedFor:today}));
@@ -42,4 +42,48 @@ test('restore preserves previously planned dates and older entries with no prior
   assert.equal(app.nodes('h3')[0],'My priorities · 3/3');
   assert.deepEqual(app.stored().at(-1),{...restored,done:false});
  }
+});
+
+test('a goal stays untouched while its next step becomes a separate priority and stays linked across a reload',()=>{
+ const goal=row('Start a garden',{bucket:'long',nextStep:'Measure the raised bed',due:today});
+ const app=load([goal]);app.click('Add next step to Today');
+ const data=app.stored();
+ assert.equal(data.length,2);
+ assert.deepEqual(data.find(x=>x.id===goal.id),goal);
+ const action=data.find(x=>x.id!==goal.id);
+ assert.equal(action.text,goal.nextStep);
+ assert.equal(action.plannedFor,today);
+ assert.equal(action.due,'');
+ assert.equal(app.nodes('h3')[0],'My priorities · 1/3');
+ assert.ok(app.nodes('p').includes('Goal: '+goal.text));
+ const reopened=load(data);
+ assert.ok(reopened.nodes('p').includes('Next step is on Today.'));
+ reopened.click('Remove from Today');
+ reopened.click('Add next step to Today');
+ assert.deepEqual(reopened.stored(),data);
+ reopened.click('Mark done');
+ assert.equal(reopened.stored().find(x=>x.id===goal.id).done,false);
+ assert.ok(reopened.nodes('p').includes('Next step done. Choose a new one when you’re ready.'));
+});
+test('choosing a goal step when priorities are full adds no task and changes no priority',()=>{
+ const goal=row('Goal',{bucket:'long',nextStep:'Action'});
+ const data=[...active(3),goal];
+ const app=load(data);app.click('Add next step to Today');
+ assert.deepEqual(app.stored(),data);
+ assert.match(app.status(),/three priorities/);
+});
+test('a goal without a next step is not promoted by the goal card',()=>{
+ const app=load([row('Goal',{bucket:'long'})]);
+ assert.ok(app.nodes('button').includes('Edit next step'));
+ assert.ok(!app.nodes('button').includes('Add next step to Today'));
+ assert.ok(!app.nodes('button').includes('Add to Today'));
+});
+
+test('changing a goal step leaves the old finished action alone and offers the new action',()=>{
+ const goal=row('Goal',{bucket:'long',nextStep:'New action'});
+ const previous=row('Old action',{done:true,bucket:'short',goalId:goal.id,goalStep:'Old action',plannedFor:yesterday});
+ const app=load([goal,previous]);app.click('Add next step to Today');
+ assert.equal(app.stored().length,3);
+ assert.deepEqual(app.stored().find(x=>x.id===previous.id),previous);
+ assert.equal(app.stored().find(x=>x.plannedFor===today).text,'New action');
 });
