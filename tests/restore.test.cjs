@@ -21,7 +21,7 @@ function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery
  const date=class extends Date {constructor(...xs){super(...(xs.length?xs:[2026,11,9,12]))}};
  vm.runInNewContext(script,{Date:date,Blob,setTimeout(){},URL:{createObjectURL(blob){downloads.push(blob);return "blob:test"}},document:{body:new Node("body"),getElementById:get,createElement:tag=>new Node(tag),addEventListener(){}},localStorage:{getItem(k){return store.get(k)??null},setItem(k,v){if(k===recovery&&failRecovery)throw Error('Storage full');writes.push(k);store.set(k,v)}}});
  function button(id, name){const matches=find(get(id),n=>n.tag==='button'&&n.textContent===name);assert.equal(matches.length,1,name);matches[0].onclick()}
- return {undoVisible:()=>get('undo-completion').hidden===false,undo:()=>get('undo-completion').onclick(),tab:name=>button('views',name),downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,importRows:rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}}),click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
+ return {review(){return find(get('entries'),n=>n.tag==='details'&&n.childNodes[0]?.textContent?.startsWith('Review Inbox'))[0]},heading:()=>get('heading').textContent,undoVisible:()=>get('undo-completion').hidden===false,undo:()=>get('undo-completion').onclick(),tab:name=>button('views',name),downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,importRows:rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}}),click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
 }
 const row=(id,rest)=>({id,text:id,bucket:'inbox',done:false,created:0,due:'',...rest});
 const active=(n)=>Array.from({length:n},(_,i)=>row('priority'+i,{plannedFor:today}));
@@ -172,4 +172,37 @@ test('another saved change clears undo; the item remains recoverable in Done',as
  assert.equal(app.stored()[0].done,true);
  app.restore();
  assert.deepEqual(app.stored(),[choice,row('New task')]);
+});
+
+test('Today offers a collapsed Inbox review showing the newest unpicked tasks without automatically prioritizing them',()=>{
+ const data=[
+  row('Already picked',{plannedFor:today,created:50}),
+  row('Finished',{done:true,created:60}),
+  ...[1,4,2,3].map(n=>row('Inbox '+n,{created:n}))
+ ];
+ const app=load(data), review=app.review();
+ assert.equal(review.childNodes[0].textContent,'Review Inbox · 4');
+ assert.equal(review.open,false);
+ assert.deepEqual(review.childNodes.filter(n=>n.tag==='article').map(n=>n.childNodes[0].textContent),['Inbox 4','Inbox 3','Inbox 2']);
+ assert.deepEqual(app.stored(),data);
+ assert.ok(review.childNodes.some(n=>n.textContent==='Open full Inbox'));
+});
+test('choosing an Inbox item from Today keeps the original and the review open',()=>{
+ const a=row('First',{created:2});
+ const b=row('Second',{created:1});
+ const app=load([a,b]);
+ const review=app.review();review.open=true;review.ontoggle();
+ review.childNodes[1].childNodes.find(n=>n.className==='actions').childNodes[0].onclick();
+ assert.equal(app.heading(),'Today');
+ assert.equal(app.nodes('h3')[0],'My priorities · 1/3');
+ assert.equal(app.review().open,true);
+ assert.equal(app.review().childNodes[0].textContent,'Review Inbox · 1');
+ assert.deepEqual(app.stored(),[{...a,plannedFor:today},b]);
+});
+test('reviewing the Inbox never creates a fourth priority',()=>{
+ const data=[...active(3),row('Candidate')];
+ const app=load(data), review=app.review();
+ review.open=true;review.ontoggle();review.childNodes[1].childNodes.find(n=>n.className==='actions').childNodes[0].onclick();
+ assert.deepEqual(app.stored(),data);
+ assert.match(app.status(),/three priorities/);
 });

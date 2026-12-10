@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="theme-color" content="#eaf2f6"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{font:16px/1.55 system-ui,sans-serif;color:#172636;background:#eaf2f6;--ink:#172636;--blue:#173f74;--sub:#3b5569;--line:#bed0db;--paper:#fbfdff}*{box-sizing:border-box}body{margin:0}main{max-width:760px;margin:auto;padding:clamp(20px,5vw,54px) clamp(15px,4vw,32px)}header{padding:21px 0 28px;border-top:5px solid var(--blue)}.label{letter-spacing:.14em;text-transform:uppercase;font-weight:750;font-size:.78rem;color:var(--blue)}h1{font:clamp(2.55rem,8vw,4.2rem)/1.08 Georgia,serif;letter-spacing:-.045em;margin:.2em 0 .16em}p{margin:.3em 0;color:var(--sub)}form,.entry{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:16px}form label{display:block;font-weight:750;margin-bottom:8px}textarea{width:100%;resize:vertical;min-height:85px;border:1px solid #7896ab;border-radius:8px;background:#fff;color:var(--ink);padding:10px}textarea,button,select,input{font:inherit}button,select,input[type=date]{min-height:42px;color:var(--blue);border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:5px 10px}button{cursor:pointer;font-weight:650}.primary,button[aria-pressed=true]{color:white;background:var(--blue);border-color:var(--blue)}.row,nav,.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row{justify-content:space-between;margin-top:5px}.hint,.meta,footer{font-size:.87rem;color:var(--sub)}nav{margin:22px 0 14px}h2{font-size:1.22rem;margin:12px 0}.entry{margin:9px 0}.entry p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);margin:0 0 6px}.actions{margin-top:9px}.empty{padding:18px;border:1px dashed #92aab9;border-radius:10px}footer{margin-top:25px;border-top:1px solid var(--line);padding-top:13px}#status{min-height:1.55em;margin:7px 0 0;color:var(--blue)}:focus-visible{outline:3px solid #a35409;outline-offset:2px}@media(max-width:430px){form,.entry{padding:12px}nav button{flex:1 1 42%}}
-.today-section{margin:0 0 20px}.today-section h3{margin:0 0 7px;font-size:1rem;color:var(--blue)}.today-section .entry{margin:6px 0}.empty{margin:0}.next-editor{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.next-editor input{min-height:42px;border-radius:8px;border:1px solid #7896ab;padding:5px 9px;min-width:0;flex:1 1 190px}.quiet{font-size:.9rem}.overdue{color:#8a3514;font-weight:700}.today-section details{margin-top:8px}.today-section summary{cursor:pointer;color:var(--blue);font-weight:650}.today-section button{font-size:.92rem}.capture-jump{white-space:nowrap}.edit-entry{margin-top:10px;padding:0;border:0}.edit-entry textarea{min-height:70px}.edit-entry label{font-size:.9rem}.edit-entry .actions{margin-top:4px}</style></head><body><main>
+.today-section{margin:0 0 20px}.today-section h3{margin:0 0 7px;font-size:1rem;color:var(--blue)}.today-section .entry{margin:6px 0}.empty{margin:0}.next-editor{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.next-editor input{min-height:42px;border-radius:8px;border:1px solid #7896ab;padding:5px 9px;min-width:0;flex:1 1 190px}.quiet{font-size:.9rem}.overdue{color:#8a3514;font-weight:700}.today-section details{margin-top:8px}.today-section summary{cursor:pointer;color:var(--blue);font-weight:650}#review-inbox-summary{min-height:44px;padding-block:11px}.today-section button{font-size:.92rem}.capture-jump{white-space:nowrap}.edit-entry{margin-top:10px;padding:0;border:0}.edit-entry textarea{min-height:70px}.edit-entry label{font-size:.9rem}.edit-entry .actions{margin-top:4px}</style></head><body><main>
 <header><div class="label">Personal inbox</div><h1>Quick Capture</h1><p>Get it out of your head. Sort it out later.</p></header>
 <nav aria-label="Lists" id="views"></nav>
 <section aria-labelledby="heading"><h2 id="heading" tabindex="-1"></h2><button id="undo-completion" type="button" hidden>Undo completion</button><div id="entries"></div></section>
@@ -13,7 +13,7 @@
 const KEY="quick-capture-v1", labels={inbox:"Inbox",short:"Short-term",long:"Long-term",done:"Done"};
 const get=id=>document.getElementById(id);
 const make=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;return node};
-let entries=[],view="today",undoDoneId=null;
+let entries=[],view="today",undoDoneId=null,inboxReviewOpen=false;
 const views={today:"Today",...labels};
 function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 let viewedDay=dayKey();
@@ -131,7 +131,11 @@ function todayView(root){
   const planned=e.plannedFor===today;
   if(kind==="goal"){
    if(e.nextStep&&!planned&&!step?.done&&step?.plannedFor!==today){const pick=make("button","Add next step to Today");pick.onclick=()=>pickNextStep(e);actions.append(pick)}
-  }else if(!planned||kind==="priority"){const pick=make("button",planned?"Remove from Today":"Add to Today");pick.onclick=()=>plan(e.id);actions.append(pick)}
+  }else if(!planned||kind==="priority"){
+   const pick=make("button",planned?"Remove from Today":"Add to Today");
+   pick.onclick=()=>{plan(e.id);if(kind==="inbox"){const updated=get("review-inbox-summary");(updated??get("heading")).focus()}};
+   actions.append(pick);
+  }
   if(actions.childNodes.length)card.append(actions);return card;
  }
  function fill(target,list,kind,fallback){
@@ -139,7 +143,17 @@ function todayView(root){
   for(const e of list)target.append(row(e,kind));
  }
  const priorities=active.filter(e=>e.plannedFor===today);
- fill(section("My priorities · "+priorities.length+"/"+MAX_PRIORITIES),priorities,"priority","Nothing picked yet. Add a priority from the inbox, a goal, or a deadline below.");
+ const prioritySection=section("My priorities · "+priorities.length+"/"+MAX_PRIORITIES);
+ fill(prioritySection,priorities,"priority","Nothing picked yet. Add a priority from the Inbox, a goal, or a deadline below.");
+ const inbox=active.filter(e=>e.bucket==="inbox"&&e.plannedFor!==today).sort((a,b)=>b.created-a.created);
+ if(inbox.length){
+  const details=make("details");details.open=inboxReviewOpen;
+  details.ontoggle=()=>{inboxReviewOpen=details.open};
+  const summary=make("summary","Review Inbox · "+inbox.length);summary.id="review-inbox-summary";details.append(summary);
+  for(const e of inbox.slice(0,3))details.append(row(e,"inbox"));
+  if(inbox.length>3){const more=make("button","Open full Inbox");more.type="button";more.onclick=()=>{view="inbox";render();get("heading").focus()};details.append(more)}
+  prioritySection.append(details);
+ }
  const dated=active.filter(e=>e.due).sort((a,b)=>a.due.localeCompare(b.due)||a.created-b.created);
  const boundary=new Date();boundary.setDate(boundary.getDate()+7);const week=dayKey(boundary);
  const dueSoon=dated.filter(e=>e.due<=week);

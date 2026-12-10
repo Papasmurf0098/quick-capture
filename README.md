@@ -23,3 +23,5 @@ Importing a backup never replaces existing entries. If there isn’t room for al
 If local storage contains unreadable entries, Quick Capture keeps the entries it can read and preserves the original before saving any changes. **Download recovery data** appears only when there’s an original copy to save. If storage cannot safely keep the copy, the app leaves the original alone and prompts you to export your session.
 
 After tapping **Mark done**, use **Undo completion** to bring that item back without opening the Done list. Undo is available until your next saved change; you can also restore earlier items from **Done**.
+
+On Today, open **Review Inbox** beneath My priorities. It shows up to three recent unpicked items; tap **Add to Today** to pick one without changing its list. For older items, open the full Inbox.
