@@ -48,7 +48,10 @@ function editButton(e,card){
  return edit;
 }
 function group(e){return e.done?"done":e.bucket}
-function todayIsFull(today){return entries.filter(e=>!e.done&&e.plannedFor===today).length>=3}
+const MAX_PRIORITIES=3;
+const isPriorityOn=(entry,day)=>!entry.done&&entry.plannedFor===day;
+const priorityCount=(day,list=entries)=>list.filter(e=>isPriorityOn(e,day)).length;
+function todayIsFull(today){return priorityCount(today)>=MAX_PRIORITIES}
 function restore(e){
  const today=dayKey();
  const full=e.plannedFor===today&&todayIsFull(today);
@@ -99,7 +102,7 @@ function todayView(root){
   for(const e of list)target.append(row(e,kind));
  }
  const priorities=active.filter(e=>e.plannedFor===today);
- fill(section("My priorities · "+priorities.length+"/3"),priorities,"priority","Nothing picked yet. Add a priority from the inbox, a goal, or a deadline below.");
+ fill(section("My priorities · "+priorities.length+"/"+MAX_PRIORITIES),priorities,"priority","Nothing picked yet. Add a priority from the inbox, a goal, or a deadline below.");
  const dated=active.filter(e=>e.due).sort((a,b)=>a.due.localeCompare(b.due)||a.created-b.created);
  const boundary=new Date();boundary.setDate(boundary.getDate()+7);const week=dayKey(boundary);
  const dueSoon=dated.filter(e=>e.due<=week);
@@ -129,7 +132,20 @@ get("capture").onsubmit=event=>{event.preventDefault();const input=get("thought"
 get("thought").onkeydown=event=>{if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){event.preventDefault();get("capture").requestSubmit()}};
 get("export").onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(entries,null,2)],{type:"application/json"}));const a=make("a");a.href=url;a.download="quick-capture-backup.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);announce("Backup exported.")};
 get("import").onclick=()=>get("file").click();
-get("file").onchange=async(event)=>{const file=event.target.files[0];try{if(!file)return;const data=JSON.parse(await file.text());if(!Array.isArray(data)||!data.every(valid))throw Error();const ids=new Set(entries.map(e=>e.id));const fresh=data.filter(e=>{if(ids.has(e.id))return false;ids.add(e.id);return true});if(fresh.length)save([...entries,...fresh],"Imported "+fresh.length+" item(s).");else announce("No new items in that backup.")}catch{announce("Could not import that Quick Capture backup.")}finally{event.target.value=""}};
+get("file").onchange=async(event)=>{
+ const file=event.target.files[0];
+ try{
+  if(!file)return;
+  const data=JSON.parse(await file.text());if(!Array.isArray(data)||!data.every(valid))throw Error();
+  const ids=new Set(entries.map(e=>e.id));
+  const fresh=data.filter(e=>{if(ids.has(e.id))return false;ids.add(e.id);return true});
+  if(!fresh.length){announce("No new items in that backup.");return}
+  const today=dayKey(),incoming=priorityCount(today,fresh);
+  const conflict=incoming>0&&priorityCount(today)+incoming>MAX_PRIORITIES;
+  const imported=conflict?fresh.map(e=>isPriorityOn(e,today)?{...e,plannedFor:""}:e):fresh;
+  save([...entries,...imported],"Imported "+fresh.length+" item(s)."+(conflict?" The backup’s Today picks didn’t fit. Find those items in their original lists and choose their priorities yourself.":""));
+ }catch{announce("Could not import that Quick Capture backup.")}finally{event.target.value=""}
+};
 render();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&view==="today"&&viewedDay!==dayKey())render()});
 if(globalThis.navigator?.serviceWorker){navigator.serviceWorker.register("./sw.js").catch(()=>{});}

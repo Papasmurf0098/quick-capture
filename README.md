@@ -17,3 +17,5 @@ To pick a priority, tap **Add to Today** on an item. The list resets at local mi
 Tap **Edit** to correct a saved entry without changing its date, goal list, or Today priority.
 
 Under **Long-term goals** on Today, tap **Add next step to Today** to pick the concrete action without marking the whole goal done. Removing a step from Today keeps the task; adding it again reuses that task.
+
+Importing a backup never replaces existing entries. If there isn’t room for all the backup’s new Today priorities, the app imports those tasks to their original lists and leaves your current priorities alone.

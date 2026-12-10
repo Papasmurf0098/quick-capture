@@ -18,7 +18,7 @@ function load(rows){
  const date=class extends Date {constructor(...xs){super(...(xs.length?xs:[2026,11,9,12]))}};
  vm.runInNewContext(script,{Date:date,document:{getElementById:get,createElement:tag=>new Node(tag),addEventListener(){}},localStorage:{getItem(k){assert.equal(k,'quick-capture-v1');return stored},setItem(k,v){assert.equal(k,'quick-capture-v1');stored=v}}});
  function button(id, name){const matches=find(get(id),n=>n.tag==='button'&&n.textContent===name);assert.equal(matches.length,1,name);matches[0].onclick()}
- return {click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(stored),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
+ return {importRows:rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}}),click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(stored),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
 }
 const row=(id,rest)=>({id,text:id,bucket:'inbox',done:false,created:0,due:'',...rest});
 const active=(n)=>Array.from({length:n},(_,i)=>row('priority'+i,{plannedFor:today}));
@@ -86,4 +86,27 @@ test('changing a goal step leaves the old finished action alone and offers the n
  assert.equal(app.stored().length,3);
  assert.deepEqual(app.stored().find(x=>x.id===previous.id),previous);
  assert.equal(app.stored().find(x=>x.plannedFor===today).text,'New action');
+});
+
+test('a backup whose Today picks do not fit imports every entry without changing existing priorities or choosing between imported picks',async()=>{
+ const local=active(2);
+ const first=row('Backup task A',{plannedFor:today,due:today,bucket:'short'});
+ const second=row('Backup task B',{plannedFor:today,bucket:'long',nextStep:'Find the form'});
+ const older=row('From yesterday',{plannedFor:yesterday});
+ const app=load(local);
+ await app.importRows([first,second,older]);
+ assert.equal(app.nodes('h3')[0],'My priorities · 2/3');
+ assert.deepEqual(app.stored(),[...local,{...first,plannedFor:''},{...second,plannedFor:''},older]);
+ assert.match(app.status(),/choose their priorities yourself/i);
+});
+test('a backup restores Today picks when they fit, ignoring duplicate IDs and completed items',async()=>{
+ const local=active(1);
+ const first=row('Backup task A',{plannedFor:today});
+ const second=row('Backup task B',{plannedFor:today});
+ const done=row('Completed backup task',{plannedFor:today,done:true});
+ const legacy=row('Old-format thought',{bucket:'short'});
+ const app=load(local);
+ await app.importRows([first,first,second,done,legacy,{...local[0],text:'Different copy'}]);
+ assert.equal(app.nodes('h3')[0],'My priorities · 3/3');
+ assert.deepEqual(app.stored(),[...local,first,second,done,legacy]);
 });
