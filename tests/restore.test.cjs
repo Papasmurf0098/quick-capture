@@ -206,3 +206,20 @@ test('reviewing the Inbox never creates a fourth priority',()=>{
  assert.deepEqual(app.stored(),data);
  assert.match(app.status(),/three priorities/);
 });
+
+test('deadlines separate due today, overdue, and the upcoming week without moving priorities',()=>{
+ const data=[row('Later',{due:'2026-12-17'}),row('Week boundary',{due:'2026-12-16'}),row('Missing',{due:yesterday,done:true}),row('Due now',{due:today}),row('Late',{due:yesterday}),row('Tomorrow',{due:'2026-12-10'})].map(item=>({...item,bucket:"short"}));
+ const app=load(data);
+ assert.deepEqual(app.nodes('h4'),['Due today','Overdue','Next 7 days']);
+ assert.deepEqual(app.nodes('p').filter(x=>data.some(y=>y.text===x)),['Due now','Late','Tomorrow','Week boundary','Later']);
+ assert.ok(app.nodes('summary').includes('Later dates · 1'));
+ assert.equal(app.nodes('h3')[0],'My priorities · 0/3');
+ assert.deepEqual(app.stored(),data);
+});
+test('the deadline list identifies already-picked items without adding a second action',()=>{
+ const data=[row('Picked',{due:today,plannedFor:today}), row('Unpicked',{bucket:'short',due:today})];
+ const app=load(data);
+ assert.equal(app.nodes('span').filter(x=>x==='On Today').length,1);
+ assert.equal(app.nodes('button').filter(x=>x==='Add to Today').length,1);
+ assert.deepEqual(app.stored(),data);
+});
