@@ -22,7 +22,7 @@ function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery
  vm.runInNewContext(script,{Date:date,Blob,setTimeout(){},URL:{createObjectURL(blob){downloads.push(blob);return "blob:test"}},document:{body:new Node("body"),getElementById:get,createElement:tag=>new Node(tag),addEventListener(){}},localStorage:{getItem(k){return store.get(k)??null},setItem(k,v){if(k===primary&&failPrimary||k===recovery&&failRecovery)throw Error('Storage full');writes.push(k);store.set(k,v)},removeItem(k){store.delete(k)}}});
  const preview=rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}});
  function button(id, name){const matches=find(get(id),n=>n.tag==='button'&&n.textContent===name);assert.equal(matches.length,1,name);matches[0].onclick()}
- return {laterDates(){return find(get("entries"),n=>n.id==="later-dates")[0]},completedGoalItems(tag){const panel=find(get("entries"),n=>n.tag==="details"&&n.childNodes[0]?.textContent?.startsWith("Completed steps"))[0];return panel?find(panel,n=>n.tag===tag).map(n=>n.textContent):[]},linkTask(id,goal){const picker=find(get("entries"),n=>n.id==="related-goal-"+id)[0];assert.ok(picker,"Related goal picker");picker.value=goal;picker.onchange()},goalOptions(id){return find(get("entries"),n=>n.id==="related-goal-"+id)[0]?.childNodes.map(o=>o.value)},reviewOrder(value){const select=find(get("entries"),n=>n.id==="review-order")[0];assert.ok(select,"Review order");select.value=value;select.onchange()},reviewOrderValue:()=>find(get("entries"),n=>n.id==="review-order")[0]?.value,reviewTitles:()=>find(get("entries"),n=>n.id==="review-inbox-summary")[0]&&find(get("entries"),n=>n.tag==="details"&&n.childNodes[0]?.id==="review-inbox-summary")[0].childNodes.filter(n=>n.tag==="article").map(n=>n.childNodes[0].textContent),shortFilter(value){const select=find(get("entries"),n=>n.id==="short-filter")[0];assert.ok(select,"Short-term filter");select.value=value;select.onchange()},shortFilterValue:()=>find(get("entries"),n=>n.id==="short-filter")[0]?.value,cardTitles:()=>find(get("entries"),n=>n.tag==="article").map(n=>n.childNodes[0].textContent),captureOpen:()=>get("capture").hidden===false,captureButton:()=>get("jump-capture").textContent,toggleFocused:()=>get("jump-capture").focused===true,escapeCapture:()=>get("capture").onkeydown?.({key:"Escape",preventDefault(){}}),typeDraft(text){get("thought").value=text;get("thought").oninput?.()},discard:()=>get("discard-draft").onclick?.(),draftNotice:()=>get("draft-notice").textContent,refresh:()=>get("refresh-entries").onclick(),refreshVisible:()=>get("refresh-entries").hidden===false,draft:()=>get("thought").value,reviewMove(id,value){const move=find(get("entries"),n=>n.id===("review-move-"+id))[0];assert.ok(move);move.value=value;move.onchange()},pickTomorrow(id){const picker=find(get("entries"),n=>n.id==="tomorrow-pick")[0];assert.ok(picker,"Tomorrow picker");picker.value=id;picker.onchange()},saveDate(text,date){const form=find(get("entries"),n=>n.id==="important-date-form")[0];assert.ok(form);find(form,n=>n.id==="important-date-title")[0].value=text;find(form,n=>n.id==="important-date-day")[0].value=date;form.onsubmit({preventDefault(){}})},clickInPriority(text,name){const card=find(get("entries"),n=>n.tag==="article"&&n.childNodes[0]?.textContent===text)[0];assert.ok(card,text);const target=find(card,n=>n.tag==="button"&&n.textContent===name)[0];assert.ok(target,name);target.onclick()},order(){return find(get("entries"),n=>n.tag==="section")[0].childNodes.filter(n=>n.tag==="article").map(n=>n.childNodes[0].textContent)},moveTo(bucket){const move=find(get("entries"),n=>n.tag==="select")[0];assert.ok(move);move.value=bucket;move.onchange()},capture(text){get("thought").value=text;get("capture").onsubmit({preventDefault(){}})},jumpToCapture:()=>get("jump-capture").onclick?.(),captureFocused:()=>get("thought").focused===true,dateVisible:()=>get("today-date").hidden===false,setField(id,value){const input=find(get('entries'),n=>n.id===id)[0];assert.ok(input,id);input.value=value},search(q){const field=find(get('entries'),n=>n.id==='search-query')[0];field.value=q;field.oninput()},review(){return find(get('entries'),n=>n.tag==='details'&&n.childNodes[0]?.textContent?.startsWith('Review Inbox'))[0]},heading:()=>get('heading').textContent,undoVisible:()=>get('undo-completion').hidden===false,undo:()=>get('undo-completion').onclick(),tab:name=>button('views',name),downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,previewRows:rows=>preview(rows),previewText:()=>get('import-summary').textContent,previewNotice:()=>get('import-note').textContent,importLabel:()=>get('confirm-import').textContent,importResult:()=>get('import-result').textContent,previewOpen:()=>get('import-preview').hidden===false,confirmImport:()=>get('confirm-import').onclick?.(),cancelImport:()=>get('cancel-import').onclick?.(),async importRows(rows){await preview(rows);if(get('import-preview').hidden===false)get('confirm-import').onclick()},click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
+ return {filterSearch(value){const select=find(get("entries"),n=>n.id==="search-filter")[0];assert.ok(select,"Search filter");select.value=value;select.onchange()},searchFilterValue:()=>find(get("entries"),n=>n.id==="search-filter")[0]?.value,searchQueryValue:()=>find(get("entries"),n=>n.id==="search-query")[0]?.value,laterDates(){return find(get("entries"),n=>n.id==="later-dates")[0]},completedGoalItems(tag){const panel=find(get("entries"),n=>n.tag==="details"&&n.childNodes[0]?.textContent?.startsWith("Completed steps"))[0];return panel?find(panel,n=>n.tag===tag).map(n=>n.textContent):[]},linkTask(id,goal){const picker=find(get("entries"),n=>n.id==="related-goal-"+id)[0];assert.ok(picker,"Related goal picker");picker.value=goal;picker.onchange()},goalOptions(id){return find(get("entries"),n=>n.id==="related-goal-"+id)[0]?.childNodes.map(o=>o.value)},reviewOrder(value){const select=find(get("entries"),n=>n.id==="review-order")[0];assert.ok(select,"Review order");select.value=value;select.onchange()},reviewOrderValue:()=>find(get("entries"),n=>n.id==="review-order")[0]?.value,reviewTitles:()=>find(get("entries"),n=>n.id==="review-inbox-summary")[0]&&find(get("entries"),n=>n.tag==="details"&&n.childNodes[0]?.id==="review-inbox-summary")[0].childNodes.filter(n=>n.tag==="article").map(n=>n.childNodes[0].textContent),shortFilter(value){const select=find(get("entries"),n=>n.id==="short-filter")[0];assert.ok(select,"Short-term filter");select.value=value;select.onchange()},shortFilterValue:()=>find(get("entries"),n=>n.id==="short-filter")[0]?.value,cardTitles:()=>find(get("entries"),n=>n.tag==="article").map(n=>n.childNodes[0].textContent),captureOpen:()=>get("capture").hidden===false,captureButton:()=>get("jump-capture").textContent,toggleFocused:()=>get("jump-capture").focused===true,escapeCapture:()=>get("capture").onkeydown?.({key:"Escape",preventDefault(){}}),typeDraft(text){get("thought").value=text;get("thought").oninput?.()},discard:()=>get("discard-draft").onclick?.(),draftNotice:()=>get("draft-notice").textContent,refresh:()=>get("refresh-entries").onclick(),refreshVisible:()=>get("refresh-entries").hidden===false,draft:()=>get("thought").value,reviewMove(id,value){const move=find(get("entries"),n=>n.id===("review-move-"+id))[0];assert.ok(move);move.value=value;move.onchange()},pickTomorrow(id){const picker=find(get("entries"),n=>n.id==="tomorrow-pick")[0];assert.ok(picker,"Tomorrow picker");picker.value=id;picker.onchange()},saveDate(text,date){const form=find(get("entries"),n=>n.id==="important-date-form")[0];assert.ok(form);find(form,n=>n.id==="important-date-title")[0].value=text;find(form,n=>n.id==="important-date-day")[0].value=date;form.onsubmit({preventDefault(){}})},clickInPriority(text,name){const card=find(get("entries"),n=>n.tag==="article"&&n.childNodes[0]?.textContent===text)[0];assert.ok(card,text);const target=find(card,n=>n.tag==="button"&&n.textContent===name)[0];assert.ok(target,name);target.onclick()},order(){return find(get("entries"),n=>n.tag==="section")[0].childNodes.filter(n=>n.tag==="article").map(n=>n.childNodes[0].textContent)},moveTo(bucket){const move=find(get("entries"),n=>n.tag==="select")[0];assert.ok(move);move.value=bucket;move.onchange()},capture(text){get("thought").value=text;get("capture").onsubmit({preventDefault(){}})},jumpToCapture:()=>get("jump-capture").onclick?.(),captureFocused:()=>get("thought").focused===true,dateVisible:()=>get("today-date").hidden===false,setField(id,value){const input=find(get('entries'),n=>n.id===id)[0];assert.ok(input,id);input.value=value},search(q){const field=find(get('entries'),n=>n.id==='search-query')[0];field.value=q;field.oninput()},review(){return find(get('entries'),n=>n.tag==='details'&&n.childNodes[0]?.textContent?.startsWith('Review Inbox'))[0]},heading:()=>get('heading').textContent,undoVisible:()=>get('undo-completion').hidden===false,undo:()=>get('undo-completion').onclick(),tab:name=>button('views',name),downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,previewRows:rows=>preview(rows),previewText:()=>get('import-summary').textContent,previewNotice:()=>get('import-note').textContent,importLabel:()=>get('confirm-import').textContent,importResult:()=>get('import-result').textContent,previewOpen:()=>get('import-preview').hidden===false,confirmImport:()=>get('confirm-import').onclick?.(),cancelImport:()=>get('cancel-import').onclick?.(),async importRows(rows){await preview(rows);if(get('import-preview').hidden===false)get('confirm-import').onclick()},click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
 }
 const row=(id,rest)=>({id,text:id,bucket:'inbox',done:false,created:0,due:'',...rest});
 const active=(n)=>Array.from({length:n},(_,i)=>row('priority'+i,{plannedFor:today}));
@@ -228,7 +228,7 @@ test('the deadline list identifies already-picked items without adding a second 
 test('Search finds saved thoughts across all lists, including accents and completed entries, without writes',()=>{
  const data=[row('Café idea',{bucket:'long',nextStep:'Ask the manager',created:4}),row('Cafe follow-up',{done:true,created:3}),row('Book notes',{created:1})];
  const app=load(data);app.tab('Search');
- assert.ok(app.nodes('p').includes('Type a word to find a saved item.'));
+ assert.ok(app.nodes('p').includes('Type a word to find a saved item, or choose a category.'));
  app.search(' CAFE ');
  assert.deepEqual(app.nodes('p'),['2 matches','Café idea','Cafe follow-up']);
  assert.ok(app.nodes('div').includes('Long-term'));
@@ -245,7 +245,7 @@ test('Open item takes you to the original list and search keeps the query during
  assert.ok(app.nodes('div').some(text=>text?.startsWith('Due · ')));
  app.tab('Search');assert.deepEqual(app.nodes('p'),['1 match','Call landlord']);
  const reopened=load(app.stored());reopened.tab('Search');
- assert.ok(reopened.nodes('p').includes('Type a word to find a saved item.'));
+ assert.ok(reopened.nodes('p').includes('Type a word to find a saved item, or choose a category.'));
 });
 
 test('saving and reaching a milestone does not change the goal, next step, or chosen priorities',()=>{
@@ -834,4 +834,50 @@ test('manually picking a task from Later leaves its date intact and doesn’t co
  assert.deepEqual(app.stored(),[{...entries[0],plannedFor:today}]);
  assert.equal(app.nodes('span').filter(x=>x==='On Today').length,1);
  assert.equal(app.writes.length,1);
+});
+
+test('Search narrows mixed matches by active entry type or completed status, without modifying anything',()=>{
+ const data=[
+  row('Garden task',{created:6,bucket:'short'}),
+  row('Garden appointment',{created:5,bucket:'short',kind:'date',due:today}),
+  row('Garden idea',{created:4,bucket:'ideas'}),
+  row('Garden goal',{created:3,bucket:'long',nextStep:'Measure the fence'}),
+  row('Garden task done',{created:2,done:true,bucket:'short'}),
+  row('Garden archived date',{created:1,done:true,bucket:'short',kind:'date',due:today}),
+  row('Unrelated',{created:7,bucket:'ideas'})
+ ];
+ const app=load(data);app.tab('Search');
+ assert.equal(app.searchFilterValue(),'all');
+ app.search('garden');
+ assert.deepEqual(app.cardTitles(),data.slice(0,6).map(e=>e.text));
+ for(const [filter,expected] of Object.entries({task:[0],date:[1],idea:[2],goal:[3],done:[4,5]})){
+  app.filterSearch(filter);
+  assert.deepEqual(app.cardTitles(),expected.map(i=>data[i].text));
+ }
+ app.filterSearch('goal');app.search('measure fence');
+ assert.deepEqual(app.cardTitles(),[data[3].text]);
+ app.filterSearch('task');
+ assert.deepEqual(app.cardTitles(),[]);
+ assert.ok(app.nodes('p').includes('No matches in Active tasks. Try All items.'));
+ assert.deepEqual(app.stored(),data);
+ assert.deepEqual(app.writes,[]);
+});
+
+test('a filter can browse without typing and Search keeps both choices while opening an original',()=>{
+ const visible=row('Keep this idea',{bucket:'ideas',created:1});
+ const data=[visible,row('Another idea',{bucket:'ideas',created:2}),row('Keep this task')];
+ const app=load(data);app.tab('Search');app.filterSearch('idea');
+ assert.deepEqual(app.cardTitles(),['Another idea','Keep this idea']);
+ assert.ok(app.nodes('p').includes('2 items'));
+ app.search('keep');app.click('Open item');
+ assert.equal(app.heading(),'Ideas');
+ app.tab('Search');
+ assert.equal(app.searchFilterValue(),'idea');
+ assert.equal(app.searchQueryValue(),'keep');
+ assert.deepEqual(app.cardTitles(),[visible.text]);
+ app.filterSearch('all');assert.deepEqual(app.cardTitles(),[visible.text,'Keep this task']);
+ assert.deepEqual(app.writes,[]);
+ const fresh=load(data);fresh.tab('Search');
+ assert.equal(fresh.searchFilterValue(),'all');
+ assert.equal(fresh.searchQueryValue(),'');
 });

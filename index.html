@@ -35,6 +35,8 @@
 #later-dates{border-top:1px solid var(--line)}
 #later-dates-summary{min-height:44px;padding-block:10px;overflow-wrap:anywhere}
 .later-next{display:block;margin-inline-start:1.15em;color:var(--sub);font-size:.875rem;font-weight:400}
+#search-filter-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:8px}
+#search-filter{min-height:44px;min-width:0;max-width:100%;font-size:16px}
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -52,7 +54,7 @@
 const KEY="quick-capture-v1", labels={inbox:"Inbox",short:"Short-term",long:"Long-term",ideas:"Ideas",done:"Done"};
 const get=id=>document.getElementById(id);
 const make=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;return node};
-let entries=[],view="today",undoDoneId=null,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all",reviewOrder="newest",laterDatesOpen=false;
+let entries=[],view="today",undoDoneId=null,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all",reviewOrder="newest",laterDatesOpen=false,searchFilter="all";
 const views={today:"Today",inbox:labels.inbox,short:labels.short,long:labels.long,done:labels.done,search:"Search"};
 function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 let viewedDay=dayKey();
@@ -467,19 +469,40 @@ function openSavedItem(e){
  render();(get("entry-"+e.id)??get("heading")).focus();
 }
 function searchKey(value){return value.normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase()}
+const searchFilters={all:"All items",task:"Active tasks",idea:"Ideas",goal:"Long-term goals",date:"Important dates",done:"Done & archived"};
+function searchType(e){
+ if(e.done)return "done";
+ if(e.kind==="date")return "date";
+ if(e.bucket==="ideas")return "idea";
+ if(e.bucket==="long")return "goal";
+ return "task";
+}
 function searchView(root){
  const label=make("label","Search saved items");label.className="search-label";label.htmlFor="search-query";
  const input=make("input");input.id="search-query";input.className="search-query";input.type="search";input.placeholder="Find a thought, task, or goal";input.autocomplete="off";input.value=searchQuery;
  const results=make("div");results.className="search-results";
  const summary=make("p","");summary.className="quiet";summary.setAttribute("role","status");
- root.append(label,input,summary,results);
+ const filterBar=make("div");filterBar.id="search-filter-bar";
+ const filterLabel=make("label","Show");filterLabel.htmlFor="search-filter";
+ const filter=make("select");filter.id="search-filter";
+ for(const [key,value] of Object.entries(searchFilters)){const option=make("option",value);option.value=key;filter.append(option)}
+ filter.value=searchFilter;filterBar.append(filterLabel,filter);
+ root.append(label,input,filterBar,summary,results);
  function refresh(){
   results.replaceChildren();
   const query=searchKey(searchQuery).trim();
-  if(!query){summary.textContent="Type a word to find a saved item.";return}
-  const words=query.split(/\s+/);
-  const matches=entries.filter(e=>{const text=searchKey([e.text,e.nextStep||"",e.milestone||""].join(" "));return words.every(word=>text.includes(word))}).sort((a,b)=>b.created-a.created);
-  summary.textContent=matches.length?matches.length+(matches.length===1?" match":" matches"):"No matching items.";
+  if(!query&&searchFilter==="all"){summary.textContent="Type a word to find a saved item, or choose a category.";return}
+  const words=query?query.split(/\s+/):[];
+  const matches=entries.filter(e=>{
+   if(searchFilter!=="all"&&searchType(e)!==searchFilter)return false;
+   if(!query)return true;
+   const text=searchKey([e.text,e.nextStep||"",e.milestone||""].join(" "));
+   return words.every(word=>text.includes(word));
+  }).sort((a,b)=>b.created-a.created);
+  summary.textContent=matches.length
+   ?matches.length+(query?(matches.length===1?" match":" matches"):(matches.length===1?" item":" items"))
+   :searchFilter==="all"?"No matching items."
+   :(query?"No matches in ":"No saved items in ")+searchFilters[searchFilter]+". Try All items.";
   for(const e of matches){
    const card=make("article");card.className="entry";card.append(make("p",e.text));
    const label=make("div",labels[group(e)]+(e.due&&e.bucket!=="ideas"?(e.kind==="date"?" · Important date: ":" · Due ")+humanDate(e.due):""));label.className="meta";card.append(label);
@@ -492,6 +515,7 @@ function searchView(root){
   }
  }
  input.oninput=()=>{searchQuery=input.value;refresh()};
+ filter.onchange=()=>{searchFilter=filter.value;refresh()};
  refresh();
 }
 const shortFilters={

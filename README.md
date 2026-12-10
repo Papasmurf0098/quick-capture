@@ -57,3 +57,5 @@ In **Long-term**, expand **Completed steps** on a goal to see the linked next st
 On a regular **Short-term** task, open **Link to a goal** and choose an active long-term goal. It stays the same task with the same deadline and plans. Completing it adds it to that goal’s **Completed steps** without replacing its next action. Choose **No goal** to unlink. Steps created from a goal keep their built-in link.
 
 Expand **Open linked tasks** on a long-term goal to see unfinished work linked to it. Tap a task to open the original entry. Dated tasks are shown first; looking at this list does not pick priorities or change the goal’s next action.
+
+In **Search**, use **Show** to narrow matches to active tasks, ideas, long-term goals, important dates, or done and archived items. Choose a category without typing to browse it. Your query and filter stay put when you open a result and come back during the same session.
