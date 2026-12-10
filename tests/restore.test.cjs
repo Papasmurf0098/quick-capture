@@ -655,3 +655,26 @@ test('oldest-first survives filing a capture and still treats tomorrow picks sep
  assert.equal(app.reviewOrderValue(),'oldest');
  assert.equal(app.stored()[0].extraPlanFor,'2026-12-10');
 });
+
+test('an active goal shows only its completed linked steps, newest completion first',()=>{
+ const goal=row('Garden goal',{bucket:'long',nextStep:'Water seedlings'});
+ const base=[goal,row('Take measurements',{done:true,bucket:'short',goalId:goal.id,created:5}),row('Unrelated done',{done:true}),row('Water seedlings',{bucket:'short',goalId:goal.id}),row('Get seeds',{done:true,bucket:'short',goalId:goal.id,completedOn:yesterday}),row('Make a raised bed',{done:true,bucket:'short',goalId:goal.id,completedOn:today})];
+ const app=load(base);assert.ok(!app.nodes('summary').some(t=>t.startsWith('Completed steps')));
+ app.tab('Long-term · 1');
+ assert.ok(app.nodes('summary').includes('Completed steps · 3'));
+ assert.deepEqual(app.nodes('li'),['Make a raised bed','Get seeds','Take measurements']);
+ assert.equal(app.nodes('small').length,2);
+ assert.deepEqual(app.stored(),base);assert.deepEqual(app.writes,[]);
+});
+
+test('undoing a completed goal step removes it from history without changing the goal',()=>{
+ const goal=row('Finish a book',{bucket:'long',nextStep:'Read a chapter'});
+ const app=load([goal]);app.click('Add next step to Today');app.click('Mark done');
+ app.tab('Long-term · 1');
+ assert.ok(app.nodes('summary').includes('Completed steps · 1'));
+ assert.ok(app.nodes('li').includes('Read a chapter'));
+ app.undo();
+ assert.ok(!app.nodes('summary').some(t=>t.startsWith('Completed steps')));
+ assert.deepEqual(app.stored().find(e=>e.id===goal.id),goal);
+ assert.equal(app.stored().find(e=>e.goalId===goal.id).done,false);
+});

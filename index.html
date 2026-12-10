@@ -17,6 +17,11 @@
 #short-filter-count{color:var(--sub);font-size:.875rem}
 #review-order-bar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 0 8px}
 #review-order{min-height:44px;max-width:100%;min-width:0;font-size:16px}
+ .goal-history{margin-top:8px}
+.goal-history summary{display:list-item;color:var(--blue);font-weight:650;cursor:pointer;min-height:44px;padding-block:10px}
+.goal-history ul{margin:0 0 4px;padding-inline-start:1.25em}
+.goal-history li{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.goal-history small{display:block;color:var(--sub)}
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -465,6 +470,27 @@ function showShortFilter(all,root){
  }
  return shown;
 }
+function completedStepsByGoal(){
+ const groups=new Map();
+ for(const e of entries){
+  if(!e.done||e.kind==="date"||!e.goalId||e.goalId===e.id)continue;
+  if(!groups.has(e.goalId))groups.set(e.goalId,[]);
+  groups.get(e.goalId).push(e);
+ }
+ return groups;
+}
+function goalHistory(steps){
+ const panel=make("details");panel.className="goal-history";
+ panel.append(make("summary","Completed steps · "+steps.length));
+ const list=make("ul");
+ for(const step of steps.sort((a,b)=>(b.completedOn??"").localeCompare(a.completedOn??"")||b.created-a.created)){
+  const item=make("li",step.text);
+  if(step.completedOn)item.append(make("small",humanDate(step.completedOn)));
+  list.append(item);
+ }
+ panel.append(list);
+ return panel;
+}
 function render(){
  reviewStatusNode=null;
  get("today-date").hidden=view!=="today";
@@ -486,6 +512,7 @@ function render(){
  }
  const all=entries.filter(e=>group(e)===view), list=view==="short"?showShortFilter(all,get("entries")):all;
  if(!list.length){const p=make("p",view==="inbox"?"Inbox is clear. Tap New capture to add a thought.":view==="short"?shortFilters[shortFilter].empty:"Nothing here yet.");p.className="empty";get("entries").append(p)}
+ const completedByGoal=view==="long"?completedStepsByGoal():null;
  for(const e of list){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const shortDue=view==="short"&&e.kind!=="date"&&realDate(e.due);
  const late=shortDue&&e.due<dayKey();
  const meta=make("div",e.kind==="date"?"Important date · "+humanDate(e.due):shortDue?(late?"Overdue · ":"Due · ")+humanDate(e.due):"Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due&&e.bucket!=="ideas"&&view!=="short"?" · Due "+e.due:""));
@@ -499,7 +526,9 @@ function render(){
  if(!e.done&&e.kind!=="date"){actions.append(movePicker(e));if(e.bucket!=="ideas"){const date=make("input");date.type="date";date.value=e.due;date.setAttribute("aria-label","Optional due date");date.onchange=()=>{update(e.id,{due:date.value},date.value?"Due date saved.":"Due date cleared.");get("heading").focus()};actions.append(date)}}
  if(!e.done&&e.bucket!=="ideas"&&e.kind!=="date"){const planned=isPriorityOn(e,dayKey());const pick=make("button",planned?"Remove from Today":"Add to Today");pick.onclick=()=>plan(e.id);actions.append(pick)}
  card.append(actions);
- if(e.bucket==="long"&&!e.done){const editor=make("div");editor.className="next-editor";const input=make("input");input.id="next-"+e.id;input.setAttribute("aria-label","Next step for "+e.text);input.placeholder="One concrete next step";input.maxLength=200;input.value=typeof e.nextStep==="string"?e.nextStep:"";const set=()=>update(e.id,{nextStep:input.value.trim()},"Next step saved.");const button=make("button","Save next step");button.onclick=set;input.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();set()}};editor.append(input,button);card.append(editor,milestoneEditor(e))}
+ if(e.bucket==="long"&&!e.done){const editor=make("div");editor.className="next-editor";const input=make("input");input.id="next-"+e.id;input.setAttribute("aria-label","Next step for "+e.text);input.placeholder="One concrete next step";input.maxLength=200;input.value=typeof e.nextStep==="string"?e.nextStep:"";const set=()=>update(e.id,{nextStep:input.value.trim()},"Next step saved.");const button=make("button","Save next step");button.onclick=set;input.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();set()}};editor.append(input,button);card.append(editor,milestoneEditor(e));
+  const finished=completedByGoal?.get(e.id);if(finished?.length)card.append(goalHistory(finished));
+ }
  get("entries").append(card)}
 }
 get("undo-completion").onclick=()=>{
