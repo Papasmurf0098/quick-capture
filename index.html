@@ -4,10 +4,14 @@
 :root{font:16px/1.55 system-ui,sans-serif;color:#172636;background:#eaf2f6;--ink:#172636;--blue:#173f74;--sub:#3b5569;--line:#bed0db;--paper:#fbfdff}*{box-sizing:border-box}body{margin:0}main{max-width:760px;margin:auto;padding:clamp(20px,5vw,54px) clamp(15px,4vw,32px)}header{padding:21px 0 28px;border-top:5px solid var(--blue)}.label{letter-spacing:.14em;text-transform:uppercase;font-weight:750;font-size:.78rem;color:var(--blue)}h1{font:clamp(2.55rem,8vw,4.2rem)/1.08 Georgia,serif;letter-spacing:-.045em;margin:.2em 0 .16em}p{margin:.3em 0;color:var(--sub)}form,.entry{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:16px}form label{display:block;font-weight:750;margin-bottom:8px}textarea{width:100%;resize:vertical;min-height:85px;border:1px solid #7896ab;border-radius:8px;background:#fff;color:var(--ink);padding:10px}textarea,button,select,input{font:inherit}button,select,input[type=date]{min-height:42px;color:var(--blue);border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:5px 10px}button{cursor:pointer;font-weight:650}.primary,button[aria-pressed=true]{color:white;background:var(--blue);border-color:var(--blue)}.row,nav,.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row{justify-content:space-between;margin-top:5px}.hint,.meta,footer{font-size:.87rem;color:var(--sub)}nav{margin:22px 0 14px}h2{font-size:1.22rem;margin:12px 0}.entry{margin:9px 0}.entry p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);margin:0 0 6px}.actions{margin-top:9px}.empty{padding:18px;border:1px dashed #92aab9;border-radius:10px}footer{margin-top:25px;border-top:1px solid var(--line);padding-top:13px}#status{min-height:1.55em;margin:7px 0 0;color:var(--blue)}:focus-visible{outline:3px solid #a35409;outline-offset:2px}@media(max-width:430px){form,.entry{padding:12px}nav button{flex:1 1 42%}}
 .today-section{margin:0 0 20px}.today-section h3{margin:0 0 7px;font-size:1rem;color:var(--blue)}.today-section .entry{margin:6px 0}.empty{margin:0}.next-editor{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.next-editor input{min-height:42px;border-radius:8px;border:1px solid #7896ab;padding:5px 9px;min-width:0;flex:1 1 190px}.quiet{font-size:.9rem}.overdue{color:#8a3514;font-weight:700}.today-section details{margin-top:8px}.today-section summary{cursor:pointer;color:var(--blue);font-weight:650}#review-inbox-summary{min-height:44px;padding-block:11px}.today-section button{font-size:.92rem}.edit-entry{margin-top:10px;padding:0;border:0}.edit-entry textarea{min-height:70px}.edit-entry label{font-size:.9rem}.edit-entry .actions{margin-top:4px}.deadline-group{margin-top:12px}.deadline-group h4{font-size:.93rem;margin:0 0 3px}.deadline-meta{display:flex;flex-wrap:wrap;gap:5px 10px;align-items:center}.today-tag{padding:2px 7px;border:1px solid var(--line);border-radius:999px;color:var(--blue);font-weight:650;white-space:nowrap}.search-label{display:block;margin:8px 0 4px}.search-query{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:inherit;font-size:16px;padding:8px 10px}.search-results .actions button{min-height:44px}.milestone{margin-top:7px;padding:4px 8px;border-inline-start:3px solid #7896ab;background:#edf4fa;color:var(--ink);overflow-wrap:anywhere}.milestone.reached{border-color:#4a795e;background:#edf6ef}.milestone-editor{margin-top:9px}.milestone-editor summary{cursor:pointer;color:var(--blue);font-weight:650;min-height:44px;padding-block:10px;overflow-wrap:anywhere}.milestone-editor label,.milestone-editor .hint{display:block}.milestone-editor button,.milestone-editor input{min-height:44px}.next-editor button{max-width:100%}.masthead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:13px 0 4px}.masthead h1{font-size:clamp(1.5rem,6vw,3rem);margin:0}.masthead button{min-height:44px;font-size:.875rem;white-space:nowrap}.view-header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;column-gap:12px;padding-block:2px 8px}.view-header h2,.view-header p{margin:0}.view-header p{color:var(--sub)}nav{margin:14px 0 12px}
 @media(max-width:430px){main{padding-top:12px}nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 10px}nav button{min-height:44px;padding:4px;font-size:.8125rem;line-height:1.15;overflow-wrap:anywhere}.masthead button{padding-inline:8px}.today-section .actions button{min-height:44px}}
-.ideas-link{min-height:44px;margin:0 0 5px}.ideas-note{margin:2px 0 9px;color:var(--sub)}.date-form{margin:7px 0}.date-form .date-fields{display:grid;gap:9px;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.date-form input{width:100%;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--paper);color:var(--ink);font-size:16px}.date-form button,.add-date-summary{min-height:44px}.add-date-summary{padding-block:10px}.date-tag{color:var(--blue);font-weight:650}@media(max-width:430px){.date-form .date-fields{grid-template-columns:minmax(0,1fr)}}.tomorrow-summary{min-height:44px;padding-block:10px}.tomorrow-plan{padding:9px 0}.tomorrow-plan label{display:block;margin-bottom:4px}.tomorrow-plan select{width:100%;min-width:0;min-height:44px;font-size:16px}.tomorrow-plan ol{margin:0 0 10px;padding-inline-start:1.3em}.tomorrow-plan li{margin:6px 0;overflow-wrap:anywhere}.tomorrow-plan li button{display:block;min-height:44px;margin-top:3px}.review-sort{min-height:44px;min-width:0;max-width:100%;font-size:16px}.review-receipt:not(:empty){margin:6px 0;color:var(--blue)}.review-receipt:empty{margin:0}.completed-summary{min-height:44px;padding-block:10px}.completed-list{margin:0 0 8px;padding-inline-start:1.35em;color:var(--sub)}.completed-list li{margin:4px 0;overflow-wrap:anywhere;white-space:pre-wrap}.completed-open{min-height:44px}</style></head><body><main>
+.ideas-link{min-height:44px;margin:0 0 5px}.ideas-note{margin:2px 0 9px;color:var(--sub)}.date-form{margin:7px 0}.date-form .date-fields{display:grid;gap:9px;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.date-form input{width:100%;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--paper);color:var(--ink);font-size:16px}.date-form button,.add-date-summary{min-height:44px}.add-date-summary{padding-block:10px}.date-tag{color:var(--blue);font-weight:650}@media(max-width:430px){.date-form .date-fields{grid-template-columns:minmax(0,1fr)}}.tomorrow-summary{min-height:44px;padding-block:10px}.tomorrow-plan{padding:9px 0}.tomorrow-plan label{display:block;margin-bottom:4px}.tomorrow-plan select{width:100%;min-width:0;min-height:44px;font-size:16px}.tomorrow-plan ol{margin:0 0 10px;padding-inline-start:1.3em}.tomorrow-plan li{margin:6px 0;overflow-wrap:anywhere}.tomorrow-plan li button{display:block;min-height:44px;margin-top:3px}.review-sort{min-height:44px;min-width:0;max-width:100%;font-size:16px}.review-receipt:not(:empty){margin:6px 0;color:var(--blue)}.review-receipt:empty{margin:0}.completed-summary{min-height:44px;padding-block:10px}.completed-list{margin:0 0 8px;padding-inline-start:1.35em;color:var(--sub)}.completed-list li{margin:4px 0;overflow-wrap:anywhere;white-space:pre-wrap}.completed-open{min-height:44px}#refresh-panel:not([hidden]){margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+#refresh-panel p{margin:0 0 8px}
+#refresh-entries{min-height:44px}
+</style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button">New capture</button></header>
 <nav aria-label="Lists" id="views"></nav>
 <section aria-labelledby="heading"><div class="view-header"><h2 id="heading" tabindex="-1"></h2><p id="today-date" class="quiet" hidden></p></div><button id="undo-completion" type="button" hidden>Undo completion</button><div id="entries"></div></section>
+<div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
 <form id="capture"><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" maxlength="4000" rows="2" required></textarea><div class="row"><button id="capture-submit" class="primary" type="submit">Capture</button><span class="hint">Type or use your keyboard mic</span></div><div id="status" role="status"></div></form><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
 <footer><p>Entries are saved on this device in this app. No account, sync, or push reminders. Export a backup before clearing app data.</p><div class="row"><button type="button" id="export">Export backup</button><button type="button" id="import">Import backup</button><input hidden id="file" type="file" accept=".json,application/json"></div></footer>
 </main><script>
@@ -28,43 +32,63 @@ function realDate(value){
 }
 function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=4000&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&(e.kind===undefined||e.kind==="date"&&e.bucket==="short"&&realDate(e.due))&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.completedOn===undefined||realDate(e.completedOn))&&(e.extraPlanFor===undefined||e.extraPlanFor===""||realDate(e.extraPlanFor))&&(e.extraPlanRank===undefined||Number.isSafeInteger(e.extraPlanRank)&&e.extraPlanRank>=0)&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&(e.todayRank===undefined||Number.isSafeInteger(e.todayRank)&&e.todayRank>=0)&&(e.milestone===undefined||typeof e.milestone==="string"&&e.milestone.length<=160)&&(e.milestoneReached===undefined||typeof e.milestoneReached==="boolean")&&(e.goalId===undefined||typeof e.goalId==="string")&&(e.goalStep===undefined||typeof e.goalStep==="string"&&e.goalStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
 const RECOVERY_KEY=KEY+"-recovery";
-let unreadable=null,recoveryCopy=null,readBlocked=false;
+let unreadable=null,recoveryCopy=null,loadedRaw=null,readBlocked=false,sessionChanges=false;
 function storageNotice(){
  const note=get("storage-warning"), button=get("export-recovery");
  note.textContent=unreadable!==null?"Some saved data couldn’t be read. Download recovery data to keep an original copy.":recoveryCopy!==null?"An original copy of unreadable entries is available as recovery data.":readBlocked?"Browser storage couldn’t be opened. Export a backup before closing.":"";
  note.hidden=!note.textContent;button.hidden=unreadable===null&&recoveryCopy===null;
 }
-try{
- const raw=localStorage.getItem(KEY);
- if(raw!==null){
-  try{
-   const data=JSON.parse(raw);
-   if(Array.isArray(data))entries=data.filter(valid);
-   if(!Array.isArray(data)||entries.length!==data.length)unreadable=raw;
-  }catch{unreadable=raw}
- }
-}catch{readBlocked=true}
+function readStored(raw){
+ loadedRaw=raw;unreadable=null;entries=[];
+ if(raw===null)return;
+ try{
+  const data=JSON.parse(raw);
+  if(Array.isArray(data))entries=data.filter(valid);
+  if(!Array.isArray(data)||entries.length!==data.length)unreadable=raw;
+ }catch{unreadable=raw}
+}
+try{readStored(localStorage.getItem(KEY))}catch{readBlocked=true}
 try{recoveryCopy=localStorage.getItem(RECOVERY_KEY)}catch{}
 storageNotice();
+function showRefresh(show){
+ get("refresh-panel").hidden=!show;get("refresh-entries").hidden=!show;
+ get("refresh-notice").textContent=!show?"":sessionChanges
+  ?"Another tab changed your entries. Export a backup of this session before loading the latest entries. The capture box will keep its text."
+  :"Another tab changed your entries. Load the latest and try again. The capture box keeps its text; unfinished edits within lists will close.";
+}
+get("refresh-entries").onclick=()=>{
+ try{
+  const raw=localStorage.getItem(KEY), copy=localStorage.getItem(RECOVERY_KEY);
+  readStored(raw);recoveryCopy=copy;readBlocked=false;sessionChanges=false;undoDoneId=null;
+ }catch{announce("Couldn’t load the latest entries. Try again or export a backup.");return}
+ showRefresh(false);render();storageNotice();
+ announce("Latest entries loaded. Retry your change.");
+ (get("thought").value?get("thought"):get("heading")).focus();
+};
 function save(next,message,undoId=null){
  let saved=true;
  try{
   if(readBlocked)throw Error();
+  if(localStorage.getItem(KEY)!==loadedRaw){
+   showRefresh(true);announce("Change not saved. Load latest entries and retry.");return false;
+  }
   if(unreadable!==null){
-   if(localStorage.getItem(KEY)!==unreadable)throw Error();
    const existing=localStorage.getItem(RECOVERY_KEY);
    if(existing!==null&&existing!==unreadable)throw Error();
    if(existing===null)localStorage.setItem(RECOVERY_KEY,unreadable);
    recoveryCopy=unreadable;
   }
-  localStorage.setItem(KEY,JSON.stringify(next));unreadable=null;
+  const raw=JSON.stringify(next);
+  localStorage.setItem(KEY,raw);loadedRaw=raw;unreadable=null;
  }catch{saved=false}
+ sessionChanges=!saved;showRefresh(false);
  entries=next;undoDoneId=undoId;render();storageNotice();
  announce(saved?message:"Changes are only in this session, not saved on this device. Export a backup before closing.");
+ return true;
 }
-function update(id,fields,message,undoId=null){save(entries.map(e=>e.id===id?{...e,...fields}:e),message,undoId)}
+function update(id,fields,message,undoId=null){return save(entries.map(e=>e.id===id?{...e,...fields}:e),message,undoId)}
 const newId=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random();
-function add(text){text=text.trim();if(!text)return false;const bucket=view==="ideas"?"ideas":"inbox";if(view!=="today")view=bucket;const id=newId();save([{id,text,bucket,done:false,created:Date.now(),due:""},...entries],bucket==="ideas"?"Idea saved.":"Captured in Inbox.");return true}
+function add(text){text=text.trim();if(!text)return false;const bucket=view==="ideas"?"ideas":"inbox";if(view!=="today")view=bucket;const id=newId();return save([{id,text,bucket,done:false,created:Date.now(),due:""},...entries],bucket==="ideas"?"Idea saved.":"Captured in Inbox.");}
 function editButton(e,card){
  const edit=make("button","Edit");edit.type="button";edit.setAttribute("aria-label","Edit "+e.text);
  edit.onclick=()=>{
@@ -80,7 +104,8 @@ function editButton(e,card){
    event.preventDefault();const revised=field.value.trim();
    if(!revised||revised.length>4000){warning.textContent="Enter between 1 and 4,000 characters.";field.focus();return}
    if(revised===e.text){cancel.onclick();return}
-   update(e.id,{text:revised},"Item updated.");get("heading").focus();
+   if(update(e.id,{text:revised},"Item updated."))get("heading").focus();
+   else warning.textContent="This edit wasn’t saved. Copy your text before loading the latest entries.";
   };
   field.onkeydown=event=>{if(event.key==="Escape"){event.preventDefault();cancel.onclick()}};
   actions.append(saveEdit,cancel);form.append(label,field,actions,warning);card.append(form);edit.disabled=true;field.focus();
@@ -197,8 +222,8 @@ function dateForm(){
  form.onsubmit=event=>{
   event.preventDefault();const name=title.value.trim();
   if(!name||name.length>4000||!realDate(date.value)){error.textContent="Enter a name and a valid date.";return}
-  save([{id:newId(),text:name,bucket:"short",kind:"date",done:false,created:Date.now(),due:date.value},...entries],"Important date saved.");
-  get(summary.id).focus();
+  if(save([{id:newId(),text:name,bucket:"short",kind:"date",done:false,created:Date.now(),due:date.value},...entries],"Important date saved."))get(summary.id).focus();
+  else error.textContent="This date wasn’t saved. Load the latest entries and enter the date again.";
  };
  return panel;
 }
@@ -247,7 +272,7 @@ function movePicker(e,review=false){
   const parking=dest==="ideas",clears=parking&&planDays(e).some(day=>day>=dayKey());
   const patch=parking||e.bucket==="ideas"?{plannedFor:"",extraPlanFor:undefined,todayRank:undefined,extraPlanRank:undefined}:{};
   if(review)inboxReviewOpen=true;
-  update(e.id,{bucket:dest,...patch},parking?(clears?"Saved in Ideas and removed from your plans.":"Saved in Ideas."):"Moved to "+labels[dest]+".");
+  if(!update(e.id,{bucket:dest,...patch},parking?(clears?"Saved in Ideas and removed from your plans.":"Saved in Ideas."):"Moved to "+labels[dest]+".")){picker.value=review?"":e.bucket;return}
   if(review){
    reviewReceipt=get("status").textContent;
    const receipt=reviewStatusNode,summary=get("review-inbox-summary");

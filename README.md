@@ -45,3 +45,5 @@ Use **Plan tomorrow** under My priorities to choose up to three saved tasks for 
 In Today’s **Review Inbox**, use **Move to…** to file a thought under Short-term, Long-term, or Ideas without leaving Today. Moving to a task list preserves existing plans. Moving to Ideas takes the item off your plans, but keeps its text and date.
 
 **Completed today** appears under My priorities once you finish a task. It stays visible through the same local day and doesn’t use a priority slot. The Done list still includes older items; the app doesn’t guess when old entries were completed.
+
+If another open tab sharing the same storage has saved newer entries, a stale save is blocked. Tap **Load latest entries**, then retry. Text in the main capture box stays put; finish or copy any unfinished list edits first. This does not sync separate devices or browser profiles.
