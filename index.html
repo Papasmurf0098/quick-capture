@@ -25,6 +25,7 @@
 .related-goal{margin-top:7px;min-width:0}
 .related-goal summary{color:var(--blue);font-size:.9rem;cursor:pointer;min-height:44px;padding-block:10px;overflow-wrap:anywhere}
 .related-goal select{width:100%;min-width:0;min-height:44px;font-size:16px}
+.goal-history .open-goal-task{min-height:44px;max-width:100%;text-align:start;white-space:normal;overflow-wrap:anywhere}
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -423,6 +424,10 @@ function todayView(root){
  if(past.length){const unfinished=section("Previously planned");const details=make("details");details.append(make("summary","Unfinished priorities · "+past.length));for(const e of past)details.append(row(e,"past"));unfinished.append(details)}
  fill(section("Long-term goals"),active.filter(e=>e.bucket==="long"),"goal","Move an inbox item to Long-term to see it here.");
 }
+function openSavedItem(e){
+ view=group(e);if(view==="short")shortFilter="all";
+ render();(get("entry-"+e.id)??get("heading")).focus();
+}
 function searchKey(value){return value.normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase()}
 function searchView(root){
  const label=make("label","Search saved items");label.className="search-label";label.htmlFor="search-query";
@@ -444,7 +449,7 @@ function searchView(root){
    if(e.milestone)card.append(milestoneLine(e))
    const actions=make("div");actions.className="actions";
    const open=make("button","Open item");open.type="button";open.setAttribute("aria-label","Open "+e.text);
-   open.onclick=()=>{view=group(e);if(view==="short")shortFilter="all";render();(get("entry-"+e.id)??get("heading")).focus()};
+   open.onclick=()=>openSavedItem(e);
    actions.append(open);card.append(actions);results.append(card);
   }
  }
@@ -503,14 +508,28 @@ function taskGoalControl(task,available){
  };
  panel.append(summary,select);return panel;
 }
-function completedStepsByGoal(){
+function stepsByGoal(){
  const groups=new Map();
  for(const e of entries){
-  if(!e.done||e.kind==="date"||!e.goalId||e.goalId===e.id)continue;
-  if(!groups.has(e.goalId))groups.set(e.goalId,[]);
-  groups.get(e.goalId).push(e);
+  if(e.kind==="date"||!e.goalId||e.goalId===e.id)continue;
+  if(!e.done&&e.bucket!=="short"&&e.bucket!=="inbox")continue;
+  if(!groups.has(e.goalId))groups.set(e.goalId,{open:[],done:[]});
+  groups.get(e.goalId)[e.done?"done":"open"].push(e);
  }
  return groups;
+}
+function openGoalTasks(steps){
+ const panel=make("details");panel.className="goal-history";
+ panel.append(make("summary","Open linked tasks · "+steps.length));
+ const list=make("ul"), sortDate=e=>realDate(e.due)?e.due:"9999-99-99";
+ for(const task of steps.sort((a,b)=>sortDate(a).localeCompare(sortDate(b))||b.created-a.created)){
+  const item=make("li");
+  const open=make("button",task.text);open.className="open-goal-task";
+  open.type="button";open.onclick=()=>openSavedItem(task);item.append(open);
+  if(realDate(task.due))item.append(make("small",(task.due<dayKey()?"Overdue · ":"Due · ")+humanDate(task.due)));
+  list.append(item);
+ }
+ panel.append(list);return panel;
 }
 function goalHistory(steps){
  const panel=make("details");panel.className="goal-history";
@@ -545,7 +564,7 @@ function render(){
  }
  const all=entries.filter(e=>group(e)===view), list=view==="short"?showShortFilter(all,get("entries")):all;
  if(!list.length){const p=make("p",view==="inbox"?"Inbox is clear. Tap New capture to add a thought.":view==="short"?shortFilters[shortFilter].empty:"Nothing here yet.");p.className="empty";get("entries").append(p)}
- const completedByGoal=view==="long"?completedStepsByGoal():null;
+ const linkedByGoal=view==="long"?stepsByGoal():null;
  const availableGoals=view==="short"?entries.filter(e=>e.bucket==="long"&&!e.done&&e.id):[];
  for(const e of list){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const shortDue=view==="short"&&e.kind!=="date"&&realDate(e.due);
  const late=shortDue&&e.due<dayKey();
@@ -562,7 +581,9 @@ function render(){
  card.append(actions);
  if(view==="short"&&!e.done&&e.kind!=="date"){const control=taskGoalControl(e,availableGoals);if(control)card.append(control)}
  if(e.bucket==="long"&&!e.done){const editor=make("div");editor.className="next-editor";const input=make("input");input.id="next-"+e.id;input.setAttribute("aria-label","Next step for "+e.text);input.placeholder="One concrete next step";input.maxLength=200;input.value=typeof e.nextStep==="string"?e.nextStep:"";const set=()=>update(e.id,{nextStep:input.value.trim()},"Next step saved.");const button=make("button","Save next step");button.onclick=set;input.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();set()}};editor.append(input,button);card.append(editor,milestoneEditor(e));
-  const finished=completedByGoal?.get(e.id);if(finished?.length)card.append(goalHistory(finished));
+  const linked=linkedByGoal?.get(e.id);
+  if(linked?.open.length)card.append(openGoalTasks(linked.open));
+  if(linked?.done.length)card.append(goalHistory(linked.done));
  }
  get("entries").append(card)}
 }

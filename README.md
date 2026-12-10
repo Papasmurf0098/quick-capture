@@ -55,3 +55,5 @@ In **Short-term**, use **Show** to separate tasks with a deadline, tasks without
 In **Long-term**, expand **Completed steps** on a goal to see the linked next steps you checked off. Older steps without a recorded completion date still appear without a guessed date. Undoing completion removes the step from that history, not from the app.
 
 On a regular **Short-term** task, open **Link to a goal** and choose an active long-term goal. It stays the same task with the same deadline and plans. Completing it adds it to that goal’s **Completed steps** without replacing its next action. Choose **No goal** to unlink. Steps created from a goal keep their built-in link.
+
+Expand **Open linked tasks** on a long-term goal to see unfinished work linked to it. Tap a task to open the original entry. Dated tasks are shown first; looking at this list does not pick priorities or change the goal’s next action.
