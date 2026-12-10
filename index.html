@@ -26,13 +26,24 @@
 .related-goal summary{color:var(--blue);font-size:.9rem;cursor:pointer;min-height:44px;padding-block:10px;overflow-wrap:anywhere}
 .related-goal select{width:100%;min-width:0;min-height:44px;font-size:16px}
 .goal-history .open-goal-task{min-height:44px;max-width:100%;text-align:start;white-space:normal;overflow-wrap:anywhere}
+#import-preview{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);max-width:36rem}
+#import-preview h3{font-size:1rem;color:var(--blue);margin:0 0 4px}
+#import-preview p{margin:4px 0 8px}
+#import-preview p:empty,#import-result:empty{display:none}
+#import-preview button,footer .row button{min-height:44px}
+#import-note{color:var(--ink);font-weight:600}
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
 <form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" maxlength="4000" rows="2" required></textarea><div class="row"><button id="capture-submit" class="primary" type="submit">Capture</button><span class="hint">Type or use your keyboard mic</span></div><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="discard-draft" type="button">Discard draft</button></div></form><div id="status" role="status"></div><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
 <nav aria-label="Lists" id="views"></nav>
 <section aria-labelledby="heading"><div class="view-header"><h2 id="heading" tabindex="-1"></h2><p id="today-date" class="quiet" hidden></p></div><button id="undo-completion" type="button" hidden>Undo completion</button><div id="entries"></div></section>
-<footer><p>Entries are saved on this device in this app. No account, sync, or push reminders. Export a backup before clearing app data.</p><div class="row"><button type="button" id="export">Export backup</button><button type="button" id="import">Import backup</button><input hidden id="file" type="file" accept=".json,application/json"></div></footer>
+<footer><p>Entries are saved on this device in this app. No account, sync, or push reminders. Export a backup before clearing app data.</p><div class="row"><button type="button" id="export">Export backup</button><button type="button" id="import">Import backup</button><input hidden id="file" type="file" accept=".json,application/json"></div>
+<section id="import-preview" aria-labelledby="import-heading" hidden>
+ <h3 id="import-heading" tabindex="-1" aria-describedby="import-summary">Preview backup</h3>
+ <p id="import-summary"></p><p id="import-note" role="status"></p>
+ <div class="actions"><button id="confirm-import" class="primary" type="button">Import items</button><button id="cancel-import" type="button">Cancel</button></div>
+</section><p id="import-result" role="status"></p></footer>
 </main><script>
 "use strict";
 const KEY="quick-capture-v1", labels={inbox:"Inbox",short:"Short-term",long:"Long-term",ideas:"Ideas",done:"Done"};
@@ -84,7 +95,7 @@ get("refresh-entries").onclick=()=>{
  announce("Latest entries loaded. Retry your change.");
  (!get("capture").hidden&&get("thought").value?get("thought"):get("heading")).focus();
 };
-function save(next,message,undoId=null,requireDisk=false){
+function save(next,message,undoId=null,diskError=""){
  let saved=true;
  try{
   if(readBlocked)throw Error();
@@ -100,7 +111,7 @@ function save(next,message,undoId=null,requireDisk=false){
   const raw=JSON.stringify(next);
   localStorage.setItem(KEY,raw);loadedRaw=raw;unreadable=null;
  }catch{
-  if(requireDisk){announce("Couldn’t save this capture. Your text is still here; try again or copy it.");return false}
+  if(diskError){announce(diskError);return false}
   saved=false;
  }
  sessionChanges=!saved;showRefresh(false);
@@ -114,7 +125,7 @@ function add(text){
  text=text.trim();if(!text)return false;
  const bucket=view==="ideas"?"ideas":"inbox";
  const id=newId();
- return save([{id,text,bucket,done:false,created:Date.now(),due:""},...entries],bucket==="ideas"?"Idea saved.":"Captured in Inbox.",null,true);
+ return save([{id,text,bucket,done:false,created:Date.now(),due:""},...entries],bucket==="ideas"?"Idea saved.":"Captured in Inbox.",null,"Couldn’t save this capture. Your text is still here; try again or copy it.");
 }
 function editButton(e,card){
  const edit=make("button","Edit");edit.type="button";edit.setAttribute("aria-label","Edit "+e.text);
@@ -651,25 +662,57 @@ get("thought").onkeydown=event=>{if(event.key==="Enter"&&!event.shiftKey&&!event
 function download(contents,type,name){const url=URL.createObjectURL(new Blob([contents],{type}));const a=make("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 get("export").onclick=()=>{download(JSON.stringify(entries,null,2),"application/json","quick-capture-backup.json");announce("Backup exported.")};
 get("export-recovery").onclick=()=>{const raw=unreadable??recoveryCopy;if(raw===null)return;download(raw,"text/plain","quick-capture-recovery.txt");announce("Recovery data exported.")};
+function planImport(data){
+ const ids=new Set(entries.map(e=>e.id));
+ const fresh=data.filter(e=>{if(ids.has(e.id))return false;ids.add(e.id);return true});
+ const today=dayKey(),days=new Set(fresh.flatMap(e=>planDays(e).filter(day=>day>=today&&isPriorityOn(e,day))));
+ const locals=new Map([...days].map(day=>[day,priorityCount(day)]));
+ const overflow=new Set([...days].filter(day=>locals.get(day)+priorityCount(day,fresh)>MAX_PRIORITIES));
+ const imported=fresh.map(e=>{
+  const patch=Object.assign({},...planDays(e).filter(day=>days.has(day)&&isPriorityOn(e,day)).map(day=>overflow.has(day)?removePlan(e,day):locals.get(day)?rankPatch(e,day,undefined):{}));
+  return {...e,...patch};
+ });
+ return {imported,skipped:data.length-fresh.length,overflow:!overflow.size?"":overflow.size===1&&overflow.has(today)?"Today":"other"};
+}
+const importPreview=get("import-preview"), importResult=get("import-result"), importNote=get("import-note");
+const itemCount=n=>n+" "+(n===1?"item":"items");
+let pendingImport=null, importRead=0;
+function closeImport(message="",focus=false){
+ pendingImport=null;importPreview.hidden=true;importNote.textContent="";importResult.textContent=message;
+ if(focus)get("import").focus();
+}
+function showImport(data,plan,note=""){
+ if(!plan.imported.length){closeImport("No new items in that backup.",true);return}
+ pendingImport={data,signature:JSON.stringify(plan)};
+ get("import-summary").textContent=plan.imported.length+" new "+(plan.imported.length===1?"item":"items")+" · "+plan.skipped+" skipped. Existing entries won’t be replaced."
+  +(plan.overflow?" "+(plan.overflow==="Today"?"The backup’s Today picks won’t fit.":"Some of the backup’s priority picks won’t fit.")+" Those items stay in their original lists. Your current picks won’t change.":"");
+ get("confirm-import").textContent="Import "+itemCount(plan.imported.length);
+ importPreview.hidden=false;importNote.textContent=note;get("import-heading").focus();
+}
 get("import").onclick=()=>get("file").click();
+get("cancel-import").onclick=()=>closeImport("Import canceled. No entries changed.",true);
+importPreview.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();get("cancel-import").onclick()}};
 get("file").onchange=async(event)=>{
- const file=event.target.files[0];
+ const file=event.target.files[0];event.target.value="";
+ if(!file)return;
+ const read=++importRead;
+ closeImport();
  try{
-  if(!file)return;
-  const data=JSON.parse(await file.text());if(!Array.isArray(data)||!data.every(valid))throw Error();
-  const ids=new Set(entries.map(e=>e.id));
-  const fresh=data.filter(e=>{if(ids.has(e.id))return false;ids.add(e.id);return true});
-  if(!fresh.length){announce("No new items in that backup.");return}
-  const today=dayKey(),days=new Set(fresh.flatMap(e=>planDays(e).filter(day=>day>=today&&isPriorityOn(e,day))));
-  const locals=new Map([...days].map(day=>[day,priorityCount(day)]));
-  const overflow=new Set([...days].filter(day=>locals.get(day)+priorityCount(day,fresh)>MAX_PRIORITIES));
-  const imported=fresh.map(e=>{
-   const patch=Object.assign({},...planDays(e).filter(day=>days.has(day)&&isPriorityOn(e,day)).map(day=>overflow.has(day)?removePlan(e,day):locals.get(day)?rankPatch(e,day,undefined):{}));
-   return {...e,...patch};
-  });
-  const message=!overflow.size?"":(overflow.size===1&&overflow.has(today)?" The backup’s Today picks didn’t fit.":" Some of the backup’s priority picks didn’t fit.")+" Find those items in their original lists and choose their priorities yourself.";
-  save([...entries,...imported],"Imported "+fresh.length+" item(s)."+message);
- }catch{announce("Could not import that Quick Capture backup.")}finally{event.target.value=""}
+  const data=JSON.parse(await file.text());
+  if(read!==importRead)return;
+  if(!Array.isArray(data)||!data.every(valid))throw Error();
+  showImport(data,planImport(data));
+ }catch{if(read===importRead)closeImport("Couldn’t read that Quick Capture backup.",true)}
+};
+get("confirm-import").onclick=()=>{
+ if(!pendingImport)return;
+ const {data,signature}=pendingImport, next=planImport(data);
+ if(JSON.stringify(next)!==signature){showImport(data,next,"Entries changed. Review this preview before importing.");return}
+ const notes=next.overflow?" "+(next.overflow==="Today"?"The backup’s Today picks didn’t fit.":"Some of the backup’s priority picks didn’t fit.")+" Find those items in their original lists and choose their priorities yourself.":"";
+ const message="Imported "+itemCount(next.imported.length)+"."+notes;
+ if(save([...entries,...next.imported],message,null,"Backup not saved. Check available storage or export your existing entries, then try again."))
+  closeImport(message,true);
+ else importNote.textContent=get("status").textContent;
 };
 render();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&view==="today"&&viewedDay!==dayKey())render()});

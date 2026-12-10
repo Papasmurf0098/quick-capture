@@ -20,8 +20,9 @@ function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery
  const store=sharedStore??new Map([[primary,raw]]), writes=[], downloads=[];if(previousRecovery!==null)store.set(recovery,previousRecovery);
  const date=class extends Date {constructor(...xs){super(...(xs.length?xs:now))}};
  vm.runInNewContext(script,{Date:date,Blob,setTimeout(){},URL:{createObjectURL(blob){downloads.push(blob);return "blob:test"}},document:{body:new Node("body"),getElementById:get,createElement:tag=>new Node(tag),addEventListener(){}},localStorage:{getItem(k){return store.get(k)??null},setItem(k,v){if(k===primary&&failPrimary||k===recovery&&failRecovery)throw Error('Storage full');writes.push(k);store.set(k,v)},removeItem(k){store.delete(k)}}});
+ const preview=rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}});
  function button(id, name){const matches=find(get(id),n=>n.tag==='button'&&n.textContent===name);assert.equal(matches.length,1,name);matches[0].onclick()}
- return {completedGoalItems(tag){const panel=find(get("entries"),n=>n.tag==="details"&&n.childNodes[0]?.textContent?.startsWith("Completed steps"))[0];return panel?find(panel,n=>n.tag===tag).map(n=>n.textContent):[]},linkTask(id,goal){const picker=find(get("entries"),n=>n.id==="related-goal-"+id)[0];assert.ok(picker,"Related goal picker");picker.value=goal;picker.onchange()},goalOptions(id){return find(get("entries"),n=>n.id==="related-goal-"+id)[0]?.childNodes.map(o=>o.value)},reviewOrder(value){const select=find(get("entries"),n=>n.id==="review-order")[0];assert.ok(select,"Review order");select.value=value;select.onchange()},reviewOrderValue:()=>find(get("entries"),n=>n.id==="review-order")[0]?.value,reviewTitles:()=>find(get("entries"),n=>n.id==="review-inbox-summary")[0]&&find(get("entries"),n=>n.tag==="details"&&n.childNodes[0]?.id==="review-inbox-summary")[0].childNodes.filter(n=>n.tag==="article").map(n=>n.childNodes[0].textContent),shortFilter(value){const select=find(get("entries"),n=>n.id==="short-filter")[0];assert.ok(select,"Short-term filter");select.value=value;select.onchange()},shortFilterValue:()=>find(get("entries"),n=>n.id==="short-filter")[0]?.value,cardTitles:()=>find(get("entries"),n=>n.tag==="article").map(n=>n.childNodes[0].textContent),captureOpen:()=>get("capture").hidden===false,captureButton:()=>get("jump-capture").textContent,toggleFocused:()=>get("jump-capture").focused===true,escapeCapture:()=>get("capture").onkeydown?.({key:"Escape",preventDefault(){}}),typeDraft(text){get("thought").value=text;get("thought").oninput?.()},discard:()=>get("discard-draft").onclick?.(),draftNotice:()=>get("draft-notice").textContent,refresh:()=>get("refresh-entries").onclick(),refreshVisible:()=>get("refresh-entries").hidden===false,draft:()=>get("thought").value,reviewMove(id,value){const move=find(get("entries"),n=>n.id===("review-move-"+id))[0];assert.ok(move);move.value=value;move.onchange()},pickTomorrow(id){const picker=find(get("entries"),n=>n.id==="tomorrow-pick")[0];assert.ok(picker,"Tomorrow picker");picker.value=id;picker.onchange()},saveDate(text,date){const form=find(get("entries"),n=>n.id==="important-date-form")[0];assert.ok(form);find(form,n=>n.id==="important-date-title")[0].value=text;find(form,n=>n.id==="important-date-day")[0].value=date;form.onsubmit({preventDefault(){}})},clickInPriority(text,name){const card=find(get("entries"),n=>n.tag==="article"&&n.childNodes[0]?.textContent===text)[0];assert.ok(card,text);const target=find(card,n=>n.tag==="button"&&n.textContent===name)[0];assert.ok(target,name);target.onclick()},order(){return find(get("entries"),n=>n.tag==="section")[0].childNodes.filter(n=>n.tag==="article").map(n=>n.childNodes[0].textContent)},moveTo(bucket){const move=find(get("entries"),n=>n.tag==="select")[0];assert.ok(move);move.value=bucket;move.onchange()},capture(text){get("thought").value=text;get("capture").onsubmit({preventDefault(){}})},jumpToCapture:()=>get("jump-capture").onclick?.(),captureFocused:()=>get("thought").focused===true,dateVisible:()=>get("today-date").hidden===false,setField(id,value){const input=find(get('entries'),n=>n.id===id)[0];assert.ok(input,id);input.value=value},search(q){const field=find(get('entries'),n=>n.id==='search-query')[0];field.value=q;field.oninput()},review(){return find(get('entries'),n=>n.tag==='details'&&n.childNodes[0]?.textContent?.startsWith('Review Inbox'))[0]},heading:()=>get('heading').textContent,undoVisible:()=>get('undo-completion').hidden===false,undo:()=>get('undo-completion').onclick(),tab:name=>button('views',name),downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,importRows:rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}}),click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
+ return {completedGoalItems(tag){const panel=find(get("entries"),n=>n.tag==="details"&&n.childNodes[0]?.textContent?.startsWith("Completed steps"))[0];return panel?find(panel,n=>n.tag===tag).map(n=>n.textContent):[]},linkTask(id,goal){const picker=find(get("entries"),n=>n.id==="related-goal-"+id)[0];assert.ok(picker,"Related goal picker");picker.value=goal;picker.onchange()},goalOptions(id){return find(get("entries"),n=>n.id==="related-goal-"+id)[0]?.childNodes.map(o=>o.value)},reviewOrder(value){const select=find(get("entries"),n=>n.id==="review-order")[0];assert.ok(select,"Review order");select.value=value;select.onchange()},reviewOrderValue:()=>find(get("entries"),n=>n.id==="review-order")[0]?.value,reviewTitles:()=>find(get("entries"),n=>n.id==="review-inbox-summary")[0]&&find(get("entries"),n=>n.tag==="details"&&n.childNodes[0]?.id==="review-inbox-summary")[0].childNodes.filter(n=>n.tag==="article").map(n=>n.childNodes[0].textContent),shortFilter(value){const select=find(get("entries"),n=>n.id==="short-filter")[0];assert.ok(select,"Short-term filter");select.value=value;select.onchange()},shortFilterValue:()=>find(get("entries"),n=>n.id==="short-filter")[0]?.value,cardTitles:()=>find(get("entries"),n=>n.tag==="article").map(n=>n.childNodes[0].textContent),captureOpen:()=>get("capture").hidden===false,captureButton:()=>get("jump-capture").textContent,toggleFocused:()=>get("jump-capture").focused===true,escapeCapture:()=>get("capture").onkeydown?.({key:"Escape",preventDefault(){}}),typeDraft(text){get("thought").value=text;get("thought").oninput?.()},discard:()=>get("discard-draft").onclick?.(),draftNotice:()=>get("draft-notice").textContent,refresh:()=>get("refresh-entries").onclick(),refreshVisible:()=>get("refresh-entries").hidden===false,draft:()=>get("thought").value,reviewMove(id,value){const move=find(get("entries"),n=>n.id===("review-move-"+id))[0];assert.ok(move);move.value=value;move.onchange()},pickTomorrow(id){const picker=find(get("entries"),n=>n.id==="tomorrow-pick")[0];assert.ok(picker,"Tomorrow picker");picker.value=id;picker.onchange()},saveDate(text,date){const form=find(get("entries"),n=>n.id==="important-date-form")[0];assert.ok(form);find(form,n=>n.id==="important-date-title")[0].value=text;find(form,n=>n.id==="important-date-day")[0].value=date;form.onsubmit({preventDefault(){}})},clickInPriority(text,name){const card=find(get("entries"),n=>n.tag==="article"&&n.childNodes[0]?.textContent===text)[0];assert.ok(card,text);const target=find(card,n=>n.tag==="button"&&n.textContent===name)[0];assert.ok(target,name);target.onclick()},order(){return find(get("entries"),n=>n.tag==="section")[0].childNodes.filter(n=>n.tag==="article").map(n=>n.childNodes[0].textContent)},moveTo(bucket){const move=find(get("entries"),n=>n.tag==="select")[0];assert.ok(move);move.value=bucket;move.onchange()},capture(text){get("thought").value=text;get("capture").onsubmit({preventDefault(){}})},jumpToCapture:()=>get("jump-capture").onclick?.(),captureFocused:()=>get("thought").focused===true,dateVisible:()=>get("today-date").hidden===false,setField(id,value){const input=find(get('entries'),n=>n.id===id)[0];assert.ok(input,id);input.value=value},search(q){const field=find(get('entries'),n=>n.id==='search-query')[0];field.value=q;field.oninput()},review(){return find(get('entries'),n=>n.tag==='details'&&n.childNodes[0]?.textContent?.startsWith('Review Inbox'))[0]},heading:()=>get('heading').textContent,undoVisible:()=>get('undo-completion').hidden===false,undo:()=>get('undo-completion').onclick(),tab:name=>button('views',name),downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,previewRows:rows=>preview(rows),previewText:()=>get('import-summary').textContent,previewNotice:()=>get('import-note').textContent,importLabel:()=>get('confirm-import').textContent,importResult:()=>get('import-result').textContent,previewOpen:()=>get('import-preview').hidden===false,confirmImport:()=>get('confirm-import').onclick?.(),cancelImport:()=>get('cancel-import').onclick?.(),async importRows(rows){await preview(rows);if(get('import-preview').hidden===false)get('confirm-import').onclick()},click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),status:()=>get('status').textContent};
 }
 const row=(id,rest)=>({id,text:id,bucket:'inbox',done:false,created:0,due:'',...rest});
 const active=(n)=>Array.from({length:n},(_,i)=>row('priority'+i,{plannedFor:today}));
@@ -739,4 +740,67 @@ test('opening unfinished linked work goes to the original task even with a diffe
  assert.equal(app.heading(),'Short-term');assert.deepEqual(app.cardTitles(),[task.text]);
  assert.equal(app.shortFilterValue(),'all');
  assert.deepEqual(app.writes,[]);
+});
+
+test('backup selection previews new and skipped items without writing; Cancel keeps entries untouched',async()=>{
+ const local=row('Already here'), fresh=row('From backup');
+ const app=load([local]);
+ await app.previewRows([fresh,fresh,{...local,text:'Do not overwrite'}]);
+ assert.deepEqual(app.writes,[]);
+ assert.match(app.previewText(),/1 new item\b.*2 skipped/i);
+ assert.equal(app.importLabel(),'Import 1 item');
+ app.cancelImport();
+ assert.equal(app.previewOpen(),false);
+ assert.deepEqual(app.stored(),[local]);
+ await app.previewRows([fresh]);
+ app.confirmImport();
+ assert.deepEqual(app.stored(),[local,fresh]);
+ assert.deepEqual(app.writes,['quick-capture-v1']);
+ assert.equal(app.previewOpen(),false);
+});
+test('a change in priority capacity requires a fresh confirmation of the new import plan',async()=>{
+ const local=[...active(2),row('Pick me now')];
+ const fresh=row('From backup',{plannedFor:today});
+ const app=load(local);
+ await app.previewRows([fresh]);
+ assert.doesNotMatch(app.previewText(),/didn’t fit|won’t fit/i);
+ app.tab('Inbox · 3');
+ app.clickInPriority('Pick me now','Add to Today');
+ assert.equal(app.writes.length,1);
+ app.confirmImport();
+ assert.equal(app.writes.length,1);
+ assert.match(app.previewNotice(),/review/i);
+ assert.match(app.previewText(),/won’t fit/i);
+ app.confirmImport();
+ assert.equal(app.writes.length,2);
+ assert.equal(app.stored().at(-1).plannedFor,'');
+});
+test('empty or invalid backups cannot be confirmed and imported entries are never only in memory',async()=>{
+ const existing=row('Already here');
+ const app=load([existing],{failPrimary:true});
+ await app.previewRows([existing]);
+ assert.equal(app.previewOpen(),false);
+ assert.match(app.importResult(),/no new items/i);
+ await app.previewRows([{text:'Not an entry'}]);
+ assert.equal(app.previewOpen(),false);
+ assert.match(app.importResult(),/couldn’t read/i);
+ await app.previewRows([row('Fresh')]);
+ app.confirmImport();
+ assert.match(app.previewNotice(),/not saved/i);
+ assert.deepEqual(app.stored(),[existing]);
+ assert.deepEqual(app.writes,[]);
+ assert.equal(app.previewOpen(),true);
+});
+test('a backup preview cannot overwrite entries from another tab',async()=>{
+ const local=row('Already here'), fresh=row('From backup');
+ const shared=new Map([['quick-capture-v1',JSON.stringify([local])]]);
+ const app=load([local],{sharedStore:shared}), other=load([local],{sharedStore:shared});
+ await app.previewRows([fresh]);
+ other.capture('Captured elsewhere');
+ app.confirmImport();
+ assert.deepEqual(app.writes,[]);
+ assert.equal(app.refreshVisible(),true);
+ assert.match(app.previewNotice(),/load latest entries/i);
+ app.refresh();app.confirmImport();
+ assert.deepEqual(app.stored().map(e=>e.text),['Captured elsewhere',local.text,fresh.text]);
 });
