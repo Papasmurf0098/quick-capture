@@ -53,3 +53,5 @@ Unfinished text in the capture box is kept as one local draft and restored after
 In **Short-term**, use **Show** to separate tasks with a deadline, tasks without one, and important dates. Dated views run earliest to latest. Filtering does not change your tasks or daily priorities.
 
 In **Long-term**, expand **Completed steps** on a goal to see the linked next steps you checked off. Older steps without a recorded completion date still appear without a guessed date. Undoing completion removes the step from that history, not from the app.
+
+On a regular **Short-term** task, open **Link to a goal** and choose an active long-term goal. It stays the same task with the same deadline and plans. Completing it adds it to that goal’s **Completed steps** without replacing its next action. Choose **No goal** to unlink. Steps created from a goal keep their built-in link.
