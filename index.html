@@ -32,6 +32,9 @@
 #import-preview p:empty,#import-result:empty{display:none}
 #import-preview button,footer .row button{min-height:44px}
 #import-note{color:var(--ink);font-weight:600}
+#later-dates{border-top:1px solid var(--line)}
+#later-dates-summary{min-height:44px;padding-block:10px;overflow-wrap:anywhere}
+.later-next{display:block;margin-inline-start:1.15em;color:var(--sub);font-size:.875rem;font-weight:400}
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -49,7 +52,7 @@
 const KEY="quick-capture-v1", labels={inbox:"Inbox",short:"Short-term",long:"Long-term",ideas:"Ideas",done:"Done"};
 const get=id=>document.getElementById(id);
 const make=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;return node};
-let entries=[],view="today",undoDoneId=null,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all",reviewOrder="newest";
+let entries=[],view="today",undoDoneId=null,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all",reviewOrder="newest",laterDatesOpen=false;
 const views={today:"Today",inbox:labels.inbox,short:labels.short,long:labels.long,done:labels.done,search:"Search"};
 function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 let viewedDay=dayKey();
@@ -326,7 +329,7 @@ function todayView(root){
  const active=entries.filter(e=>!e.done&&e.bucket!=="ideas");
  const priorities=prioritiesOn(today);
  function section(title){const part=make("section");part.className="today-section";part.append(make("h3",title));root.append(part);return part}
- function row(e,kind){
+ function row(e,kind,inLater=false){
   const card=make("article");card.className="entry";card.append(make("p",e.text));
   if(e.due){
    const due=make("div");
@@ -362,7 +365,13 @@ function todayView(root){
    const edit=make("button","Edit date");edit.type="button";edit.onclick=()=>{view="short";shortFilter="all";render();(get("entry-"+e.id)??get("heading")).focus()};actions.append(edit);
   }else if(!planned||kind==="priority"){
    const pick=make("button",planned?"Remove from Today":"Add to Today");
-   pick.onclick=()=>{if(kind==="inbox")reviewReceipt="";plan(e.id);if(kind==="inbox"){const updated=get("review-inbox-summary");(updated??get("heading")).focus()}};
+   pick.onclick=()=>{
+    if(kind==="inbox")reviewReceipt="";
+    if(inLater)laterDatesOpen=true;
+    plan(e.id);
+    if(kind==="inbox")(get("review-inbox-summary")??get("heading")).focus();
+    else if(inLater)(get("later-dates-summary")??get("heading")).focus();
+   };
    actions.append(pick);
   }
   if(kind==="inbox")actions.append(movePicker(e,true));
@@ -415,13 +424,13 @@ function todayView(root){
  const tasks=dated.filter(e=>e.kind!=="date"),dates=dated.filter(e=>e.kind==="date");
  const boundary=new Date();boundary.setDate(boundary.getDate()+7);const week=dayKey(boundary);
  const dueSection=section("Deadlines & dates");
- function deadlineGroup(title,list){
+ function deadlineGroup(title,list,target=dueSection){
   if(!list.length)return;
   const group=make("div");group.className="deadline-group";
   const heading=make("h4",title);if(title==="Overdue")heading.className="overdue";
   group.append(heading);
-  for(const e of list)group.append(row(e,e.kind==="date"?"date":"deadline"));
-  dueSection.append(group);
+  for(const e of list)group.append(row(e,e.kind==="date"?"date":"deadline",target!==dueSection));
+  target.append(group);
  }
  deadlineGroup("Happening today",dates.filter(e=>e.due===today));
  deadlineGroup("Due today",tasks.filter(e=>e.due===today));
@@ -429,7 +438,25 @@ function todayView(root){
  deadlineGroup("Next 7 days",dated.filter(e=>e.due>today&&e.due<=week));
  if(!tasks.some(e=>e.due<=week)&&!dates.some(e=>e.due>=today&&e.due<=week))fill(dueSection,[],"deadline","Nothing due in the next seven days.");
  const later=dated.filter(e=>e.due>week);
- if(later.length){const details=make("details");details.append(make("summary","Later dates · "+later.length));for(const e of later)details.append(row(e,e.kind==="date"?"date":"deadline"));dueSection.append(details)}
+ if(later.length){
+  const details=make("details");details.id="later-dates";details.open=laterDatesOpen;
+  details.ontoggle=()=>{laterDatesOpen=details.open};
+  const summary=make("summary","Later dates · "+later.length);summary.id="later-dates-summary";
+  const next=make("span","Next: "+humanDate(later[0].due));next.className="later-next";
+  summary.append(next);details.append(summary);
+  const months=new Map();
+  for(const e of later){
+   const month=e.due.slice(0,7);
+   if(!months.has(month))months.set(month,[]);
+   months.get(month).push(e);
+  }
+  for(const [month,items] of months){
+   const [y,m]=month.split("-").map(Number), date=new Date(0);
+   date.setFullYear(y,m-1,1);date.setHours(12,0,0,0);
+   deadlineGroup(date.toLocaleDateString(undefined,{month:"long",year:"numeric"}),items,details);
+  }
+  dueSection.append(details);
+ }
  dueSection.append(dateForm());
  const past=active.filter(e=>canPlan(e)&&!isPriorityOn(e,today)&&planDays(e).some(day=>day<today));
  if(past.length){const unfinished=section("Previously planned");const details=make("details");details.append(make("summary","Unfinished priorities · "+past.length));for(const e of past)details.append(row(e,"past"));unfinished.append(details)}

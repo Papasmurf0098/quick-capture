@@ -26,7 +26,7 @@ After tapping **Mark done**, use **Undo completion** to bring that item back wit
 
 On Today, open **Review Inbox** beneath My priorities. It shows up to three unpicked items; when there are more, switch from **Newest first** to **Oldest first** without leaving Today. Tap **Add to Today** to pick one without changing its list, or open the full Inbox to see everything.
 
-On Today, deadlines are grouped into **Due today**, **Overdue**, and **Next 7 days**. Later dates stay collapsed. An **On Today** label identifies dates you’ve already selected as priorities.
+On Today, deadlines are grouped into **Due today**, **Overdue**, and **Next 7 days**. **Later dates** stays collapsed, shows the next date at a glance, and groups dates beyond the next seven days by month when opened. An **On Today** label identifies dates you’ve already selected as priorities.
 
 Use **Search** to find text and next steps across all four lists, including Done. Results show the list and due date, and **Open item** takes you to the original. Search only uses entries on this device; the query is not saved.
 
