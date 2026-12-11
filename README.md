@@ -71,3 +71,5 @@ For a task you picked on **Today**, open **Edit** to add an optional **Start wit
 In **Today → Review Inbox**, tap **Add deadline** to date a capture or tap an existing deadline to change or clear it. The capture stays in Inbox, and your priority picks do not change.
 
 **Short-term → Show → With a deadline** separates overdue, due-today, and upcoming tasks when more than one group is present. Dates remain in order within each group, and **All items** is unchanged.
+
+In **Long-term**, use **Hide goal preview** to hide a goal from the **Long-term goals** section on Today. **Show goal preview** brings it back. This does not mark it done or change its deadline, next step, linked tasks, or chosen priorities.

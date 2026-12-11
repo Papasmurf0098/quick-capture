@@ -55,6 +55,7 @@
 .deadline-editor button{min-height:44px}
 .deadline-editor p{margin:4px 0 0}
 .deadline-editor p:empty{display:none}
+.goal-preview-toggle{min-height:44px}
 .first-step-line{overflow-wrap:anywhere}
 .first-step-field{min-width:0;width:100%;max-width:100%;min-height:44px;font-size:16px}
 .edit-entry button{min-height:44px}
@@ -597,7 +598,10 @@ function todayView(root){
  dueSection.append(dateForm());
  const past=active.filter(e=>canPlan(e)&&!isPriorityOn(e,today)&&planDays(e).some(day=>day<today));
  if(past.length){const unfinished=section("Previously planned");const details=make("details");details.append(make("summary","Unfinished priorities · "+past.length));for(const e of past)details.append(row(e,"past"));unfinished.append(details)}
- fill(section("Long-term goals"),active.filter(e=>e.bucket==="long"),"goal","Move an inbox item to Long-term to see it here.");
+ const goals=active.filter(e=>e.bucket==="long");
+ fill(section("Long-term goals"),goals.filter(e=>e.hideGoalPreview!==true),"goal",goals.length
+  ?"All goal previews are hidden. Manage them in Long-term."
+  :"Move an inbox item to Long-term to see it here.");
 }
 function openSavedItem(e){
  view=group(e);if(view==="short")shortFilter="all";
@@ -780,6 +784,18 @@ function groupShortDeadlines(list,root){
  }
  return target;
 }
+function goalPreviewToggle(e){
+ const hidden=e.hideGoalPreview===true;
+ const button=make("button",hidden?"Show goal preview":"Hide goal preview");
+ button.type="button";button.className="goal-preview-toggle";button.id="goal-preview-"+e.id;
+ button.setAttribute("aria-label",(hidden?"Show":"Hide")+" Today goal preview for "+e.text);
+ button.onclick=()=>{
+  if(update(e.id,{hideGoalPreview:hidden?undefined:true},hidden?"Goal preview is visible on Today.":"Hidden from Today’s goals section. Priorities and deadlines are unchanged.",null,"Couldn’t save the goal preview change. Try again.")){
+   (get(button.id)??get("heading")).focus();
+  }
+ };
+ return button;
+}
 function render(){
  reviewStatusNode=null;
  get("today-date").hidden=view!=="today";
@@ -825,7 +841,9 @@ function render(){
  if(!e.done&&e.bucket!=="ideas"&&e.kind!=="date"){const planned=isPriorityOn(e,dayKey());const pick=make("button",planned?"Remove from Today":"Add to Today");pick.onclick=()=>plan(e.id);actions.append(pick)}
  card.append(actions);
  if(view==="short"&&!e.done&&e.kind!=="date"){const control=taskGoalControl(e,availableGoals);if(control)card.append(control)}
- if(e.bucket==="long"&&!e.done){const editor=make("div");editor.className="next-editor";const input=make("input");input.id="next-"+e.id;input.setAttribute("aria-label","Next step for "+e.text);input.placeholder="One concrete next step";input.maxLength=200;input.value=typeof e.nextStep==="string"?e.nextStep:"";const set=()=>update(e.id,{nextStep:input.value.trim()},"Next step saved.");const button=make("button","Save next step");button.onclick=set;input.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();set()}};editor.append(input,button);card.append(editor,milestoneEditor(e));
+ if(e.bucket==="long"&&!e.done){
+  const preview=make("div");preview.className="actions";preview.append(goalPreviewToggle(e));card.append(preview);
+  const editor=make("div");editor.className="next-editor";const input=make("input");input.id="next-"+e.id;input.setAttribute("aria-label","Next step for "+e.text);input.placeholder="One concrete next step";input.maxLength=200;input.value=typeof e.nextStep==="string"?e.nextStep:"";const set=()=>update(e.id,{nextStep:input.value.trim()},"Next step saved.");const button=make("button","Save next step");button.onclick=set;input.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();set()}};editor.append(input,button);card.append(editor,milestoneEditor(e));
   const linked=linkedByGoal?.get(e.id);
   if(linked?.open.length)card.append(openGoalTasks(linked.open));
   if(linked?.done.length)card.append(goalHistory(linked.done));
