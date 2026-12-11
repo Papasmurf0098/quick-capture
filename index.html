@@ -40,11 +40,11 @@
 #entries .repeat-date{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--sub);font-size:.9rem}
 #entries .repeat-date input{width:20px;height:20px;min-height:0;flex:none;margin:0;accent-color:var(--blue)}
 #today-undated-summary{min-height:44px;padding-block:10px;overflow-wrap:anywhere}
-#today-undated-form{display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+#today-undated-form,#tomorrow-pick-form{display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px;margin:0 0 8px}
 .undated-field{flex:1 1 200px;min-width:0}
 #today-undated-form label{display:block;font-size:.875rem;color:var(--sub)}
 #today-undated-form select{width:100%;min-width:0;min-height:44px;font-size:16px}
-#today-undated-form button{min-height:44px}
+#today-undated-form button,#tomorrow-pick-form button{min-height:44px}
  .done-group{margin:16px 0 22px}
 .done-group h3,.short-deadline-group h3{font-size:1rem;color:var(--blue);margin:0 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .short-deadline-group{margin:16px 0 22px}
@@ -402,13 +402,29 @@ function tomorrowPanel(day){
   body.append(list);
  }
  const candidates=entries.filter(e=>!e.done&&canPlan(e)&&!isPriorityOn(e,day)).sort((a,b)=>b.created-a.created);
- if(candidates.length){
-  const label=make("label","Add a task for tomorrow");label.htmlFor="tomorrow-pick";
+ if(picks.length===MAX_PRIORITIES){body.append(make("p","Tomorrow is full. Remove a priority to pick another."))}
+ else if(candidates.length){
+  const form=make("form");form.id="tomorrow-pick-form";
+  const field=make("div");field.className="undated-field";
+  const label=make("label","Choose a task for tomorrow");label.htmlFor="tomorrow-pick";
   const picker=make("select");picker.id=label.htmlFor;
-  const placeholder=make("option","Choose a saved task");placeholder.value="";picker.append(placeholder);
+  const placeholder=make("option","Choose a saved task");placeholder.value="";picker.append(placeholder);picker.value="";
   for(const e of candidates){const opt=make("option",e.text.replace(/\s+/g," ").slice(0,100));opt.value=e.id;picker.append(opt)}
-  picker.onchange=()=>{const id=picker.value;if(!id)return;picker.value="";tomorrowOpen=true;if(day!==tomorrowKey())render();else plan(id,day);(get(picker.id)??get(summary.id)).focus()};
-  body.append(label,picker);
+  const add=make("button","Add to tomorrow");add.type="submit";add.disabled=true;
+  picker.onchange=()=>{add.disabled=!picker.value};
+  form.onsubmit=event=>{
+   event.preventDefault();
+   const id=picker.value;if(!id)return;
+   tomorrowOpen=true;
+   if(day!==tomorrowKey()){
+    render();announce("The date changed. Check the updated plan before choosing.");
+    (get(summary.id)??get("heading")).focus();return;
+   }
+   if(!candidates.some(e=>e.id===id)||isPriorityOn(entries.find(e=>e.id===id),day))return;
+   plan(id,day,"Couldn’t save tomorrow’s plan. Try again.");
+   if(isPriorityOn(entries.find(e=>e.id===id),day))(get(summary.id)??get("heading")).focus();
+  };
+  field.append(label,picker);form.append(field,add);body.append(form);
  }else if(!picks.length){const empty=make("p","No saved tasks to pick yet.");empty.className="quiet";body.append(empty)}
  panel.append(summary,body);return panel;
 }

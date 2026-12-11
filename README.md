@@ -40,7 +40,7 @@ When you have more than one Today priority, use **Put first** to move a task to 
 
 Use **Add important date** under **Deadlines & dates** on Today for an appointment, birthday, or other event. These dates don’t occupy a priority slot or become overdue. Tap **Edit date** on Today to change the day in place. Use Short-term or Search to edit the title, change the repeat setting, or archive the date. Turn on **Repeat yearly** for a birthday or anniversary. It shows the next occurrence on the same month and day (February 29 appears only in leap years). Turn it off to keep the next date as a one-time event. Important dates don’t send notifications.
 
-Use **Plan tomorrow** under My priorities to choose up to three saved tasks for the next day. Those choices appear on Today when that local date arrives. You can choose the same task for both days, and changing one plan doesn’t change the other. Imports preserve your existing plans if there isn’t room for more picks.
+Use **Today → Plan & review → Plan tomorrow** to choose up to three saved tasks. Select a task, then tap **Add to tomorrow** to confirm. Those choices appear on Today when that local date arrives. You can choose the same task for both days, and changing one plan doesn’t change the other. Imports preserve your existing plans if there isn’t room for more picks.
 
 In Today’s **Review Inbox**, use **Move to…** to file a thought under Short-term, Long-term, or Ideas without leaving Today. Moving to a task list preserves existing plans. Moving to Ideas takes the item off your plans, but keeps its text and date.
 
