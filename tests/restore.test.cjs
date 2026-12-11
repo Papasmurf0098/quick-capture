@@ -1982,3 +1982,26 @@ test('Search ranks exact titles and phrases before scattered words or supporting
  assert.deepEqual(app.cardTitles(),['Paper notes about a model','Print the paper model instructions','Páper model','Gather supplies','Weekend project']);
  assert.deepEqual(app.writes,[]);
 });
+
+test('long goal lists offer an explicit jump to a chosen card without changing orders, previews or plans',()=>{
+ const goals=Array.from({length:6},(_,i)=>row('Goal '+i,{bucket:'long',nextStep:'Step '+i,...(i===4?{hideGoalPreview:true}:{})}));
+ const data=[...goals,row('Task',{bucket:'short',plannedFor:today,goalId:'Goal 4'})];
+ const app=load(data);app.tab('Long-term · 6');
+ const form=app.entryNode('goal-jump'),field=app.entryNode('goal-jump-pick'),button=app.entryNode('goal-jump-go');
+ assert.ok(form&&field&&button);
+ assert.equal(button.disabled,true);
+ assert.deepEqual(field.childNodes.map(n=>n.value),['',...goals.map(e=>e.id)]);
+ field.value='Goal 4';field.onchange();
+ assert.equal(button.disabled,false);assert.equal(app.focused('entry-Goal 4'),false);
+ form.onsubmit({preventDefault(){}});
+ assert.equal(app.focused('entry-Goal 4'),true);assert.equal(field.value,'');assert.equal(button.disabled,true);
+ assert.deepEqual(app.cardTitles(),goals.map(e=>e.text));
+ assert.deepEqual(app.stored(),data);assert.deepEqual(app.writes,[]);
+ app.tab('Today');assert.ok(!app.cardTitles().includes('Goal 4'));
+ assert.equal(app.nodes('h3')[0],'My priorities · 1/3');
+});
+test('a small Long-term list has no jump control and completed goals are not listed',()=>{
+ const data=Array.from({length:4},(_,i)=>row('Goal '+i,{bucket:'long'}));
+ const app=load([...data,row('Finished goal',{bucket:'long',done:true})]);app.tab('Long-term · 4');
+ assert.equal(app.entryNode('goal-jump'),undefined);assert.deepEqual(app.cardTitles(),data.map(e=>e.text));
+});

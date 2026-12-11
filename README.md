@@ -125,3 +125,5 @@ When more than five task deadlines are due later this week (after tomorrow), Tod
 In **Today → Review Inbox**, use **Move to… → Important date…** on an unplanned capture. Pick the day and save to move the original note under **Deadlines & dates**, without retyping it, changing a plan, or leaving the Inbox review.
 
 In Search, exact titles come first, then titles containing the phrase, then titles with the words in any order. Matches from next steps, milestones, or **Start with** still appear. Within each group, newer entries come first.
+
+When you have at least five active long-term goals, **Long-term → Jump to a goal** takes you straight to the chosen card. It doesn’t reorder or hide goals, or change Today.

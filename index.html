@@ -72,6 +72,11 @@
 .archive-idea{min-height:44px}
 .deadline-priority-link,.copy-finished{min-height:44px}
 .priority-goal-link{display:block;min-height:44px;max-width:100%;padding:2px 0;color:var(--blue);background:transparent;border:0;text-align:start;text-decoration:underline;text-underline-offset:3px;white-space:normal;overflow-wrap:anywhere}
+#goal-jump{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;padding:10px 12px;margin:0 0 12px}
+#goal-jump .goal-jump-field{flex:1 1 180px;min-width:0}
+#goal-jump label{font-size:.875rem;margin-bottom:2px}
+#goal-jump select{width:100%;min-width:0;font-size:16px}
+#goal-jump select,#goal-jump button{min-height:44px}
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
@@ -1150,6 +1155,25 @@ function goalPreviewToggle(e){
  };
  return button;
 }
+function goalJump(goals){
+ const form=make("form");form.id="goal-jump";
+ const field=make("div");field.className="goal-jump-field";
+ const label=make("label","Jump to a goal"),select=make("select");select.id="goal-jump-pick";label.htmlFor=select.id;
+ const blank=make("option","Choose a goal…");blank.value="";select.append(blank);
+ for(const goal of goals){
+  const text=goal.text.replace(/\s+/g," ").trim();
+  const option=make("option",text.length>85?text.slice(0,84)+"…":text);option.value=goal.id;select.append(option);
+ }
+ const go=make("button","Go to goal");go.type="submit";go.id="goal-jump-go";go.disabled=true;select.value="";
+ select.onchange=()=>{go.disabled=!select.value};
+ form.onsubmit=event=>{
+  event.preventDefault();
+  if(!select.value||!goals.some(goal=>goal.id===select.value))return;
+  const target=get("entry-"+select.value);if(!target)return;
+  select.value="";go.disabled=true;target.focus();
+ };
+ field.append(label,select);form.append(field,go);return form;
+}
 function render(){
  reviewStatusNode=null;
  get("today-date").hidden=view!=="today";
@@ -1176,6 +1200,7 @@ function render(){
   view==="short"&&shortFilter==="deadline"?groupShortDeadlines(list,get("entries")):
   view==="short"&&shortFilter==="event"?groupImportantDates(list,get("entries")):null;
  const linkedByGoal=view==="long"?stepsByGoal():null;
+ if(view==="long"&&list.length>=5)get("entries").append(goalJump(list));
  const shortTomorrow=view==="short"?tomorrowKey():null;
  const availableGoals=view==="short"?entries.filter(e=>e.bucket==="long"&&!e.done&&e.id):[];
  const displayedItems=view==="short"&&shortFilter==="event"?groups.keys():list;
