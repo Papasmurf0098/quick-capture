@@ -67,3 +67,5 @@ On Today, **Pick an undated task** lets you choose a saved Short-term task witho
 Under **Deadlines & dates** on Today, tap a task’s underlined due date to change it, clear it, or cancel without leaving Today. A deadline edit never changes your chosen priorities.
 
 For a task you picked on **Today**, open **Edit** to add an optional **Start with** note, such as “Open the statement.” It stays with the task if you pick it again. No dates or priorities change. Goal next steps are edited separately.
+
+In **Today → Review Inbox**, tap **Add deadline** to date a capture or tap an existing deadline to change or clear it. The capture stays in Inbox, and your priority picks do not change.

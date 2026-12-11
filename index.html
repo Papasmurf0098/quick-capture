@@ -409,11 +409,11 @@ function movePicker(e,review=false){
  };
  return picker;
 }
-function deadlineToggle(e,card,inLater){
- const id="deadline-change-"+e.id, formId="deadline-edit-"+e.id;
- const toggle=make("button",humanDate(e.due));toggle.id=id;
+function deadlineToggle(e,card,inLater,fromInbox=false){
+ const prefix=fromInbox?"inbox-":"",id=prefix+"deadline-change-"+e.id,formId=prefix+"deadline-edit-"+e.id;
+ const toggle=make("button",e.due?humanDate(e.due):"Add deadline");toggle.id=id;
  toggle.type="button";toggle.className="deadline-edit-toggle";
- toggle.setAttribute("aria-label","Change deadline for "+e.text+" ("+humanDate(e.due)+")");
+ toggle.setAttribute("aria-label",e.due?"Change deadline for "+e.text+" ("+humanDate(e.due)+")":"Add deadline for "+e.text);
  toggle.setAttribute("aria-expanded","false");
  let editor=null;
  const close=()=>{editor?.remove();editor=null;toggle.setAttribute("aria-expanded","false");toggle.focus()};
@@ -421,7 +421,7 @@ function deadlineToggle(e,card,inLater){
   if(editor){close();return}
   editor=make("form");editor.id=formId;editor.className="deadline-editor";
   toggle.setAttribute("aria-expanded","true");
-  const label=make("label","New deadline"),date=make("input");date.id="deadline-day-"+e.id;
+  const label=make("label","New deadline"),date=make("input");date.id=prefix+"deadline-day-"+e.id;
   date.type="date";date.value=e.due;label.htmlFor=date.id;
   const actions=make("div");actions.className="actions";
   const confirm=make("button","Save deadline");confirm.className="primary";confirm.type="submit";
@@ -430,21 +430,24 @@ function deadlineToggle(e,card,inLater){
   function commit(value){
    if(value===e.due){close();return}
    if(inLater)laterDatesOpen=true;
-   if(!update(e.id,{due:value},value?"Deadline moved to "+humanDate(value)+".":"Deadline cleared.",null,"Deadline not saved. Your original date is unchanged. Try again.")){
+   if(fromInbox)inboxReviewOpen=true;
+   if(!update(e.id,{due:value},value?(e.due?"Deadline moved to ":"Deadline set for ")+humanDate(value)+".":"Deadline cleared.",null,"Deadline not saved. Your original date is unchanged. Try again.")){
     notice.textContent=get("status").textContent;return;
    }
+   if(fromInbox){(get(id)??get("review-inbox-summary")??get("heading")).focus();return}
    const nextWeek=new Date();nextWeek.setDate(nextWeek.getDate()+7);
    const target=value&&value>dayKey(nextWeek)&&!laterDatesOpen?get("later-dates-summary"):value?get(id):get("priority-"+e.id);
    (target??get("today-deadlines-heading")??get("heading")).focus();
   }
   editor.onsubmit=event=>{
    event.preventDefault();
-   if(!realDate(date.value)){notice.textContent="Choose a valid deadline, or use Clear deadline.";date.focus();return}
+   if(!realDate(date.value)){notice.textContent=e.due?"Choose a valid deadline, or use Clear deadline.":"Choose a valid deadline.";date.focus();return}
    commit(date.value);
   };
   editor.onkeydown=event=>{if(event.key==="Escape"){event.preventDefault();close()}};
   cancel.onclick=close;clear.onclick=()=>commit("");
-  actions.append(confirm,cancel,clear);editor.append(label,date,actions,notice);card.append(editor);date.focus();
+  actions.append(confirm,cancel);if(e.due)actions.append(clear);
+  editor.append(label,date,actions,notice);card.append(editor);date.focus();
  };
  return toggle;
 }
@@ -456,7 +459,9 @@ function todayView(root){
  function section(title){const part=make("section");part.className="today-section";part.append(make("h3",title));root.append(part);return part}
  function row(e,kind,inLater=false){
   const card=make("article");card.className="entry";card.append(make("p",e.text));
-  if(e.due){
+  if(kind==="inbox"){
+   const due=make("div");due.className="meta deadline-meta";due.append(deadlineToggle(e,card,false,true));card.append(due);
+  }else if(e.due){
    const due=make("div");
    if(kind==="date"){due.className="meta date-tag";due.textContent=humanDate(e.due)+" · Important date"+yearlyLabel(e)}else if(kind==="deadline"){
     due.className="meta deadline-meta";due.append(deadlineToggle(e,card,inLater));
