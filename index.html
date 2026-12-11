@@ -116,6 +116,10 @@ function shownDate(e,today=dayKey()){
  return e.due;
 }
 const yearlyLabel=e=>e.repeatYearly?" · Repeats yearly":"";
+function restoredOccurrence(e){return humanDate(shownDate({...e,done:false}))}
+function archivedYearlyLabel(e){
+ return e.kind==="date"&&e.done&&e.repeatYearly?"Archived yearly date · Next if restored: "+restoredOccurrence(e):"";
+}
 function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=4000&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&(e.kind===undefined||e.kind==="date"&&e.bucket==="short"&&realDate(e.due))&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.repeatYearly===undefined||e.kind==="date"&&e.repeatYearly===true)&&(e.completedOn===undefined||realDate(e.completedOn))&&(e.extraPlanFor===undefined||e.extraPlanFor===""||realDate(e.extraPlanFor))&&(e.extraPlanRank===undefined||Number.isSafeInteger(e.extraPlanRank)&&e.extraPlanRank>=0)&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&(e.todayRank===undefined||Number.isSafeInteger(e.todayRank)&&e.todayRank>=0)&&(e.milestone===undefined||typeof e.milestone==="string"&&e.milestone.length<=160)&&(e.milestoneReached===undefined||typeof e.milestoneReached==="boolean")&&(e.goalId===undefined||typeof e.goalId==="string")&&(e.goalStep===undefined||typeof e.goalStep==="string"&&e.goalStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
 const RECOVERY_KEY=KEY+"-recovery";
 let unreadable=null,recoveryCopy=null,loadedRaw=null,readBlocked=false,sessionChanges=false;
@@ -268,6 +272,10 @@ function markDone(e){
  if(update(e.id,{done:true,completedOn:kind?undefined:dayKey()},message,e.id,error))get("undo-completion").focus();
 }
 function restore(e){
+ if(e.kind==="date"&&e.repeatYearly){
+  update(e.id,{done:false,completedOn:undefined},"Restored yearly date for "+restoredOccurrence(e)+".",null,"Couldn’t restore this date. It’s still archived.");
+  return;
+ }
  const today=dayKey(),full=canPlan(e)?planDays(e).filter(day=>day>=today&&todayIsFull(day)):[];
  const patch=Object.assign({},...full.map(day=>removePlan(e,day)));
  const reason=full.length===0?".":full.length===1&&full[0]===today?". Today is full, so this item wasn’t added to Today.":". A saved plan was full, so the item wasn’t added to that plan.";
@@ -1005,7 +1013,7 @@ function searchView(root){
    :(query?"No matches in ":"No saved items in ")+searchFilters[searchFilter]+". Try All items.";
   for(const {e,matchedFirstMove} of matches){
    const card=make("article");card.className="entry";card.append(make("p",e.text));
-   const label=make("div",(e.done&&e.bucket==="ideas"?"Archived idea":labels[group(e)])+(e.due&&e.bucket!=="ideas"?(e.kind==="date"?" · Important date: ":" · Due ")+humanDate(shownDate(e))+yearlyLabel(e):""));label.className="meta";card.append(label);
+   const label=make("div",archivedYearlyLabel(e)||((e.done&&e.bucket==="ideas"?"Archived idea":labels[group(e)])+(e.due&&e.bucket!=="ideas"?(e.kind==="date"?" · Important date: ":" · Due ")+humanDate(shownDate(e))+yearlyLabel(e):"")));label.className="meta";card.append(label);
    if(e.nextStep){const step=make("div","Next: "+e.nextStep);step.className="quiet goal-next-preview";card.append(step)}
    if(e.milestone)card.append(milestoneLine(e));
    if(matchedFirstMove){const cue=make("div","Start with: "+matchedFirstMove);cue.className="quiet first-step-line";card.append(cue)}
@@ -1256,7 +1264,7 @@ function render(){
  const displayedItems=view==="short"&&shortFilter==="event"?groups.keys():list;
  for(const e of displayedItems){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const shortTask=view==="short"&&!e.done&&e.kind!=="date",shortDue=shortTask&&realDate(e.due);
  const late=shortDue&&e.due<dayKey();
- const meta=make("div",e.kind==="date"?(e.done?"Archived date · ":"Important date · ")+humanDate(shownDate(e))+yearlyLabel(e):shortDue?(late?"Overdue · ":"Due · ")+humanDate(e.due):"Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due&&e.bucket!=="ideas"&&view!=="short"?" · Due "+e.due:""));
+ const meta=make("div",e.kind==="date"?(archivedYearlyLabel(e)||(e.done?"Archived date · ":"Important date · ")+humanDate(shownDate(e))+yearlyLabel(e)):shortDue?(late?"Overdue · ":"Due · ")+humanDate(e.due):"Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due&&e.bucket!=="ideas"&&view!=="short"?" · Due "+e.due:""));
  meta.className=late?"meta overdue":"meta";card.append(make("p",e.text),meta);
  if(shortDue){meta.textContent=late?"Overdue · ":"Due · ";meta.append(deadlineToggle(e,card,{source:"short"}))}
  const actions=make("div");actions.className="actions";{const kind=archiveKind(e);const done=make("button",e.done?"Restore":kind?"Archive "+kind:"Mark done");if(kind==="idea")done.className="archive-idea";done.onclick=()=>{if(e.done){restore(e);get("heading").focus()}else markDone(e)};actions.append(done)}if(!shortTask)actions.append(editButton(e,card,!e.done&&e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")));

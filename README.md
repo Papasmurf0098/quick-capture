@@ -131,3 +131,5 @@ When you have at least five active long-term goals, **Long-term → Jump to a go
 If the app was left open across midnight, tapping an old Today priority control refreshes the view first. Nothing is added, removed, or reordered until you choose again.
 
 When editing a yearly important date in **Short-term**, the date field opens on its next occurrence, just like the **Today** editor.
+
+An archived yearly date shows **Next if restored** in **Done** and **Search**. Restoring it keeps the original yearly rule and does not add a priority.

@@ -2131,3 +2131,28 @@ test('Short-term restores the visible date when an invalid edit or failed write 
  }
  assert.match(app.status(),/original date is unchanged/);
 });
+
+test('Done and Search preview the next date of an archived yearly item before restoring it',()=>{
+ const recurring=row('Garden anniversary',{bucket:'short',kind:'date',due:'2018-12-08',repeatYearly:true,done:true});
+ const oneOff=row('Old reception',{bucket:'short',kind:'date',due:'2019-12-09',done:true});
+ const rows=[recurring,oneOff,...active(2)],app=load(rows);
+ app.tab('Search');app.search('Garden anniversary');
+ assert.ok(app.nodes('div').includes('Archived yearly date · Next if restored: Wed, Dec 8, 2027'));
+ assert.deepEqual(app.stored(),rows);assert.deepEqual(app.writes,[]);
+ app.click('Open item');
+ const card=app.entryNode('entry-Garden anniversary');
+ assert.ok(card.childNodes.some(n=>n.textContent==='Archived yearly date · Next if restored: Wed, Dec 8, 2027'));
+ const other=app.entryNode('entry-Old reception');
+ assert.ok(other.childNodes.some(n=>n.textContent?.startsWith('Archived date · ')&&n.textContent?.includes('2019')));
+ app.clickInPriority('Garden anniversary','Restore');
+ assert.match(app.status(),/Restored yearly date for Wed, Dec 8, 2027/);
+ assert.deepEqual(app.stored(),[{...recurring,done:false},...rows.slice(1)]);
+ app.tab('Today');assert.deepEqual(app.order(),['priority0','priority1']);
+});
+
+test('an archived leap-day preview skips common years and does not rewrite the original rule',()=>{
+ const leap=row('Leap day',{bucket:'short',kind:'date',due:'2024-02-29',repeatYearly:true,done:true});
+ const app=load([leap]);app.tab('Done · 1');
+ assert.ok(app.nodes('div').includes('Archived yearly date · Next if restored: Tue, Feb 29, 2028'));
+ assert.deepEqual(app.stored(),[leap]);assert.deepEqual(app.writes,[]);
+});
