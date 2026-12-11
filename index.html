@@ -463,17 +463,19 @@ function deadlineToggle(e,card,{inLater=false,source="today"}={}){
  };
  return toggle;
 }
-function inboxNotePreview(e,line){
+function notePreview(e,line,priority=false){
  const condensed=e.text.trim().replace(/\s+/g," ");
  const chars=Array.from(condensed),limit=180;
- if(chars.length<=limit)return null;
+ const lines=priority?e.text.trim().split(/\r?\n/).map(s=>s.trim()).filter(Boolean):[];
+ if(priority?chars.length<=450&&lines.length<6:chars.length<=limit)return null;
  const first=e.text.trim().split(/\r?\n/,1)[0].trim();
  const prefix=chars.slice(0,limit).join("");
  const softCut=prefix.lastIndexOf(" ");
- const preview=(first.length>=28&&first.length<=limit?first:softCut>120?prefix.slice(0,softCut):prefix).trimEnd()+" …";
+ const snippet=priority&&chars.length<=limit?lines.slice(0,3).join(" "):softCut>120?prefix.slice(0,softCut):prefix;
+ const preview=(first.length>=28&&first.length<=limit?first:snippet).trimEnd()+" …";
  const toggle=make("button","Read full note");
  toggle.type="button";toggle.className="inbox-note-toggle";
- line.className="inbox-note-text";line.id="inbox-note-"+e.id;
+ line.className="inbox-note-text";line.id=(priority?"priority-note-":"inbox-note-")+e.id;
  line.textContent=preview;
  toggle.setAttribute("aria-controls",line.id);toggle.setAttribute("aria-expanded","false");
  let open=false;
@@ -495,7 +497,7 @@ function todayView(root){
   const line=make("p",e.text);card.append(line);
   if(kind==="inbox"){
    card.id="review-entry-"+e.id;card.tabIndex=-1;
-   const note=inboxNotePreview(e,line);if(note)card.append(note);
+   const note=notePreview(e,line);if(note)card.append(note);
    const due=make("div");due.className="meta deadline-meta";due.append(deadlineToggle(e,card,{source:"inbox"}));card.append(due);
   }else if(e.due){
    const due=make("div");
@@ -518,6 +520,7 @@ function todayView(root){
   }
   if(kind==="priority"){
    card.id="priority-"+e.id;card.tabIndex=-1;
+   if(e.bucket!=="long"){const note=notePreview(e,line,true);if(note)card.append(note)}
    if(e.bucket!=="long"&&firstStepText(e)){
     const cue=make("p","Start with: "+firstStepText(e));cue.className="meta first-step-line";card.append(cue);
    }

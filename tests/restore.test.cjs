@@ -1183,7 +1183,7 @@ test('a long capture can be read and collapsed in Today Inbox review without edi
  assert.deepEqual(app.stored(),[task]);
 });
 
-test('ordinary short captures and a long chosen priority stay fully visible',()=>{
+test('short captures and medium-length chosen priorities stay fully visible',()=>{
  const short=row('Call the shop');
  const full='Check the paperwork and get the address before meeting. '.repeat(7).trim();
  const long=row('long',{text:full,plannedFor:today});
@@ -1438,5 +1438,30 @@ test('showing a small remaining batch preserves order and sorts back to a compac
  assert.deepEqual(app.reviewTitles(),['Note 1','Note 2','Note 3']);
  app.clickReviewButton('Show 1 more');
  assert.deepEqual(app.reviewTitles(),['Note 1','Note 2','Note 3','Note 4']);
+ assert.deepEqual(app.writes,[]);
+});
+
+test('a very long Today priority keeps its actions and first move, with all text one tap away',()=>{
+ const full='Prepare the repair estimate.\n\n'+('Check the model number and bring the previous invoice. '.repeat(18)).trim()+'\nAsk about warranty.';
+ const task=row('estimate',{text:full,plannedFor:today,firstStep:'Open the previous invoice'});
+ const second=row('Other priority',{plannedFor:today});
+ const app=load([task,second]);
+ assert.match(app.order()[0],/^Prepare the repair estimate\. …$/);
+ assert.equal(app.order()[1],second.text);
+ assert.ok(app.nodes('p').includes('Start with: Open the previous invoice'));
+ assert.equal(app.nodes('button').filter(t=>t==='Mark done').length,2);
+ app.click('Read full note');assert.deepEqual(app.order(),[full,second.text]);
+ app.click('Show less');assert.match(app.order()[0],/^Prepare the repair estimate\. …$/);
+ assert.deepEqual(app.stored(),[task,second]);assert.deepEqual(app.writes,[]);
+});
+
+test('many short lines can make a Today priority tall while five ordinary lines stay visible',()=>{
+ const five='One\nTwo\nThree\nFour\nFive';
+ const six=five+'\nSix';
+ const tasks=[row('five',{text:five,plannedFor:today}),row('six',{text:six,plannedFor:today})];
+ const app=load(tasks);
+ assert.equal(app.order()[0],five);
+ assert.equal(app.order()[1],'One Two Three …');
+ app.click('Read full note');assert.equal(app.order()[1],six);
  assert.deepEqual(app.writes,[]);
 });
