@@ -137,3 +137,5 @@ An archived yearly date shows **Next if restored** in **Done** and **Search**. R
 A single capture can hold 4,000 characters. Longer pasted or dictated text stays in the draft rather than being cut off. Shorten it or use **Review separate items** when each line fits.
 
 **Save to Inbox** is the main capture action. Use **Save to Ideas** to keep a thought without switching lists or making it a task. In the Ideas list, that is the main action.
+
+Long notes in **Ideas** start with a short preview and a **Read full note** button. Opening a matching idea from **Search** shows its full text immediately.

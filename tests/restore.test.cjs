@@ -2217,3 +2217,28 @@ test('the direct Ideas action keeps the draft if storage is unavailable',()=>{
  assert.equal(app.draft(),'Keep this draft');assert.equal(app.captureOpen(),true);
  assert.match(app.status(),/couldn.t save/i);
 });
+
+test('Ideas shows a compact preview for a long note while short thoughts remain one glance',()=>{
+ const title='Plans for a folding paper skyline';
+ const long=row('long-note',{text:title+'\n'+('to test several cardboard materials. '.repeat(18))+'END',bucket:'ideas'});
+ const short=row('short-note',{text:'Try blue paper',bucket:'ideas'});
+ const app=load([long,short]);app.tab('Inbox · 0');app.click('Ideas · 2');
+ assert.deepEqual(app.cardTitles(),[title+' …',short.text]);
+ assert.equal(app.nodes('button').filter(x=>x==='Read full note').length,1);
+ app.click('Read full note');assert.deepEqual(app.cardTitles(),[long.text,short.text]);
+ app.click('Show less');assert.deepEqual(app.cardTitles(),[title+' …',short.text]);
+ assert.deepEqual(app.stored(),[long,short]);assert.deepEqual(app.writes,[]);
+});
+
+test('opening a long searched idea expands just that original note, including a matching detail near the end',()=>{
+ const long=row('long-note',{text:'Workshop plan for winter weekends\n'+('some context '.repeat(35))+'rare cardboard',bucket:'ideas'});
+ const other=row('other-note',{text:'Another idea for a different project\n'+('keep this compact '.repeat(28)),bucket:'ideas'});
+ const app=load([long,other]);app.tab('Search');app.filterSearch('idea');app.search('rare cardboard');
+ assert.deepEqual(app.cardTitles(),[long.text]);
+ app.click('Open item');
+ assert.equal(app.heading(),'Ideas');assert.equal(app.focused('entry-long-note'),true);
+ assert.deepEqual(app.cardTitles(),[long.text,'Another idea for a different project …']);
+ assert.ok(app.nodes('button').includes('Show less'));
+ app.tab('Search');assert.equal(app.searchQueryValue(),'rare cardboard');
+ assert.deepEqual(app.stored(),[long,other]);assert.deepEqual(app.writes,[]);
+});

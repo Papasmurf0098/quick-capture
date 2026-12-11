@@ -619,15 +619,15 @@ function compactNote(e,priority=false){
  const snippet=priority&&chars.length<=limit?lines.slice(0,3).join(" "):softCut>120?prefix.slice(0,softCut):prefix;
  return (first.length>=28&&first.length<=limit?first:snippet).trimEnd()+" …";
 }
-function notePreview(e,line,priority=false){
+function notePreview(e,line,priority=false,startOpen=false){
  const preview=compactNote(e,priority);
  if(!preview)return null;
- const toggle=make("button","Read full note");
+ const toggle=make("button",startOpen?"Show less":"Read full note");
  toggle.type="button";toggle.className="inbox-note-toggle";
  line.className="inbox-note-text";line.id=(priority?"priority-note-":"inbox-note-")+e.id;
- line.textContent=preview;
- toggle.setAttribute("aria-controls",line.id);toggle.setAttribute("aria-expanded","false");
- let open=false;
+ line.textContent=startOpen?e.text:preview;
+ toggle.setAttribute("aria-controls",line.id);toggle.setAttribute("aria-expanded",String(startOpen));
+ let open=startOpen;
  toggle.onclick=()=>{
   open=!open;line.textContent=open?e.text:preview;
   toggle.textContent=open?"Show less":"Read full note";
@@ -956,7 +956,7 @@ function todayView(root){
 }
 function openSavedItem(e){
  view=group(e);if(view==="short")shortFilter="all";
- render();(get("entry-"+e.id)??get("heading")).focus();
+ render(view==="ideas"?e.id:null);(get("entry-"+e.id)??get("heading")).focus();
 }
 const canCopyFinished=e=>Boolean(e?.done&&(e.bucket==="inbox"||e.bucket==="short")&&!e.kind&&!e.goalId&&!e.goalStep);
 function copyFinishedToInbox(id){
@@ -1233,7 +1233,7 @@ function goalJump(goals){
  };
  field.append(label,select);form.append(field,go);return form;
 }
-function render(){
+function render(openIdeaId=null){
  reviewStatusNode=null;
  get("today-date").hidden=view!=="today";
  const undo=get("undo-completion");undo.hidden=undoDoneId===null;
@@ -1266,7 +1266,13 @@ function render(){
  for(const e of displayedItems){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const shortTask=view==="short"&&!e.done&&e.kind!=="date",shortDue=shortTask&&realDate(e.due);
  const late=shortDue&&e.due<dayKey();
  const meta=make("div",e.kind==="date"?(archivedYearlyLabel(e)||(e.done?"Archived date · ":"Important date · ")+humanDate(shownDate(e))+yearlyLabel(e)):shortDue?(late?"Overdue · ":"Due · ")+humanDate(e.due):"Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due&&e.bucket!=="ideas"&&view!=="short"?" · Due "+e.due:""));
- meta.className=late?"meta overdue":"meta";card.append(make("p",e.text),meta);
+ meta.className=late?"meta overdue":"meta";
+ const line=make("p",e.text);card.append(line);
+ if(view==="ideas"){
+  const note=notePreview(e,line,false,e.id===openIdeaId);
+  if(note)card.append(note);
+ }
+ card.append(meta);
  if(shortDue){meta.textContent=late?"Overdue · ":"Due · ";meta.append(deadlineToggle(e,card,{source:"short"}))}
  const actions=make("div");actions.className="actions";{const kind=archiveKind(e);const done=make("button",e.done?"Restore":kind?"Archive "+kind:"Mark done");if(kind==="idea")done.className="archive-idea";done.onclick=()=>{if(e.done){restore(e);get("heading").focus()}else markDone(e)};actions.append(done)}if(!shortTask)actions.append(editButton(e,card,!e.done&&e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")));
  if(!e.done&&e.kind==="date"){
