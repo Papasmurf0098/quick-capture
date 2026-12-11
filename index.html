@@ -63,7 +63,7 @@
 .inbox-note-toggle{min-height:44px;padding:3px 6px;color:var(--blue);background:transparent;border:0;text-decoration:underline;text-underline-offset:3px}
 .inbox-note-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .goal-preview-toggle{min-height:44px}
-.first-step-line{overflow-wrap:anywhere}
+.first-step-line,.goal-next-preview{overflow-wrap:anywhere}
 .first-step-field{min-width:0;width:100%;max-width:100%;min-height:44px;font-size:16px}
 .edit-entry button{min-height:44px}
 .related-task-editor{margin-top:8px}.related-task-editor button{min-height:44px}.related-task-editor textarea{font-size:16px}
@@ -690,7 +690,7 @@ function todayView(root){
    card.append(due);
   }
   const step=kind==="goal"&&e.nextStep?linkedStep(e):null;
-  if(kind==="goal"){const next=make("div",e.nextStep?"Next: "+e.nextStep:"No next step yet.");next.className="quiet";card.append(next);if(e.milestone)card.append(milestoneLine(e))}
+  if(kind==="goal"){const next=make("div",e.nextStep?"Next: "+e.nextStep:"No next step yet.");next.className="quiet goal-next-preview";card.append(next);if(e.milestone)card.append(milestoneLine(e))}
   if(kind==="priority"&&e.goalId){
    const goal=entries.find(g=>g.id===e.goalId&&g.bucket==="long");
    if(goal){

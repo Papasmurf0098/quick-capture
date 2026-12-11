@@ -1889,3 +1889,15 @@ test('even an empty Today keeps tomorrow planning in the same place without empt
  assert.deepEqual(panels.map(n=>n.childNodes[0].textContent),['Plan tomorrow · 0/3']);
  assert.deepEqual(app.writes,[]);
 });
+
+test('Today applies a wrapping style to the full next-step reference without editing it',()=>{
+ const reference='QA55REF'.repeat(27);
+ const goal=row('Goal',{bucket:'long',nextStep:reference});
+ const app=load([goal]);
+ const goalSection=app.todaySections().find(part=>part.childNodes[0].textContent==='Long-term goals');
+ const next=goalSection.childNodes.find(n=>n.tag==='article').childNodes.find(n=>n.textContent==='Next: '+reference);
+ assert.ok(next);
+ assert.match(next.className,/\bgoal-next-preview\b/);
+ assert.deepEqual(app.stored(),[goal]);
+ assert.deepEqual(app.writes,[]);
+});
