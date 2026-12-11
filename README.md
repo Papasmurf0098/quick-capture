@@ -89,3 +89,5 @@ You can save or clear **Start with** through **Edit** on an active Inbox or Shor
 On **Today → Deadlines & dates**, overdue or due-today tasks from Inbox and Short-term can be marked done without first adding them to your priorities. **Undo completion** restores an accidental check-off.
 
 **Previously planned** stays open after you pick an unfinished priority for Today if other unfinished items remain. Nothing is carried forward automatically.
+
+**Today → Review Inbox** still starts with three captures. Tap **Show more** (with the number of items shown on the button) to expand in small batches up to nine, or use **Open full Inbox**. Browsing does not change priorities.

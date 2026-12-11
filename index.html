@@ -82,7 +82,7 @@
 const KEY="quick-capture-v1", labels={inbox:"Inbox",short:"Short-term",long:"Long-term",ideas:"Ideas",done:"Done"};
 const get=id=>document.getElementById(id);
 const make=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;return node};
-let entries=[],view="today",undoDoneId=null,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all",reviewOrder="newest",laterDatesOpen=false,searchFilter="all",undatedPickOpen=false,pastPrioritiesOpen=false;
+let entries=[],view="today",undoDoneId=null,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all",reviewOrder="newest",laterDatesOpen=false,searchFilter="all",undatedPickOpen=false,pastPrioritiesOpen=false,inboxReviewLimit=3;
 const views={today:"Today",inbox:labels.inbox,short:labels.short,long:labels.long,done:labels.done,search:"Search"};
 function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 let viewedDay=dayKey();
@@ -485,7 +485,7 @@ function inboxNotePreview(e,line){
  return toggle;
 }
 function todayView(root){
- const today=dayKey();if(viewedDay!==today)pastPrioritiesOpen=false;viewedDay=today;
+ const today=dayKey();if(viewedDay!==today){pastPrioritiesOpen=false;inboxReviewLimit=3}viewedDay=today;
  get("today-date").textContent=humanDate(today);
  const active=entries.filter(e=>!e.done&&e.bucket!=="ideas");
  const priorities=prioritiesOn(today);
@@ -494,6 +494,7 @@ function todayView(root){
   const card=make("article");card.className="entry";
   const line=make("p",e.text);card.append(line);
   if(kind==="inbox"){
+   card.id="review-entry-"+e.id;card.tabIndex=-1;
    const note=inboxNotePreview(e,line);if(note)card.append(note);
    const due=make("div");due.className="meta deadline-meta";due.append(deadlineToggle(e,card,{source:"inbox"}));card.append(due);
   }else if(e.due){
@@ -593,14 +594,28 @@ function todayView(root){
    select.value=reviewOrder;
    select.onchange=()=>{
     if(select.value!=="newest"&&select.value!=="oldest")return;
-    reviewOrder=select.value;inboxReviewOpen=true;render();
+    reviewOrder=select.value;inboxReviewLimit=3;inboxReviewOpen=true;render();
     (get("review-order")??get("review-inbox-summary")??get("heading")).focus();
    };
-   const count=make("span",Math.min(inbox.length,3)+" of "+inbox.length+" shown");count.className="hint";
+   const count=make("span",Math.min(inbox.length,inboxReviewLimit)+" of "+inbox.length+" shown");count.className="hint";
    bar.append(label,select,count);details.append(bar);
   }
-  for(const e of inbox.slice(0,3))details.append(row(e,"inbox"));
-  if(inbox.length>3){const more=make("button","Open full Inbox");more.type="button";more.onclick=()=>{view="inbox";render();get("heading").focus()};details.append(more)}
+  for(const e of inbox.slice(0,inboxReviewLimit))details.append(row(e,"inbox"));
+  if(inbox.length>3){
+   const links=make("div");links.className="actions";
+   const count=Math.min(inbox.length,9)-inboxReviewLimit;
+   if(count>0){
+    const more=make("button","Show "+Math.min(count,3)+" more");more.type="button";
+    more.onclick=()=>{
+     const first=inbox[inboxReviewLimit];
+     inboxReviewLimit=Math.min(9,inboxReviewLimit+3);inboxReviewOpen=true;render();
+     (get("review-entry-"+first.id)??get("review-inbox-summary")??get("heading")).focus();
+    };
+    links.append(more);
+   }
+   const full=make("button","Open full Inbox");full.type="button";
+   full.onclick=()=>{view="inbox";render();get("heading").focus()};links.append(full);details.append(links);
+  }
   prioritySection.append(details);
  }
  if(inbox.length||inboxReviewOpen){const receipt=make("p",reviewReceipt);receipt.id="review-receipt";receipt.className="review-receipt quiet";receipt.tabIndex=-1;receipt.setAttribute("role","status");reviewStatusNode=receipt;prioritySection.append(receipt)}
