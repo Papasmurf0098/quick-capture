@@ -416,7 +416,32 @@ function undatedPicker(day){
  };
  field.append(label,picker);form.append(field,add);panel.append(summary,form);return panel;
 }
-function movePicker(e,review=false){
+function canFileDate(e){
+ const today=dayKey();
+ return e.bucket==="inbox"&&!e.done&&!e.kind&&!e.goalId&&!planDays(e).some(day=>day>=today);
+}
+function dateFileEditor(e,card,picker){
+ const id="file-date-form-"+e.id;
+ const form=make("form");form.id=id;form.className="deadline-editor";
+ const label=make("label","Important date"),date=make("input");date.id="file-date-day-"+e.id;
+ date.type="date";date.required=true;date.value=realDate(e.due)?e.due:"";label.htmlFor=date.id;
+ const note=make("p","This moves the note to Important dates without changing its text.");note.className="quiet";
+ const actions=make("div");actions.className="actions";
+ const saveDate=make("button","Save as important date");saveDate.type="submit";saveDate.className="primary";
+ const cancel=make("button","Cancel");cancel.type="button";
+ const close=()=>{form.remove();picker.disabled=false;picker.focus()};
+ cancel.onclick=close;
+ form.onkeydown=ev=>{if(ev.key==="Escape"&&!ev.isComposing){ev.preventDefault();close()}};
+ form.onsubmit=ev=>{
+  ev.preventDefault();
+  if(!realDate(date.value)){announce("Choose a valid date.");date.focus();return}
+  const latest=entries.find(item=>item.id===e.id);
+  if(!latest||!canFileDate(latest)){announce("This note can no longer be filed as a date.");close();return}
+  if(update(e.id,{bucket:"short",kind:"date",due:date.value},"Saved as an important date.",null,"Couldn’t save this important date. The Inbox note is unchanged."))get("heading").focus();
+ };
+ actions.append(saveDate,cancel);form.append(note,label,date,actions);card.append(form);picker.disabled=true;date.focus();
+}
+function movePicker(e,review=false,card=null){
  const picker=make("select");
  picker.setAttribute("aria-label",review?"Move "+e.text:"Move item");
  if(review){
@@ -427,9 +452,16 @@ function movePicker(e,review=false){
   const planned=key==="ideas"&&planDays(e).some(day=>day>=dayKey());
   const opt=make("option",labels[key]+(planned?" (clears plan)":""));opt.value=key;picker.append(opt);
  }
+ const allowDate=Boolean(!review&&card&&canFileDate(e));
+ if(allowDate){const opt=make("option","Important date…");opt.value="date";picker.append(opt)}
  picker.value=review?"":e.bucket;
  picker.onchange=()=>{
   const dest=picker.value;
+  if(dest==="date"){
+   picker.value=review?"":e.bucket;
+   if(allowDate&&!picker.disabled&&canFileDate(e))dateFileEditor(e,card,picker);
+   return;
+  }
   if(!dest||dest===e.bucket)return;
   const parking=dest==="ideas",clears=parking&&planDays(e).some(day=>day>=dayKey());
   const patch=parking||e.bucket==="ideas"?{plannedFor:"",extraPlanFor:undefined,todayRank:undefined,extraPlanRank:undefined}:{};
@@ -981,7 +1013,7 @@ function render(){
   actions.append(date,yearly.label);
  }
  if(!e.done&&e.kind!=="date"){
-  if(!shortTask)actions.append(movePicker(e));
+  if(!shortTask)actions.append(movePicker(e,false,card));
   if(view==="short"){if(!shortDue)actions.append(deadlineToggle(e,card,{source:"short"}))}
   else if(e.bucket!=="ideas"){
    const date=make("input");date.type="date";date.value=e.due;date.setAttribute("aria-label","Optional due date");date.onchange=()=>{update(e.id,{due:date.value},date.value?"Due date saved.":"Due date cleared.");get("heading").focus()};actions.append(date);

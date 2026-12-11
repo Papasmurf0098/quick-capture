@@ -1568,3 +1568,35 @@ test('undo restores an archived idea and failed storage leaves it visible',()=>{
  assert.match(blocked.status(),/couldn’t archive this idea/i);
  assert.equal(blocked.undoVisible(),false);
 });
+
+test('an unplanned Inbox capture can be filed as an important date without retyping or changing other plans',()=>{
+ const capture=row('Renewal appointment',{due:today});
+ const picked=row('Review invoice',{plannedFor:today,extraPlanFor:'2026-12-10'});
+ const app=load([capture,picked]);app.tab('Inbox · 2');app.moveTo('date');
+ const form='file-date-form-'+capture.id, field='file-date-day-'+capture.id;
+ assert.equal(app.entryNode(field).value,today);assert.ok(app.entryNode(field).focused);
+ assert.deepEqual(app.stored(),[capture,picked]);
+ app.setField(field,'2026-02-30');app.entryNode(form).onsubmit({preventDefault(){}});
+ assert.deepEqual(app.stored(),[capture,picked]);
+ app.setField(field,'2026-12-11');app.entryNode(form).onsubmit({preventDefault(){}});
+ const converted={...capture,bucket:'short',kind:'date',due:'2026-12-11'};
+ assert.deepEqual(app.stored(),[converted,picked]);
+ app.tab('Today');assert.deepEqual(app.order(),[picked.text]);
+ assert.ok(app.cardTitles().includes(capture.text));
+});
+
+test('planned and goal-linked captures cannot be converted; cancellation and storage failure preserve the original',()=>{
+ const blocked=[row('Picked',{plannedFor:today}),row('Tomorrow pick',{extraPlanFor:'2026-12-10'}),row('Linked',{goalId:'project'})];
+ for(const task of blocked){
+  const app=load([task]);app.tab('Inbox · 1');app.moveTo('date');
+  assert.equal(app.entryNode('file-date-form-'+task.id),undefined);
+  assert.deepEqual(app.stored(),[task]);
+ }
+ const task=row('Team lunch');
+ const app=load([task],{failPrimary:true});app.tab('Inbox · 1');app.moveTo('date');
+ const field='file-date-day-'+task.id,form='file-date-form-'+task.id;
+ app.setField(field,'2026-12-11');app.entryNode(form).onsubmit({preventDefault(){}});
+ assert.match(app.status(),/couldn’t save/i);
+ assert.equal(app.entryNode(field).value,'2026-12-11');assert.deepEqual(app.stored(),[task]);
+ app.click('Cancel');assert.equal(app.entryNode(form),undefined);assert.deepEqual(app.writes,[]);
+});
