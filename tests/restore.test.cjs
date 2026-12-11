@@ -1823,3 +1823,40 @@ test('editing an important date from Today keeps a newer edit made in another ta
  assert.deepEqual(app.stored(),[newer]);assert.deepEqual(app.writes,[]);
  assert.equal(app.refreshVisible(),true);assert.match(app.status(),/Load latest entries/);
 });
+
+test('copying a completed standalone task keeps its history and creates only an undated, unplanned Inbox task with the starting cue',()=>{
+ const finished=row('Clean grinder',{bucket:'short',done:true,plannedFor:today,extraPlanFor:'2026-12-10',due:yesterday,completedOn:today,firstStep:'Unplug the grinder'});
+ const plans=[...active(3),row('Tomorrow task',{plannedFor:'2026-12-10'})];
+ const app=load([finished,...plans]);app.tab('Done · 1');app.click('Copy to Inbox');
+ const [copy,...older]=app.stored();
+ assert.notEqual(copy.id,finished.id);
+ assert.deepEqual(copy,{id:copy.id,text:finished.text,bucket:'inbox',done:false,created:copy.created,due:'',firstStep:finished.firstStep});
+ assert.deepEqual(older,[finished,...plans]);assert.deepEqual(app.writes,['quick-capture-v1']);
+ assert.equal(app.heading(),'Inbox');assert.equal(app.focused('entry-'+copy.id),true);
+ assert.match(app.status(),/original stays in Done/);
+ app.tab('Today');assert.equal(app.nodes('h3')[0],'My priorities · 3/3');
+});
+test('a matching active Inbox task is opened rather than accidentally copied again',()=>{
+ const finished=row('Restock paper',{bucket:'inbox',done:true,completedOn:yesterday});
+ const copy={...row('Open copy',{text:finished.text}),due:today,plannedFor:today};
+ const app=load([finished,copy]);app.tab('Done · 1');app.click('Copy to Inbox');
+ assert.equal(app.heading(),'Inbox');assert.equal(app.focused('entry-'+copy.id),true);
+ assert.deepEqual(app.writes,[]);assert.deepEqual(app.stored(),[finished,copy]);
+});
+test('archived entries, completed goals, and linked goal steps are not offered as standalone task copies',()=>{
+ const rows=[
+  row('old date',{bucket:'short',kind:'date',due:today,done:true}),
+  row('old idea',{bucket:'ideas',done:true}),
+  row('old goal',{bucket:'long',done:true}),
+  row('old linked step',{bucket:'short',goalId:'goal',goalStep:'old linked step',done:true})
+ ];
+ const app=load(rows);app.tab('Done · 4');
+ assert.ok(!app.nodes('button').includes('Copy to Inbox'));
+ assert.deepEqual(app.writes,[]);
+});
+test('a failed Inbox copy leaves both the Done view and saved task intact',()=>{
+ const finished=row('Restock paper',{bucket:'short',done:true});
+ const app=load([finished],{failPrimary:true});app.tab('Done · 1');app.click('Copy to Inbox');
+ assert.equal(app.heading(),'Done');assert.match(app.status(),/unchanged/);
+ assert.deepEqual(app.stored(),[finished]);assert.deepEqual(app.writes,[]);
+});

@@ -115,3 +115,5 @@ In **Long-term**, **Mark next step done** records a finished step in the goal's 
 When Today already has three priorities, open **Today → Review Inbox** and tap **Swap into Today** on a capture. Choose which priority to replace and confirm. The new item takes that slot; both original entries, their deadlines, and tomorrow’s plan are preserved.
 
 A priority linked to an active long-term goal shows a tappable **Goal** label on Today. It takes you directly to that goal in Long-term without changing your plan, even when the goal’s Today preview is hidden.
+
+To do a finished standalone task again, use **Done → Copy to Inbox**. The original stays completed. The Inbox copy keeps the note and **Start with** cue, but starts without a deadline or a place in either plan. If the same task is already open in Inbox, the app opens it instead of adding another. Nothing repeats automatically.

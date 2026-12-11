@@ -70,7 +70,7 @@
 .short-tomorrow{min-height:44px}
 .short-task-options{margin-top:5px}.short-task-options summary{display:list-item;width:fit-content;min-height:44px;padding-block:10px;color:var(--blue);font-weight:650;cursor:pointer}.short-task-options .actions{margin-top:0}.short-task-options button,.short-task-options select{min-height:44px}
 .archive-idea{min-height:44px}
-.deadline-priority-link{min-height:44px}
+.deadline-priority-link,.copy-finished{min-height:44px}
 .priority-goal-link{display:block;min-height:44px;max-width:100%;padding:2px 0;color:var(--blue);background:transparent;border:0;text-align:start;text-decoration:underline;text-underline-offset:3px;white-space:normal;overflow-wrap:anywhere}
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 </style></head><body><main>
@@ -874,6 +874,18 @@ function openSavedItem(e){
  view=group(e);if(view==="short")shortFilter="all";
  render();(get("entry-"+e.id)??get("heading")).focus();
 }
+const canCopyFinished=e=>Boolean(e?.done&&(e.bucket==="inbox"||e.bucket==="short")&&!e.kind&&!e.goalId&&!e.goalStep);
+function copyFinishedToInbox(id){
+ const item=entries.find(e=>e.id===id);
+ if(!canCopyFinished(item))return;
+ const step=firstStepText(item);
+ const match=entries.find(e=>!e.done&&e.bucket==="inbox"&&!e.kind&&!e.goalId&&e.text===item.text&&firstStepText(e)===step);
+ if(match){
+  openSavedItem(match);announce("An open copy is already in Inbox.");return;
+ }
+ const copy={id:newId(),text:item.text,bucket:"inbox",done:false,created:Date.now(),due:"",...(step?{firstStep:step}:{})};
+ if(save([copy,...entries],"Copied to Inbox. The original stays in Done.",null,"Couldn’t copy the task. The original is unchanged."))openSavedItem(copy);
+}
 function searchKey(value){return value.normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase()}
 const searchFilters={all:"All items",task:"Active tasks",idea:"Ideas",goal:"Long-term goals",date:"Important dates",done:"Done & archived"};
 function searchType(e){
@@ -1171,6 +1183,11 @@ function render(){
  }
  if(!e.done&&e.bucket!=="ideas"&&e.kind!=="date"){const planned=isPriorityOn(e,dayKey());const pick=make("button",planned?"Remove from Today":"Add to Today");pick.onclick=()=>plan(e.id);actions.append(pick)}
  if(shortTomorrow&&!e.done&&canPlan(e))actions.append(shortTomorrowButton(e,shortTomorrow));
+ if(view==="done"&&canCopyFinished(e)){
+  const copy=make("button","Copy to Inbox");copy.type="button";copy.className="copy-finished";
+  copy.setAttribute("aria-label","Copy to Inbox: "+e.text);
+  copy.onclick=()=>copyFinishedToInbox(e.id);actions.append(copy);
+ }
  card.append(actions);
  if(shortTask){card.append(shortTaskOptions(e,card));const control=taskGoalControl(e,availableGoals);if(control)card.append(control)}
  if(e.bucket==="long"&&!e.done){
