@@ -53,6 +53,7 @@
 .deadline-editor label{display:block;font-size:.875rem;color:var(--sub)}
 .deadline-editor input{min-height:44px;max-width:100%;min-width:0;font-size:16px;margin-bottom:6px}
 .deadline-editor button{min-height:44px}
+.deadline-shortcuts{margin:0 0 6px}
 .deadline-editor p{margin:4px 0 0}
 .deadline-editor p:empty{display:none}
 .priority-swap select{display:block;min-height:44px;width:100%;min-width:0;font-size:16px;margin:4px 0 8px}
@@ -579,6 +580,17 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false}=
   const confirm=make("button","Save deadline");confirm.className="primary";confirm.type="submit";
   const cancel=make("button","Cancel"),clear=make("button","Clear deadline");cancel.type=clear.type="button";
   const notice=make("p");notice.setAttribute("role","status");
+  const shortcuts=make("div");shortcuts.className="actions deadline-shortcuts";
+  const nearToday=make("button","Today"),nearTomorrow=make("button","Tomorrow");
+  nearToday.type=nearTomorrow.type="button";
+  nearToday.setAttribute("aria-label","Set date to today");
+  nearTomorrow.setAttribute("aria-label","Set date to tomorrow");
+  function previewDate(value){
+   date.value=value;notice.textContent=humanDate(value)+" selected. Save deadline to apply.";
+  }
+  nearToday.onclick=()=>previewDate(dayKey());nearTomorrow.onclick=()=>previewDate(tomorrowKey());
+  date.oninput=()=>{notice.textContent=""};
+  shortcuts.append(nearToday,nearTomorrow);
   function commit(value){
    if(value===e.due){close();return}
    if(inLater)laterDatesOpen=true;
@@ -605,7 +617,7 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false}=
   editor.onkeydown=event=>{if(event.key==="Escape"){event.preventDefault();close()}};
   cancel.onclick=close;clear.onclick=()=>commit("");
   actions.append(confirm,cancel);if(e.due)actions.append(clear);
-  editor.append(label,date,actions,notice);card.append(editor);date.focus();
+  editor.append(shortcuts,label,date,actions,notice);card.append(editor);nearToday.focus();
  };
  return toggle;
 }
