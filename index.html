@@ -565,6 +565,47 @@ function notePreview(e,line,priority=false){
  };
  return toggle;
 }
+function importantDateEditor(e,card){
+ const trigger=make("button","Edit date");trigger.id="today-date-edit-"+e.id;trigger.type="button";
+ trigger.className="deadline-priority-link";trigger.setAttribute("aria-expanded","false");
+ let form=null;
+ const close=()=>{form?.remove();form=null;trigger.setAttribute("aria-expanded","false");trigger.focus()};
+ trigger.onclick=()=>{
+  if(form){close();return}
+  const original=entries.find(item=>item.id===e.id&&item.kind==="date"&&!item.done);
+  if(!original)return;
+  const displayed=shownDate(original);
+  form=make("form");form.id="today-date-form-"+e.id;form.className="deadline-editor";
+  trigger.setAttribute("aria-expanded","true");
+  const input=make("input");input.id="today-date-value-"+e.id;input.type="date";input.value=displayed;input.required=true;
+  const label=make("label",original.repeatYearly?"New yearly date":"New date");label.htmlFor=input.id;
+  const hint=make("p",original.repeatYearly?"The date will still repeat every year.":"");hint.className="quiet";
+  const actions=make("div");actions.className="actions";
+  const confirm=make("button","Save date");confirm.type="submit";confirm.className="primary";
+  const cancel=make("button","Cancel");cancel.type="button";cancel.id="today-date-cancel-"+e.id;cancel.onclick=close;
+  const notice=make("p");notice.setAttribute("role","status");
+  form.onkeydown=event=>{if(event.key==="Escape"&&!event.isComposing){event.preventDefault();close()}};
+  form.onsubmit=event=>{
+   event.preventDefault();
+   if(!realDate(input.value)){notice.textContent="Choose a valid date.";input.focus();return}
+   const latest=entries.find(item=>item.id===e.id&&item.kind==="date"&&!item.done);
+   if(!latest||latest.due!==original.due||latest.repeatYearly!==original.repeatYearly){
+    announce("This date changed. Open it again before editing.");close();return;
+   }
+   if(input.value===displayed){close();return}
+   const updated={...latest,due:input.value}, occurrence=shownDate(updated);
+   const nextWeek=new Date();nextWeek.setDate(nextWeek.getDate()+7);
+   const wasOpen=laterDatesOpen;
+   if(occurrence>dayKey(nextWeek))laterDatesOpen=true;
+   if(!update(e.id,{due:updated.due},"Important date saved for "+humanDate(occurrence)+".",null,"Couldn’t save this date. Your original date is unchanged.")){
+    laterDatesOpen=wasOpen;notice.textContent=get("status").textContent;return;
+   }
+   (get(trigger.id)??get("today-deadlines-heading")??get("heading")).focus();
+  };
+  actions.append(confirm,cancel);form.append(label,input,hint,actions,notice);card.append(form);input.focus();
+ };
+ return trigger;
+}
 function swapFromReview(e,card,day){
  const trigger=make("button","Swap into Today");trigger.type="button";trigger.id="review-swap-"+e.id;
  trigger.setAttribute("aria-expanded","false");
@@ -695,7 +736,7 @@ function todayView(root){
   if(kind==="goal"){
    if(e.nextStep&&!planned&&!step?.done&&!isPriorityOn(step,today)){const pick=make("button","Add next step to Today");pick.onclick=()=>pickNextStep(e);actions.append(pick)}
   }else if(kind==="date"){
-   const edit=make("button","Edit date");edit.type="button";edit.onclick=()=>{view="short";shortFilter="all";render();(get("entry-"+e.id)??get("heading")).focus()};actions.append(edit);
+   actions.append(importantDateEditor(e,card));
   }else if(kind==="inbox"&&priorities.length===MAX_PRIORITIES){
    actions.append(swapFromReview(e,card,today));
   }else if(!planned||kind==="priority"){

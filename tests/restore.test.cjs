@@ -15,7 +15,7 @@ class Node {
 }
 function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,failPrimary=false,now=[2026,11,9,12]}={}){
  const ids=new Map();
- const get=id=>{if((id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
+ const get=id=>{if((id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
  const find=(parent,fn)=>parent.childNodes.flatMap(child=>[...(fn(child)?[child]:[]),...find(child,fn)]);
  const primary="quick-capture-v1", recovery=primary+"-recovery";
  const store=sharedStore??new Map([[primary,raw]]), writes=[], downloads=[];if(previousRecovery!==null)store.set(recovery,previousRecovery);
@@ -405,9 +405,8 @@ test('add an important date from Today without filling a priority slot',()=>{
  assert.ok(app.nodes('h4').includes('Happening today'));
  assert.ok(app.nodes('p').includes('Dentist appointment'));
  app.clickInPriority('Dentist appointment','Edit date');
- assert.equal(app.heading(),'Short-term');
- assert.ok(!app.nodes('button').includes('Add to Today'));
- assert.ok(app.nodes('button').includes('Archive date'));
+ assert.equal(app.heading(),'Today');
+ assert.ok(app.nodes('button').includes('Save date'));
 });
 
 test('past dates stay searchable without ever looking overdue',()=>{
@@ -667,13 +666,52 @@ test('filter stays available after an empty result and Search can open an exclud
  assert.deepEqual(app.writes,[]);
 });
 
-test('Edit date on Today opens the event even when Short-term was filtered to tasks',()=>{
- const base=[row('Appointment',{bucket:'short',kind:'date',due:today}),row('Errand',{bucket:'short'})];
- const app=load(base);app.tab('Short-term · 2');app.shortFilter('undated');
- app.tab('Today');app.click('Edit date');
- assert.equal(app.heading(),'Short-term');
- assert.ok(app.cardTitles().includes('Appointment'));
- assert.equal(app.shortFilterValue(),'all');
+function todayDateEditor(app,id){
+ const button=app.entryNode('today-date-edit-'+id);assert.ok(button);button.onclick();
+ const form=app.entryNode('today-date-form-'+id),input=app.entryNode('today-date-value-'+id),cancel=app.entryNode('today-date-cancel-'+id);
+ return {button,input,cancel,submit(value){input.value=value;form.onsubmit({preventDefault(){}})}};
+}
+test('Today reschedules an event in place without changing its text, either plan or the Short-term filter',()=>{
+ const appointment=row('Appointment',{bucket:'short',kind:'date',due:today});
+ const task=row('Errand',{bucket:'short',plannedFor:today,extraPlanFor:'2026-12-10'});
+ const app=load([appointment,task]);app.tab('Short-term · 2');app.shortFilter('undated');app.tab('Today');
+ const edit=todayDateEditor(app,appointment.id);
+ assert.equal(edit.input.value,today);assert.equal(edit.input.focused,true);
+ edit.submit('2026-12-10');
+ assert.equal(app.heading(),'Today');
+ assert.ok(app.nodes('h4').includes('Next 7 days'));
+ assert.deepEqual(app.stored(),[{...appointment,due:'2026-12-10'},task]);
+ assert.equal(app.entryNode('today-date-edit-Appointment').focused,true);
+ assert.deepEqual(app.writes,['quick-capture-v1']);
+ app.tab('Short-term · 2');assert.equal(app.shortFilterValue(),'undated');
+});
+test('a yearly date edits the displayed occurrence and preserves the repeat flag',()=>{
+ const birthday=row('Birthday',{bucket:'short',kind:'date',due:'2020-12-09',repeatYearly:true});
+ const app=load([birthday]);
+ const first=todayDateEditor(app,birthday.id);assert.equal(first.input.value,today);first.submit(today);
+ assert.equal(first.button.focused,true);assert.deepEqual(app.writes,[]);
+ const next=todayDateEditor(app,birthday.id);next.submit('2026-12-30');
+ assert.deepEqual(app.stored(),[{...birthday,due:'2026-12-30'}]);
+ assert.equal(app.laterDates().open,true);
+ assert.ok(app.nodes('h4').includes('December 2026'));
+ assert.equal(app.entryNode('today-date-edit-Birthday').focused,true);
+});
+test('invalid, cancelled, or unsuccessful Today date edits do not mutate the saved event',()=>{
+ const item=row('Appointment',{bucket:'short',kind:'date',due:today});
+ const app=load([item],{failPrimary:true});
+ const edit=todayDateEditor(app,item.id);edit.submit('2026-02-30');assert.deepEqual(app.writes,[]);
+ edit.submit('2026-12-10');assert.match(app.status(),/unchanged/);
+ assert.deepEqual(app.stored(),[item]);
+ edit.cancel.onclick();assert.equal(edit.button.focused,true);assert.equal(app.entryNode('today-date-form-Appointment'),undefined);
+});
+test('a one-time date moved into the past leaves Today without becoming overdue',()=>{
+ const item=row('Appointment',{bucket:'short',kind:'date',due:today});
+ const app=load([item]);todayDateEditor(app,item.id).submit(yesterday);
+ assert.equal(app.heading(),'Today');
+ assert.ok(!app.cardTitles().includes(item.text));
+ assert.ok(!app.nodes('h4').includes('Overdue'));
+ assert.equal(app.focused('today-deadlines-heading'),true);
+ assert.deepEqual(app.stored(),[{...item,due:yesterday}]);
 });
 
 test('oldest-first review unburies captures while leaving manual priorities and entries unchanged',()=>{
@@ -1774,4 +1812,14 @@ test('a linked archived goal is context only; a missing goal does not render a b
  assert.ok(app.nodes('p').includes('Goal: Archived goal'));
  assert.ok(!app.nodes('button').some(label=>label.startsWith('Goal: ')));
  assert.deepEqual(app.writes,[]);
+});
+
+test('editing an important date from Today keeps a newer edit made in another tab',()=>{
+ const item=row('Appointment',{bucket:'short',kind:'date',due:today}),key='quick-capture-v1';
+ const store=new Map([[key,JSON.stringify([item])]]);
+ const app=load([item],{sharedStore:store}),editor=todayDateEditor(app,item.id);
+ const newer={...item,due:'2026-12-11'};store.set(key,JSON.stringify([newer]));
+ editor.submit('2026-12-10');
+ assert.deepEqual(app.stored(),[newer]);assert.deepEqual(app.writes,[]);
+ assert.equal(app.refreshVisible(),true);assert.match(app.status(),/Load latest entries/);
 });
