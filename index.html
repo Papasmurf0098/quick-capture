@@ -71,6 +71,7 @@
 .short-task-options{margin-top:5px}.short-task-options summary{display:list-item;width:fit-content;min-height:44px;padding-block:10px;color:var(--blue);font-weight:650;cursor:pointer}.short-task-options .actions{margin-top:0}.short-task-options button,.short-task-options select{min-height:44px}
 .archive-idea{min-height:44px}
 .deadline-priority-link{min-height:44px}
+.priority-goal-link{display:block;min-height:44px;max-width:100%;padding:2px 0;color:var(--blue);background:transparent;border:0;text-align:start;text-decoration:underline;text-underline-offset:3px;white-space:normal;overflow-wrap:anywhere}
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
@@ -649,7 +650,19 @@ function todayView(root){
   }
   const step=kind==="goal"&&e.nextStep?linkedStep(e):null;
   if(kind==="goal"){const next=make("div",e.nextStep?"Next: "+e.nextStep:"No next step yet.");next.className="quiet";card.append(next);if(e.milestone)card.append(milestoneLine(e))}
-  if(kind==="priority"&&e.goalId){const goal=entries.find(g=>g.id===e.goalId);if(goal){const context=make("p","Goal: "+goal.text);context.className="quiet";card.append(context)}}
+  if(kind==="priority"&&e.goalId){
+   const goal=entries.find(g=>g.id===e.goalId&&g.bucket==="long");
+   if(goal){
+    if(goal.done){
+     const context=make("p","Goal: "+goal.text);context.className="quiet";card.append(context);
+    }else{
+     const open=make("button","Goal: "+(compactNote(goal,true)??goal.text));
+     open.type="button";open.className="priority-goal-link";
+     open.setAttribute("aria-label","Open goal: "+goal.text);
+     open.onclick=()=>openSavedItem(goal);card.append(open);
+    }
+   }
+  }
   if(step?.done||isPriorityOn(step,today)){const status=make("p",step.done?"Next step done. Choose a new one when you’re ready.":"Next step is on Today.");status.className="quiet";card.append(status)}
   const actions=make("div");actions.className="actions";
   if(kind==="inbox"){

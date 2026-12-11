@@ -15,7 +15,7 @@ class Node {
 }
 function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,failPrimary=false,now=[2026,11,9,12]}={}){
  const ids=new Map();
- const get=id=>{if((id.startsWith('priority-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
+ const get=id=>{if((id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
  const find=(parent,fn)=>parent.childNodes.flatMap(child=>[...(fn(child)?[child]:[]),...find(child,fn)]);
  const primary="quick-capture-v1", recovery=primary+"-recovery";
  const store=sharedStore??new Map([[primary,raw]]), writes=[], downloads=[];if(previousRecovery!==null)store.set(recovery,previousRecovery);
@@ -60,7 +60,7 @@ test('a goal stays untouched while its next step becomes a separate priority and
  assert.equal(action.plannedFor,today);
  assert.equal(action.due,'');
  assert.equal(app.nodes('h3')[0],'My priorities · 1/3');
- assert.ok(app.nodes('p').includes('Goal: '+goal.text));
+ assert.ok(app.nodes('button').includes('Goal: '+goal.text));
  const reopened=load(data);
  assert.ok(reopened.nodes('p').includes('Next step is on Today.'));
  reopened.click('Remove from Today');
@@ -1750,4 +1750,28 @@ test('a newer save in another tab is not overwritten by a pending Inbox swap',()
  assert.deepEqual(app.stored(),other);
  assert.equal(app.refreshVisible(),true);
  assert.match(app.status(),/Load latest entries/);
+});
+
+test('Today priority opens the linked Long-term goal, including a hidden preview, without changing plans or saved entries',()=>{
+ const goal=row('Repair deck',{bucket:'long',hideGoalPreview:true,nextStep:'Measure boards'});
+ const task=row('Measure boards',{bucket:'short',goalId:goal.id,plannedFor:today,extraPlanFor:'2026-12-10',due:today});
+ const different=row('Unrelated goal',{bucket:'long'});
+ const app=load([different,goal,task]);
+ app.clickInPriority(task.text,'Goal: Repair deck');
+ assert.equal(app.heading(),'Long-term');
+ assert.equal(app.focused('entry-'+goal.id),true);
+ assert.equal(app.focused('entry-'+different.id),false);
+ assert.deepEqual(app.writes,[]);
+ app.tab('Today');
+ assert.equal(app.nodes('h3')[0],'My priorities · 1/3');
+ assert.deepEqual(app.stored(),[different,goal,task]);
+});
+test('a linked archived goal is context only; a missing goal does not render a broken shortcut',()=>{
+ const goal=row('Archived goal',{bucket:'long',done:true});
+ const task=row('Linked task',{bucket:'short',goalId:goal.id,plannedFor:today});
+ const other=row('Another task',{bucket:'short',goalId:'missing id',plannedFor:today});
+ const app=load([goal,task,other]);
+ assert.ok(app.nodes('p').includes('Goal: Archived goal'));
+ assert.ok(!app.nodes('button').some(label=>label.startsWith('Goal: ')));
+ assert.deepEqual(app.writes,[]);
 });
