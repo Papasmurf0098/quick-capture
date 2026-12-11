@@ -55,6 +55,7 @@
 .deadline-editor button{min-height:44px}
 .deadline-editor p{margin:4px 0 0}
 .deadline-editor p:empty{display:none}
+.priority-swap select{display:block;min-height:44px;width:100%;min-width:0;font-size:16px;margin:4px 0 8px}
 #capture-lines-preview{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px}
 #capture-lines-list{margin-block:5px 8px;padding-inline-start:1.45rem;max-height:13rem;overflow:auto;overflow-wrap:anywhere}
 #capture-lines-preview button,#review-capture-lines{min-height:44px}
@@ -563,6 +564,56 @@ function notePreview(e,line,priority=false){
  };
  return toggle;
 }
+function swapFromReview(e,card,day){
+ const trigger=make("button","Swap into Today");trigger.type="button";trigger.id="review-swap-"+e.id;
+ trigger.setAttribute("aria-expanded","false");
+ let form=null;
+ const reset=message=>{inboxReviewOpen=true;render();announce(message);(get("review-inbox-summary")??get("heading")).focus()};
+ trigger.onclick=()=>{
+  const close=()=>{form?.remove();form=null;trigger.setAttribute("aria-expanded","false");trigger.focus()};
+  if(form){close();return}
+  const order=prioritiesOn(day);
+  if(day!==dayKey()||order.length!==MAX_PRIORITIES){reset("Today changed. Review your current priorities.");return}
+  form=make("form");form.id="review-swap-form-"+e.id;form.className="deadline-editor priority-swap";
+  trigger.setAttribute("aria-expanded","true");
+  const label=make("label","Which priority should this replace?"),select=make("select");select.id="review-swap-pick-"+e.id;label.htmlFor=select.id;
+  const empty=make("option","Choose a priority…");empty.value="";select.append(empty);
+  for(const [i,task] of order.entries()){
+   const title=task.text.replace(/\s+/g," ").trim();
+   const option=make("option",(i+1)+". "+(title.length>66?title.slice(0,65)+"…":title));option.value=task.id;select.append(option);
+  }
+  select.value="";
+  const help=make("p","Only Today changes. Both tasks stay saved.");help.className="quiet";
+  const actions=make("div");actions.className="actions";
+  const confirm=make("button","Confirm swap"),cancel=make("button","Cancel");
+  confirm.id="review-swap-confirm-"+e.id;confirm.type="submit";confirm.className="primary";confirm.disabled=true;
+  cancel.id="review-swap-cancel-"+e.id;cancel.type="button";cancel.onclick=close;
+  select.onchange=()=>{confirm.disabled=!order.some(task=>task.id===select.value)};
+  form.onkeydown=event=>{if(event.key==="Escape"&&!event.isComposing){event.preventDefault();close()}};
+  const notice=make("p");notice.setAttribute("role","status");
+  form.onsubmit=event=>{
+   event.preventDefault();
+   if(day!==dayKey()){reset("It’s a new day. Nothing was swapped.");return}
+   const current=prioritiesOn(day),incoming=entries.find(item=>item.id===e.id);
+   const slot=current.findIndex(item=>item.id===select.value);
+   if(current.length!==MAX_PRIORITIES||!incoming||incoming.done||incoming.bucket!=="inbox"||!canPlan(incoming)||isPriorityOn(incoming,day)){reset("Today changed. Nothing was swapped.");return}
+   if(slot===-1){notice.textContent="Choose a current priority to replace.";select.focus();return}
+   const patch=addPlan(incoming,day,day);
+   if(!patch){notice.textContent="This task already has two planned dates. Nothing was swapped.";return}
+   const outgoing=current[slot], ranks=new Map(current.map((item,i)=>[item.id,i]));
+   const picked={...incoming,...patch};
+   const next=entries.map(item=>item.id===incoming.id?{...picked,...rankPatch(picked,day,slot)}:
+    item.id===outgoing.id?{...item,...removePlan(item,day)}:ranks.has(item.id)?{...item,...rankPatch(item,day,ranks.get(item.id))}:item);
+   inboxReviewOpen=true;reviewReceipt="";
+   if(!save(next,"Today priority swapped. Both tasks are still saved.",null,"Couldn’t save the swap. Your priorities are unchanged.")){
+    notice.textContent=get("status").textContent;return;
+   }
+   (get("priority-"+e.id)??get("heading")).focus();
+  };
+  actions.append(confirm,cancel);form.append(label,select,help,actions,notice);card.append(form);select.focus();
+ };
+ return trigger;
+}
 function todayView(root){
  const today=dayKey();if(viewedDay!==today){pastPrioritiesOpen=false;inboxReviewLimit=3}viewedDay=today;
  const tomorrow=tomorrowKey();
@@ -632,6 +683,8 @@ function todayView(root){
    if(e.nextStep&&!planned&&!step?.done&&!isPriorityOn(step,today)){const pick=make("button","Add next step to Today");pick.onclick=()=>pickNextStep(e);actions.append(pick)}
   }else if(kind==="date"){
    const edit=make("button","Edit date");edit.type="button";edit.onclick=()=>{view="short";shortFilter="all";render();(get("entry-"+e.id)??get("heading")).focus()};actions.append(edit);
+  }else if(kind==="inbox"&&priorities.length===MAX_PRIORITIES){
+   actions.append(swapFromReview(e,card,today));
   }else if(!planned||kind==="priority"){
    const pick=make("button",planned?"Remove from Today":"Add to Today");
    pick.onclick=()=>{

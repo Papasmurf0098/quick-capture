@@ -201,12 +201,53 @@ test('choosing an Inbox item from Today keeps the original and the review open',
  assert.equal(app.review().childNodes[0].textContent,'Review Inbox · 1');
  assert.deepEqual(app.stored(),[{...a,plannedFor:today},b]);
 });
-test('reviewing the Inbox never creates a fourth priority',()=>{
- const data=[...active(3),row('Candidate')];
- const app=load(data), review=app.review();
- review.open=true;review.ontoggle();review.childNodes[1].childNodes.find(n=>n.className==='actions').childNodes[0].onclick();
+function openReviewSwap(app,id){
+ const trigger=app.entryNode('review-swap-'+id);
+ assert.ok(trigger);trigger.onclick();
+ const form=app.entryNode('review-swap-form-'+id),picker=app.entryNode('review-swap-pick-'+id);
+ const confirm=app.entryNode('review-swap-confirm-'+id),cancel=app.entryNode('review-swap-cancel-'+id);
+ return {trigger,form,picker,confirm,cancel,submit(value){picker.value=value;picker.onchange();form.onsubmit({preventDefault(){}})}};
+}
+test('Inbox swap has no default or write; cancel restores focus and both plans',()=>{
+ const data=[...active(3),row('Candidate')],app=load(data),swap=openReviewSwap(app,'Candidate');
+ assert.equal(swap.picker.focused,true);
+ assert.equal(swap.picker.value,'');
+ assert.equal(swap.confirm.disabled,true);
+ swap.submit('');assert.deepEqual(app.writes,[]);
+ swap.cancel.onclick();
+ assert.equal(swap.trigger.focused,true);
+ assert.equal(app.entryNode('review-swap-form-Candidate'),undefined);
  assert.deepEqual(app.stored(),data);
- assert.match(app.status(),/three priorities/);
+});
+test('Inbox swap preserves the slot, original entries and deadlines, and both items’ tomorrow plans in one write',()=>{
+ const tomorrow='2026-12-10';
+ const chosen=row('Third picked first',{bucket:'short',plannedFor:today,todayRank:0});
+ const replaced=row('Swap me',{bucket:'short',due:today,plannedFor:tomorrow,todayRank:0,extraPlanFor:today,extraPlanRank:1});
+ const remaining=row('Last',{plannedFor:today,todayRank:2});
+ const candidate=row('Candidate',{due:tomorrow,plannedFor:tomorrow,todayRank:1});
+ const app=load([replaced,remaining,candidate,chosen]);
+ openReviewSwap(app,'Candidate').submit(replaced.id);
+ assert.deepEqual(app.order(),[chosen.text,candidate.text,remaining.text]);
+ assert.deepEqual(app.stored(),[{...replaced,extraPlanFor:''},remaining,{...candidate,extraPlanFor:today,extraPlanRank:1},chosen].map(e=>{const copy={...e};if(e.id===replaced.id)delete copy.extraPlanRank;return copy}));
+ assert.deepEqual(app.writes,['quick-capture-v1']);
+ assert.equal(app.focused('priority-Candidate'),true);
+ assert.match(app.status(),/Both tasks are still saved/);
+});
+test('failed writes and nonexistent replacement choices never replace an Inbox priority',()=>{
+ const data=[...active(3),row('Candidate')],app=load(data,{failPrimary:true});
+ const swap=openReviewSwap(app,'Candidate');
+ swap.submit('nonexistent');assert.deepEqual(app.stored(),data);
+ swap.submit('priority0');assert.deepEqual(app.stored(),data);
+ assert.match(app.status(),/unchanged/);
+ assert.equal(app.order().length,3);assert.deepEqual(app.writes,[]);
+});
+test('an Inbox swap opened before midnight never modifies the previous day or the new Today',()=>{
+ const now=[2026,11,9,23,59],data=[...active(3),row('Candidate')],app=load(data,{now});
+ const swap=openReviewSwap(app,'Candidate');now.splice(0,5,2026,11,10,0,1);
+ swap.submit('priority1');
+ assert.deepEqual(app.writes,[]);
+ assert.deepEqual(app.stored(),data);
+ assert.equal(app.nodes('h3')[0],'My priorities · 0/3');
 });
 
 test('deadlines separate due today, overdue, and the upcoming week without moving priorities',()=>{
@@ -1690,4 +1731,23 @@ test('finishing a next step uses the existing linked task and protects unsaved e
  const blocked=load([goal],{failPrimary:true});blocked.tab('Long-term · 1');blocked.click('Mark next step done');
  assert.deepEqual(blocked.stored(),[goal]);assert.equal(blocked.undoVisible(),false);
  assert.match(blocked.status(),/Couldn’t record/i);
+});
+
+test('swapping into an unranked legacy plan preserves the middle position across reload',()=>{
+ const data=[...active(3),row('Candidate')],app=load(data);
+ openReviewSwap(app,'Candidate').submit('priority1');
+ const reopened=load(app.stored());
+ assert.deepEqual(reopened.order(),['priority0','Candidate','priority2']);
+ assert.equal(reopened.stored().find(e=>e.id==='priority1').plannedFor,'');
+});
+test('a newer save in another tab is not overwritten by a pending Inbox swap',()=>{
+ const data=[...active(3),row('Candidate')],key='quick-capture-v1';
+ const store=new Map([[key,JSON.stringify(data)]]);
+ const app=load(data,{sharedStore:store}),swap=openReviewSwap(app,'Candidate');
+ const other=[...data,row('Newer capture')];store.set(key,JSON.stringify(other));
+ swap.submit('priority1');
+ assert.deepEqual(app.writes,[]);
+ assert.deepEqual(app.stored(),other);
+ assert.equal(app.refreshVisible(),true);
+ assert.match(app.status(),/Load latest entries/);
 });
