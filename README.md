@@ -109,3 +109,5 @@ In **Short-term → Important dates**, upcoming dates appear first in calendar o
 On **Today**, deadlines due tomorrow and important dates happening tomorrow are labeled next to the calendar date. They still appear in **Next 7 days** and are separate from anything picked in **Plan tomorrow**.
 
 If a very long task already appears in **My priorities**, its extra copy under **Deadlines & dates** uses a short preview. **On Today · Open** takes you to the priority, where **Read full note** is available. The deadline stays visible and editable.
+
+In **Long-term**, **Mark next step done** records a finished step in the goal's history without needing to plan it first. The goal stays active. **Undo completion** reverses the action, and a step already saved as a task is completed in place.

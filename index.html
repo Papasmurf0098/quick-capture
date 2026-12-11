@@ -70,6 +70,7 @@
 .short-task-options{margin-top:5px}.short-task-options summary{display:list-item;width:fit-content;min-height:44px;padding-block:10px;color:var(--blue);font-weight:650;cursor:pointer}.short-task-options .actions{margin-top:0}.short-task-options button,.short-task-options select{min-height:44px}
 .archive-idea{min-height:44px}
 .deadline-priority-link{min-height:44px}
+.goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -87,7 +88,7 @@
 const KEY="quick-capture-v1", labels={inbox:"Inbox",short:"Short-term",long:"Long-term",ideas:"Ideas",done:"Done"};
 const get=id=>document.getElementById(id);
 const make=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;return node};
-let entries=[],view="today",undoDoneId=null,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all",reviewOrder="newest",laterDatesOpen=false,searchFilter="all",undatedPickOpen=false,pastPrioritiesOpen=false,inboxReviewLimit=3;
+let entries=[],view="today",undoDoneId=null,undoAddedStep=false,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all",reviewOrder="newest",laterDatesOpen=false,searchFilter="all",undatedPickOpen=false,pastPrioritiesOpen=false,inboxReviewLimit=3;
 const views={today:"Today",inbox:labels.inbox,short:labels.short,long:labels.long,done:labels.done,search:"Search"};
 function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 let viewedDay=dayKey();
@@ -143,7 +144,7 @@ get("refresh-entries").onclick=()=>{
  announce("Latest entries loaded. Retry your change.");
  (!get("capture").hidden&&get("thought").value?get("thought"):get("heading")).focus();
 };
-function save(next,message,undoId=null,diskError=""){
+function save(next,message,undoId=null,diskError="",newStepRecord=false){
  let saved=true;
  try{
   if(readBlocked)throw Error();
@@ -163,7 +164,7 @@ function save(next,message,undoId=null,diskError=""){
   saved=false;
  }
  sessionChanges=!saved;showRefresh(false);
- entries=next;undoDoneId=undoId;render();storageNotice();
+ entries=next;undoDoneId=undoId;undoAddedStep=newStepRecord;render();storageNotice();
  announce(saved?message:"Changes are only in this session, not saved on this device. Export a backup before closing.");
  return true;
 }
@@ -269,7 +270,7 @@ function plan(id,day=dayKey(),diskError=""){
  if(!patch){announce("This task already has two planned dates.");return}
  update(id,patch,"Added to "+label+".",null,diskError);
 }
-function linkedStep(goal){return entries.find(e=>e.bucket!=="ideas"&&e.goalId===goal.id&&e.goalStep===goal.nextStep)}
+function linkedStep(goal){return entries.find(e=>e.id!==goal.id&&e.kind!=="date"&&e.bucket!=="ideas"&&e.goalId===goal.id&&e.goalStep===goal.nextStep)}
 function pickNextStep(goal){
  const step=goal.nextStep;if(!step)return;
  const today=dayKey(),existing=linkedStep(goal);
@@ -279,6 +280,16 @@ function pickNextStep(goal){
   save([{id:newId(),text:step,bucket:"short",done:false,created:Date.now(),due:"",plannedFor:today,goalId:goal.id,goalStep:step},...entries],"Added the next step to Today.");
  }
  get("heading").focus();
+}
+function recordStepDone(goal){
+ const step=goal.nextStep;if(!step)return;
+ const linked=linkedStep(goal);
+ if(linked?.done)return;
+ const today=dayKey();
+ const completed=linked?{...linked,done:true,completedOn:today}:
+  {id:newId(),text:step,bucket:"short",done:true,created:Date.now(),due:"",completedOn:today,goalId:goal.id,goalStep:step};
+ const next=linked?entries.map(e=>e===linked?completed:e):[completed,...entries];
+ if(save(next,"Next step completed. The goal is still active. Undo is available.",completed.id,"Couldn’t record the completed step. Try again.",!linked))get("undo-completion").focus();
 }
 function milestoneLabel(e){return (e.milestoneReached?"Milestone reached: ":"Milestone: ")+e.milestone}
 function milestoneLine(e){
@@ -1057,7 +1068,16 @@ function render(){
  if(shortTask){card.append(shortTaskOptions(e,card));const control=taskGoalControl(e,availableGoals);if(control)card.append(control)}
  if(e.bucket==="long"&&!e.done){
   const preview=make("div");preview.className="actions";preview.append(goalPreviewToggle(e));card.append(preview);
-  const editor=make("div");editor.className="next-editor";const input=make("input");input.id="next-"+e.id;input.setAttribute("aria-label","Next step for "+e.text);input.placeholder="One concrete next step";input.maxLength=200;input.value=typeof e.nextStep==="string"?e.nextStep:"";const set=()=>update(e.id,{nextStep:input.value.trim()},"Next step saved.");const button=make("button","Save next step");button.onclick=set;input.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();set()}};editor.append(input,button);card.append(editor,milestoneEditor(e));
+  const editor=make("div");editor.className="next-editor";const input=make("input");input.id="next-"+e.id;input.setAttribute("aria-label","Next step for "+e.text);input.placeholder="One concrete next step";input.maxLength=200;input.value=typeof e.nextStep==="string"?e.nextStep:"";const set=()=>update(e.id,{nextStep:input.value.trim()},"Next step saved.");const button=make("button","Save next step");button.onclick=set;input.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();set()}};editor.append(input,button);
+  if(e.nextStep){
+   if(linkedStep(e)?.done){const done=make("p","Next step completed.");done.className="quiet goal-step-state";editor.append(done)}
+   else{
+    const done=make("button","Mark next step done");done.type="button";done.className="goal-step-done";
+    done.onclick=()=>{if(input.value.trim()!==e.nextStep){announce("Save the edited next step before marking it done.");input.focus();return}recordStepDone(e)};
+    editor.append(done);
+   }
+  }
+  card.append(editor,milestoneEditor(e));
   const linked=linkedByGoal?.get(e.id);
   if(linked?.open.length)card.append(openGoalTasks(e,linked.open));
   card.append(relatedTaskEditor(e));
@@ -1067,7 +1087,9 @@ function render(){
 }
 get("undo-completion").onclick=()=>{
  const item=entries.find(e=>e.id===undoDoneId&&e.done);if(!item)return;
- restore(item);get("heading").focus();
+ if(undoAddedStep){
+  if(save(entries.filter(e=>e!==item),"Completion undone.",null,"Couldn’t undo the completed step. Try again."))get("heading").focus();
+ }else{restore(item);get("heading").focus()}
 };
 
 const DRAFT_KEY=KEY+"-draft", captureInput=get("thought");

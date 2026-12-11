@@ -1662,3 +1662,32 @@ test('a busy Today shows a short copy of a long picked deadline and jumps to the
  assert.ok(app.nodes('button').includes('Choose next step')||app.nodes('button').includes('Edit goal'));
  assert.deepEqual(app.stored(),data);assert.deepEqual(app.writes,[]);
 });
+
+test('Long-term can record an unplanned next step done with both plans full and undo only that record',()=>{
+ const goal=row('Garden',{bucket:'long',nextStep:'Measure the raised bed'});
+ const plans=[...active(3),...['A','B','C'].map(id=>row(id,{plannedFor:'2026-12-10'}))];
+ const app=load([goal,...plans]);app.tab('Long-term · 1');
+ app.click('Mark next step done');
+ const [done,...originals]=app.stored();
+ assert.deepEqual(originals,[goal,...plans]);assert.equal(done.bucket,'short');
+ assert.equal(done.goalId,goal.id);assert.equal(done.goalStep,goal.nextStep);assert.equal(done.done,true);
+ assert.equal(done.completedOn,today);assert.equal(done.plannedFor,undefined);
+ assert.deepEqual(app.completedGoalItems('li'),[goal.nextStep]);
+ assert.ok(!app.nodes('button').includes('Mark next step done'));
+ const reopened=load(app.stored());reopened.tab('Long-term · 1');assert.deepEqual(reopened.completedGoalItems('li'),[goal.nextStep]);
+ app.undo();assert.deepEqual(app.stored(),[goal,...plans]);assert.ok(app.nodes('button').includes('Mark next step done'));
+});
+
+test('finishing a next step uses the existing linked task and protects unsaved edits or failed writes',()=>{
+ const goal=row('Garden',{bucket:'long',nextStep:'Buy seeds'});
+ const task=row('Buy seeds',{bucket:'short',due:today,goalId:goal.id,goalStep:goal.nextStep,extraPlanFor:'2026-12-10'});
+ const app=load([goal,task]);app.tab('Long-term · 1');
+ app.setField('next-'+goal.id,'Check soil');app.click('Mark next step done');
+ assert.deepEqual(app.stored(),[goal,task]);assert.match(app.status(),/Save the edited next step/i);
+ app.setField('next-'+goal.id,goal.nextStep);app.click('Mark next step done');
+ assert.deepEqual(app.stored(),[goal,{...task,done:true,completedOn:today}]);
+ app.undo();assert.deepEqual(app.stored(),[goal,task]);
+ const blocked=load([goal],{failPrimary:true});blocked.tab('Long-term · 1');blocked.click('Mark next step done');
+ assert.deepEqual(blocked.stored(),[goal]);assert.equal(blocked.undoVisible(),false);
+ assert.match(blocked.status(),/Couldn’t record/i);
+});
