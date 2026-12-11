@@ -37,6 +37,8 @@
 .later-next{display:block;margin-inline-start:1.15em;color:var(--sub);font-size:.875rem;font-weight:400}
 #search-filter-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:8px}
 #search-filter{min-height:44px;min-width:0;max-width:100%;font-size:16px}
+#entries .repeat-date{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--sub);font-size:.9rem}
+#entries .repeat-date input{width:20px;height:20px;min-height:0;flex:none;margin:0;accent-color:var(--blue)}
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -65,7 +67,17 @@ function realDate(value){
  if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value)||value.startsWith("0000"))return false;
  const date=new Date(value+"T00:00:00Z");return Number.isFinite(+date)&&date.toISOString().slice(0,10)===value;
 }
-function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=4000&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&(e.kind===undefined||e.kind==="date"&&e.bucket==="short"&&realDate(e.due))&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.completedOn===undefined||realDate(e.completedOn))&&(e.extraPlanFor===undefined||e.extraPlanFor===""||realDate(e.extraPlanFor))&&(e.extraPlanRank===undefined||Number.isSafeInteger(e.extraPlanRank)&&e.extraPlanRank>=0)&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&(e.todayRank===undefined||Number.isSafeInteger(e.todayRank)&&e.todayRank>=0)&&(e.milestone===undefined||typeof e.milestone==="string"&&e.milestone.length<=160)&&(e.milestoneReached===undefined||typeof e.milestoneReached==="boolean")&&(e.goalId===undefined||typeof e.goalId==="string")&&(e.goalStep===undefined||typeof e.goalStep==="string"&&e.goalStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
+function shownDate(e,today=dayKey()){
+ if(e.kind!=="date"||!e.repeatYearly||e.done||e.due>=today)return e.due;
+ const suffix=e.due.slice(4);
+ for(let year=Number(today.slice(0,4));year<=9999;year++){
+  const candidate=String(year).padStart(4,"0")+suffix;
+  if(candidate>=today&&realDate(candidate))return candidate;
+ }
+ return e.due;
+}
+const yearlyLabel=e=>e.repeatYearly?" · Repeats yearly":"";
+function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=4000&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&(e.kind===undefined||e.kind==="date"&&e.bucket==="short"&&realDate(e.due))&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.repeatYearly===undefined||e.kind==="date"&&e.repeatYearly===true)&&(e.completedOn===undefined||realDate(e.completedOn))&&(e.extraPlanFor===undefined||e.extraPlanFor===""||realDate(e.extraPlanFor))&&(e.extraPlanRank===undefined||Number.isSafeInteger(e.extraPlanRank)&&e.extraPlanRank>=0)&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&(e.todayRank===undefined||Number.isSafeInteger(e.todayRank)&&e.todayRank>=0)&&(e.milestone===undefined||typeof e.milestone==="string"&&e.milestone.length<=160)&&(e.milestoneReached===undefined||typeof e.milestoneReached==="boolean")&&(e.goalId===undefined||typeof e.goalId==="string")&&(e.goalStep===undefined||typeof e.goalStep==="string"&&e.goalStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
 const RECOVERY_KEY=KEY+"-recovery";
 let unreadable=null,recoveryCopy=null,loadedRaw=null,readBlocked=false,sessionChanges=false;
 function storageNotice(){
@@ -247,6 +259,11 @@ function milestoneEditor(e){
  }
  panel.append(summary,label,hint,row);return panel;
 }
+function yearlyControl(id,checked){
+ const label=make("label");label.className="repeat-date";label.htmlFor=id;
+ const box=make("input");box.type="checkbox";box.id=id;box.checked=checked;
+ label.append(box,make("span","Repeat yearly"));return {label,box};
+}
 function dateForm(){
  const panel=make("details"),summary=make("summary","Add important date");summary.className="add-date-summary";summary.id="add-date-summary";
  const form=make("form");form.className="date-form";form.id="important-date-form";
@@ -258,14 +275,17 @@ function dateForm(){
  }
  const title=field("What’s happening?","important-date-title","text");title.maxLength=4000;
  const date=field("Date","important-date-day","date");
+ const yearly=yearlyControl("important-date-repeat",false);
+ const leapHelp=make("p","February 29 repeats only in leap years.");leapHelp.className="quiet";leapHelp.hidden=true;
+ date.onchange=yearly.box.onchange=()=>{leapHelp.hidden=!yearly.box.checked||date.value.slice(4)!=="-02-29"};
  const actions=make("div");actions.className="actions";
  const button=make("button","Save date");button.className="primary";button.type="submit";
  const error=make("p","");error.setAttribute("role","status");
- actions.append(button);form.append(fields,actions,error);panel.append(summary,form);
+ actions.append(button);form.append(fields,yearly.label,leapHelp,actions,error);panel.append(summary,form);
  form.onsubmit=event=>{
   event.preventDefault();const name=title.value.trim();
   if(!name||name.length>4000||!realDate(date.value)){error.textContent="Enter a name and a valid date.";return}
-  if(save([{id:newId(),text:name,bucket:"short",kind:"date",done:false,created:Date.now(),due:date.value},...entries],"Important date saved."))get(summary.id).focus();
+  if(save([{id:newId(),text:name,bucket:"short",kind:"date",done:false,created:Date.now(),due:date.value,...(yearly.box.checked?{repeatYearly:true}:{})},...entries],"Important date saved."))get(summary.id).focus();
   else error.textContent="This date wasn’t saved. Load the latest entries and enter the date again.";
  };
  return panel;
@@ -335,7 +355,7 @@ function todayView(root){
   const card=make("article");card.className="entry";card.append(make("p",e.text));
   if(e.due){
    const due=make("div");
-   if(kind==="date"){due.className="meta date-tag";due.textContent=humanDate(e.due)+" · Important date"}else if(kind==="deadline"){
+   if(kind==="date"){due.className="meta date-tag";due.textContent=humanDate(e.due)+" · Important date"+yearlyLabel(e)}else if(kind==="deadline"){
     due.className="meta deadline-meta";due.append(make("span",humanDate(e.due)));
     if(isPriorityOn(e,today)){const badge=make("span","On Today");badge.className="today-tag";due.append(badge)}
    }else{
@@ -422,7 +442,7 @@ function todayView(root){
  }
  if(inbox.length||inboxReviewOpen){const receipt=make("p",reviewReceipt);receipt.id="review-receipt";receipt.className="review-receipt quiet";receipt.tabIndex=-1;receipt.setAttribute("role","status");reviewStatusNode=receipt;prioritySection.append(receipt)}
  prioritySection.append(tomorrowPanel(tomorrowKey()));
- const dated=active.filter(e=>e.due).sort((a,b)=>a.due.localeCompare(b.due)||a.created-b.created);
+ const dated=active.filter(e=>e.due).map(e=>e.kind==="date"&&e.repeatYearly?{...e,due:shownDate(e,today)}:e).sort((a,b)=>a.due.localeCompare(b.due)||a.created-b.created);
  const tasks=dated.filter(e=>e.kind!=="date"),dates=dated.filter(e=>e.kind==="date");
  const boundary=new Date();boundary.setDate(boundary.getDate()+7);const week=dayKey(boundary);
  const dueSection=section("Deadlines & dates");
@@ -505,7 +525,7 @@ function searchView(root){
    :(query?"No matches in ":"No saved items in ")+searchFilters[searchFilter]+". Try All items.";
   for(const e of matches){
    const card=make("article");card.className="entry";card.append(make("p",e.text));
-   const label=make("div",labels[group(e)]+(e.due&&e.bucket!=="ideas"?(e.kind==="date"?" · Important date: ":" · Due ")+humanDate(e.due):""));label.className="meta";card.append(label);
+   const label=make("div",labels[group(e)]+(e.due&&e.bucket!=="ideas"?(e.kind==="date"?" · Important date: ":" · Due ")+humanDate(shownDate(e))+yearlyLabel(e):""));label.className="meta";card.append(label);
    if(e.nextStep){const step=make("div","Next: "+e.nextStep);step.className="quiet";card.append(step)}
    if(e.milestone)card.append(milestoneLine(e))
    const actions=make("div");actions.className="actions";
@@ -527,7 +547,7 @@ const shortFilters={
 function showShortFilter(all,root){
  const shown=shortFilter==="all"?all:shortFilter==="event"?all.filter(e=>e.kind==="date"):
   all.filter(e=>e.kind!=="date"&&realDate(e.due)===(shortFilter==="deadline"));
- if(shortFilter==="deadline"||shortFilter==="event")shown.sort((a,b)=>a.due.localeCompare(b.due));
+ if(shortFilter==="deadline"||shortFilter==="event"){const today=dayKey();shown.sort((a,b)=>shownDate(a,today).localeCompare(shownDate(b,today)))}
  if(all.length||shortFilter!=="all"){
   const bar=make("div");bar.id="short-filter-bar";
   const label=make("label","Show");label.htmlFor="short-filter";
@@ -630,13 +650,19 @@ function render(){
  const availableGoals=view==="short"?entries.filter(e=>e.bucket==="long"&&!e.done&&e.id):[];
  for(const e of list){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const shortDue=view==="short"&&e.kind!=="date"&&realDate(e.due);
  const late=shortDue&&e.due<dayKey();
- const meta=make("div",e.kind==="date"?"Important date · "+humanDate(e.due):shortDue?(late?"Overdue · ":"Due · ")+humanDate(e.due):"Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due&&e.bucket!=="ideas"&&view!=="short"?" · Due "+e.due:""));
+ const meta=make("div",e.kind==="date"?"Important date · "+humanDate(shownDate(e))+yearlyLabel(e):shortDue?(late?"Overdue · ":"Due · ")+humanDate(e.due):"Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due&&e.bucket!=="ideas"&&view!=="short"?" · Due "+e.due:""));
  meta.className=late?"meta overdue":"meta";card.append(make("p",e.text),meta);
  const actions=make("div");actions.className="actions";if(e.bucket!=="ideas"||e.done){const done=make("button",e.done?"Restore":e.kind==="date"?"Archive date":"Mark done");done.onclick=()=>{if(e.done){restore(e);get("heading").focus()}else markDone(e)};actions.append(done)}actions.append(editButton(e,card));
  if(!e.done&&e.kind==="date"){
   const date=make("input");date.type="date";date.value=e.due;date.required=true;date.setAttribute("aria-label","Change important date");
   date.onchange=()=>{if(!realDate(date.value)){date.value=e.due;announce("Keep a valid date or archive this entry.");return}update(e.id,{due:date.value},"Important date updated.");(get("entry-"+e.id)??get("heading")).focus()};
-  actions.append(date);
+  const yearly=yearlyControl("yearly-"+e.id,e.repeatYearly===true);
+  yearly.box.onchange=()=>{
+   const enabled=yearly.box.checked;
+   if(update(e.id,{repeatYearly:enabled?true:undefined,due:enabled?e.due:shownDate(e)},enabled?"Date repeats yearly.":"Date set to occur once."))(get("yearly-"+e.id)??get("entry-"+e.id)??get("heading")).focus();
+   else yearly.box.checked=e.repeatYearly===true;
+  };
+  actions.append(date,yearly.label);
  }
  if(!e.done&&e.kind!=="date"){actions.append(movePicker(e));if(e.bucket!=="ideas"){const date=make("input");date.type="date";date.value=e.due;date.setAttribute("aria-label","Optional due date");date.onchange=()=>{update(e.id,{due:date.value},date.value?"Due date saved.":"Due date cleared.");get("heading").focus()};actions.append(date)}}
  if(!e.done&&e.bucket!=="ideas"&&e.kind!=="date"){const planned=isPriorityOn(e,dayKey());const pick=make("button",planned?"Remove from Today":"Add to Today");pick.onclick=()=>plan(e.id);actions.append(pick)}
