@@ -93,3 +93,5 @@ On **Today → Deadlines & dates**, overdue or due-today tasks from Inbox and Sh
 **Today → Review Inbox** still starts with three captures. Tap **Show more** (with the number of items shown on the button) to expand in small batches up to nine, or use **Open full Inbox**. Browsing does not change priorities.
 
 Very long or many-line task notes in **My priorities** start with a compact preview so the other priorities stay easy to reach. Tap **Read full note** to expand; completion, editing, and the **Start with** cue remain available, and the original text is unchanged.
+
+On a **Long-term** goal, use **Add related task** to save a linked task directly to **Short-term**. It shows up in the goal's open linked tasks without changing the goal's next step or putting the task on Today or Tomorrow.

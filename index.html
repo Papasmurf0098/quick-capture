@@ -65,6 +65,7 @@
 .first-step-line{overflow-wrap:anywhere}
 .first-step-field{min-width:0;width:100%;max-width:100%;min-height:44px;font-size:16px}
 .edit-entry button{min-height:44px}
+.related-task-editor{margin-top:8px}.related-task-editor button{min-height:44px}.related-task-editor textarea{font-size:16px}
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -799,9 +800,39 @@ function stepsByGoal(){
  }
  return groups;
 }
-function openGoalTasks(steps){
+function relatedTaskEditor(goal){
+ const container=make("div");container.className="related-task-editor";
+ const toggle=make("button","Add related task");
+ toggle.type="button";toggle.id="related-task-add-"+goal.id;
+ toggle.setAttribute("aria-label","Add related task to "+goal.text);
+ const form=make("form");form.id="related-task-form-"+goal.id;form.className="edit-entry";
+ const label=make("label","Related task");
+ const field=make("textarea");field.id="related-task-text-"+goal.id;label.htmlFor=field.id;
+ field.rows=2;field.maxLength=4000;field.required=true;
+ const actions=make("div");actions.className="actions";
+ const submit=make("button","Save task");submit.type="submit";
+ const cancel=make("button","Cancel");cancel.type="button";
+ const setOpen=open=>{form.hidden=!open;toggle.setAttribute("aria-expanded",String(open))};
+ setOpen(false);toggle.setAttribute("aria-controls",form.id);
+ toggle.onclick=()=>{setOpen(form.hidden);if(!form.hidden)field.focus()};
+ const close=()=>{field.value="";setOpen(false);toggle.focus()};
+ cancel.onclick=close;
+ form.onkeydown=event=>{if(event.key==="Escape"&&!event.isComposing){event.preventDefault();close()}};
+ form.onsubmit=event=>{
+  event.preventDefault();
+  const text=field.value.trim();
+  if(!text||text.length>4000){announce("Enter a task between 1 and 4,000 characters.");field.focus();return}
+  const task={id:newId(),text,bucket:"short",done:false,created:Date.now(),due:"",goalId:goal.id};
+  if(save([task,...entries],"Related task saved to Short-term.",null,"Couldn’t save the task. Your text is still here; try again or copy it.")){
+   const summary=get("related-tasks-summary-"+goal.id);
+   if(summary){summary.parentNode.open=true;summary.focus()}else get("heading").focus();
+  }
+ };
+ actions.append(submit,cancel);form.append(label,field,actions);container.append(toggle,form);return container;
+}
+function openGoalTasks(goal,steps){
  const panel=make("details");panel.className="goal-history";
- panel.append(make("summary","Open linked tasks · "+steps.length));
+ const summary=make("summary","Open linked tasks · "+steps.length);summary.id="related-tasks-summary-"+goal.id;panel.append(summary);
  const list=make("ul"), sortDate=e=>realDate(e.due)?e.due:"9999-99-99";
  for(const task of steps.sort((a,b)=>sortDate(a).localeCompare(sortDate(b))||b.created-a.created)){
   const item=make("li");
@@ -932,7 +963,8 @@ function render(){
   const preview=make("div");preview.className="actions";preview.append(goalPreviewToggle(e));card.append(preview);
   const editor=make("div");editor.className="next-editor";const input=make("input");input.id="next-"+e.id;input.setAttribute("aria-label","Next step for "+e.text);input.placeholder="One concrete next step";input.maxLength=200;input.value=typeof e.nextStep==="string"?e.nextStep:"";const set=()=>update(e.id,{nextStep:input.value.trim()},"Next step saved.");const button=make("button","Save next step");button.onclick=set;input.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();set()}};editor.append(input,button);card.append(editor,milestoneEditor(e));
   const linked=linkedByGoal?.get(e.id);
-  if(linked?.open.length)card.append(openGoalTasks(linked.open));
+  if(linked?.open.length)card.append(openGoalTasks(e,linked.open));
+  card.append(relatedTaskEditor(e));
   if(linked?.done.length)card.append(goalHistory(linked.done));
  }
  (groups?.get(e)??get("entries")).append(card)}
