@@ -70,6 +70,7 @@
 .short-tomorrow{min-height:44px}
 .short-task-options{margin-top:5px}.short-task-options summary{display:list-item;width:fit-content;min-height:44px;padding-block:10px;color:var(--blue);font-weight:650;cursor:pointer}.short-task-options .actions{margin-top:0}.short-task-options button,.short-task-options select{min-height:44px}
 .archive-idea{min-height:44px}
+.search-return{display:block;min-height:44px;margin:0 0 8px;text-align:left}
 .deadline-priority-link,.copy-finished{min-height:44px}
 .priority-goal-link{display:block;min-height:44px;max-width:100%;padding:2px 0;color:var(--blue);background:transparent;border:0;text-align:start;text-decoration:underline;text-underline-offset:3px;white-space:normal;overflow-wrap:anywhere}
 #goal-jump{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;padding:10px 12px;margin:0 0 12px}
@@ -96,7 +97,7 @@ const CAPTURE_LIMIT=4000;
 const KEY="quick-capture-v1", labels={inbox:"Inbox",short:"Short-term",long:"Long-term",ideas:"Ideas",done:"Done"};
 const get=id=>document.getElementById(id);
 const make=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;return node};
-let entries=[],view="today",undoDoneId=null,undoAddedStep=false,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all",reviewOrder="newest",laterDatesOpen=false,searchFilter="all",undatedPickOpen=false,pastPrioritiesOpen=false,inboxReviewLimit=3;
+let entries=[],view="today",undoDoneId=null,undoAddedStep=false,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all",reviewOrder="newest",laterDatesOpen=false,searchFilter="all",undatedPickOpen=false,pastPrioritiesOpen=false,inboxReviewLimit=3,searchReturnId=null;
 const views={today:"Today",inbox:labels.inbox,short:labels.short,long:labels.long,done:labels.done,search:"Search"};
 function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 let viewedDay=dayKey(),extraWeekOpen=false;
@@ -954,7 +955,17 @@ function todayView(root){
   panel.append(summary,list,show);planning.append(panel);
  }
 }
-function openSavedItem(e){
+function returnToSearch(){
+ const id=searchReturnId;
+ searchReturnId=null;view="search";render();
+ (id===null?get("search-query"):get("search-result-"+id)??get("search-query")).focus();
+}
+function searchReturnButton(){
+ const back=make("button","Back to results");back.type="button";back.className="search-return";
+ back.onclick=returnToSearch;return back;
+}
+function openSavedItem(e,fromSearch=false){
+ searchReturnId=fromSearch?e.id:null;
  view=group(e);if(view==="short")shortFilter="all";
  render(view==="ideas"?e.id:null);(get("entry-"+e.id)??get("heading")).focus();
 }
@@ -1048,7 +1059,7 @@ function searchView(root){
    if(matchedFirstMove){const cue=make("div","Start with: "+matchedFirstMove);cue.className="quiet first-step-line";card.append(cue)}
    const actions=make("div");actions.className="actions";
    const open=make("button","Open item");open.type="button";open.setAttribute("aria-label","Open "+preview);
-   open.onclick=()=>openSavedItem(e);
+   open.id="search-result-"+e.id;open.onclick=()=>openSavedItem(e,true);
    actions.append(open);card.append(actions);results.append(card);
   }
  }
@@ -1269,12 +1280,12 @@ function render(openIdeaId=null){
  get("views").replaceChildren();get("entries").replaceChildren();get("heading").textContent=views[view]??labels[view];
  get("capture-label").textContent=view==="ideas"?"What idea do you want to save?":"What do you need to get done?";
  syncCaptureLines();
- for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{view=key;render();(key==="search"?get("search-query"):get("heading")).focus()};get("views").append(b)}
+ for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}searchReturnId=null;view=key;render();get("heading").focus()};get("views").append(b)}
  if(view==="today"){todayView(get("entries"));return}
  if(view==="search"){searchView(get("entries"));return}
  if(view==="inbox"){
   const ideas=make("button","Ideas · "+entries.filter(e=>group(e)==="ideas").length);
-  ideas.type="button";ideas.className="ideas-link";ideas.onclick=()=>{view="ideas";render();get("heading").focus()};
+  ideas.type="button";ideas.className="ideas-link";ideas.onclick=()=>{searchReturnId=null;view="ideas";render();get("heading").focus()};
   get("entries").append(ideas);
  }
  if(view==="ideas"){
@@ -1282,6 +1293,7 @@ function render(openIdeaId=null){
   note.className="ideas-note quiet";get("entries").append(note);
  }
  const all=entries.filter(e=>group(e)===view), list=view==="short"?showShortFilter(all,get("entries")):all;
+ if(searchReturnId!==null&&!list.some(e=>e.id===searchReturnId))get("entries").append(searchReturnButton());
  if(!list.length){const p=make("p",view==="inbox"?"Inbox is clear. Tap New capture to add a thought.":view==="short"?shortFilters[shortFilter].empty:"Nothing here yet.");p.className="empty";get("entries").append(p)}
  const groups=view==="done"?groupDone(list,get("entries")):
   view==="short"&&shortFilter==="deadline"?groupShortDeadlines(list,get("entries")):
@@ -1295,6 +1307,7 @@ function render(openIdeaId=null){
  const late=shortDue&&e.due<dayKey();
  const meta=make("div",e.kind==="date"?(archivedYearlyLabel(e)||(e.done?"Archived date · ":"Important date · ")+humanDate(shownDate(e))+yearlyLabel(e)):shortDue?(late?"Overdue · ":"Due · ")+humanDate(e.due):"Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due&&e.bucket!=="ideas"&&view!=="short"?" · Due "+e.due:""));
  meta.className=late?"meta overdue":"meta";
+ if(e.id===searchReturnId)card.append(searchReturnButton());
  const line=make("p",e.text);card.append(line);
  if(view==="ideas"){
   const note=notePreview(e,line,false,e.id===openIdeaId);
