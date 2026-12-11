@@ -47,6 +47,13 @@
 #today-undated-form button{min-height:44px}
  .done-group{margin:16px 0 22px}
 .done-group h3{font-size:1rem;color:var(--blue);margin:0 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.deadline-edit-toggle{min-height:44px;padding:3px 4px;color:var(--blue);background:transparent;border:0;text-decoration:underline;text-underline-offset:3px;font-size:inherit}
+.deadline-editor{margin:5px 0 9px;padding:8px;border-inline-start:2px solid var(--line)}
+.deadline-editor label{display:block;font-size:.875rem;color:var(--sub)}
+.deadline-editor input{min-height:44px;max-width:100%;min-width:0;font-size:16px;margin-bottom:6px}
+.deadline-editor button{min-height:44px}
+.deadline-editor p{margin:4px 0 0}
+.deadline-editor p:empty{display:none}
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -144,7 +151,7 @@ function save(next,message,undoId=null,diskError=""){
  announce(saved?message:"Changes are only in this session, not saved on this device. Export a backup before closing.");
  return true;
 }
-function update(id,fields,message,undoId=null){return save(entries.map(e=>e.id===id?{...e,...fields}:e),message,undoId)}
+function update(id,fields,message,undoId=null,diskError=""){return save(entries.map(e=>e.id===id?{...e,...fields}:e),message,undoId,diskError)}
 const newId=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random();
 function add(text){
  text=text.trim();if(!text)return false;
@@ -383,6 +390,45 @@ function movePicker(e,review=false){
  };
  return picker;
 }
+function deadlineToggle(e,card,inLater){
+ const id="deadline-change-"+e.id, formId="deadline-edit-"+e.id;
+ const toggle=make("button",humanDate(e.due));toggle.id=id;
+ toggle.type="button";toggle.className="deadline-edit-toggle";
+ toggle.setAttribute("aria-label","Change deadline for "+e.text+" ("+humanDate(e.due)+")");
+ toggle.setAttribute("aria-expanded","false");
+ let editor=null;
+ const close=()=>{editor?.remove();editor=null;toggle.setAttribute("aria-expanded","false");toggle.focus()};
+ toggle.onclick=()=>{
+  if(editor){close();return}
+  editor=make("form");editor.id=formId;editor.className="deadline-editor";
+  toggle.setAttribute("aria-expanded","true");
+  const label=make("label","New deadline"),date=make("input");date.id="deadline-day-"+e.id;
+  date.type="date";date.value=e.due;label.htmlFor=date.id;
+  const actions=make("div");actions.className="actions";
+  const confirm=make("button","Save deadline");confirm.className="primary";confirm.type="submit";
+  const cancel=make("button","Cancel"),clear=make("button","Clear deadline");cancel.type=clear.type="button";
+  const notice=make("p");notice.setAttribute("role","status");
+  function commit(value){
+   if(value===e.due){close();return}
+   if(inLater)laterDatesOpen=true;
+   if(!update(e.id,{due:value},value?"Deadline moved to "+humanDate(value)+".":"Deadline cleared.",null,"Deadline not saved. Your original date is unchanged. Try again.")){
+    notice.textContent=get("status").textContent;return;
+   }
+   const nextWeek=new Date();nextWeek.setDate(nextWeek.getDate()+7);
+   const target=value&&value>dayKey(nextWeek)&&!laterDatesOpen?get("later-dates-summary"):value?get(id):get("priority-"+e.id);
+   (target??get("today-deadlines-heading")??get("heading")).focus();
+  }
+  editor.onsubmit=event=>{
+   event.preventDefault();
+   if(!realDate(date.value)){notice.textContent="Choose a valid deadline, or use Clear deadline.";date.focus();return}
+   commit(date.value);
+  };
+  editor.onkeydown=event=>{if(event.key==="Escape"){event.preventDefault();close()}};
+  cancel.onclick=close;clear.onclick=()=>commit("");
+  actions.append(confirm,cancel,clear);editor.append(label,date,actions,notice);card.append(editor);date.focus();
+ };
+ return toggle;
+}
 function todayView(root){
  const today=dayKey();viewedDay=today;
  get("today-date").textContent=humanDate(today);
@@ -394,7 +440,7 @@ function todayView(root){
   if(e.due){
    const due=make("div");
    if(kind==="date"){due.className="meta date-tag";due.textContent=humanDate(e.due)+" · Important date"+yearlyLabel(e)}else if(kind==="deadline"){
-    due.className="meta deadline-meta";due.append(make("span",humanDate(e.due)));
+    due.className="meta deadline-meta";due.append(deadlineToggle(e,card,inLater));
     if(isPriorityOn(e,today)){const badge=make("span","On Today");badge.className="today-tag";due.append(badge)}
    }else{
     due.textContent=(e.due<today?"Overdue · ":e.due===today?"Due today · ":"Due · ")+humanDate(e.due);
@@ -485,6 +531,7 @@ function todayView(root){
  const tasks=dated.filter(e=>e.kind!=="date"),dates=dated.filter(e=>e.kind==="date");
  const boundary=new Date();boundary.setDate(boundary.getDate()+7);const week=dayKey(boundary);
  const dueSection=section("Deadlines & dates");
+ const dueHeading=dueSection.childNodes[0];dueHeading.id="today-deadlines-heading";dueHeading.tabIndex=-1;
  function deadlineGroup(title,list,target=dueSection){
   if(!list.length)return;
   const group=make("div");group.className="deadline-group";
