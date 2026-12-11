@@ -135,3 +135,5 @@ When editing a yearly important date in **Short-term**, the date field opens on 
 An archived yearly date shows **Next if restored** in **Done** and **Search**. Restoring it keeps the original yearly rule and does not add a priority.
 
 A single capture can hold 4,000 characters. Longer pasted or dictated text stays in the draft rather than being cut off. Shorten it or use **Review separate items** when each line fits.
+
+**Save to Inbox** is the main capture action. Use **Save to Ideas** to keep a thought without switching lists or making it a task. In the Ideas list, that is the main action.
