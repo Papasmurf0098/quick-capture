@@ -527,7 +527,17 @@ function todayView(root){
     const first=make("button","Put first");first.type="button";first.setAttribute("aria-label","Put "+e.text+" first");first.onclick=()=>putFirst(e.id);actions.append(first);
    }
   }
-  if(kind==="goal"){const edit=make("button","Edit goal");edit.onclick=()=>{view="long";render();(get("entry-"+e.id)??get("heading")).focus()};actions.append(edit)}
+  if(kind==="goal"){
+   const needsStep=!e.nextStep||step?.done;
+   const edit=make("button",needsStep?"Choose next step":"Edit goal");edit.type="button";
+   edit.onclick=()=>{
+    view="long";render();
+    const field=needsStep?get("next-"+e.id):null;
+    (field??get("entry-"+e.id)??get("heading")).focus();
+    if(field&&step?.done)field.select();
+   };
+   actions.append(edit);
+  }
   const planned=isPriorityOn(e,today);
   if(kind==="goal"){
    if(e.nextStep&&!planned&&!step?.done&&!isPriorityOn(step,today)){const pick=make("button","Add next step to Today");pick.onclick=()=>pickNextStep(e);actions.append(pick)}
