@@ -15,7 +15,7 @@ class Node {
 }
 function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,failPrimary=false,now=[2026,11,9,12]}={}){
  const ids=new Map();
- const get=id=>{if((id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
+ const get=id=>{if((id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id==='review-inbox-summary'||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
  const find=(parent,fn)=>parent.childNodes.flatMap(child=>[...(fn(child)?[child]:[]),...find(child,fn)]);
  const primary="quick-capture-v1", recovery=primary+"-recovery";
  const store=sharedStore??new Map([[primary,raw]]), writes=[], downloads=[];if(previousRecovery!==null)store.set(recovery,previousRecovery);
@@ -1923,4 +1923,45 @@ test('a light week does not add a disclosure to reach its deadlines',()=>{
  assert.equal(app.entryNode('extra-week-deadlines'),undefined);
  assert.deepEqual(app.cardTitles(),data.map(e=>e.text));
  assert.deepEqual(app.writes,[]);
+});
+
+test('Today Inbox review files an appointment in place only on explicit save, preserving plans and the next review item',()=>{
+ const capture=row('Car inspection appointment',{created:2});
+ const next=row('Other capture',{created:1});
+ const tomorrow=row('Planned for tomorrow',{plannedFor:'2026-12-10',created:0});
+ const picks=active(2);
+ const data=[capture,next,tomorrow,...picks];
+ const app=load(data);
+ const picker=app.entryNode('review-move-'+capture.id);
+ assert.ok(picker.childNodes.some(opt=>opt.value==='date'));
+ assert.ok(!app.entryNode('review-move-'+tomorrow.id).childNodes.some(opt=>opt.value==='date'));
+ app.reviewMove(capture.id,'date');
+ const fieldId='file-date-day-'+capture.id,formId='file-date-form-'+capture.id;
+ assert.equal(app.entryNode(fieldId).focused,true);
+ app.setField(fieldId,'2026-12-10');
+ app.entryNode(formId).childNodes.find(n=>n.className==='actions').childNodes.find(n=>n.textContent==='Cancel').onclick();
+ assert.equal(picker.focused,true);assert.deepEqual(app.writes,[]);
+ app.reviewMove(capture.id,'date');
+ app.setField(fieldId,'2026-12-10');
+ app.entryNode(formId).onsubmit({preventDefault(){}});
+ assert.deepEqual(app.stored(),[{...capture,bucket:'short',kind:'date',due:'2026-12-10'},next,tomorrow,...picks]);
+ assert.deepEqual(app.writes,['quick-capture-v1']);
+ assert.equal(app.heading(),'Today');
+ assert.equal(app.review().open,true);
+ assert.ok(app.reviewTitles().includes(next.text));
+ assert.ok(!app.reviewTitles().includes(capture.text));
+ assert.ok(app.nodes('h4').includes('Next 7 days'));
+ assert.equal(app.entryNode('review-receipt').textContent,'Saved as an important date.');
+});
+test('filing the last note from Today focuses the receipt, while save failure keeps the original',()=>{
+ const task=row('Call for appointment');
+ const open=(app)=>{app.reviewMove(task.id,'date');app.setField('file-date-day-'+task.id,today);return app.entryNode('file-date-form-'+task.id)};
+ const done=load([task]);open(done).onsubmit({preventDefault(){}});
+ assert.equal(done.review(),undefined);
+ const receipt=done.entryNode('review-receipt');
+ assert.ok(receipt.focused);assert.match(receipt.textContent,/Saved as an important date/);
+ const failed=load([task],{failPrimary:true});const form=open(failed);form.onsubmit({preventDefault(){}});
+ assert.equal(failed.entryNode(form.id),form);
+ assert.match(failed.status(),/unchanged/);
+ assert.deepEqual(failed.stored(),[task]);assert.deepEqual(failed.writes,[]);
 });

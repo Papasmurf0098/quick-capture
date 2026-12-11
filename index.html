@@ -434,7 +434,13 @@ function canFileDate(e){
  const today=dayKey();
  return e.bucket==="inbox"&&!e.done&&!e.kind&&!e.goalId&&!planDays(e).some(day=>day>=today);
 }
-function dateFileEditor(e,card,picker){
+function finishInboxReview(){
+ reviewReceipt=get("status").textContent;
+ const receipt=reviewStatusNode,summary=get("review-inbox-summary");
+ if(receipt)receipt.textContent=reviewReceipt;
+ (summary??receipt??get("heading")).focus();
+}
+function dateFileEditor(e,card,picker,review){
  const id="file-date-form-"+e.id;
  const form=make("form");form.id=id;form.className="deadline-editor";
  const label=make("label","Important date"),date=make("input");date.id="file-date-day-"+e.id;
@@ -443,6 +449,7 @@ function dateFileEditor(e,card,picker){
  const actions=make("div");actions.className="actions";
  const saveDate=make("button","Save as important date");saveDate.type="submit";saveDate.className="primary";
  const cancel=make("button","Cancel");cancel.type="button";
+ const notice=make("p");notice.setAttribute("role","status");
  const close=()=>{form.remove();picker.disabled=false;picker.focus()};
  cancel.onclick=close;
  form.onkeydown=ev=>{if(ev.key==="Escape"&&!ev.isComposing){ev.preventDefault();close()}};
@@ -451,9 +458,13 @@ function dateFileEditor(e,card,picker){
   if(!realDate(date.value)){announce("Choose a valid date.");date.focus();return}
   const latest=entries.find(item=>item.id===e.id);
   if(!latest||!canFileDate(latest)){announce("This note can no longer be filed as a date.");close();return}
-  if(update(e.id,{bucket:"short",kind:"date",due:date.value},"Saved as an important date.",null,"Couldn’t save this important date. The Inbox note is unchanged."))get("heading").focus();
+  if(review)inboxReviewOpen=true;
+  if(!update(e.id,{bucket:"short",kind:"date",due:date.value},"Saved as an important date.",null,"Couldn’t save this important date. The Inbox note is unchanged.")){
+   notice.textContent=get("status").textContent;return;
+  }
+  if(review)finishInboxReview();else get("heading").focus();
  };
- actions.append(saveDate,cancel);form.append(note,label,date,actions);card.append(form);picker.disabled=true;date.focus();
+ actions.append(saveDate,cancel);form.append(note,label,date,actions,notice);card.append(form);picker.disabled=true;date.focus();
 }
 function movePicker(e,review=false,card=null){
  const picker=make("select");
@@ -466,14 +477,14 @@ function movePicker(e,review=false,card=null){
   const planned=key==="ideas"&&planDays(e).some(day=>day>=dayKey());
   const opt=make("option",labels[key]+(planned?" (clears plan)":""));opt.value=key;picker.append(opt);
  }
- const allowDate=Boolean(!review&&card&&canFileDate(e));
+ const allowDate=Boolean(card&&canFileDate(e));
  if(allowDate){const opt=make("option","Important date…");opt.value="date";picker.append(opt)}
  picker.value=review?"":e.bucket;
  picker.onchange=()=>{
   const dest=picker.value;
   if(dest==="date"){
    picker.value=review?"":e.bucket;
-   if(allowDate&&!picker.disabled&&canFileDate(e))dateFileEditor(e,card,picker);
+   if(allowDate&&!picker.disabled&&canFileDate(e))dateFileEditor(e,card,picker,review);
    return;
   }
   if(!dest||dest===e.bucket)return;
@@ -481,12 +492,7 @@ function movePicker(e,review=false,card=null){
   const patch=parking||e.bucket==="ideas"?{plannedFor:"",extraPlanFor:undefined,todayRank:undefined,extraPlanRank:undefined}:{};
   if(review)inboxReviewOpen=true;
   if(!update(e.id,{bucket:dest,...patch},parking?(clears?"Saved in Ideas and removed from your plans.":"Saved in Ideas."):"Moved to "+labels[dest]+".")){picker.value=review?"":e.bucket;return}
-  if(review){
-   reviewReceipt=get("status").textContent;
-   const receipt=reviewStatusNode,summary=get("review-inbox-summary");
-   if(receipt)receipt.textContent=reviewReceipt;
-   (summary??receipt??get("heading")).focus();
-  }else get("heading").focus();
+  if(review)finishInboxReview();else get("heading").focus();
  };
  return picker;
 }
@@ -757,7 +763,7 @@ function todayView(root){
    const done=make("button","Mark done");done.type="button";done.setAttribute("aria-label","Mark done: "+e.text);
    done.onclick=()=>markDone(e);actions.append(done);
   }
-  if(kind==="inbox")actions.append(movePicker(e,true));
+  if(kind==="inbox")actions.append(movePicker(e,true,card));
   if(actions.childNodes.length)card.append(actions);return card;
  }
  function fill(target,list,kind,fallback){
