@@ -67,6 +67,7 @@
 .edit-entry button{min-height:44px}
 .related-task-editor{margin-top:8px}.related-task-editor button{min-height:44px}.related-task-editor textarea{font-size:16px}
 .short-tomorrow{min-height:44px}
+.short-task-options{margin-top:5px}.short-task-options summary{display:list-item;width:fit-content;min-height:44px;padding-block:10px;color:var(--blue);font-weight:650;cursor:pointer}.short-task-options .actions{margin-top:0}.short-task-options button,.short-task-options select{min-height:44px}
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -173,7 +174,7 @@ function add(text){
  return save([{id,text,bucket,done:false,created:Date.now(),due:""},...entries],bucket==="ideas"?"Idea saved.":"Captured in Inbox.",null,"Couldn’t save this capture. Your text is still here; try again or copy it.");
 }
 const firstStepText=e=>typeof e.firstStep==="string"&&e.firstStep.length<=120?e.firstStep.trim():"";
-function editButton(e,card,allowFirstStep=false){
+function editButton(e,card,allowFirstStep=false,formHost=card){
  const edit=make("button","Edit");edit.type="button";edit.setAttribute("aria-label","Edit "+e.text);
  edit.onclick=()=>{
   const form=make("form");form.className="edit-entry";
@@ -207,7 +208,7 @@ function editButton(e,card,allowFirstStep=false){
   if(stepField)stepField.onkeydown=field.onkeydown;
   actions.append(saveEdit,cancel);form.append(label,field);
   if(stepField)form.append(stepLabel,stepField);
-  form.append(actions,warning);card.append(form);edit.disabled=true;field.focus();
+  form.append(actions,warning);formHost.append(form);edit.disabled=true;field.focus();
  };
  return edit;
 }
@@ -331,6 +332,14 @@ function dateForm(){
   if(save([{id:newId(),text:name,bucket:"short",kind:"date",done:false,created:Date.now(),due:date.value,...(yearly.box.checked?{repeatYearly:true}:{})},...entries],"Important date saved."))get(summary.id).focus();
   else error.textContent="This date wasn’t saved. Load the latest entries and enter the date again.";
  };
+ return panel;
+}
+function shortTaskOptions(e,card){
+ const panel=make("details");panel.id="short-options-"+e.id;panel.className="short-task-options";panel.open=false;
+ const summary=make("summary","Task options");
+ const row=make("div");row.className="actions";
+ row.append(editButton(e,card,true,panel),movePicker(e));
+ panel.append(summary,row);
  return panel;
 }
 function shortTomorrowButton(task,day){
@@ -946,12 +955,12 @@ function render(){
  const linkedByGoal=view==="long"?stepsByGoal():null;
  const shortTomorrow=view==="short"?tomorrowKey():null;
  const availableGoals=view==="short"?entries.filter(e=>e.bucket==="long"&&!e.done&&e.id):[];
- for(const e of list){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const shortDue=view==="short"&&e.kind!=="date"&&realDate(e.due);
+ for(const e of list){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const shortTask=view==="short"&&!e.done&&e.kind!=="date",shortDue=shortTask&&realDate(e.due);
  const late=shortDue&&e.due<dayKey();
  const meta=make("div",e.kind==="date"?(e.done?"Archived date · ":"Important date · ")+humanDate(shownDate(e))+yearlyLabel(e):shortDue?(late?"Overdue · ":"Due · ")+humanDate(e.due):"Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due&&e.bucket!=="ideas"&&view!=="short"?" · Due "+e.due:""));
  meta.className=late?"meta overdue":"meta";card.append(make("p",e.text),meta);
  if(shortDue){meta.textContent=late?"Overdue · ":"Due · ";meta.append(deadlineToggle(e,card,{source:"short"}))}
- const actions=make("div");actions.className="actions";if(e.bucket!=="ideas"||e.done){const done=make("button",e.done?"Restore":e.kind==="date"?"Archive date":"Mark done");done.onclick=()=>{if(e.done){restore(e);get("heading").focus()}else markDone(e)};actions.append(done)}actions.append(editButton(e,card,!e.done&&e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")));
+ const actions=make("div");actions.className="actions";if(e.bucket!=="ideas"||e.done){const done=make("button",e.done?"Restore":e.kind==="date"?"Archive date":"Mark done");done.onclick=()=>{if(e.done){restore(e);get("heading").focus()}else markDone(e)};actions.append(done)}if(!shortTask)actions.append(editButton(e,card,!e.done&&e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")));
  if(!e.done&&e.kind==="date"){
   const date=make("input");date.type="date";date.value=e.due;date.required=true;date.setAttribute("aria-label","Change important date");
   date.onchange=()=>{if(!realDate(date.value)){date.value=e.due;announce("Keep a valid date or archive this entry.");return}update(e.id,{due:date.value},"Important date updated.");(get("entry-"+e.id)??get("heading")).focus()};
@@ -964,7 +973,7 @@ function render(){
   actions.append(date,yearly.label);
  }
  if(!e.done&&e.kind!=="date"){
-  actions.append(movePicker(e));
+  if(!shortTask)actions.append(movePicker(e));
   if(view==="short"){if(!shortDue)actions.append(deadlineToggle(e,card,{source:"short"}))}
   else if(e.bucket!=="ideas"){
    const date=make("input");date.type="date";date.value=e.due;date.setAttribute("aria-label","Optional due date");date.onchange=()=>{update(e.id,{due:date.value},date.value?"Due date saved.":"Due date cleared.");get("heading").focus()};actions.append(date);
@@ -973,7 +982,7 @@ function render(){
  if(!e.done&&e.bucket!=="ideas"&&e.kind!=="date"){const planned=isPriorityOn(e,dayKey());const pick=make("button",planned?"Remove from Today":"Add to Today");pick.onclick=()=>plan(e.id);actions.append(pick)}
  if(shortTomorrow&&!e.done&&canPlan(e))actions.append(shortTomorrowButton(e,shortTomorrow));
  card.append(actions);
- if(view==="short"&&!e.done&&e.kind!=="date"){const control=taskGoalControl(e,availableGoals);if(control)card.append(control)}
+ if(shortTask){card.append(shortTaskOptions(e,card));const control=taskGoalControl(e,availableGoals);if(control)card.append(control)}
  if(e.bucket==="long"&&!e.done){
   const preview=make("div");preview.className="actions";preview.append(goalPreviewToggle(e));card.append(preview);
   const editor=make("div");editor.className="next-editor";const input=make("input");input.id="next-"+e.id;input.setAttribute("aria-label","Next step for "+e.text);input.placeholder="One concrete next step";input.maxLength=200;input.value=typeof e.nextStep==="string"?e.nextStep:"";const set=()=>update(e.id,{nextStep:input.value.trim()},"Next step saved.");const button=make("button","Save next step");button.onclick=set;input.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();set()}};editor.append(input,button);card.append(editor,milestoneEditor(e));

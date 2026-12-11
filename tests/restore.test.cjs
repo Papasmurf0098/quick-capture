@@ -1523,3 +1523,20 @@ test('the Short-term shortcut follows tomorrow’s cap, excludes important dates
  assert.match(failed.status(),/couldn’t save tomorrow/i);
  assert.ok(failed.nodes('button').includes('Add to tomorrow'));assert.deepEqual(failed.stored(),[task]);
 });
+
+test('Short-term puts edit and move in collapsed options but keeps deadline, plan and completion controls outside',()=>{
+ const task=row('Short task',{bucket:'short'}), date=row('Date entry',{bucket:'short',kind:'date',due:today});
+ const app=load([task,date]);app.tab('Short-term · 2');
+ const menu=app.entryNode('short-options-'+task.id), card=app.entryNode('entry-'+task.id);
+ assert.equal(menu.tag,'details');assert.equal(menu.open,false);
+ assert.equal(menu.childNodes[0].textContent,'Task options');
+ assert.deepEqual(menu.childNodes[1].childNodes.map(n=>[n.tag,n.textContent]),[['button','Edit'],['select',undefined]]);
+ const direct=card.childNodes.filter(n=>n.className==='actions').flatMap(n=>n.childNodes.map(c=>c.textContent));
+ assert.deepEqual(direct,['Mark done','Add deadline','Add to Today','Add to tomorrow']);
+ assert.equal(app.entryNode('short-options-'+date.id),undefined);
+ menu.open=true;app.clickInPriority(task.text,'Edit');
+ assert.ok(app.entryNode('edit-'+task.id).focused);
+ app.setField('edit-'+task.id,'Updated short task');app.submitEntryEdit(task.id);
+ assert.deepEqual(app.stored(),[{...task,text:'Updated short task'},date]);
+ assert.equal(app.entryNode('short-options-'+task.id).open,false);
+});
