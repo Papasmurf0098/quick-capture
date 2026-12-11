@@ -1901,3 +1901,26 @@ test('Today applies a wrapping style to the full next-step reference without edi
  assert.deepEqual(app.stored(),[goal]);
  assert.deepEqual(app.writes,[]);
 });
+
+test('a crowded week tucks away only extra task deadlines, not urgent work or important dates',()=>{
+ const future=[11,12,13,14,15,16].map(n=>row('Task '+n,{bucket:'short',due:'2026-12-'+n}));
+ const data=[...future,row('Tomorrow',{bucket:'short',due:'2026-12-10'}),row('Overdue task',{due:yesterday}),row('Due now',{due:today}),row('Important event',{bucket:'short',kind:'date',due:'2026-12-16'})];
+ const app=load(data),deadline=app.todaySections().find(n=>n.childNodes[0].textContent==='Deadlines & dates');
+ const group=deadline.childNodes.find(n=>n.childNodes[0]?.textContent==='Next 7 days');
+ const panel=app.entryNode('extra-week-deadlines');
+ assert.ok(group&&panel);
+ assert.equal(panel.open,false);
+ assert.equal(panel.childNodes[0].textContent,'Show 3 more deadlines this week');
+ assert.deepEqual(group.childNodes.filter(n=>n.tag==='article').map(n=>n.childNodes[0].textContent),['Tomorrow','Task 11','Task 12','Task 13','Important event']);
+ assert.deepEqual(panel.childNodes.filter(n=>n.tag==='article').map(n=>n.childNodes[0].textContent),['Task 14','Task 15','Task 16']);
+ assert.ok(app.nodes('h4').includes('Due today'));assert.ok(app.nodes('h4').includes('Overdue'));
+ panel.open=true;panel.ontoggle();app.tab('Today');assert.equal(app.entryNode('extra-week-deadlines').open,true);
+ assert.deepEqual(app.stored(),data);assert.deepEqual(app.writes,[]);
+});
+test('a light week does not add a disclosure to reach its deadlines',()=>{
+ const data=[11,12,13,14,15].map(n=>row('Task '+n,{bucket:'short',due:'2026-12-'+n}));
+ const app=load(data);
+ assert.equal(app.entryNode('extra-week-deadlines'),undefined);
+ assert.deepEqual(app.cardTitles(),data.map(e=>e.text));
+ assert.deepEqual(app.writes,[]);
+});

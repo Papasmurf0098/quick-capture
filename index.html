@@ -33,7 +33,7 @@
 #import-preview button,footer .row button{min-height:44px}
 #import-note{color:var(--ink);font-weight:600}
 #later-dates{border-top:1px solid var(--line)}
-#later-dates-summary{min-height:44px;padding-block:10px;overflow-wrap:anywhere}
+#later-dates-summary,#extra-week-summary{min-height:44px;padding-block:10px;overflow-wrap:anywhere}
 .later-next{display:block;margin-inline-start:1.15em;color:var(--sub);font-size:.875rem;font-weight:400}
 #search-filter-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:8px}
 #search-filter{min-height:44px;min-width:0;max-width:100%;font-size:16px}
@@ -93,7 +93,7 @@ const make=(tag,value)=>{const node=document.createElement(tag);if(value!==undef
 let entries=[],view="today",undoDoneId=null,undoAddedStep=false,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all",reviewOrder="newest",laterDatesOpen=false,searchFilter="all",undatedPickOpen=false,pastPrioritiesOpen=false,inboxReviewLimit=3;
 const views={today:"Today",inbox:labels.inbox,short:labels.short,long:labels.long,done:labels.done,search:"Search"};
 function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
-let viewedDay=dayKey();
+let viewedDay=dayKey(),extraWeekOpen=false;
 function tomorrowKey(){const next=new Date();next.setDate(next.getDate()+1);return dayKey(next)}
 function humanDate(date){const [y,m,d]=date.split("-").map(Number);const local=new Date(0);local.setFullYear(y,m-1,d);local.setHours(12,0,0,0);return local.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",...(y!==new Date().getFullYear()?{year:"numeric"}:{})})}
 const announce=(msg)=>{get("status").textContent=msg};
@@ -524,7 +524,8 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false}=
    }
    const nextWeek=new Date();nextWeek.setDate(nextWeek.getDate()+7);
    const target=value&&value>dayKey(nextWeek)&&!laterDatesOpen?get("later-dates-summary"):value?get(id):get("priority-"+e.id);
-   (target??get("today-deadlines-heading")??get("heading")).focus();
+   const collapsed=target?.closest?.("details:not([open])");
+   (collapsed?.querySelector("summary")??target??get("today-deadlines-heading")??get("heading")).focus();
   }
   editor.onsubmit=event=>{
    event.preventDefault();
@@ -657,7 +658,7 @@ function swapFromReview(e,card,day){
  return trigger;
 }
 function todayView(root){
- const today=dayKey();if(viewedDay!==today){pastPrioritiesOpen=false;inboxReviewLimit=3}viewedDay=today;
+ const today=dayKey();if(viewedDay!==today){pastPrioritiesOpen=false;inboxReviewLimit=3;extraWeekOpen=false}viewedDay=today;
  const tomorrow=tomorrowKey();
  get("today-date").textContent=humanDate(today);
  const active=entries.filter(e=>!e.done&&e.bucket!=="ideas");
@@ -819,12 +820,24 @@ function todayView(root){
   const heading=make("h4",title);if(title==="Overdue")heading.className="overdue";
   group.append(heading);
   for(const e of list)group.append(row(e,e.kind==="date"?"date":"deadline",target!==dueSection));
-  target.append(group);
+  target.append(group);return group;
  }
  deadlineGroup("Happening today",dates.filter(e=>e.due===today));
  deadlineGroup("Due today",tasks.filter(e=>e.due===today));
  deadlineGroup("Overdue",tasks.filter(e=>e.due<today));
- deadlineGroup("Next 7 days",dated.filter(e=>e.due>today&&e.due<=week));
+ const upcoming=dated.filter(e=>e.due>today&&e.due<=week);
+ const nonUrgent=upcoming.filter(e=>e.kind!=="date"&&e.due>tomorrow);
+ const overflow=nonUrgent.length>5?nonUrgent.slice(3):[];
+ const folded=new Set(overflow);
+ const nextWeekGroup=deadlineGroup("Next 7 days",upcoming.filter(e=>!folded.has(e)));
+ if(overflow.length){
+  const panel=make("details");panel.id="extra-week-deadlines";panel.open=extraWeekOpen;
+  panel.ontoggle=()=>{if(panel.isConnected!==false)extraWeekOpen=panel.open};
+  const summary=make("summary","Show "+overflow.length+" more deadlines this week");summary.id="extra-week-summary";
+  panel.append(summary);
+  for(const e of overflow)panel.append(row(e,"deadline"));
+  nextWeekGroup.append(panel);
+ }else extraWeekOpen=false;
  if(!tasks.some(e=>e.due<=week)&&!dates.some(e=>e.due>=today&&e.due<=week))fill(dueSection,[],"deadline","Nothing due in the next seven days.");
  const later=dated.filter(e=>e.due>week);
  if(later.length){

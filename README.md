@@ -119,3 +119,5 @@ A priority linked to an active long-term goal shows a tappable **Goal** label on
 To do a finished standalone task again, use **Done → Copy to Inbox**. The original stays completed. The Inbox copy keeps the note and **Start with** cue, but starts without a deadline or a place in either plan. If the same task is already open in Inbox, the app opens it instead of adding another. Nothing repeats automatically.
 
 Today puts **My priorities**, **Deadlines & dates**, and **Long-term goals** first. **Plan & review** below them holds **Plan tomorrow**, any **Unfinished priorities**, and **Completed today**. Inbox review and undated picks still sit beside your priorities.
+
+When more than five task deadlines are due later this week (after tomorrow), Today shows the three closest first and puts the rest under **Show more deadlines this week**. Overdue items, today and tomorrow’s deadlines, and every important date this week stay visible.
