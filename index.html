@@ -55,6 +55,8 @@
 .deadline-editor button{min-height:44px}
 .deadline-editor p{margin:4px 0 0}
 .deadline-editor p:empty{display:none}
+.inbox-note-toggle{min-height:44px;padding:3px 6px;color:var(--blue);background:transparent;border:0;text-decoration:underline;text-underline-offset:3px}
+.inbox-note-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .goal-preview-toggle{min-height:44px}
 .first-step-line{overflow-wrap:anywhere}
 .first-step-field{min-width:0;width:100%;max-width:100%;min-height:44px;font-size:16px}
@@ -453,6 +455,27 @@ function deadlineToggle(e,card,inLater,fromInbox=false){
  };
  return toggle;
 }
+function inboxNotePreview(e,line){
+ const condensed=e.text.trim().replace(/\s+/g," ");
+ const chars=Array.from(condensed),limit=180;
+ if(chars.length<=limit)return null;
+ const first=e.text.trim().split(/\r?\n/,1)[0].trim();
+ const prefix=chars.slice(0,limit).join("");
+ const softCut=prefix.lastIndexOf(" ");
+ const preview=(first.length>=28&&first.length<=limit?first:softCut>120?prefix.slice(0,softCut):prefix).trimEnd()+" …";
+ const toggle=make("button","Read full note");
+ toggle.type="button";toggle.className="inbox-note-toggle";
+ line.className="inbox-note-text";line.id="inbox-note-"+e.id;
+ line.textContent=preview;
+ toggle.setAttribute("aria-controls",line.id);toggle.setAttribute("aria-expanded","false");
+ let open=false;
+ toggle.onclick=()=>{
+  open=!open;line.textContent=open?e.text:preview;
+  toggle.textContent=open?"Show less":"Read full note";
+  toggle.setAttribute("aria-expanded",String(open));
+ };
+ return toggle;
+}
 function todayView(root){
  const today=dayKey();viewedDay=today;
  get("today-date").textContent=humanDate(today);
@@ -460,8 +483,10 @@ function todayView(root){
  const priorities=prioritiesOn(today);
  function section(title){const part=make("section");part.className="today-section";part.append(make("h3",title));root.append(part);return part}
  function row(e,kind,inLater=false){
-  const card=make("article");card.className="entry";card.append(make("p",e.text));
+  const card=make("article");card.className="entry";
+  const line=make("p",e.text);card.append(line);
   if(kind==="inbox"){
+   const note=inboxNotePreview(e,line);if(note)card.append(note);
    const due=make("div");due.className="meta deadline-meta";due.append(deadlineToggle(e,card,false,true));card.append(due);
   }else if(e.due){
    const due=make("div");

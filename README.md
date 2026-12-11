@@ -73,3 +73,5 @@ In **Today → Review Inbox**, tap **Add deadline** to date a capture or tap an 
 **Short-term → Show → With a deadline** separates overdue, due-today, and upcoming tasks when more than one group is present. Dates remain in order within each group, and **All items** is unchanged.
 
 In **Long-term**, use **Hide goal preview** to hide a goal from the **Long-term goals** section on Today. **Show goal preview** brings it back. This does not mark it done or change its deadline, next step, linked tasks, or chosen priorities.
+
+Long captures have a compact preview in **Today → Review Inbox**. Tap **Read full note** to expand one without leaving Today. The full text stays intact in Inbox and Search.

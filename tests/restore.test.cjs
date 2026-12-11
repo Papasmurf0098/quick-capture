@@ -1163,3 +1163,31 @@ test('a hidden goal preview survives export and importing the same task data',as
  assert.ok(!app.nodes('div').includes('Next: Draft plan'));
  app.tab('Long-term · 1');assert.ok(app.nodes('button').includes('Show goal preview'));
 });
+
+test('a long capture can be read and collapsed in Today Inbox review without editing it',()=>{
+ const original='Get the car looked at before the trip.\n'+
+  'Ask first about the noise when the car turns right. Write down the estimate before approving work. '.repeat(3)+
+  'Bring the maintenance records.';
+ const task=row('car',{text:original});
+ const app=load([task]);
+ const preview=app.reviewTitles()[0];
+ assert.match(preview,/^Get the car looked at before the trip\. …$/);
+ app.click('Read full note');
+ assert.deepEqual(app.reviewTitles(),[original]);
+ app.click('Show less');
+ assert.deepEqual(app.reviewTitles(),[preview]);
+ assert.equal(app.writes.length,0);
+ app.tab('Inbox · 1');assert.deepEqual(app.cardTitles(),[original]);
+ app.tab('Search');app.search('maintenance records');assert.ok(app.cardTitles().includes(original));
+ assert.deepEqual(app.stored(),[task]);
+});
+
+test('ordinary short captures and a long chosen priority stay fully visible',()=>{
+ const short=row('Call the shop');
+ const full='Check the paperwork and get the address before meeting. '.repeat(7).trim();
+ const long=row('long',{text:full,plannedFor:today});
+ const app=load([short,long]);
+ assert.deepEqual(app.reviewTitles(),[short.text]);
+ assert.deepEqual(app.order(),[full]);
+ assert.ok(!app.nodes('button').includes('Read full note'));
+});
