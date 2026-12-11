@@ -66,6 +66,7 @@
 .first-step-field{min-width:0;width:100%;max-width:100%;min-height:44px;font-size:16px}
 .edit-entry button{min-height:44px}
 .related-task-editor{margin-top:8px}.related-task-editor button{min-height:44px}.related-task-editor textarea{font-size:16px}
+.short-tomorrow{min-height:44px}
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -250,16 +251,16 @@ function restore(e){
  const reason=full.length===0?".":full.length===1&&full[0]===today?". Today is full, so this item wasn’t added to Today.":". A saved plan was full, so the item wasn’t added to that plan.";
  update(e.id,{done:false,completedOn:undefined,...patch},"Restored to "+labels[e.bucket]+reason);
 }
-function plan(id,day=dayKey()){
+function plan(id,day=dayKey(),diskError=""){
  const item=entries.find(e=>e.id===id),today=dayKey(),tomorrow=tomorrowKey();
  if(!item||item.done||!canPlan(item))return;
  if(day!==today&&day!==tomorrow){render();return}
  const label=day===today?"Today":"tomorrow";
- if(isPriorityOn(item,day)){update(id,removePlan(item,day),"Removed from "+label+". The original item is still saved.");return}
+ if(isPriorityOn(item,day)){update(id,removePlan(item,day),"Removed from "+label+". The original item is still saved.",null,diskError);return}
  if(todayIsFull(day)){announce(label==="Today"?"Today already has three priorities. Remove or finish one before adding another.":"Tomorrow already has three priorities. Remove one before adding another.");return}
  const patch=addPlan(item,day,today);
  if(!patch){announce("This task already has two planned dates.");return}
- update(id,patch,"Added to "+label+".");
+ update(id,patch,"Added to "+label+".",null,diskError);
 }
 function linkedStep(goal){return entries.find(e=>e.bucket!=="ideas"&&e.goalId===goal.id&&e.goalStep===goal.nextStep)}
 function pickNextStep(goal){
@@ -331,6 +332,18 @@ function dateForm(){
   else error.textContent="This date wasn’t saved. Load the latest entries and enter the date again.";
  };
  return panel;
+}
+function shortTomorrowButton(task,day){
+ const picked=isPriorityOn(task,day);
+ const button=make("button",picked?"Remove from tomorrow":"Add to tomorrow");
+ button.type="button";button.id="short-tomorrow-"+task.id;button.className="short-tomorrow";
+ button.onclick=()=>{
+  if(day!==tomorrowKey()){
+   render();announce("The date changed. Check the updated plan before choosing.");
+  }else plan(task.id,day,"Couldn’t save tomorrow’s plan. Try again.");
+  (get(button.id)??get("heading")).focus();
+ };
+ return button;
 }
 function tomorrowPanel(day){
  const panel=make("details");panel.open=tomorrowOpen;panel.ontoggle=()=>{tomorrowOpen=panel.open};
@@ -931,6 +944,7 @@ function render(){
  const groups=view==="done"?groupDone(list,get("entries")):
   view==="short"&&shortFilter==="deadline"?groupShortDeadlines(list,get("entries")):null;
  const linkedByGoal=view==="long"?stepsByGoal():null;
+ const shortTomorrow=view==="short"?tomorrowKey():null;
  const availableGoals=view==="short"?entries.filter(e=>e.bucket==="long"&&!e.done&&e.id):[];
  for(const e of list){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const shortDue=view==="short"&&e.kind!=="date"&&realDate(e.due);
  const late=shortDue&&e.due<dayKey();
@@ -957,6 +971,7 @@ function render(){
   }
  }
  if(!e.done&&e.bucket!=="ideas"&&e.kind!=="date"){const planned=isPriorityOn(e,dayKey());const pick=make("button",planned?"Remove from Today":"Add to Today");pick.onclick=()=>plan(e.id);actions.append(pick)}
+ if(shortTomorrow&&!e.done&&canPlan(e))actions.append(shortTomorrowButton(e,shortTomorrow));
  card.append(actions);
  if(view==="short"&&!e.done&&e.kind!=="date"){const control=taskGoalControl(e,availableGoals);if(control)card.append(control)}
  if(e.bucket==="long"&&!e.done){

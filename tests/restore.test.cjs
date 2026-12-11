@@ -15,7 +15,7 @@ class Node {
 }
 function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,failPrimary=false,now=[2026,11,9,12]}={}){
  const ids=new Map();
- const get=id=>{if((id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id.startsWith('related-tasks-summary-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
+ const get=id=>{if((id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
  const find=(parent,fn)=>parent.childNodes.flatMap(child=>[...(fn(child)?[child]:[]),...find(child,fn)]);
  const primary="quick-capture-v1", recovery=primary+"-recovery";
  const store=sharedStore??new Map([[primary,raw]]), writes=[], downloads=[];if(previousRecovery!==null)store.set(recovery,previousRecovery);
@@ -1497,4 +1497,29 @@ test('cancel and invalid related task text do not write, and failed storage keep
  }
  assert.match(app.status(),/couldn’t save/i);
  app.click('Cancel');assert.equal(app.entryNode(form).hidden,true);assert.deepEqual(app.writes,[]);
+});
+
+test('Short-term can add and remove a tomorrow priority without changing Today, the deadline, or the goal link',()=>{
+ const task=row('Ring supplier',{bucket:'short',due:today,goalId:'project',plannedFor:today,todayRank:0});
+ const app=load([task]);app.tab('Short-term · 1');
+ app.click('Add to tomorrow');
+ assert.equal(app.heading(),'Short-term');
+ assert.deepEqual(app.stored(),[{...task,extraPlanFor:'2026-12-10'}]);
+ assert.ok(app.entryNode('short-tomorrow-'+task.id).focused);
+ app.click('Remove from tomorrow');
+ assert.deepEqual(app.stored(),[{...task,extraPlanFor:''}]);
+ assert.ok(app.nodes('button').includes('Remove from Today'));
+});
+
+test('the Short-term shortcut follows tomorrow’s cap, excludes important dates, and leaves unsuccessful saves unchanged',()=>{
+ const task=row('Ring supplier',{bucket:'short'});
+ const date=row('Birthday',{bucket:'short',kind:'date',due:today});
+ const selections=['A','B','C'].map(id=>row(id,{plannedFor:'2026-12-10'}));
+ const app=load([task,date,...selections]);app.tab('Short-term · 2');
+ assert.equal(app.entryNode('short-tomorrow-Birthday'),undefined);
+ app.click('Add to tomorrow');assert.match(app.status(),/Tomorrow already has three/);
+ assert.deepEqual(app.stored(),[task,date,...selections]);assert.deepEqual(app.writes,[]);
+ const failed=load([task],{failPrimary:true});failed.tab('Short-term · 1');failed.click('Add to tomorrow');
+ assert.match(failed.status(),/couldn’t save tomorrow/i);
+ assert.ok(failed.nodes('button').includes('Add to tomorrow'));assert.deepEqual(failed.stored(),[task]);
 });
