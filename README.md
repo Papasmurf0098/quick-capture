@@ -107,3 +107,5 @@ To file an unplanned Inbox note as an important date, choose **Move item → Imp
 In **Short-term → Important dates**, upcoming dates appear first in calendar order, using the next occurrence for yearly dates. Past dates appear separately, most recent first. Nothing is moved, archived, or marked overdue.
 
 On **Today**, deadlines due tomorrow and important dates happening tomorrow are labeled next to the calendar date. They still appear in **Next 7 days** and are separate from anything picked in **Plan tomorrow**.
+
+If a very long task already appears in **My priorities**, its extra copy under **Deadlines & dates** uses a short preview. **On Today · Open** takes you to the priority, where **Read full note** is available. The deadline stays visible and editable.

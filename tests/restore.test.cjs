@@ -15,7 +15,7 @@ class Node {
 }
 function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,failPrimary=false,now=[2026,11,9,12]}={}){
  const ids=new Map();
- const get=id=>{if((id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
+ const get=id=>{if((id.startsWith('priority-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
  const find=(parent,fn)=>parent.childNodes.flatMap(child=>[...(fn(child)?[child]:[]),...find(child,fn)]);
  const primary="quick-capture-v1", recovery=primary+"-recovery";
  const store=sharedStore??new Map([[primary,raw]]), writes=[], downloads=[];if(previousRecovery!==null)store.set(recovery,previousRecovery);
@@ -1639,4 +1639,26 @@ test('Tomorrow is called out on Today only for the next local day, independent o
  const next=load(data,{now:[2026,11,10,8]});
  assert.ok(next.nodes('h4').includes('Due today'));assert.ok(next.nodes('h4').includes('Happening today'));
  assert.ok(!next.nodes('button').some(t=>t?.startsWith('Due tomorrow · ')));
+});
+
+test('a busy Today shows a short copy of a long picked deadline and jumps to the unchanged priority',()=>{
+ const full='First confirm the permit, then call the office. '+('Additional details for the test permit. '.repeat(15));
+ const permit=row('permit',{text:full,bucket:'short',due:today,plannedFor:today,extraPlanFor:'2026-12-10'});
+ const other=row('Call supplier',{plannedFor:today,due:today});
+ const last=row('Read schedule',{plannedFor:today});
+ const inbox=row('A waiting capture');
+ const date=row('Appointment',{bucket:'short',kind:'date',due:'2026-12-10'});
+ const goal=row('Longer project',{bucket:'long',nextStep:'Find plan'});
+ const data=[permit,other,last,inbox,date,goal], app=load(data);
+ const priority=app.entryNode('priority-'+permit.id);
+ const duplicate=app.entryNode('deadline-change-'+permit.id).parentNode.parentNode;
+ assert.ok(duplicate.childNodes[0].textContent.length<full.length);
+ assert.match(duplicate.childNodes[0].textContent,/First confirm the permit/);
+ app.click('On Today · Open');assert.ok(priority.focused);
+ const toggle=priority.childNodes.find(n=>n.tag==='button'&&n.textContent==='Read full note');toggle.onclick();
+ assert.equal(priority.childNodes[0].textContent,full);
+ assert.ok(app.nodes('span').includes('On Today'));
+ assert.ok(app.nodes('h4').includes('Due today'));assert.ok(app.cardTitles().includes(date.text));
+ assert.ok(app.nodes('button').includes('Choose next step')||app.nodes('button').includes('Edit goal'));
+ assert.deepEqual(app.stored(),data);assert.deepEqual(app.writes,[]);
 });
