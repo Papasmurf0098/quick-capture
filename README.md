@@ -133,3 +133,5 @@ If the app was left open across midnight, tapping an old Today priority control 
 When editing a yearly important date in **Short-term**, the date field opens on its next occurrence, just like the **Today** editor.
 
 An archived yearly date shows **Next if restored** in **Done** and **Search**. Restoring it keeps the original yearly rule and does not add a priority.
+
+A single capture can hold 4,000 characters. Longer pasted or dictated text stays in the draft rather than being cut off. Shorten it or use **Review separate items** when each line fits.

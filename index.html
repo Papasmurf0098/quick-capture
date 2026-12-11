@@ -81,7 +81,7 @@
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
-<form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" maxlength="4000" rows="2" required></textarea><div class="row"><button id="capture-submit" class="primary" type="submit">Capture</button><span class="hint">Type or use your keyboard mic</span><button id="review-capture-lines" type="button" aria-expanded="false" aria-controls="capture-lines-preview" hidden>Review separate items</button></div><section id="capture-lines-preview" aria-label="Separate Inbox captures" hidden><p>Each line becomes one Inbox item.</p><ol id="capture-lines-list"></ol><div class="actions"><button id="save-capture-lines" class="primary" type="button">Save separate items</button><button id="cancel-capture-lines" type="button">Cancel split</button></div><p id="capture-lines-status" role="status"></p></section><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="discard-draft" type="button">Discard draft</button></div></form><div id="status" role="status"></div><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
+<form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" aria-describedby="capture-limit" rows="2" required></textarea><p id="capture-limit" class="hint" role="status" hidden></p><div class="row"><button id="capture-submit" class="primary" type="submit">Capture</button><span class="hint">Type or use your keyboard mic</span><button id="review-capture-lines" type="button" aria-expanded="false" aria-controls="capture-lines-preview" hidden>Review separate items</button></div><section id="capture-lines-preview" aria-label="Separate Inbox captures" hidden><p>Each line becomes one Inbox item.</p><ol id="capture-lines-list"></ol><div class="actions"><button id="save-capture-lines" class="primary" type="button">Save separate items</button><button id="cancel-capture-lines" type="button">Cancel split</button></div><p id="capture-lines-status" role="status"></p></section><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="discard-draft" type="button">Discard draft</button></div></form><div id="status" role="status"></div><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
 <nav aria-label="Lists" id="views"></nav>
 <section aria-labelledby="heading"><div class="view-header"><h2 id="heading" tabindex="-1"></h2><p id="today-date" class="quiet" hidden></p></div><button id="undo-completion" type="button" hidden>Undo completion</button><div id="entries"></div></section>
 <footer><p>Entries are saved on this device in this app. No account, sync, or push reminders. Export a backup before clearing app data.</p><div class="row"><button type="button" id="export">Export backup</button><button type="button" id="import">Import backup</button><input hidden id="file" type="file" accept=".json,application/json"></div>
@@ -92,6 +92,7 @@
 </section><p id="import-result" role="status"></p></footer>
 </main><script>
 "use strict";
+const CAPTURE_LIMIT=4000;
 const KEY="quick-capture-v1", labels={inbox:"Inbox",short:"Short-term",long:"Long-term",ideas:"Ideas",done:"Done"};
 const get=id=>document.getElementById(id);
 const make=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;return node};
@@ -120,7 +121,7 @@ function restoredOccurrence(e){return humanDate(shownDate({...e,done:false}))}
 function archivedYearlyLabel(e){
  return e.kind==="date"&&e.done&&e.repeatYearly?"Archived yearly date · Next if restored: "+restoredOccurrence(e):"";
 }
-function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=4000&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&(e.kind===undefined||e.kind==="date"&&e.bucket==="short"&&realDate(e.due))&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.repeatYearly===undefined||e.kind==="date"&&e.repeatYearly===true)&&(e.completedOn===undefined||realDate(e.completedOn))&&(e.extraPlanFor===undefined||e.extraPlanFor===""||realDate(e.extraPlanFor))&&(e.extraPlanRank===undefined||Number.isSafeInteger(e.extraPlanRank)&&e.extraPlanRank>=0)&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&(e.todayRank===undefined||Number.isSafeInteger(e.todayRank)&&e.todayRank>=0)&&(e.milestone===undefined||typeof e.milestone==="string"&&e.milestone.length<=160)&&(e.milestoneReached===undefined||typeof e.milestoneReached==="boolean")&&(e.goalId===undefined||typeof e.goalId==="string")&&(e.goalStep===undefined||typeof e.goalStep==="string"&&e.goalStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
+function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=CAPTURE_LIMIT&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&(e.kind===undefined||e.kind==="date"&&e.bucket==="short"&&realDate(e.due))&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.repeatYearly===undefined||e.kind==="date"&&e.repeatYearly===true)&&(e.completedOn===undefined||realDate(e.completedOn))&&(e.extraPlanFor===undefined||e.extraPlanFor===""||realDate(e.extraPlanFor))&&(e.extraPlanRank===undefined||Number.isSafeInteger(e.extraPlanRank)&&e.extraPlanRank>=0)&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&(e.todayRank===undefined||Number.isSafeInteger(e.todayRank)&&e.todayRank>=0)&&(e.milestone===undefined||typeof e.milestone==="string"&&e.milestone.length<=160)&&(e.milestoneReached===undefined||typeof e.milestoneReached==="boolean")&&(e.goalId===undefined||typeof e.goalId==="string")&&(e.goalStep===undefined||typeof e.goalStep==="string"&&e.goalStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
 const RECOVERY_KEY=KEY+"-recovery";
 let unreadable=null,recoveryCopy=null,loadedRaw=null,readBlocked=false,sessionChanges=false;
 function storageNotice(){
@@ -183,6 +184,7 @@ function update(id,fields,message,undoId=null,diskError=""){return save(entries.
 const newId=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random();
 function add(text){
  text=text.trim();if(!text)return false;
+ if(text.length>CAPTURE_LIMIT){announce("One item can hold up to 4,000 characters. Your full draft is still here.");return false}
  const bucket=view==="ideas"?"ideas":"inbox";
  const id=newId();
  return save([{id,text,bucket,done:false,created:Date.now(),due:""},...entries],bucket==="ideas"?"Idea saved.":"Captured in Inbox.",null,"Couldn’t save this capture. Your text is still here; try again or copy it.");
@@ -1335,15 +1337,20 @@ const lineToggle=get("review-capture-lines"), linePreview=get("capture-lines-pre
 const lineSave=get("save-capture-lines"), lineNote=get("capture-lines-status");
 let pendingLines=null;
 function splitCaptureLines(text=""){
- if(view==="ideas"||text.length>4000)return [];
+ if(view==="ideas"||text.length>30*(CAPTURE_LIMIT+2))return [];
  const lines=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
- return lines.length>=2&&lines.length<=30?lines:[];
+ return lines.length>=2&&lines.length<=30&&lines.every(line=>line.length<=CAPTURE_LIMIT)?lines:[];
 }
 function syncCaptureLines(){
  if(pendingLines&&(pendingLines.raw!==captureInput.value||view==="ideas")){
   pendingLines=null;
  }
- lineToggle.hidden=splitCaptureLines(captureInput.value).length===0;
+ const canSplit=splitCaptureLines(captureInput.value).length>0;
+ lineToggle.hidden=!canSplit;
+ const limit=get("capture-limit"),tooLong=captureInput.value.trim().length>CAPTURE_LIMIT;
+ const message=tooLong?"One item can hold up to 4,000 characters. "+(canSplit?"Shorten it or use Review separate items.":"Shorten it before saving."):"";
+ limit.hidden=!tooLong;
+ if(limit.textContent!==message)limit.textContent=message;
  lineToggle.setAttribute("aria-expanded",String(pendingLines!==null));
  linePreview.hidden=pendingLines===null;
  get("capture-submit").textContent=view==="ideas"?"Save idea":pendingLines?"Capture as one":"Capture";
@@ -1402,7 +1409,7 @@ function rememberDraft(){
 }
 try{
  savedDraft=localStorage.getItem(DRAFT_KEY);
- if(savedDraft&&savedDraft.length<=4000){captureInput.value=savedDraft;draftStatus("Draft restored.")}
+ if(savedDraft){captureInput.value=savedDraft;draftStatus("Draft restored.")}
 }catch{}
 showCapture(false,false);
 captureInput.oninput=()=>{rememberDraft();syncCaptureLines()};

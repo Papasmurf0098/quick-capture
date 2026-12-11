@@ -19,6 +19,7 @@ function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery
  const find=(parent,fn)=>parent.childNodes.flatMap(child=>[...(fn(child)?[child]:[]),...find(child,fn)]);
  const primary="quick-capture-v1", recovery=primary+"-recovery";
  const store=sharedStore??new Map([[primary,raw]]), writes=[], downloads=[];if(previousRecovery!==null)store.set(recovery,previousRecovery);
+ get("thought").value="";
  const date=class extends Date {constructor(...xs){super(...(xs.length?xs:now))}};
  vm.runInNewContext(script,{Date:date,Blob,setTimeout(){},URL:{createObjectURL(blob){downloads.push(blob);return "blob:test"}},document:{body:new Node("body"),getElementById:get,createElement:tag=>new Node(tag),addEventListener(){}},localStorage:{getItem(k){return store.get(k)??null},setItem(k,v){if(k===primary&&failPrimary||k===recovery&&failRecovery)throw Error('Storage full');writes.push(k);store.set(k,v)},removeItem(k){store.delete(k)}}});
  const preview=rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}});
@@ -2155,4 +2156,29 @@ test('an archived leap-day preview skips common years and does not rewrite the o
  const app=load([leap]);app.tab('Done · 1');
  assert.ok(app.nodes('div').includes('Archived yearly date · Next if restored: Tue, Feb 29, 2028'));
  assert.deepEqual(app.stored(),[leap]);assert.deepEqual(app.writes,[]);
+});
+
+test('an oversized single capture stays intact and recoverable until shortened',()=>{
+ const existing=[row('Existing')],sharedStore=new Map([['quick-capture-v1',JSON.stringify(existing)]]);
+ const long='x'.repeat(4001),app=load(existing,{sharedStore});
+ app.typeDraft(long);app.capture(long);
+ assert.deepEqual(app.stored(),existing);
+ assert.equal(app.draft(),long);
+ assert.equal(app.captureOpen(),true);
+ assert.match(app.status(),/4,000 characters/);
+ const reopened=load(existing,{sharedStore});
+ assert.equal(reopened.draft(),long);
+ const shortened=long.slice(0,-1);
+ reopened.typeDraft(shortened);reopened.capture(shortened);
+ assert.equal(reopened.stored()[0].text,shortened);
+ assert.equal(load(existing,{sharedStore}).draft(),'');
+});
+
+test('a long multiline capture can be saved as separate entries if each fits',()=>{
+ const lines=['A'.repeat(2500),'B'.repeat(2500)];
+ const app=load([]);app.jumpToCapture();app.typeDraft(lines.join('\n'));
+ assert.equal(app.batchButtonVisible(),true);
+ app.batchOpen();assert.deepEqual(app.batchLines(),lines);
+ app.batchSave();assert.deepEqual(app.stored().map(e=>e.text),lines);
+ assert.equal(app.draft(),'');
 });
