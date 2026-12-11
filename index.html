@@ -82,7 +82,7 @@
 const KEY="quick-capture-v1", labels={inbox:"Inbox",short:"Short-term",long:"Long-term",ideas:"Ideas",done:"Done"};
 const get=id=>document.getElementById(id);
 const make=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;return node};
-let entries=[],view="today",undoDoneId=null,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all",reviewOrder="newest",laterDatesOpen=false,searchFilter="all",undatedPickOpen=false;
+let entries=[],view="today",undoDoneId=null,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all",reviewOrder="newest",laterDatesOpen=false,searchFilter="all",undatedPickOpen=false,pastPrioritiesOpen=false;
 const views={today:"Today",inbox:labels.inbox,short:labels.short,long:labels.long,done:labels.done,search:"Search"};
 function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 let viewedDay=dayKey();
@@ -485,7 +485,7 @@ function inboxNotePreview(e,line){
  return toggle;
 }
 function todayView(root){
- const today=dayKey();viewedDay=today;
+ const today=dayKey();if(viewedDay!==today)pastPrioritiesOpen=false;viewedDay=today;
  get("today-date").textContent=humanDate(today);
  const active=entries.filter(e=>!e.done&&e.bucket!=="ideas");
  const priorities=prioritiesOn(today);
@@ -547,9 +547,11 @@ function todayView(root){
    pick.onclick=()=>{
     if(kind==="inbox")reviewReceipt="";
     if(inLater)laterDatesOpen=true;
+    if(kind==="past")pastPrioritiesOpen=true;
     plan(e.id);
     if(kind==="inbox")(get("review-inbox-summary")??get("heading")).focus();
     else if(inLater)(get("later-dates-summary")??get("heading")).focus();
+    else if(kind==="past"&&isPriorityOn(entries.find(item=>item.id===e.id),today))(get("past-priorities-summary")??get("priority-"+e.id)??get("heading")).focus();
    };
    actions.append(pick);
   }
@@ -644,7 +646,14 @@ function todayView(root){
  }
  dueSection.append(dateForm());
  const past=active.filter(e=>canPlan(e)&&!isPriorityOn(e,today)&&planDays(e).some(day=>day<today));
- if(past.length){const unfinished=section("Previously planned");const details=make("details");details.append(make("summary","Unfinished priorities · "+past.length));for(const e of past)details.append(row(e,"past"));unfinished.append(details)}
+ if(past.length){
+  const unfinished=section("Previously planned"),details=make("details");
+  details.id="past-priorities";details.open=pastPrioritiesOpen;
+  details.ontoggle=()=>{if(details.isConnected!==false)pastPrioritiesOpen=details.open};
+  const summary=make("summary","Unfinished priorities · "+past.length);summary.id="past-priorities-summary";details.append(summary);
+  for(const e of past)details.append(row(e,"past"));
+  unfinished.append(details);
+ }else pastPrioritiesOpen=false;
  const goals=active.filter(e=>e.bucket==="long");
  fill(section("Long-term goals"),goals.filter(e=>e.hideGoalPreview!==true),"goal",goals.length
   ?"All goal previews are hidden. Manage them in Long-term."
