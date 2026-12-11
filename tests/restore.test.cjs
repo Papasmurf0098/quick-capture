@@ -1600,3 +1600,28 @@ test('planned and goal-linked captures cannot be converted; cancellation and sto
  assert.equal(app.entryNode(field).value,'2026-12-11');assert.deepEqual(app.stored(),[task]);
  app.click('Cancel');assert.equal(app.entryNode(form),undefined);assert.deepEqual(app.writes,[]);
 });
+
+test('Important dates shows upcoming occurrences first and past dates newest first, without modifying the stored list',()=>{
+ const date=(id,due,more)=>row(id,{bucket:'short',kind:'date',due,...more});
+ const data=[date('Old gathering','2026-05-01'),date('Far away','2027-07-24'),date('Recent gathering','2026-12-07'),
+  date('Annual dinner','2022-12-11',{repeatYearly:true}),date('Happening today',today),
+  date('Anniversary passed this year','2022-11-16',{repeatYearly:true}),date('Archived event',today,{done:true}),
+  row('A real deadline',{bucket:'short',due:today,plannedFor:today,extraPlanFor:'2026-12-10'})];
+ const app=load(data);app.tab('Short-term · 7');app.shortFilter('event');
+ assert.deepEqual(app.nodes('h3'),['Upcoming dates','Past dates']);
+ assert.deepEqual(app.cardTitles(),['Happening today','Annual dinner','Far away','Anniversary passed this year','Recent gathering','Old gathering']);
+ const old=app.entryNode('entry-Old gathering');
+ assert.equal(old.parentNode.childNodes[0].textContent,'Past dates');
+ const yearly=app.entryNode('entry-Anniversary passed this year');
+ assert.equal(yearly.parentNode.childNodes[0].textContent,'Upcoming dates');
+ app.tab('Today');assert.deepEqual(app.order(),['A real deadline']);
+ assert.deepEqual(app.stored(),data);assert.deepEqual(app.writes,[]);
+});
+
+test('a past-only Important dates view labels dates as past rather than overdue',()=>{
+ const item=row('Concert',{bucket:'short',kind:'date',due:yesterday});
+ const app=load([item]);app.tab('Short-term · 1');app.shortFilter('event');
+ assert.deepEqual(app.nodes('h3'),['Past dates']);
+ assert.ok(!app.nodes('div').some(t=>t&&t.includes('Overdue')));
+ assert.deepEqual(app.cardTitles(),[item.text]);assert.deepEqual(app.writes,[]);
+});

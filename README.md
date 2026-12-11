@@ -103,3 +103,5 @@ On a Short-term task, **Task options** holds **Edit** and **Move item**. Complet
 Use **Archive idea** in Ideas to put an idea away without deleting it. **Undo archive** brings it back immediately. Later, find it under **Done → Archived ideas**, or in Search under **Done & archived**, and tap **Restore**. Archiving never counts as completing a task.
 
 To file an unplanned Inbox note as an important date, choose **Move item → Important date…**, choose the day, and tap **Save as important date**. The original note becomes the date entry. This option does not appear for goal-linked notes or tasks already picked for today or later.
+
+In **Short-term → Important dates**, upcoming dates appear first in calendar order, using the next occurrence for yearly dates. Past dates appear separately, most recent first. Nothing is moved, archived, or marked overdue.

@@ -806,7 +806,7 @@ const shortFilters={
 function showShortFilter(all,root){
  const shown=shortFilter==="all"?all:shortFilter==="event"?all.filter(e=>e.kind==="date"):
   all.filter(e=>e.kind!=="date"&&realDate(e.due)===(shortFilter==="deadline"));
- if(shortFilter==="deadline"||shortFilter==="event"){const today=dayKey();shown.sort((a,b)=>shownDate(a,today).localeCompare(shownDate(b,today)))}
+ if(shortFilter==="deadline")shown.sort((a,b)=>a.due.localeCompare(b.due));
  if(all.length||shortFilter!=="all"){
   const bar=make("div");bar.id="short-filter-bar";
   const label=make("label","Show");label.htmlFor="short-filter";
@@ -945,11 +945,26 @@ function groupShortDeadlines(list,root){
   ["Due today",list.filter(e=>e.due===today)],
   ["Upcoming",list.filter(e=>e.due>today)]
  ].filter(([,items])=>items.length);
- if(buckets.length<2)return null;
+ return buckets.length<2?null:shortDateSections(root,"short-deadline-",buckets);
+}
+function groupImportantDates(list,root){
+ const today=dayKey(), upcoming=[],past=[];
+ for(const item of list){
+  const date=shownDate(item,today);
+  (date>=today?upcoming:past).push({item,date});
+ }
+ upcoming.sort((a,b)=>a.date.localeCompare(b.date));
+ past.sort((a,b)=>b.date.localeCompare(a.date));
+ return shortDateSections(root,"short-event-",[
+  ["Upcoming dates",upcoming.map(record=>record.item)],["Past dates",past.map(record=>record.item)]
+ ]);
+}
+function shortDateSections(root,prefix,buckets){
  const target=new Map();
  for(const [label,items] of buckets){
+  if(!items.length)continue;
   const wrap=make("section");wrap.className="short-deadline-group";
-  const heading=make("h3",label);heading.id="short-deadline-"+label.toLowerCase().replace(" ","-");
+  const heading=make("h3",label);heading.id=prefix+label.toLowerCase().replace(" ","-");
   wrap.setAttribute("aria-labelledby",heading.id);
   wrap.append(heading);root.append(wrap);
   for(const item of items)target.set(item,wrap);
@@ -991,11 +1006,13 @@ function render(){
  const all=entries.filter(e=>group(e)===view), list=view==="short"?showShortFilter(all,get("entries")):all;
  if(!list.length){const p=make("p",view==="inbox"?"Inbox is clear. Tap New capture to add a thought.":view==="short"?shortFilters[shortFilter].empty:"Nothing here yet.");p.className="empty";get("entries").append(p)}
  const groups=view==="done"?groupDone(list,get("entries")):
-  view==="short"&&shortFilter==="deadline"?groupShortDeadlines(list,get("entries")):null;
+  view==="short"&&shortFilter==="deadline"?groupShortDeadlines(list,get("entries")):
+  view==="short"&&shortFilter==="event"?groupImportantDates(list,get("entries")):null;
  const linkedByGoal=view==="long"?stepsByGoal():null;
  const shortTomorrow=view==="short"?tomorrowKey():null;
  const availableGoals=view==="short"?entries.filter(e=>e.bucket==="long"&&!e.done&&e.id):[];
- for(const e of list){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const shortTask=view==="short"&&!e.done&&e.kind!=="date",shortDue=shortTask&&realDate(e.due);
+ const displayedItems=view==="short"&&shortFilter==="event"?groups.keys():list;
+ for(const e of displayedItems){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const shortTask=view==="short"&&!e.done&&e.kind!=="date",shortDue=shortTask&&realDate(e.due);
  const late=shortDue&&e.due<dayKey();
  const meta=make("div",e.kind==="date"?(e.done?"Archived date · ":"Important date · ")+humanDate(shownDate(e))+yearlyLabel(e):shortDue?(late?"Overdue · ":"Due · ")+humanDate(e.due):"Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due&&e.bucket!=="ideas"&&view!=="short"?" · Due "+e.due:""));
  meta.className=late?"meta overdue":"meta";card.append(make("p",e.text),meta);
