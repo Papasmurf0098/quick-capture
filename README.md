@@ -129,3 +129,5 @@ In Search, exact titles come first, then titles containing the phrase, then titl
 When you have at least five active long-term goals, **Long-term → Jump to a goal** takes you straight to the chosen card. It doesn’t reorder or hide goals, or change Today.
 
 If the app was left open across midnight, tapping an old Today priority control refreshes the view first. Nothing is added, removed, or reordered until you choose again.
+
+When editing a yearly important date in **Short-term**, the date field opens on its next occurrence, just like the **Today** editor.

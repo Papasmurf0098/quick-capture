@@ -1261,8 +1261,15 @@ function render(){
  if(shortDue){meta.textContent=late?"Overdue · ":"Due · ";meta.append(deadlineToggle(e,card,{source:"short"}))}
  const actions=make("div");actions.className="actions";{const kind=archiveKind(e);const done=make("button",e.done?"Restore":kind?"Archive "+kind:"Mark done");if(kind==="idea")done.className="archive-idea";done.onclick=()=>{if(e.done){restore(e);get("heading").focus()}else markDone(e)};actions.append(done)}if(!shortTask)actions.append(editButton(e,card,!e.done&&e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")));
  if(!e.done&&e.kind==="date"){
-  const date=make("input");date.type="date";date.value=e.due;date.required=true;date.setAttribute("aria-label","Change important date");
-  date.onchange=()=>{if(!realDate(date.value)){date.value=e.due;announce("Keep a valid date or archive this entry.");return}update(e.id,{due:date.value},"Important date updated.");(get("entry-"+e.id)??get("heading")).focus()};
+  const displayed=shownDate(e);
+  const date=make("input");date.type="date";date.value=displayed;date.required=true;date.setAttribute("aria-label","Change important date");
+  date.onchange=()=>{
+   if(!realDate(date.value)){date.value=displayed;announce("Keep a valid date or archive this entry.");return}
+   if(date.value===displayed)return;
+   const occurrence=shownDate({...e,due:date.value});
+   if(update(e.id,{due:date.value},"Important date saved for "+humanDate(occurrence)+".",null,"Couldn’t save this date. Your original date is unchanged."))(get("entry-"+e.id)??get("heading")).focus();
+   else date.value=displayed;
+  };
   const yearly=yearlyControl("yearly-"+e.id,e.repeatYearly===true);
   yearly.box.onchange=()=>{
    const enabled=yearly.box.checked;

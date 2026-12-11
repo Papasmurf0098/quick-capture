@@ -2104,3 +2104,30 @@ test('tomorrow labels for otherwise identical visible choices are unique',()=>{
  assert.ok(options.every(label=>label.includes('inbox')));
  assert.deepEqual(app.writes,[]);
 });
+
+test('Short-term edits the upcoming yearly date, not its historical starting year',()=>{
+ const event=row('Annual visit',{bucket:'short',kind:'date',due:'2018-12-14',repeatYearly:true});
+ const original=[event,...active(1)];
+ const app=load(original);
+ app.tab('Short-term · 1');app.shortFilter('event');
+ const input=app.entryNode('entry-Annual visit').childNodes.flatMap(n=>n.childNodes).find(n=>n.tag==='input'&&n.type==='date');
+ assert.equal(input.value,'2026-12-14');
+ input.onchange();assert.deepEqual(app.writes,[]);
+ input.value='2026-12-17';input.onchange();
+ assert.deepEqual(app.stored(),[{...event,due:'2026-12-17'},original[1]]);
+ assert.ok(app.nodes('div').some(text=>text?.includes('Dec 17')&&text?.includes('Repeats yearly')));
+});
+
+test('Short-term restores the visible date when an invalid edit or failed write occurs',()=>{
+ const event=row('Anniversary',{bucket:'short',kind:'date',due:'2018-12-14',repeatYearly:true});
+ const app=load([event],{failPrimary:true});app.tab('Short-term · 1');app.shortFilter('event');
+ const card=app.entryNode('entry-Anniversary');
+ const input=card.childNodes.flatMap(n=>n.childNodes).find(n=>n.tag==='input'&&n.type==='date');
+ for(const date of ['', '2026-12-18']){
+  input.value=date;input.onchange();
+  assert.equal(input.value,'2026-12-14');
+  assert.deepEqual(app.stored(),[event]);
+  assert.deepEqual(app.writes,[]);
+ }
+ assert.match(app.status(),/original date is unchanged/);
+});
