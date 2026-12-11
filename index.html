@@ -928,20 +928,22 @@ function searchView(root){
  root.append(label,input,filterBar,summary,results);
  function refresh(){
   results.replaceChildren();
-  const query=searchKey(searchQuery).trim();
+  const query=searchKey(searchQuery).trim().replace(/\s+/g," ");
   if(!query&&searchFilter==="all"){summary.textContent="Type a word to find a saved item, or choose a category.";return}
   const words=query?query.split(/\s+/):[];
   const matches=[];
   for(const e of entries){
    if(searchFilter!=="all"&&searchType(e)!==searchFilter)continue;
-   if(!query){matches.push({e});continue}
+   if(!query){matches.push({e,rank:0});continue}
    const text=searchKey([e.text,e.nextStep||"",e.milestone||""].join(" "));
    const firstMove=searchType(e)==="task"||(e.done&&e.bucket!=="ideas"&&e.bucket!=="long"&&e.kind!=="date")?firstStepText(e):"";
    const startsWith=firstMove?searchKey(firstMove):"";
    if(!words.every(word=>text.includes(word)||startsWith.includes(word)))continue;
-   matches.push({e,matchedFirstMove:words.some(word=>!text.includes(word))?firstMove:""});
+   const title=searchKey(e.text).trim().replace(/\s+/g," ");
+   const rank=title===query?3:title.includes(query)?2:words.every(word=>title.includes(word))?1:0;
+   matches.push({e,rank,matchedFirstMove:words.some(word=>!text.includes(word))?firstMove:""});
   }
-  matches.sort((a,b)=>b.e.created-a.e.created);
+  matches.sort((a,b)=>b.rank-a.rank||b.e.created-a.e.created);
   summary.textContent=matches.length
    ?matches.length+(query?(matches.length===1?" match":" matches"):(matches.length===1?" item":" items"))
    :searchFilter==="all"?"No matching items."
@@ -949,7 +951,7 @@ function searchView(root){
   for(const {e,matchedFirstMove} of matches){
    const card=make("article");card.className="entry";card.append(make("p",e.text));
    const label=make("div",(e.done&&e.bucket==="ideas"?"Archived idea":labels[group(e)])+(e.due&&e.bucket!=="ideas"?(e.kind==="date"?" · Important date: ":" · Due ")+humanDate(shownDate(e))+yearlyLabel(e):""));label.className="meta";card.append(label);
-   if(e.nextStep){const step=make("div","Next: "+e.nextStep);step.className="quiet";card.append(step)}
+   if(e.nextStep){const step=make("div","Next: "+e.nextStep);step.className="quiet goal-next-preview";card.append(step)}
    if(e.milestone)card.append(milestoneLine(e));
    if(matchedFirstMove){const cue=make("div","Start with: "+matchedFirstMove);cue.className="quiet first-step-line";card.append(cue)}
    const actions=make("div");actions.className="actions";

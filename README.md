@@ -123,3 +123,5 @@ Today puts **My priorities**, **Deadlines & dates**, and **Long-term goals** fir
 When more than five task deadlines are due later this week (after tomorrow), Today shows the three closest first and puts the rest under **Show more deadlines this week**. Overdue items, today and tomorrow’s deadlines, and every important date this week stay visible.
 
 In **Today → Review Inbox**, use **Move to… → Important date…** on an unplanned capture. Pick the day and save to move the original note under **Deadlines & dates**, without retyping it, changing a plan, or leaving the Inbox review.
+
+In Search, exact titles come first, then titles containing the phrase, then titles with the words in any order. Matches from next steps, milestones, or **Start with** still appear. Within each group, newer entries come first.

@@ -1965,3 +1965,20 @@ test('filing the last note from Today focuses the receipt, while save failure ke
  assert.match(failed.status(),/unchanged/);
  assert.deepEqual(failed.stored(),[task]);assert.deepEqual(failed.writes,[]);
 });
+
+test('Search ranks exact titles and phrases before scattered words or supporting fields',()=>{
+ const data=[
+  row('new scattered',{text:'Paper notes about a model',created:60}),
+  row('new cue',{text:'Gather supplies',bucket:'short',firstStep:'Open the paper model instructions',created:50}),
+  row('new goal',{text:'Weekend project',bucket:'long',nextStep:'Check the paper model instructions',created:40}),
+  row('older phrase',{text:'Print the paper model instructions',created:20}),
+  row('old exact',{text:'Páper model',created:10}),
+  row('unrelated',{text:'Order paper supplies',created:80})
+ ];
+ const app=load(data);app.tab('Search');app.search('  PAPER   model ');
+ assert.deepEqual(app.cardTitles(),['Páper model','Print the paper model instructions','Paper notes about a model','Gather supplies','Weekend project']);
+ app.filterSearch('goal');assert.deepEqual(app.cardTitles(),['Weekend project']);
+ app.filterSearch('all');app.search('model paper');
+ assert.deepEqual(app.cardTitles(),['Paper notes about a model','Print the paper model instructions','Páper model','Gather supplies','Weekend project']);
+ assert.deepEqual(app.writes,[]);
+});
