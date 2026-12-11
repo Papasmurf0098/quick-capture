@@ -1293,3 +1293,29 @@ test('an unfinished next step keeps the general Edit goal action',()=>{
  assert.ok(app.nodes('button').includes('Edit goal'));
  assert.ok(!app.nodes('button').includes('Choose next step'));
 });
+
+test('Search finds a task by its Start with note and shows why it matched',()=>{
+ const task=row('Fix the bench',{bucket:'short',firstStep:'Find the café receipt',plannedFor:today});
+ const other=row('Café bookmark',{bucket:'ideas'});
+ const app=load([task,other]);app.tab('Search');
+ app.search('bench cafe');assert.deepEqual(app.cardTitles(),['Fix the bench']);
+ assert.ok(app.nodes('div').includes('Start with: Find the café receipt'));
+ app.filterSearch('idea');assert.deepEqual(app.cardTitles(),[]);
+ app.filterSearch('task');app.search('bench');
+ assert.deepEqual(app.cardTitles(),['Fix the bench']);
+ assert.ok(!app.nodes('div').includes('Start with: Find the café receipt'));
+ app.search('receipt');app.click('Open item');app.tab('Search');
+ assert.equal(app.searchQueryValue(),'receipt');assert.equal(app.searchFilterValue(),'task');
+ assert.deepEqual(app.stored(),[task,other]);assert.deepEqual(app.writes,[]);
+});
+
+test('Search finds saved first moves in Done while leaving milestones searchable',()=>{
+ const goal=row('Plan a trip',{bucket:'long',milestone:'Train tickets booked'});
+ const done=row('Call agent',{bucket:'short',done:true,firstStep:'Find the dossier'});
+ const legacy=row('Legacy entry',{firstStep:9});
+ const app=load([goal,done,legacy]);app.tab('Search');
+ app.search('dossier');app.filterSearch('done');assert.deepEqual(app.cardTitles(),[done.text]);
+ app.filterSearch('all');app.search('train booked');assert.deepEqual(app.cardTitles(),[goal.text]);
+ assert.ok(app.nodes('div').includes('Milestone: Train tickets booked'));
+ assert.deepEqual(app.writes,[]);
+});

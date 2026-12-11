@@ -81,3 +81,5 @@ In **Short-term**, tap the underlined date or **Add deadline**, then choose **Sa
 To capture several tasks at once, put each on its own line and choose **Review separate items**. Check the list and tap **Save N items**. Ordinary **Capture** still saves everything as one note, including its line breaks.
 
 When a goal on **Today** has no next step or you finish its current one, **Choose next step** opens that goal’s existing next-step field in **Long-term**. Saving a new step keeps the completed history and does not add it to Today or tomorrow.
+
+**Search** also finds tasks by their optional **Start with** text. If that text helps a result match, it appears under the task title so you can tell why the task came up.
