@@ -54,6 +54,9 @@
 .deadline-editor button{min-height:44px}
 .deadline-editor p{margin:4px 0 0}
 .deadline-editor p:empty{display:none}
+.first-step-line{overflow-wrap:anywhere}
+.first-step-field{min-width:0;width:100%;max-width:100%;min-height:44px;font-size:16px}
+.edit-entry button{min-height:44px}
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -159,13 +162,21 @@ function add(text){
  const id=newId();
  return save([{id,text,bucket,done:false,created:Date.now(),due:""},...entries],bucket==="ideas"?"Idea saved.":"Captured in Inbox.",null,"Couldn’t save this capture. Your text is still here; try again or copy it.");
 }
-function editButton(e,card){
+const firstStepText=e=>typeof e.firstStep==="string"&&e.firstStep.length<=120?e.firstStep.trim():"";
+function editButton(e,card,allowFirstStep=false){
  const edit=make("button","Edit");edit.type="button";edit.setAttribute("aria-label","Edit "+e.text);
  edit.onclick=()=>{
   const form=make("form");form.className="edit-entry";
   const label=make("label","Edit captured text"), field=make("textarea");
   field.id="edit-"+e.id;label.htmlFor=field.id;field.value=e.text;field.maxLength=4000;field.required=true;field.rows=2;
   const actions=make("div");actions.className="actions";
+  let stepField,stepLabel;
+  if(allowFirstStep){
+   stepLabel=make("label","Start with (optional)");stepField=make("input");
+   stepField.id="first-step-"+e.id;stepField.type="text";stepField.className="first-step-field";
+   stepLabel.htmlFor=stepField.id;stepField.value=firstStepText(e);stepField.maxLength=120;
+   stepField.placeholder="e.g. Open the statement";
+  }
   const saveEdit=make("button","Save edit");saveEdit.className="primary";saveEdit.type="submit";
   const cancel=make("button","Cancel");cancel.type="button";
   const warning=make("p","");warning.setAttribute("role","status");
@@ -173,12 +184,20 @@ function editButton(e,card){
   form.onsubmit=event=>{
    event.preventDefault();const revised=field.value.trim();
    if(!revised||revised.length>4000){warning.textContent="Enter between 1 and 4,000 characters.";field.focus();return}
-   if(revised===e.text){cancel.onclick();return}
-   if(update(e.id,{text:revised},"Item updated."))get("heading").focus();
-   else warning.textContent="This edit wasn’t saved. Copy your text before loading the latest entries.";
+   const nextStep=stepField?stepField.value.trim():firstStepText(e);
+   if(nextStep.length>120){warning.textContent="Keep the first step under 121 characters.";stepField.focus();return}
+   const changeStep=Boolean(stepField&&nextStep!==firstStepText(e));
+   if(revised===e.text&&!changeStep){cancel.onclick();return}
+   const patch={text:revised,...(changeStep?{firstStep:nextStep||undefined}:{})};
+   if(update(e.id,patch,"Item updated.",null,"Couldn’t save this edit.")){
+    (allowFirstStep?get("priority-"+e.id)??get("heading"):get("heading")).focus();
+   }else warning.textContent="Your edits are still here. Try again or copy them before leaving.";
   };
   field.onkeydown=event=>{if(event.key==="Escape"){event.preventDefault();cancel.onclick()}};
-  actions.append(saveEdit,cancel);form.append(label,field,actions,warning);card.append(form);edit.disabled=true;field.focus();
+  if(stepField)stepField.onkeydown=field.onkeydown;
+  actions.append(saveEdit,cancel);form.append(label,field);
+  if(stepField)form.append(stepLabel,stepField);
+  form.append(actions,warning);card.append(form);edit.disabled=true;field.focus();
  };
  return edit;
 }
@@ -457,7 +476,11 @@ function todayView(root){
    if(isPriorityOn(e,tomorrowKey())){const tomorrow=make("div","On tomorrow");tomorrow.className="meta";card.append(tomorrow)}
   }
   if(kind==="priority"){
-   card.id="priority-"+e.id;card.tabIndex=-1;actions.append(editButton(e,card));
+   card.id="priority-"+e.id;card.tabIndex=-1;
+   if(e.bucket!=="long"&&firstStepText(e)){
+    const cue=make("p","Start with: "+firstStepText(e));cue.className="meta first-step-line";card.append(cue);
+   }
+   actions.append(editButton(e,card,e.bucket!=="long"));
    const done=make("button","Mark done");done.onclick=()=>markDone(e);actions.append(done);
    if(e!==priorities[0]){
     const first=make("button","Put first");first.type="button";first.setAttribute("aria-label","Put "+e.text+" first");first.onclick=()=>putFirst(e.id);actions.append(first);
