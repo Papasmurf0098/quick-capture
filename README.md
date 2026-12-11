@@ -69,3 +69,5 @@ Under **Deadlines & dates** on Today, tap a task’s underlined due date to chan
 For a task you picked on **Today**, open **Edit** to add an optional **Start with** note, such as “Open the statement.” It stays with the task if you pick it again. No dates or priorities change. Goal next steps are edited separately.
 
 In **Today → Review Inbox**, tap **Add deadline** to date a capture or tap an existing deadline to change or clear it. The capture stays in Inbox, and your priority picks do not change.
+
+**Short-term → Show → With a deadline** separates overdue, due-today, and upcoming tasks when more than one group is present. Dates remain in order within each group, and **All items** is unchanged.

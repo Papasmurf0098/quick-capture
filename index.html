@@ -46,7 +46,8 @@
 #today-undated-form select{width:100%;min-width:0;min-height:44px;font-size:16px}
 #today-undated-form button{min-height:44px}
  .done-group{margin:16px 0 22px}
-.done-group h3{font-size:1rem;color:var(--blue);margin:0 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.done-group h3,.short-deadline-group h3{font-size:1rem;color:var(--blue);margin:0 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.short-deadline-group{margin:16px 0 22px}
 .deadline-edit-toggle{min-height:44px;padding:3px 4px;color:var(--blue);background:transparent;border:0;text-decoration:underline;text-underline-offset:3px;font-size:inherit}
 .deadline-editor{margin:5px 0 9px;padding:8px;border-inline-start:2px solid var(--line)}
 .deadline-editor label{display:block;font-size:.875rem;color:var(--sub)}
@@ -761,6 +762,24 @@ function groupDone(list,root){
  }
  return target;
 }
+function groupShortDeadlines(list,root){
+ const today=dayKey();
+ const buckets=[
+  ["Overdue",list.filter(e=>e.due<today)],
+  ["Due today",list.filter(e=>e.due===today)],
+  ["Upcoming",list.filter(e=>e.due>today)]
+ ].filter(([,items])=>items.length);
+ if(buckets.length<2)return null;
+ const target=new Map();
+ for(const [label,items] of buckets){
+  const wrap=make("section");wrap.className="short-deadline-group";
+  const heading=make("h3",label);heading.id="short-deadline-"+label.toLowerCase().replace(" ","-");
+  wrap.setAttribute("aria-labelledby",heading.id);
+  wrap.append(heading);root.append(wrap);
+  for(const item of items)target.set(item,wrap);
+ }
+ return target;
+}
 function render(){
  reviewStatusNode=null;
  get("today-date").hidden=view!=="today";
@@ -782,7 +801,8 @@ function render(){
  }
  const all=entries.filter(e=>group(e)===view), list=view==="short"?showShortFilter(all,get("entries")):all;
  if(!list.length){const p=make("p",view==="inbox"?"Inbox is clear. Tap New capture to add a thought.":view==="short"?shortFilters[shortFilter].empty:"Nothing here yet.");p.className="empty";get("entries").append(p)}
- const doneGroups=view==="done"?groupDone(list,get("entries")):null;
+ const groups=view==="done"?groupDone(list,get("entries")):
+  view==="short"&&shortFilter==="deadline"?groupShortDeadlines(list,get("entries")):null;
  const linkedByGoal=view==="long"?stepsByGoal():null;
  const availableGoals=view==="short"?entries.filter(e=>e.bucket==="long"&&!e.done&&e.id):[];
  for(const e of list){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const shortDue=view==="short"&&e.kind!=="date"&&realDate(e.due);
@@ -810,7 +830,7 @@ function render(){
   if(linked?.open.length)card.append(openGoalTasks(linked.open));
   if(linked?.done.length)card.append(goalHistory(linked.done));
  }
- (doneGroups?.get(e)??get("entries")).append(card)}
+ (groups?.get(e)??get("entries")).append(card)}
 }
 get("undo-completion").onclick=()=>{
  const item=entries.find(e=>e.id===undoDoneId&&e.done);if(!item)return;

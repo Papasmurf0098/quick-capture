@@ -1101,3 +1101,31 @@ test('the Inbox deadline action stays off Today when the item is already picked'
  assert.ok(!app.nodes('button').includes('Add deadline'));
  assert.ok(!app.review());
 });
+
+test('the Short-term deadline filter separates urgency groups and keeps date order within them',()=>{
+ const rows=[
+  row('Last due',{bucket:'short',due:'2026-12-29',extraPlanFor:'2026-12-10'}),
+  row('Due today',{bucket:'short',due:today,plannedFor:today}),
+  row('Newest past due',{bucket:'short',due:'2026-12-07'}),
+  row('Important event',{bucket:'short',due:today,kind:'date'}),
+  row('Soonest next',{bucket:'short',due:'2026-12-10'}),
+  row('Oldest past due',{bucket:'short',due:'2026-12-01'}),
+  row('No deadline',{bucket:'short'})
+ ];
+ const app=load(rows);app.tab('Short-term · 7');app.shortFilter('deadline');
+ assert.deepEqual(app.nodes('h3'),['Overdue','Due today','Upcoming']);
+ assert.deepEqual(app.cardTitles(),['Oldest past due','Newest past due','Due today','Soonest next','Last due']);
+ assert.equal(app.writes.length,0);
+ app.shortFilter('all');
+ assert.deepEqual(app.nodes('h3'),[]);
+ assert.deepEqual(app.cardTitles(),rows.map(e=>e.text));
+});
+
+test('one deadline group needs no redundant header and opening a search result still works',()=>{
+ const rows=[row('Needle',{bucket:'short',due:today}),row('Another late task',{bucket:'short',due:today})];
+ const app=load(rows);app.tab('Short-term · 2');app.shortFilter('deadline');
+ assert.deepEqual(app.nodes('h3'),[]);
+ app.tab('Search');app.search('Needle');app.click('Open item');
+ assert.equal(app.shortFilterValue(),'all');assert.ok(app.cardTitles().includes('Needle'));
+ assert.equal(app.writes.length,0);
+});
