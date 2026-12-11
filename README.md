@@ -117,3 +117,5 @@ When Today already has three priorities, open **Today → Review Inbox** and tap
 A priority linked to an active long-term goal shows a tappable **Goal** label on Today. It takes you directly to that goal in Long-term without changing your plan, even when the goal’s Today preview is hidden.
 
 To do a finished standalone task again, use **Done → Copy to Inbox**. The original stays completed. The Inbox copy keeps the note and **Start with** cue, but starts without a deadline or a place in either plan. If the same task is already open in Inbox, the app opens it instead of adding another. Nothing repeats automatically.
+
+Today puts **My priorities**, **Deadlines & dates**, and **Long-term goals** first. **Plan & review** below them holds **Plan tomorrow**, any **Unfinished priorities**, and **Completed today**. Inbox review and undated picks still sit beside your priorities.

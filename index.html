@@ -767,14 +767,6 @@ function todayView(root){
  const completed=entries.filter(e=>e.done&&canPlan(e)&&e.completedOn===today);
  const finishedPriority=completed.some(e=>planDays(e).includes(today));
  fill(prioritySection,priorities,"priority",finishedPriority?"No priorities left on Today.":"Nothing picked yet. Add a priority from the Inbox, a goal, or a deadline below.");
- if(completed.length){
-  const panel=make("details"),summary=make("summary","Completed today · "+completed.length);
-  summary.className="completed-summary";
-  const list=make("ul");list.className="completed-list";
-  for(const e of completed)list.append(make("li",e.text));
-  const show=make("button","Open Done");show.type="button";show.className="completed-open";show.onclick=()=>{view="done";render();get("heading").focus()};
-  panel.append(summary,list,show);prioritySection.append(panel);
- }
  const inbox=active.filter(e=>e.bucket==="inbox"&&!isPriorityOn(e,today)).sort((a,b)=>reviewOrder==="oldest"?a.created-b.created:b.created-a.created);
  if(inbox.length){
   const details=make("details");details.open=inboxReviewOpen;
@@ -816,7 +808,6 @@ function todayView(root){
  }
  if(inbox.length||inboxReviewOpen){const receipt=make("p",reviewReceipt);receipt.id="review-receipt";receipt.className="review-receipt quiet";receipt.tabIndex=-1;receipt.setAttribute("role","status");reviewStatusNode=receipt;prioritySection.append(receipt)}
  const undated=undatedPicker(today);if(undated)prioritySection.append(undated);
- prioritySection.append(tomorrowPanel(tomorrow));
  const dated=active.filter(e=>e.due).map(e=>e.kind==="date"&&e.repeatYearly?{...e,due:shownDate(e,today)}:e).sort((a,b)=>a.due.localeCompare(b.due)||a.created-b.created);
  const tasks=dated.filter(e=>e.kind!=="date"),dates=dated.filter(e=>e.kind==="date");
  const boundary=new Date();boundary.setDate(boundary.getDate()+7);const week=dayKey(boundary);
@@ -856,19 +847,29 @@ function todayView(root){
   dueSection.append(details);
  }
  dueSection.append(dateForm());
- const past=active.filter(e=>canPlan(e)&&!isPriorityOn(e,today)&&planDays(e).some(day=>day<today));
- if(past.length){
-  const unfinished=section("Previously planned"),details=make("details");
-  details.id="past-priorities";details.open=pastPrioritiesOpen;
-  details.ontoggle=()=>{if(details.isConnected!==false)pastPrioritiesOpen=details.open};
-  const summary=make("summary","Unfinished priorities · "+past.length);summary.id="past-priorities-summary";details.append(summary);
-  for(const e of past)details.append(row(e,"past"));
-  unfinished.append(details);
- }else pastPrioritiesOpen=false;
  const goals=active.filter(e=>e.bucket==="long");
  fill(section("Long-term goals"),goals.filter(e=>e.hideGoalPreview!==true),"goal",goals.length
   ?"All goal previews are hidden. Manage them in Long-term."
   :"Move an inbox item to Long-term to see it here.");
+ const planning=section("Plan & review");
+ planning.append(tomorrowPanel(tomorrow));
+ const past=active.filter(e=>canPlan(e)&&!isPriorityOn(e,today)&&planDays(e).some(day=>day<today));
+ if(past.length){
+  const details=make("details");
+  details.id="past-priorities";details.open=pastPrioritiesOpen;
+  details.ontoggle=()=>{if(details.isConnected!==false)pastPrioritiesOpen=details.open};
+  const summary=make("summary","Unfinished priorities · "+past.length);summary.id="past-priorities-summary";details.append(summary);
+  for(const e of past)details.append(row(e,"past"));
+  planning.append(details);
+ }else pastPrioritiesOpen=false;
+ if(completed.length){
+  const panel=make("details"),summary=make("summary","Completed today · "+completed.length);
+  summary.className="completed-summary";
+  const list=make("ul");list.className="completed-list";
+  for(const e of completed)list.append(make("li",e.text));
+  const show=make("button","Open Done");show.type="button";show.className="completed-open";show.onclick=()=>{view="done";render();get("heading").focus()};
+  panel.append(summary,list,show);planning.append(panel);
+ }
 }
 function openSavedItem(e){
  view=group(e);if(view==="short")shortFilter="all";
