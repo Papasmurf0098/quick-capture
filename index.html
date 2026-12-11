@@ -476,11 +476,12 @@ function movePicker(e,review=false,card=null){
  };
  return picker;
 }
-function deadlineToggle(e,card,{inLater=false,source="today"}={}){
+function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false}={}){
  const prefix=source==="today"?"":source+"-",id=prefix+"deadline-change-"+e.id,formId=prefix+"deadline-edit-"+e.id;
- const toggle=make("button",e.due?humanDate(e.due):"Add deadline");toggle.id=id;
+ const dateLabel=e.due?(dueTomorrow?"Due tomorrow · ":"")+humanDate(e.due):"";
+ const toggle=make("button",dateLabel||"Add deadline");toggle.id=id;
  toggle.type="button";toggle.className="deadline-edit-toggle";
- toggle.setAttribute("aria-label",e.due?"Change deadline for "+e.text+" ("+humanDate(e.due)+")":"Add deadline for "+e.text);
+ toggle.setAttribute("aria-label",e.due?"Change deadline for "+e.text+" ("+dateLabel+")":"Add deadline for "+e.text);
  toggle.setAttribute("aria-expanded","false");
  let editor=null;
  const close=()=>{editor?.remove();editor=null;toggle.setAttribute("aria-expanded","false");toggle.focus()};
@@ -548,6 +549,7 @@ function notePreview(e,line,priority=false){
 }
 function todayView(root){
  const today=dayKey();if(viewedDay!==today){pastPrioritiesOpen=false;inboxReviewLimit=3}viewedDay=today;
+ const tomorrow=tomorrowKey();
  get("today-date").textContent=humanDate(today);
  const active=entries.filter(e=>!e.done&&e.bucket!=="ideas");
  const priorities=prioritiesOn(today);
@@ -561,11 +563,11 @@ function todayView(root){
    const due=make("div");due.className="meta deadline-meta";due.append(deadlineToggle(e,card,{source:"inbox"}));card.append(due);
   }else if(e.due){
    const due=make("div");
-   if(kind==="date"){due.className="meta date-tag";due.textContent=humanDate(e.due)+" · Important date"+yearlyLabel(e)}else if(kind==="deadline"){
-    due.className="meta deadline-meta";due.append(deadlineToggle(e,card,{inLater}));
+   if(kind==="date"){due.className="meta date-tag";due.textContent=(e.due===tomorrow?"Tomorrow · ":"")+humanDate(e.due)+" · Important date"+yearlyLabel(e)}else if(kind==="deadline"){
+    due.className="meta deadline-meta";due.append(deadlineToggle(e,card,{inLater,dueTomorrow:e.due===tomorrow}));
     if(isPriorityOn(e,today)){const badge=make("span","On Today");badge.className="today-tag";due.append(badge)}
    }else{
-    due.textContent=(e.due<today?"Overdue · ":e.due===today?"Due today · ":"Due · ")+humanDate(e.due);
+    due.textContent=(e.due<today?"Overdue · ":e.due===today?"Due today · ":e.due===tomorrow?"Due tomorrow · ":"Due · ")+humanDate(e.due);
     due.className=e.due<today?"overdue":"meta";
    }
    card.append(due);
@@ -576,7 +578,7 @@ function todayView(root){
   if(step?.done||isPriorityOn(step,today)){const status=make("p",step.done?"Next step done. Choose a new one when you’re ready.":"Next step is on Today.");status.className="quiet";card.append(status)}
   const actions=make("div");actions.className="actions";
   if(kind==="inbox"){
-   if(isPriorityOn(e,tomorrowKey())){const tomorrow=make("div","On tomorrow");tomorrow.className="meta";card.append(tomorrow)}
+   if(isPriorityOn(e,tomorrow)){const nextPick=make("div","On tomorrow");nextPick.className="meta";card.append(nextPick)}
   }
   if(kind==="priority"){
    card.id="priority-"+e.id;card.tabIndex=-1;
@@ -683,7 +685,7 @@ function todayView(root){
  }
  if(inbox.length||inboxReviewOpen){const receipt=make("p",reviewReceipt);receipt.id="review-receipt";receipt.className="review-receipt quiet";receipt.tabIndex=-1;receipt.setAttribute("role","status");reviewStatusNode=receipt;prioritySection.append(receipt)}
  const undated=undatedPicker(today);if(undated)prioritySection.append(undated);
- prioritySection.append(tomorrowPanel(tomorrowKey()));
+ prioritySection.append(tomorrowPanel(tomorrow));
  const dated=active.filter(e=>e.due).map(e=>e.kind==="date"&&e.repeatYearly?{...e,due:shownDate(e,today)}:e).sort((a,b)=>a.due.localeCompare(b.due)||a.created-b.created);
  const tasks=dated.filter(e=>e.kind!=="date"),dates=dated.filter(e=>e.kind==="date");
  const boundary=new Date();boundary.setDate(boundary.getDate()+7);const week=dayKey(boundary);

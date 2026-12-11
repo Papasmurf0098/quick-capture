@@ -105,3 +105,5 @@ Use **Archive idea** in Ideas to put an idea away without deleting it. **Undo ar
 To file an unplanned Inbox note as an important date, choose **Move item → Important date…**, choose the day, and tap **Save as important date**. The original note becomes the date entry. This option does not appear for goal-linked notes or tasks already picked for today or later.
 
 In **Short-term → Important dates**, upcoming dates appear first in calendar order, using the next occurrence for yearly dates. Past dates appear separately, most recent first. Nothing is moved, archived, or marked overdue.
+
+On **Today**, deadlines due tomorrow and important dates happening tomorrow are labeled next to the calendar date. They still appear in **Next 7 days** and are separate from anything picked in **Plan tomorrow**.

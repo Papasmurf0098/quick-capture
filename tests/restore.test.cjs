@@ -1625,3 +1625,18 @@ test('a past-only Important dates view labels dates as past rather than overdue'
  assert.ok(!app.nodes('div').some(t=>t&&t.includes('Overdue')));
  assert.deepEqual(app.cardTitles(),[item.text]);assert.deepEqual(app.writes,[]);
 });
+
+test('Tomorrow is called out on Today only for the next local day, independent of tomorrow picks',()=>{
+ const task=row('Send the form',{due:'2026-12-10',bucket:'short',plannedFor:today});
+ const event=row('Yearly dinner',{due:'2023-12-10',bucket:'short',kind:'date',repeatYearly:true});
+ const later=row('Weekend job',{due:'2026-12-12',bucket:'short',plannedFor:'2026-12-10'});
+ const data=[task,event,later];const app=load(data);
+ assert.equal(app.nodes('button').filter(t=>t?.startsWith('Due tomorrow · ')).length,1);
+ assert.equal(app.nodes('div').filter(t=>t?.startsWith('Tomorrow · ')&&t.includes('Important date')).length,1);
+ assert.ok(app.nodes('div').some(t=>t?.startsWith('Due tomorrow · ')));
+ assert.ok(app.nodes('summary').includes('Plan tomorrow · 1/3'));
+ assert.deepEqual(app.order(),[task.text]);assert.deepEqual(app.stored(),data);assert.deepEqual(app.writes,[]);
+ const next=load(data,{now:[2026,11,10,8]});
+ assert.ok(next.nodes('h4').includes('Due today'));assert.ok(next.nodes('h4').includes('Happening today'));
+ assert.ok(!next.nodes('button').some(t=>t?.startsWith('Due tomorrow · ')));
+});
