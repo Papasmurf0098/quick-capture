@@ -244,6 +244,13 @@ function addPlan(e,day,today){
  }
  return !e.extraPlanFor||e.extraPlanFor<today?{extraPlanFor:day,extraPlanRank:undefined}:null;
 }
+function confirmToday(day,focusId="heading"){
+ if(day===dayKey())return true;
+ render();
+ announce("It’s a new day. Check Today, then choose again.");
+ (get(focusId)??get("heading")).focus();
+ return false;
+}
 function putFirst(id){
  const day=dayKey(),order=prioritiesOn(day),at=order.findIndex(e=>e.id===id);
  if(at<1)return;
@@ -730,7 +737,7 @@ function todayView(root){
    actions.append(editButton(e,card,e.bucket!=="long"));
    const done=make("button","Mark done");done.onclick=()=>markDone(e);actions.append(done);
    if(e!==priorities[0]){
-    const first=make("button","Put first");first.type="button";first.setAttribute("aria-label","Put "+e.text+" first");first.onclick=()=>putFirst(e.id);actions.append(first);
+    const first=make("button","Put first");first.type="button";first.setAttribute("aria-label","Put "+e.text+" first");first.onclick=()=>{if(confirmToday(today,"priority-"+e.id))putFirst(e.id)};actions.append(first);
    }
   }
   if(kind==="goal"){
@@ -746,7 +753,7 @@ function todayView(root){
   }
   const planned=isPriorityOn(e,today);
   if(kind==="goal"){
-   if(e.nextStep&&!planned&&!step?.done&&!isPriorityOn(step,today)){const pick=make("button","Add next step to Today");pick.onclick=()=>pickNextStep(e);actions.append(pick)}
+   if(e.nextStep&&!planned&&!step?.done&&!isPriorityOn(step,today)){const pick=make("button","Add next step to Today");pick.onclick=()=>{if(confirmToday(today))pickNextStep(e)};actions.append(pick)}
   }else if(kind==="date"){
    actions.append(importantDateEditor(e,card));
   }else if(kind==="inbox"&&priorities.length===MAX_PRIORITIES){
@@ -754,10 +761,11 @@ function todayView(root){
   }else if(!planned||kind==="priority"){
    const pick=make("button",planned?"Remove from Today":"Add to Today");
    pick.onclick=()=>{
+    if(!confirmToday(today,kind==="inbox"?"review-inbox-summary":"heading"))return;
     if(kind==="inbox")reviewReceipt="";
     if(inLater)laterDatesOpen=true;
     if(kind==="past")pastPrioritiesOpen=true;
-    plan(e.id);
+    plan(e.id,today);
     if(kind==="inbox")(get("review-inbox-summary")??get("heading")).focus();
     else if(inLater)(get("later-dates-summary")??get("heading")).focus();
     else if(kind==="past"&&isPriorityOn(entries.find(item=>item.id===e.id),today))(get("past-priorities-summary")??get("priority-"+e.id)??get("heading")).focus();
@@ -1201,7 +1209,7 @@ function render(){
   view==="short"&&shortFilter==="event"?groupImportantDates(list,get("entries")):null;
  const linkedByGoal=view==="long"?stepsByGoal():null;
  if(view==="long"&&list.length>=5)get("entries").append(goalJump(list));
- const shortTomorrow=view==="short"?tomorrowKey():null;
+ const displayedToday=dayKey(),shortTomorrow=view==="short"?tomorrowKey():null;
  const availableGoals=view==="short"?entries.filter(e=>e.bucket==="long"&&!e.done&&e.id):[];
  const displayedItems=view==="short"&&shortFilter==="event"?groups.keys():list;
  for(const e of displayedItems){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const shortTask=view==="short"&&!e.done&&e.kind!=="date",shortDue=shortTask&&realDate(e.due);
@@ -1228,7 +1236,7 @@ function render(){
    const date=make("input");date.type="date";date.value=e.due;date.setAttribute("aria-label","Optional due date");date.onchange=()=>{update(e.id,{due:date.value},date.value?"Due date saved.":"Due date cleared.");get("heading").focus()};actions.append(date);
   }
  }
- if(!e.done&&e.bucket!=="ideas"&&e.kind!=="date"){const planned=isPriorityOn(e,dayKey());const pick=make("button",planned?"Remove from Today":"Add to Today");pick.onclick=()=>plan(e.id);actions.append(pick)}
+ if(!e.done&&e.bucket!=="ideas"&&e.kind!=="date"){const planned=isPriorityOn(e,displayedToday);const pick=make("button",planned?"Remove from Today":"Add to Today");pick.onclick=()=>{if(confirmToday(displayedToday,"entry-"+e.id))plan(e.id,displayedToday)};actions.append(pick)}
  if(shortTomorrow&&!e.done&&canPlan(e))actions.append(shortTomorrowButton(e,shortTomorrow));
  if(view==="done"&&canCopyFinished(e)){
   const copy=make("button","Copy to Inbox");copy.type="button";copy.className="copy-finished";

@@ -2005,3 +2005,41 @@ test('a small Long-term list has no jump control and completed goals are not lis
  const app=load([...data,row('Finished goal',{bucket:'long',done:true})]);app.tab('Long-term · 4');
  assert.equal(app.entryNode('goal-jump'),undefined);assert.deepEqual(app.cardTitles(),data.map(e=>e.text));
 });
+
+test('stale Remove from Today cannot add a priority to the new day or erase a capture draft',()=>{
+ const now=[2026,11,9,23,59], task=row('Call the shop',{plannedFor:today}), next=row('Submit paperwork',{plannedFor:'2026-12-10',due:'2026-12-10'});
+ const data=[task,next],app=load(data,{now});
+ app.typeDraft('Unfinished thought');const before=app.writes.length;
+ now.splice(0,5,2026,11,10,0,1);
+ app.clickInPriority(task.text,'Remove from Today');
+ assert.deepEqual(app.stored(),data);
+ assert.equal(app.writes.length,before);
+ assert.deepEqual(app.order(),[next.text]);
+ assert.match(app.status(),/new day/i);
+ assert.equal(app.draft(),'Unfinished thought');
+});
+test('stale add controls on Today and Inbox must be selected again after midnight',()=>{
+ for(const inbox of [false,true]){
+  const now=[2026,11,9,23,59],task=row('File form',inbox?{}:{bucket:'short',due:today}),app=load([task],{now});
+  if(inbox)app.tab('Inbox · 1');
+  now.splice(0,5,2026,11,10,0,1);
+  app.click('Add to Today');
+  assert.deepEqual(app.writes,[]);
+  assert.match(app.status(),/new day/i);
+  app.click('Add to Today');
+  assert.equal(app.stored()[0].plannedFor,'2026-12-10');
+ }
+});
+test('stale priority order and goal action controls never write the new plan',()=>{
+ const now=[2026,11,9,23,59],older=row('Old first',{plannedFor:today}),
+ both=row('On both days',{plannedFor:today,extraPlanFor:'2026-12-10'}),
+ newer=row('New first',{plannedFor:'2026-12-10',todayRank:0}),goal=row('Garden',{bucket:'long',nextStep:'Test soil'});
+ const data=[older,both,newer,goal],app=load(data,{now});
+ now.splice(0,5,2026,11,10,0,1);
+ app.clickInPriority(both.text,'Put first');
+ assert.deepEqual(app.writes,[]);assert.deepEqual(app.stored(),data);
+ now.splice(0,5,2026,11,9,23,59);
+ const second=load(data,{now});now.splice(0,5,2026,11,10,0,1);
+ second.click('Add next step to Today');
+ assert.deepEqual(second.writes,[]);assert.deepEqual(second.stored(),data);
+});
