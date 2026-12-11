@@ -77,3 +77,5 @@ In **Long-term**, use **Hide goal preview** to hide a goal from the **Long-term 
 Long captures have a compact preview in **Today → Review Inbox**. Tap **Read full note** to expand one without leaving Today. The full text stays intact in Inbox and Search.
 
 In **Short-term**, tap the underlined date or **Add deadline**, then choose **Save deadline** or **Cancel**. The list keeps its filter; if a change takes the task out of that filter, it returns focus to **Show**. Saving a text edit stays on the same card.
+
+To capture several tasks at once, put each on its own line and choose **Review separate items**. Check the list and tap **Save N items**. Ordinary **Capture** still saves everything as one note, including its line breaks.

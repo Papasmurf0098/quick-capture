@@ -55,6 +55,10 @@
 .deadline-editor button{min-height:44px}
 .deadline-editor p{margin:4px 0 0}
 .deadline-editor p:empty{display:none}
+#capture-lines-preview{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px}
+#capture-lines-list{margin-block:5px 8px;padding-inline-start:1.45rem;max-height:13rem;overflow:auto;overflow-wrap:anywhere}
+#capture-lines-preview button,#review-capture-lines{min-height:44px}
+#capture-lines-status:empty{display:none}
 .inbox-note-toggle{min-height:44px;padding:3px 6px;color:var(--blue);background:transparent;border:0;text-decoration:underline;text-underline-offset:3px}
 .inbox-note-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .goal-preview-toggle{min-height:44px}
@@ -64,7 +68,7 @@
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
-<form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" maxlength="4000" rows="2" required></textarea><div class="row"><button id="capture-submit" class="primary" type="submit">Capture</button><span class="hint">Type or use your keyboard mic</span></div><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="discard-draft" type="button">Discard draft</button></div></form><div id="status" role="status"></div><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
+<form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" maxlength="4000" rows="2" required></textarea><div class="row"><button id="capture-submit" class="primary" type="submit">Capture</button><span class="hint">Type or use your keyboard mic</span><button id="review-capture-lines" type="button" aria-expanded="false" aria-controls="capture-lines-preview" hidden>Review separate items</button></div><section id="capture-lines-preview" aria-label="Separate Inbox captures" hidden><p>Each line becomes one Inbox item.</p><ol id="capture-lines-list"></ol><div class="actions"><button id="save-capture-lines" class="primary" type="button">Save separate items</button><button id="cancel-capture-lines" type="button">Cancel split</button></div><p id="capture-lines-status" role="status"></p></section><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="discard-draft" type="button">Discard draft</button></div></form><div id="status" role="status"></div><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
 <nav aria-label="Lists" id="views"></nav>
 <section aria-labelledby="heading"><div class="view-header"><h2 id="heading" tabindex="-1"></h2><p id="today-date" class="quiet" hidden></p></div><button id="undo-completion" type="button" hidden>Undo completion</button><div id="entries"></div></section>
 <footer><p>Entries are saved on this device in this app. No account, sync, or push reminders. Export a backup before clearing app data.</p><div class="row"><button type="button" id="export">Export backup</button><button type="button" id="import">Import backup</button><input hidden id="file" type="file" accept=".json,application/json"></div>
@@ -832,7 +836,7 @@ function render(){
  get("undo-completion").hidden=undoDoneId===null;
  get("views").replaceChildren();get("entries").replaceChildren();get("heading").textContent=views[view]??labels[view];
  get("capture-label").textContent=view==="ideas"?"What idea do you want to save?":"What do you need to get done?";
- get("capture-submit").textContent=view==="ideas"?"Save idea":"Capture";
+ syncCaptureLines();
  for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{view=key;render();(key==="search"?get("search-query"):get("heading")).focus()};get("views").append(b)}
  if(view==="today"){todayView(get("entries"));return}
  if(view==="search"){searchView(get("entries"));return}
@@ -895,8 +899,47 @@ get("undo-completion").onclick=()=>{
 const DRAFT_KEY=KEY+"-draft", captureInput=get("thought");
 let savedDraft=null;
 const captureForm=get("capture"), captureToggle=get("jump-capture");
+const lineToggle=get("review-capture-lines"), linePreview=get("capture-lines-preview"), lineList=get("capture-lines-list");
+const lineSave=get("save-capture-lines"), lineNote=get("capture-lines-status");
+let pendingLines=null;
+function splitCaptureLines(text=""){
+ if(view==="ideas"||text.length>4000)return [];
+ const lines=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+ return lines.length>=2&&lines.length<=30?lines:[];
+}
+function syncCaptureLines(){
+ if(pendingLines&&(pendingLines.raw!==captureInput.value||view==="ideas")){
+  pendingLines=null;
+ }
+ lineToggle.hidden=splitCaptureLines(captureInput.value).length===0;
+ lineToggle.setAttribute("aria-expanded",String(pendingLines!==null));
+ linePreview.hidden=pendingLines===null;
+ get("capture-submit").textContent=view==="ideas"?"Save idea":pendingLines?"Capture as one":"Capture";
+ if(!pendingLines){lineList.replaceChildren();lineNote.textContent=""}
+}
+function closeCaptureLines(){
+ pendingLines=null;syncCaptureLines();
+}
+lineToggle.onclick=()=>{
+ if(pendingLines){closeCaptureLines();return}
+ const raw=captureInput.value, lines=splitCaptureLines(raw);
+ if(!lines.length)return;
+ pendingLines={raw,lines};
+ lineList.replaceChildren();lineList.append(...lines.map(text=>make("li",text)));
+ lineSave.textContent="Save "+lines.length+" items";syncCaptureLines();lineSave.focus();
+};
+get("cancel-capture-lines").onclick=()=>{closeCaptureLines();lineToggle.focus()};
+lineSave.onclick=()=>{
+ if(!pendingLines||pendingLines.raw!==captureInput.value||view==="ideas"){closeCaptureLines();return}
+ const now=Date.now(),batch=pendingLines.lines.map(text=>({id:newId(),text,bucket:"inbox",done:false,created:now,due:""}));
+ if(!save([...batch,...entries],"Captured "+batch.length+" items in Inbox.",null,"Couldn’t save these items. Your draft is still here.")){
+  lineNote.textContent=get("status").textContent;return;
+ }
+ finishCapture("Items saved, but the old draft couldn’t be cleared.");
+};
 function showCapture(show,focus=true){
  captureForm.hidden=!show;
+ if(!show)closeCaptureLines();else syncCaptureLines();
  captureToggle.setAttribute("aria-expanded",String(show));
  captureToggle.textContent=show?"Close capture":captureInput.value?"Resume draft":"New capture";
  if(focus)(show?captureInput:captureToggle).focus();
@@ -930,18 +973,21 @@ try{
  if(savedDraft&&savedDraft.length<=4000){captureInput.value=savedDraft;draftStatus("Draft restored.")}
 }catch{}
 showCapture(false,false);
-captureInput.oninput=rememberDraft;
+captureInput.oninput=()=>{rememberDraft();syncCaptureLines()};
 get("discard-draft").onclick=()=>{
  if(writeDraft("")==="error"){draftStatus("Couldn’t discard this draft. Try again.");return}
- captureInput.value="";draftStatus();announce("Draft discarded.");captureInput.focus();
+ captureInput.value="";draftStatus();closeCaptureLines();announce("Draft discarded.");captureInput.focus();
 };
+function finishCapture(clearWarning){
+ const cleared=writeDraft("");
+ captureInput.value="";draftStatus();
+ if(cleared==="error")announce(clearWarning);
+ showCapture(false);
+}
 get("capture").onsubmit=event=>{
  event.preventDefault();
  if(add(captureInput.value)){
-  const cleared=writeDraft("");
-  captureInput.value="";draftStatus();
-  if(cleared==="error")announce("Item saved, but the old draft couldn’t be cleared.");
-  showCapture(false);
+  finishCapture("Item saved, but the old draft couldn’t be cleared.");
  }else{
   if(captureInput.value)rememberDraft();
   showCapture(true);
