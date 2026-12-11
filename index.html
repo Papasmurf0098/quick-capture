@@ -68,6 +68,7 @@
 .related-task-editor{margin-top:8px}.related-task-editor button{min-height:44px}.related-task-editor textarea{font-size:16px}
 .short-tomorrow{min-height:44px}
 .short-task-options{margin-top:5px}.short-task-options summary{display:list-item;width:fit-content;min-height:44px;padding-block:10px;color:var(--blue);font-weight:650;cursor:pointer}.short-task-options .actions{margin-top:0}.short-task-options button,.short-task-options select{min-height:44px}
+.archive-idea{min-height:44px}
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -243,8 +244,12 @@ function putFirst(id){
  (get("priority-"+id)??get("heading")).focus();
 }
 function todayIsFull(day){return priorityCount(day)>=MAX_PRIORITIES}
+function archiveKind(e){return e.kind==="date"?"date":e.bucket==="ideas"?"idea":""}
 function markDone(e){
- if(update(e.id,{done:true,completedOn:e.kind==="date"?undefined:dayKey()},e.kind==="date"?"Date archived. Undo is available.":"Marked done. Undo completion is available.",e.id,e.kind==="date"?"Couldn’t archive this date. Try again.":"Couldn’t mark this task done. Try again."))get("undo-completion").focus();
+ const kind=archiveKind(e);
+ const message=kind?(kind==="idea"?"Idea archived. Find it under Done.":"Date archived.")+" Undo is available.":"Marked done. Undo completion is available.";
+ const error=kind?"Couldn’t archive this "+kind+". Try again.":"Couldn’t mark this task done. Try again.";
+ if(update(e.id,{done:true,completedOn:kind?undefined:dayKey()},message,e.id,error))get("undo-completion").focus();
 }
 function restore(e){
  const today=dayKey(),full=canPlan(e)?planDays(e).filter(day=>day>=today&&todayIsFull(day)):[];
@@ -746,7 +751,7 @@ function searchView(root){
    :(query?"No matches in ":"No saved items in ")+searchFilters[searchFilter]+". Try All items.";
   for(const {e,matchedFirstMove} of matches){
    const card=make("article");card.className="entry";card.append(make("p",e.text));
-   const label=make("div",labels[group(e)]+(e.due&&e.bucket!=="ideas"?(e.kind==="date"?" · Important date: ":" · Due ")+humanDate(shownDate(e))+yearlyLabel(e):""));label.className="meta";card.append(label);
+   const label=make("div",(e.done&&e.bucket==="ideas"?"Archived idea":labels[group(e)])+(e.due&&e.bucket!=="ideas"?(e.kind==="date"?" · Important date: ":" · Due ")+humanDate(shownDate(e))+yearlyLabel(e):""));label.className="meta";card.append(label);
    if(e.nextStep){const step=make("div","Next: "+e.nextStep);step.className="quiet";card.append(step)}
    if(e.milestone)card.append(milestoneLine(e));
    if(matchedFirstMove){const cue=make("div","Start with: "+matchedFirstMove);cue.className="quiet first-step-line";card.append(cue)}
@@ -815,7 +820,7 @@ function taskGoalControl(task,available){
 function stepsByGoal(){
  const groups=new Map();
  for(const e of entries){
-  if(e.kind==="date"||!e.goalId||e.goalId===e.id)continue;
+  if(archiveKind(e)||!e.goalId||e.goalId===e.id)continue;
   if(!e.done&&e.bucket!=="short"&&e.bucket!=="inbox")continue;
   if(!groups.has(e.goalId))groups.set(e.goalId,{open:[],done:[]});
   groups.get(e.goalId)[e.done?"done":"open"].push(e);
@@ -878,9 +883,10 @@ function goalHistory(steps){
  return panel;
 }
 function groupDone(list,root){
- const days=new Map(),undated=[],archived=[];
+ const days=new Map(),undated=[],archived=[],archivedIdeas=[];
  for(const e of list){
   if(e.kind==="date")archived.push(e);
+  else if(e.bucket==="ideas")archivedIdeas.push(e);
   else if(!realDate(e.completedOn))undated.push(e);
   else{
    if(!days.has(e.completedOn))days.set(e.completedOn,[]);
@@ -891,6 +897,7 @@ function groupDone(list,root){
  for(const day of [...days.keys()].sort().reverse())buckets.push([(day===today?"Today · ":"")+humanDate(day),days.get(day)]);
  if(undated.length)buckets.push(["No completion date",undated]);
  if(archived.length)buckets.push(["Archived dates",archived]);
+ if(archivedIdeas.length)buckets.push(["Archived ideas",archivedIdeas]);
  const target=new Map();
  for(const [title,items] of buckets){
   const container=make("div");container.className="done-group";
@@ -932,7 +939,8 @@ function goalPreviewToggle(e){
 function render(){
  reviewStatusNode=null;
  get("today-date").hidden=view!=="today";
- get("undo-completion").hidden=undoDoneId===null;
+ const undo=get("undo-completion");undo.hidden=undoDoneId===null;
+ undo.textContent=entries.some(e=>e.id===undoDoneId&&archiveKind(e))?"Undo archive":"Undo completion";
  get("views").replaceChildren();get("entries").replaceChildren();get("heading").textContent=views[view]??labels[view];
  get("capture-label").textContent=view==="ideas"?"What idea do you want to save?":"What do you need to get done?";
  syncCaptureLines();
@@ -960,7 +968,7 @@ function render(){
  const meta=make("div",e.kind==="date"?(e.done?"Archived date · ":"Important date · ")+humanDate(shownDate(e))+yearlyLabel(e):shortDue?(late?"Overdue · ":"Due · ")+humanDate(e.due):"Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due&&e.bucket!=="ideas"&&view!=="short"?" · Due "+e.due:""));
  meta.className=late?"meta overdue":"meta";card.append(make("p",e.text),meta);
  if(shortDue){meta.textContent=late?"Overdue · ":"Due · ";meta.append(deadlineToggle(e,card,{source:"short"}))}
- const actions=make("div");actions.className="actions";if(e.bucket!=="ideas"||e.done){const done=make("button",e.done?"Restore":e.kind==="date"?"Archive date":"Mark done");done.onclick=()=>{if(e.done){restore(e);get("heading").focus()}else markDone(e)};actions.append(done)}if(!shortTask)actions.append(editButton(e,card,!e.done&&e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")));
+ const actions=make("div");actions.className="actions";{const kind=archiveKind(e);const done=make("button",e.done?"Restore":kind?"Archive "+kind:"Mark done");if(kind==="idea")done.className="archive-idea";done.onclick=()=>{if(e.done){restore(e);get("heading").focus()}else markDone(e)};actions.append(done)}if(!shortTask)actions.append(editButton(e,card,!e.done&&e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")));
  if(!e.done&&e.kind==="date"){
   const date=make("input");date.type="date";date.value=e.due;date.required=true;date.setAttribute("aria-label","Change important date");
   date.onchange=()=>{if(!realDate(date.value)){date.value=e.due;announce("Keep a valid date or archive this entry.");return}update(e.id,{due:date.value},"Important date updated.");(get("entry-"+e.id)??get("heading")).focus()};

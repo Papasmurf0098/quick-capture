@@ -99,3 +99,5 @@ On a **Long-term** goal, use **Add related task** to save a linked task directly
 In **Short-term**, **Add to tomorrow** picks the task for tomorrow without moving it or changing any Today pick, deadline, or goal link. **Remove from tomorrow** clears only the tomorrow pick. The three-priority limit still applies.
 
 On a Short-term task, **Task options** holds **Edit** and **Move item**. Completion, deadline controls, and Today and tomorrow picks stay on the card.
+
+Use **Archive idea** in Ideas to put an idea away without deleting it. **Undo archive** brings it back immediately. Later, find it under **Done → Archived ideas**, or in Search under **Done & archived**, and tap **Restore**. Archiving never counts as completing a task.

@@ -1540,3 +1540,31 @@ test('Short-term puts edit and move in collapsed options but keeps deadline, pla
  assert.deepEqual(app.stored(),[{...task,text:'Updated short task'},date]);
  assert.equal(app.entryNode('short-options-'+task.id).open,false);
 });
+
+test('archiving an idea preserves its content and keeps it out of Today and goal history; Search can restore it',()=>{
+ const goal=row('Goal',{bucket:'long'});
+ const post=row('Weekend garden plan',{bucket:'ideas',goalId:goal.id,due:today,plannedFor:today});
+ const priority=row('Keep active',{plannedFor:today,extraPlanFor:'2026-12-10'});
+ const app=load([goal,post,priority]);app.tab('Inbox · 1');app.click('Ideas · 1');app.click('Archive idea');
+ assert.deepEqual(app.stored(),[goal,{...post,done:true},priority]);
+ assert.equal(app.undoVisible(),true);
+ app.tab('Today');assert.deepEqual(app.order(),[priority.text]);
+ assert.ok(!app.nodes('summary').some(t=>t.startsWith('Completed today')));
+ app.tab('Long-term · 1');assert.deepEqual(app.completedGoalItems('li'),[]);
+ const afterReload=load(app.stored());afterReload.tab('Search');afterReload.filterSearch('done');afterReload.search('garden plan');
+ assert.deepEqual(afterReload.cardTitles(),[post.text]);assert.ok(afterReload.nodes('div').includes('Archived idea'));
+ afterReload.click('Open item');assert.equal(afterReload.heading(),'Done');
+ assert.ok(afterReload.nodes('h3').includes('Archived ideas · 1'));
+ afterReload.click('Restore');assert.deepEqual(afterReload.stored(),[goal,post,priority]);
+});
+
+test('undo restores an archived idea and failed storage leaves it visible',()=>{
+ const idea=row('Revisit the raised bed',{bucket:'ideas'});
+ const open=app=>{app.tab('Inbox · 0');app.click('Ideas · 1');app.click('Archive idea')};
+ const app=load([idea]);open(app);app.undo();
+ assert.deepEqual(app.stored(),[idea]);assert.ok(app.cardTitles().includes(idea.text));
+ const blocked=load([idea],{failPrimary:true});open(blocked);
+ assert.deepEqual(blocked.stored(),[idea]);assert.ok(blocked.cardTitles().includes(idea.text));
+ assert.match(blocked.status(),/couldn’t archive this idea/i);
+ assert.equal(blocked.undoVisible(),false);
+});
