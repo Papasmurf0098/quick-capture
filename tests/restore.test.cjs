@@ -2075,3 +2075,32 @@ test('an unconfirmed tomorrow choice cannot enter Today after midnight',()=>{
  assert.deepEqual(app.writes,[]);
  assert.match(app.status(),/date changed/i);
 });
+
+test('tomorrow labels distinguish repeated task titles without changing unique names or either plan',()=>{
+ const day='2026-12-10', goal=row('Car care',{bucket:'long'});
+ const dated=row('dated',{text:'Call shop',bucket:'short',due:day,created:3,plannedFor:today});
+ const linked=row('linked',{text:'Call shop',bucket:'short',goalId:goal.id,created:2});
+ const inbox=row('inbox',{text:'Call shop',created:1}), other=row('Read manual');
+ const rows=[goal,dated,linked,inbox,other],app=load(rows);
+ const options=app.entryNode('tomorrow-pick').childNodes.map(n=>n.textContent);
+ assert.ok(options.some(label=>label.includes('Due')&&label.endsWith('Call shop')));
+ assert.ok(options.some(label=>label.includes('Car care')&&label.endsWith('Call shop')));
+ assert.ok(options.some(label=>label.includes('Inbox')&&label.endsWith('Call shop')));
+ assert.ok(options.includes(other.text));
+ assert.deepEqual(app.stored(),rows);
+ app.chooseTomorrow(linked.id);assert.deepEqual(app.writes,[]);
+ app.submitTomorrow();
+ assert.deepEqual(app.order(),[dated.text]);
+ assert.equal(app.stored().find(e=>e.id===linked.id).plannedFor,day);
+ assert.ok(app.nodes('button').some(label=>label.startsWith('Remove ')&&label.includes('Car care')));
+});
+
+test('tomorrow labels for otherwise identical visible choices are unique',()=>{
+ const prefix='Very long shared task '.repeat(6);
+ const data=[row('one',{text:prefix+' first'}),row('two',{text:prefix+' second'}),row('three',{text:prefix.toUpperCase()+' third',created:1})];
+ const app=load(data);
+ const options=app.entryNode('tomorrow-pick').childNodes.slice(1).map(n=>n.textContent.toLowerCase());
+ assert.equal(new Set(options).size,3);
+ assert.ok(options.every(label=>label.includes('inbox')));
+ assert.deepEqual(app.writes,[]);
+});

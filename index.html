@@ -385,9 +385,35 @@ function shortTomorrowButton(task,day){
  };
  return button;
 }
+function plannerTitle(e){return e.text.trim().replace(/\s+/g," ").slice(0,100)}
+function tomorrowContext(tasks){
+ function counts(values){
+  const tally=new Map();
+  for(const v of values){const key=v.toLowerCase();tally.set(key,(tally.get(key)||0)+1)}
+  return tally;
+ }
+ const titles=counts(tasks.map(plannerTitle));
+ const ambiguous=tasks.filter(e=>titles.get(plannerTitle(e).toLowerCase())>1);
+ if(!ambiguous.length)return new Map();
+ const goals=new Map(entries.filter(e=>e.bucket==="long").map(e=>[e.id,e]));
+ const choices=ambiguous.map(e=>{
+  const goal=goals.get(e.goalId);
+  const context=[realDate(e.due)?"Due "+humanDate(e.due):"",goal?"Goal: "+plannerTitle(goal).slice(0,30):labels[e.bucket]].filter(Boolean).join(" · ");
+  return [e.id,context+" · "+plannerTitle(e)];
+ });
+ const repeats=counts(choices.map(([,label])=>label)),seen=new Map();
+ return new Map(choices.map(([id,label])=>{
+  const key=label.toLowerCase();
+  if(repeats.get(key)<2)return [id,label];
+  const order=(seen.get(key)||0)+1;seen.set(key,order);
+  return [id,order+". "+label];
+ }));
+}
 function tomorrowPanel(day){
  const panel=make("details");panel.open=tomorrowOpen;panel.ontoggle=()=>{tomorrowOpen=panel.open};
  const picks=prioritiesOn(day);
+ const candidates=entries.filter(e=>!e.done&&canPlan(e)&&!isPriorityOn(e,day)).sort((a,b)=>b.created-a.created);
+ const context=tomorrowContext([...picks,...candidates]);
  const summary=make("summary","Plan tomorrow · "+picks.length+"/"+MAX_PRIORITIES);
  summary.id="tomorrow-summary";summary.className="tomorrow-summary";
  const body=make("div");body.className="tomorrow-plan";
@@ -395,13 +421,13 @@ function tomorrowPanel(day){
  if(picks.length){
   const list=make("ol");
   for(const e of picks){
-   const item=make("li",e.text),remove=make("button","Remove "+e.text+" from tomorrow");
+   const display=context.get(e.id)??e.text;
+   const item=make("li",display),remove=make("button","Remove "+display+" from tomorrow");
    remove.type="button";remove.onclick=()=>{tomorrowOpen=true;if(day!==tomorrowKey())render();else plan(e.id,day);get(summary.id).focus()};
    item.append(remove);list.append(item);
   }
   body.append(list);
  }
- const candidates=entries.filter(e=>!e.done&&canPlan(e)&&!isPriorityOn(e,day)).sort((a,b)=>b.created-a.created);
  if(picks.length===MAX_PRIORITIES){body.append(make("p","Tomorrow is full. Remove a priority to pick another."))}
  else if(candidates.length){
   const form=make("form");form.id="tomorrow-pick-form";
@@ -409,7 +435,7 @@ function tomorrowPanel(day){
   const label=make("label","Choose a task for tomorrow");label.htmlFor="tomorrow-pick";
   const picker=make("select");picker.id=label.htmlFor;
   const placeholder=make("option","Choose a saved task");placeholder.value="";picker.append(placeholder);picker.value="";
-  for(const e of candidates){const opt=make("option",e.text.replace(/\s+/g," ").slice(0,100));opt.value=e.id;picker.append(opt)}
+  for(const e of candidates){const opt=make("option",context.get(e.id)??plannerTitle(e));opt.value=e.id;picker.append(opt)}
   const add=make("button","Add to tomorrow");add.type="submit";add.disabled=true;
   picker.onchange=()=>{add.disabled=!picker.value};
   form.onsubmit=event=>{
