@@ -979,6 +979,33 @@ function searchType(e){
  if(e.bucket==="long")return "goal";
  return "task";
 }
+function searchPreview(e,query,words){
+ const preview=compactNote(e);
+ if(!preview||!query)return preview||e.text;
+ const body=searchKey(e.text),head=searchKey(preview);
+ // Prefer the full phrase. If the words are scattered, show a matching word
+ // rather than a large part of the note that might not explain the result.
+ let term=query,offset=body.indexOf(term);
+ if(offset<0){
+  if(words.some(word=>head.includes(word)))return preview;
+  for(const word of words){
+   const found=body.indexOf(word);
+   if(found>=0&&(offset<0||found<offset)){term=word;offset=found}
+  }
+ }
+ if(offset<0||head.includes(term))return preview;
+ // Map the folded search offset back to original text without dropping accents
+ // or slicing UTF-16 pairs. Stored text is never rewritten.
+ const chars=e.text.match(/\P{M}\p{M}*|\p{M}+/gu)||[];
+ let first=0,folded=0;
+ while(first<chars.length&&folded+searchKey(chars[first]).length<=offset)folded+=searchKey(chars[first++]).length;
+ const lead=Math.max(0,Math.min(40,180-Array.from(term).length));
+ let start=Math.max(0,first-lead);
+ while(start>0&&start<first&&!/\s/u.test(chars[start-1]))start++;
+ const end=Math.min(chars.length,start+180);
+ const chunk=chars.slice(start,end).join("").replace(/\s+/g," ").trim();
+ return (start?"… ":"")+chunk+(end<chars.length?" …":"");
+}
 function searchView(root){
  const label=make("label","Search saved items");label.className="search-label";label.htmlFor="search-query";
  const input=make("input");input.id="search-query";input.className="search-query";input.type="search";input.placeholder="Find a thought, task, or goal";input.autocomplete="off";input.value=searchQuery;
@@ -1013,13 +1040,14 @@ function searchView(root){
    :searchFilter==="all"?"No matching items."
    :(query?"No matches in ":"No saved items in ")+searchFilters[searchFilter]+". Try All items.";
   for(const {e,matchedFirstMove} of matches){
-   const card=make("article");card.className="entry";card.append(make("p",e.text));
+   const preview=searchPreview(e,query,words);
+   const card=make("article");card.className="entry";card.append(make("p",preview));
    const label=make("div",archivedYearlyLabel(e)||((e.done&&e.bucket==="ideas"?"Archived idea":labels[group(e)])+(e.due&&e.bucket!=="ideas"?(e.kind==="date"?" · Important date: ":" · Due ")+humanDate(shownDate(e))+yearlyLabel(e):"")));label.className="meta";card.append(label);
    if(e.nextStep){const step=make("div","Next: "+e.nextStep);step.className="quiet goal-next-preview";card.append(step)}
    if(e.milestone)card.append(milestoneLine(e));
    if(matchedFirstMove){const cue=make("div","Start with: "+matchedFirstMove);cue.className="quiet first-step-line";card.append(cue)}
    const actions=make("div");actions.className="actions";
-   const open=make("button","Open item");open.type="button";open.setAttribute("aria-label","Open "+e.text);
+   const open=make("button","Open item");open.type="button";open.setAttribute("aria-label","Open "+preview);
    open.onclick=()=>openSavedItem(e);
    actions.append(open);card.append(actions);results.append(card);
   }

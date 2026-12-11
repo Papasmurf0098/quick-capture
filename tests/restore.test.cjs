@@ -1260,7 +1260,8 @@ test('a long capture can be read and collapsed in Today Inbox review without edi
  assert.deepEqual(app.reviewTitles(),[preview]);
  assert.equal(app.writes.length,0);
  app.tab('Inbox · 1');assert.deepEqual(app.cardTitles(),[original]);
- app.tab('Search');app.search('maintenance records');assert.ok(app.cardTitles().includes(original));
+ app.tab('Search');app.search('maintenance records');assert.match(app.cardTitles()[0],/maintenance records\.$/);
+ app.click('Open item');assert.deepEqual(app.cardTitles(),[original]);
  assert.deepEqual(app.stored(),[task]);
 });
 
@@ -2234,11 +2235,37 @@ test('opening a long searched idea expands just that original note, including a 
  const long=row('long-note',{text:'Workshop plan for winter weekends\n'+('some context '.repeat(35))+'rare cardboard',bucket:'ideas'});
  const other=row('other-note',{text:'Another idea for a different project\n'+('keep this compact '.repeat(28)),bucket:'ideas'});
  const app=load([long,other]);app.tab('Search');app.filterSearch('idea');app.search('rare cardboard');
- assert.deepEqual(app.cardTitles(),[long.text]);
+ assert.match(app.cardTitles()[0],/^… .*rare cardboard$/);
+ assert.ok(app.cardTitles()[0].length<=184);
  app.click('Open item');
  assert.equal(app.heading(),'Ideas');assert.equal(app.focused('entry-long-note'),true);
  assert.deepEqual(app.cardTitles(),[long.text,'Another idea for a different project …']);
  assert.ok(app.nodes('button').includes('Show less'));
  app.tab('Search');assert.equal(app.searchQueryValue(),'rare cardboard');
  assert.deepEqual(app.stored(),[long,other]);assert.deepEqual(app.writes,[]);
+});
+
+test('search browse keeps long results compact and the next legacy item visible',()=>{
+ const long=row('long',{text:'Sketch a modular folding desk\n'+'one longer thought '.repeat(110),bucket:'ideas',created:2});
+ const short=row('short',{text:'A smaller thought',bucket:'ideas',created:1});
+ const app=load([long,short]);app.tab('Search');app.filterSearch('idea');
+ assert.deepEqual(app.cardTitles(),['Sketch a modular folding desk …',short.text]);
+ assert.deepEqual(app.stored(),[long,short]);assert.deepEqual(app.writes,[]);
+});
+
+test('search shows original accent spelling around a match inside a long task',()=>{
+ const long=row('long',{text:'Long maintenance task\n'+('🧰 Gather the materials first. '.repeat(20))+'Check the cafe\u0301 receipt here. '+('Later notes. '.repeat(22)),bucket:'short'});
+ const app=load([long]);app.tab('Search');app.search('cafe receipt');
+ const [snippet]=app.cardTitles();
+ assert.match(snippet,/^… .*cafe\u0301 receipt.* …$/u);
+ assert.ok(snippet.match(/\P{M}\p{M}*|\p{M}+/gu).length<=184);
+ app.click('Open item');assert.deepEqual(app.cardTitles(),[long.text]);assert.deepEqual(app.writes,[]);
+});
+
+test('a match only in a goal next step keeps the goal opening in view',()=>{
+ const long=row('long',{text:'Make a seasonal planting plan\n'+'Think about the layout. '.repeat(16),bucket:'long',nextStep:'Photograph the trellis'});
+ const app=load([long]);app.tab('Search');app.search('trellis');
+ assert.deepEqual(app.cardTitles(),['Make a seasonal planting plan …']);
+ assert.ok(app.nodes('div').includes('Next: Photograph the trellis'));
+ assert.deepEqual(app.writes,[]);
 });
