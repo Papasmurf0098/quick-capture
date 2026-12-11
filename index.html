@@ -876,7 +876,7 @@ function render(){
  const meta=make("div",e.kind==="date"?(e.done?"Archived date · ":"Important date · ")+humanDate(shownDate(e))+yearlyLabel(e):shortDue?(late?"Overdue · ":"Due · ")+humanDate(e.due):"Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due&&e.bucket!=="ideas"&&view!=="short"?" · Due "+e.due:""));
  meta.className=late?"meta overdue":"meta";card.append(make("p",e.text),meta);
  if(shortDue){meta.textContent=late?"Overdue · ":"Due · ";meta.append(deadlineToggle(e,card,{source:"short"}))}
- const actions=make("div");actions.className="actions";if(e.bucket!=="ideas"||e.done){const done=make("button",e.done?"Restore":e.kind==="date"?"Archive date":"Mark done");done.onclick=()=>{if(e.done){restore(e);get("heading").focus()}else markDone(e)};actions.append(done)}actions.append(editButton(e,card));
+ const actions=make("div");actions.className="actions";if(e.bucket!=="ideas"||e.done){const done=make("button",e.done?"Restore":e.kind==="date"?"Archive date":"Mark done");done.onclick=()=>{if(e.done){restore(e);get("heading").focus()}else markDone(e)};actions.append(done)}actions.append(editButton(e,card,!e.done&&e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")));
  if(!e.done&&e.kind==="date"){
   const date=make("input");date.type="date";date.value=e.due;date.required=true;date.setAttribute("aria-label","Change important date");
   date.onchange=()=>{if(!realDate(date.value)){date.value=e.due;announce("Keep a valid date or archive this entry.");return}update(e.id,{due:date.value},"Important date updated.");(get("entry-"+e.id)??get("heading")).focus()};

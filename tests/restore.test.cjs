@@ -1319,3 +1319,34 @@ test('Search finds saved first moves in Done while leaving milestones searchable
  assert.ok(app.nodes('div').includes('Milestone: Train tickets booked'));
  assert.deepEqual(app.writes,[]);
 });
+
+test('an Inbox task can save a first move before it is ever picked for Today',()=>{
+ const task=row('Fix the bench',{due:today,plannedFor:'2026-12-10'});
+ const app=load([task]);app.tab('Inbox · 1');app.click('Edit');
+ app.setField('first-step-'+task.id,'  Locate the receipt  ');app.submitEntryEdit(task.id);
+ assert.deepEqual(app.stored(),[{...task,firstStep:'Locate the receipt'}]);
+ assert.ok(app.focused('entry-'+task.id));
+ app.tab('Today');assert.equal(app.nodes('h3')[0],'My priorities · 0/3');
+ assert.ok(!app.nodes('p').includes('Start with: Locate the receipt'));
+ app.tab('Inbox · 1');app.click('Add to Today');app.tab('Today');
+ assert.ok(app.nodes('p').includes('Start with: Locate the receipt'));
+});
+
+test('Short-term can clear a first move without changing an existing plan or deadline filter',()=>{
+ const task=row('Call the office',{bucket:'short',due:today,plannedFor:today,firstStep:'Find the number'});
+ const app=load([task]);app.tab('Short-term · 1');app.shortFilter('deadline');app.click('Edit');
+ app.setField('first-step-'+task.id,'');app.submitEntryEdit(task.id);
+ const {firstStep,...withoutStep}=task;
+ assert.deepEqual(app.stored(),[withoutStep]);assert.equal(app.shortFilterValue(),'deadline');
+ assert.ok(app.focused('entry-'+task.id));
+});
+
+test('the broader task edit does not show a first move on ideas, goals, dates or Done',()=>{
+ for(const [tab,fields] of [['Inbox · 0',{bucket:'ideas'}],['Long-term · 1',{bucket:'long'}],['Short-term · 1',{bucket:'short',kind:'date',due:today}],['Done · 1',{bucket:'short',done:true}]]){
+  const app=load([row('Keep as is',fields)]);
+  app.tab(tab);
+  if(fields.bucket==='ideas')app.click('Ideas · 1');
+  app.click('Edit');
+  assert.ok(!app.nodes('label').includes('Start with (optional)'));
+ }
+});

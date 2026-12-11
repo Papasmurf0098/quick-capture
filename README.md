@@ -83,3 +83,5 @@ To capture several tasks at once, put each on its own line and choose **Review s
 When a goal on **Today** has no next step or you finish its current one, **Choose next step** opens that goal’s existing next-step field in **Long-term**. Saving a new step keeps the completed history and does not add it to Today or tomorrow.
 
 **Search** also finds tasks by their optional **Start with** text. If that text helps a result match, it appears under the task title so you can tell why the task came up.
+
+You can save or clear **Start with** through **Edit** on an active Inbox or Short-term task before picking it for Today. It is optional and has no effect on the task’s deadline or where it is planned.
