@@ -85,3 +85,5 @@ When a goal on **Today** has no next step or you finish its current one, **Choos
 **Search** also finds tasks by their optional **Start with** text. If that text helps a result match, it appears under the task title so you can tell why the task came up.
 
 You can save or clear **Start with** through **Edit** on an active Inbox or Short-term task before picking it for Today. It is optional and has no effect on the task’s deadline or where it is planned.
+
+On **Today → Deadlines & dates**, overdue or due-today tasks from Inbox and Short-term can be marked done without first adding them to your priorities. **Undo completion** restores an accidental check-off.

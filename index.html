@@ -241,8 +241,7 @@ function putFirst(id){
 }
 function todayIsFull(day){return priorityCount(day)>=MAX_PRIORITIES}
 function markDone(e){
- update(e.id,{done:true,completedOn:e.kind==="date"?undefined:dayKey()},e.kind==="date"?"Date archived. Undo is available.":"Marked done. Undo completion is available.",e.id);
- get("undo-completion").focus();
+ if(update(e.id,{done:true,completedOn:e.kind==="date"?undefined:dayKey()},e.kind==="date"?"Date archived. Undo is available.":"Marked done. Undo completion is available.",e.id,e.kind==="date"?"Couldn’t archive this date. Try again.":"Couldn’t mark this task done. Try again."))get("undo-completion").focus();
 }
 function restore(e){
  const today=dayKey(),full=canPlan(e)?planDays(e).filter(day=>day>=today&&todayIsFull(day)):[];
@@ -553,6 +552,10 @@ function todayView(root){
     else if(inLater)(get("later-dates-summary")??get("heading")).focus();
    };
    actions.append(pick);
+  }
+  if(kind==="deadline"&&!planned&&realDate(e.due)&&e.due<=today&&(e.bucket==="inbox"||e.bucket==="short")){
+   const done=make("button","Mark done");done.type="button";done.setAttribute("aria-label","Mark done: "+e.text);
+   done.onclick=()=>markDone(e);actions.append(done);
   }
   if(kind==="inbox")actions.append(movePicker(e,true));
   if(actions.childNodes.length)card.append(actions);return card;
