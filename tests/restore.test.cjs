@@ -968,3 +968,33 @@ test('the undated picker only appears if there is a candidate and a free Today s
  assert.equal(app.undatedPanel(),undefined);
  assert.equal(app.nodes('h3')[0],'My priorities · 3/3');
 });
+
+test('Done groups actual completion dates newest first, separately from old undated entries and archived dates',()=>{
+ const data=[
+  row('Newest capture but finished earlier',{bucket:'short',done:true,created:200,completedOn:yesterday}),
+  row('Another finished today',{bucket:'short',done:true,created:100,completedOn:today}),
+  row('Old date archive',{bucket:'short',kind:'date',due:today,done:true}),
+  row('No completion date',{bucket:'short',done:true,created:1000}),
+  row('Finished today',{bucket:'short',done:true,created:0,completedOn:today}),
+  row('Still active',{bucket:'short'})
+ ];
+ const app=load(data);
+ app.tab('Done · 5');
+ assert.deepEqual(app.nodes('h3').map(x=>x.replace(/ · \d+$/,'')),['Today · Wed, Dec 9','Tue, Dec 8','No completion date','Archived dates']);
+ assert.deepEqual(app.cardTitles(),['Another finished today','Finished today','Newest capture but finished earlier','No completion date','Old date archive']);
+ assert.deepEqual(app.writes,[]);
+});
+
+test('Search opens a grouped Done item and restoring it removes only its completion group',()=>{
+ const task=row('Find this repair',{bucket:'short',done:true,completedOn:yesterday});
+ const old=row('Old completed',{bucket:'short',done:true});
+ const app=load([old,task]);
+ app.tab('Search');app.search('repair');app.click('Open item');
+ assert.equal(app.heading(),'Done');
+ assert.ok(app.nodes('h3').some(x=>x.includes('Dec 8')));
+ app.clickInPriority(task.text,'Restore');
+ assert.equal(app.heading(),'Done');
+ assert.deepEqual(app.cardTitles(),[old.text]);
+ assert.equal(app.nodes('h3').some(x=>x.includes('Dec 8')),false);
+ assert.deepEqual(app.stored(),[old,{...task,done:false}].map(e=>{if(e.id===task.id)delete e.completedOn;return e}));
+});

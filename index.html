@@ -45,6 +45,8 @@
 #today-undated-form label{display:block;font-size:.875rem;color:var(--sub)}
 #today-undated-form select{width:100%;min-width:0;min-height:44px;font-size:16px}
 #today-undated-form button{min-height:44px}
+ .done-group{margin:16px 0 22px}
+.done-group h3{font-size:1rem;color:var(--blue);margin:0 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -662,6 +664,28 @@ function goalHistory(steps){
  panel.append(list);
  return panel;
 }
+function groupDone(list,root){
+ const days=new Map(),undated=[],archived=[];
+ for(const e of list){
+  if(e.kind==="date")archived.push(e);
+  else if(!realDate(e.completedOn))undated.push(e);
+  else{
+   if(!days.has(e.completedOn))days.set(e.completedOn,[]);
+   days.get(e.completedOn).push(e);
+  }
+ }
+ const buckets=[],today=dayKey();
+ for(const day of [...days.keys()].sort().reverse())buckets.push([(day===today?"Today · ":"")+humanDate(day),days.get(day)]);
+ if(undated.length)buckets.push(["No completion date",undated]);
+ if(archived.length)buckets.push(["Archived dates",archived]);
+ const target=new Map();
+ for(const [title,items] of buckets){
+  const container=make("div");container.className="done-group";
+  container.append(make("h3",title+" · "+items.length));root.append(container);
+  for(const e of items)target.set(e,container);
+ }
+ return target;
+}
 function render(){
  reviewStatusNode=null;
  get("today-date").hidden=view!=="today";
@@ -683,11 +707,12 @@ function render(){
  }
  const all=entries.filter(e=>group(e)===view), list=view==="short"?showShortFilter(all,get("entries")):all;
  if(!list.length){const p=make("p",view==="inbox"?"Inbox is clear. Tap New capture to add a thought.":view==="short"?shortFilters[shortFilter].empty:"Nothing here yet.");p.className="empty";get("entries").append(p)}
+ const doneGroups=view==="done"?groupDone(list,get("entries")):null;
  const linkedByGoal=view==="long"?stepsByGoal():null;
  const availableGoals=view==="short"?entries.filter(e=>e.bucket==="long"&&!e.done&&e.id):[];
  for(const e of list){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const shortDue=view==="short"&&e.kind!=="date"&&realDate(e.due);
  const late=shortDue&&e.due<dayKey();
- const meta=make("div",e.kind==="date"?"Important date · "+humanDate(shownDate(e))+yearlyLabel(e):shortDue?(late?"Overdue · ":"Due · ")+humanDate(e.due):"Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due&&e.bucket!=="ideas"&&view!=="short"?" · Due "+e.due:""));
+ const meta=make("div",e.kind==="date"?(e.done?"Archived date · ":"Important date · ")+humanDate(shownDate(e))+yearlyLabel(e):shortDue?(late?"Overdue · ":"Due · ")+humanDate(e.due):"Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due&&e.bucket!=="ideas"&&view!=="short"?" · Due "+e.due:""));
  meta.className=late?"meta overdue":"meta";card.append(make("p",e.text),meta);
  const actions=make("div");actions.className="actions";if(e.bucket!=="ideas"||e.done){const done=make("button",e.done?"Restore":e.kind==="date"?"Archive date":"Mark done");done.onclick=()=>{if(e.done){restore(e);get("heading").focus()}else markDone(e)};actions.append(done)}actions.append(editButton(e,card));
  if(!e.done&&e.kind==="date"){
@@ -710,7 +735,7 @@ function render(){
   if(linked?.open.length)card.append(openGoalTasks(linked.open));
   if(linked?.done.length)card.append(goalHistory(linked.done));
  }
- get("entries").append(card)}
+ (doneGroups?.get(e)??get("entries")).append(card)}
 }
 get("undo-completion").onclick=()=>{
  const item=entries.find(e=>e.id===undoDoneId&&e.done);if(!item)return;

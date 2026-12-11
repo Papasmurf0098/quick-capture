@@ -61,3 +61,5 @@ Expand **Open linked tasks** on a long-term goal to see unfinished work linked t
 In **Search**, use **Show** to narrow matches to active tasks, ideas, long-term goals, important dates, or done and archived items. Choose a category without typing to browse it. Your query and filter stay put when you open a result and come back during the same session.
 
 On Today, **Pick an undated task** lets you choose a saved Short-term task without leaving your morning plan. Selecting a task only previews the choice; tap **Add to Today** to confirm. The picker appears when an undated task and a free priority slot are both available.
+
+**Done** groups tasks by the date you completed them, newest first. Old items without a recorded completion date and archived important dates are listed separately. Use **Restore** to return an item to its original list.
