@@ -59,3 +59,5 @@ On a regular **Short-term** task, open **Link to a goal** and choose an active l
 Expand **Open linked tasks** on a long-term goal to see unfinished work linked to it. Tap a task to open the original entry. Dated tasks are shown first; looking at this list does not pick priorities or change the goal’s next action.
 
 In **Search**, use **Show** to narrow matches to active tasks, ideas, long-term goals, important dates, or done and archived items. Choose a category without typing to browse it. Your query and filter stay put when you open a result and come back during the same session.
+
+On Today, **Pick an undated task** lets you choose a saved Short-term task without leaving your morning plan. Selecting a task only previews the choice; tap **Add to Today** to confirm. The picker appears when an undated task and a free priority slot are both available.
