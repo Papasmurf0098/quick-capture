@@ -75,3 +75,5 @@ In **Today → Review Inbox**, tap **Add deadline** to date a capture or tap an 
 In **Long-term**, use **Hide goal preview** to hide a goal from the **Long-term goals** section on Today. **Show goal preview** brings it back. This does not mark it done or change its deadline, next step, linked tasks, or chosen priorities.
 
 Long captures have a compact preview in **Today → Review Inbox**. Tap **Read full note** to expand one without leaving Today. The full text stays intact in Inbox and Search.
+
+In **Short-term**, tap the underlined date or **Add deadline**, then choose **Save deadline** or **Cancel**. The list keeps its filter; if a change takes the task out of that filter, it returns focus to **Show**. Saving a text edit stays on the same card.

@@ -194,7 +194,7 @@ function editButton(e,card,allowFirstStep=false){
    if(revised===e.text&&!changeStep){cancel.onclick();return}
    const patch={text:revised,...(changeStep?{firstStep:nextStep||undefined}:{})};
    if(update(e.id,patch,"Item updated.",null,"Couldn’t save this edit.")){
-    (allowFirstStep?get("priority-"+e.id)??get("heading"):get("heading")).focus();
+    ((card.id?get(card.id):null)??get("heading")).focus();
    }else warning.textContent="Your edits are still here. Try again or copy them before leaving.";
   };
   field.onkeydown=event=>{if(event.key==="Escape"){event.preventDefault();cancel.onclick()}};
@@ -413,8 +413,8 @@ function movePicker(e,review=false){
  };
  return picker;
 }
-function deadlineToggle(e,card,inLater,fromInbox=false){
- const prefix=fromInbox?"inbox-":"",id=prefix+"deadline-change-"+e.id,formId=prefix+"deadline-edit-"+e.id;
+function deadlineToggle(e,card,{inLater=false,source="today"}={}){
+ const prefix=source==="today"?"":source+"-",id=prefix+"deadline-change-"+e.id,formId=prefix+"deadline-edit-"+e.id;
  const toggle=make("button",e.due?humanDate(e.due):"Add deadline");toggle.id=id;
  toggle.type="button";toggle.className="deadline-edit-toggle";
  toggle.setAttribute("aria-label",e.due?"Change deadline for "+e.text+" ("+humanDate(e.due)+")":"Add deadline for "+e.text);
@@ -434,11 +434,16 @@ function deadlineToggle(e,card,inLater,fromInbox=false){
   function commit(value){
    if(value===e.due){close();return}
    if(inLater)laterDatesOpen=true;
-   if(fromInbox)inboxReviewOpen=true;
+   if(source==="inbox")inboxReviewOpen=true;
    if(!update(e.id,{due:value},value?(e.due?"Deadline moved to ":"Deadline set for ")+humanDate(value)+".":"Deadline cleared.",null,"Deadline not saved. Your original date is unchanged. Try again.")){
     notice.textContent=get("status").textContent;return;
    }
-   if(fromInbox){(get(id)??get("review-inbox-summary")??get("heading")).focus();return}
+   if(source==="inbox"){(get(id)??get("review-inbox-summary")??get("heading")).focus();return}
+   if(source==="short"){
+    const stillVisible=shortFilter==="all"||shortFilter==="deadline"&&Boolean(value)||shortFilter==="undated"&&!value;
+    ((stillVisible?get(id):null)??get("short-filter")??get("heading")).focus();
+    return;
+   }
    const nextWeek=new Date();nextWeek.setDate(nextWeek.getDate()+7);
    const target=value&&value>dayKey(nextWeek)&&!laterDatesOpen?get("later-dates-summary"):value?get(id):get("priority-"+e.id);
    (target??get("today-deadlines-heading")??get("heading")).focus();
@@ -487,11 +492,11 @@ function todayView(root){
   const line=make("p",e.text);card.append(line);
   if(kind==="inbox"){
    const note=inboxNotePreview(e,line);if(note)card.append(note);
-   const due=make("div");due.className="meta deadline-meta";due.append(deadlineToggle(e,card,false,true));card.append(due);
+   const due=make("div");due.className="meta deadline-meta";due.append(deadlineToggle(e,card,{source:"inbox"}));card.append(due);
   }else if(e.due){
    const due=make("div");
    if(kind==="date"){due.className="meta date-tag";due.textContent=humanDate(e.due)+" · Important date"+yearlyLabel(e)}else if(kind==="deadline"){
-    due.className="meta deadline-meta";due.append(deadlineToggle(e,card,inLater));
+    due.className="meta deadline-meta";due.append(deadlineToggle(e,card,{inLater}));
     if(isPriorityOn(e,today)){const badge=make("span","On Today");badge.className="today-tag";due.append(badge)}
    }else{
     due.textContent=(e.due<today?"Overdue · ":e.due===today?"Due today · ":"Due · ")+humanDate(e.due);
@@ -850,6 +855,7 @@ function render(){
  const late=shortDue&&e.due<dayKey();
  const meta=make("div",e.kind==="date"?(e.done?"Archived date · ":"Important date · ")+humanDate(shownDate(e))+yearlyLabel(e):shortDue?(late?"Overdue · ":"Due · ")+humanDate(e.due):"Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due&&e.bucket!=="ideas"&&view!=="short"?" · Due "+e.due:""));
  meta.className=late?"meta overdue":"meta";card.append(make("p",e.text),meta);
+ if(shortDue){meta.textContent=late?"Overdue · ":"Due · ";meta.append(deadlineToggle(e,card,{source:"short"}))}
  const actions=make("div");actions.className="actions";if(e.bucket!=="ideas"||e.done){const done=make("button",e.done?"Restore":e.kind==="date"?"Archive date":"Mark done");done.onclick=()=>{if(e.done){restore(e);get("heading").focus()}else markDone(e)};actions.append(done)}actions.append(editButton(e,card));
  if(!e.done&&e.kind==="date"){
   const date=make("input");date.type="date";date.value=e.due;date.required=true;date.setAttribute("aria-label","Change important date");
@@ -862,7 +868,13 @@ function render(){
   };
   actions.append(date,yearly.label);
  }
- if(!e.done&&e.kind!=="date"){actions.append(movePicker(e));if(e.bucket!=="ideas"){const date=make("input");date.type="date";date.value=e.due;date.setAttribute("aria-label","Optional due date");date.onchange=()=>{update(e.id,{due:date.value},date.value?"Due date saved.":"Due date cleared.");get("heading").focus()};actions.append(date)}}
+ if(!e.done&&e.kind!=="date"){
+  actions.append(movePicker(e));
+  if(view==="short"){if(!shortDue)actions.append(deadlineToggle(e,card,{source:"short"}))}
+  else if(e.bucket!=="ideas"){
+   const date=make("input");date.type="date";date.value=e.due;date.setAttribute("aria-label","Optional due date");date.onchange=()=>{update(e.id,{due:date.value},date.value?"Due date saved.":"Due date cleared.");get("heading").focus()};actions.append(date);
+  }
+ }
  if(!e.done&&e.bucket!=="ideas"&&e.kind!=="date"){const planned=isPriorityOn(e,dayKey());const pick=make("button",planned?"Remove from Today":"Add to Today");pick.onclick=()=>plan(e.id);actions.append(pick)}
  card.append(actions);
  if(view==="short"&&!e.done&&e.kind!=="date"){const control=taskGoalControl(e,availableGoals);if(control)card.append(control)}
