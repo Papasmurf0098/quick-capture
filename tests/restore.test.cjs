@@ -2946,3 +2946,23 @@ test('using a linked task does not discard an open next-step draft',()=>{
  assert.equal(input.value,'Measure panel');
  assert.deepEqual(app.writes,[]);
 });
+
+test('filing a note during a longer Inbox review keeps focus on the next visible note',()=>{
+ const data=Array.from({length:8},(_,n)=>row('Inbox note '+n,{id:'review-focus-'+n,bucket:'inbox',created:100+n}));
+ const app=load(data);
+ app.clickReviewButton('Show 3 more');
+ assert.ok(app.focused('review-entry-review-focus-4'));
+ app.reviewMove('review-focus-2','ideas');
+ assert.ok(app.focused('review-entry-review-focus-1'));
+ assert.equal(app.stored().find(x=>x.id==='review-focus-2').bucket,'ideas');
+ assert.deepEqual(app.stored().filter(x=>x.id!=='review-focus-2'),data.filter(x=>x.id!=='review-focus-2'));
+});
+
+test('picking an Inbox note moves focus to the next note without changing any other plan',()=>{
+ const data=Array.from({length:5},(_,n)=>row('Inbox choice '+n,{id:'pick-focus-'+n,bucket:'inbox',created:100+n}));
+ const app=load(data);
+ app.clickInPriority('Inbox choice 3','Add to Today');
+ assert.ok(app.focused('review-entry-pick-focus-2'));
+ assert.ok(app.order().includes('Inbox choice 3'));
+ assert.deepEqual(app.stored().filter(x=>x.id!=='pick-focus-3'),data.filter(x=>x.id!=='pick-focus-3'));
+});

@@ -545,11 +545,18 @@ function canFileDate(e){
  const today=dayKey();
  return e.bucket==="inbox"&&!e.done&&!e.kind&&!e.goalId&&!planDays(e).some(day=>day>=today);
 }
-function finishInboxReview(){
+function inboxReviewItems(today){
+ return entries.filter(e=>!e.done&&e.bucket==="inbox"&&!isPriorityOn(e,today)).sort((a,b)=>reviewOrder==="oldest"?a.created-b.created:b.created-a.created);
+}
+function reviewNextId(id,today=dayKey()){
+ const list=inboxReviewItems(today),index=list.findIndex(e=>e.id===id);
+ return index<0?null:(list[index+1]??list[index-1])?.id??null;
+}
+function finishInboxReview(nextId){
  reviewReceipt=get("status").textContent;
  const receipt=reviewStatusNode,summary=get("review-inbox-summary");
  if(receipt)receipt.textContent=reviewReceipt;
- (summary??receipt??get("heading")).focus();
+ ((nextId===null?null:get("review-entry-"+nextId))??summary??receipt??get("heading")).focus();
 }
 function dateFileEditor(e,card,picker,review){
  const id="file-date-form-"+e.id;
@@ -573,11 +580,12 @@ function dateFileEditor(e,card,picker,review){
   if(!realDate(date.value)){announce("Choose a valid date.");date.focus();return}
   const latest=entries.find(item=>item.id===e.id);
   if(!latest||!canFileDate(latest)){announce("This note can no longer be filed as a date.");close();return}
+  const nextId=review?reviewNextId(e.id):null;
   if(review)inboxReviewOpen=true;
   if(!update(e.id,{bucket:"short",kind:"date",due:date.value,...(yearly.box.checked?{repeatYearly:true}:{})},"Saved as an important date.",null,"Couldn’t save this important date. The Inbox note is unchanged.")){
    notice.textContent=get("status").textContent;return;
   }
-  if(review)finishInboxReview();else get("heading").focus();
+  if(review)finishInboxReview(nextId);else get("heading").focus();
  };
  actions.append(saveDate,cancel);form.append(note,label,date,yearly.label,leapHelp,actions,notice);card.append(form);picker.disabled=true;date.focus();
 }
@@ -606,6 +614,7 @@ function movePicker(e,review=false,card=null){
   if(!dest||dest===e.bucket)return;
   const parking=dest==="ideas",clears=parking&&planDays(e).some(day=>day>=dayKey());
   const patch=parking||e.bucket==="ideas"?{plannedFor:"",extraPlanFor:undefined,todayRank:undefined,extraPlanRank:undefined}:{};
+  const nextId=review?reviewNextId(e.id):null;
   if(review)inboxReviewOpen=true;
   const open=opensTask&&dest==="short";
   if(!update(e.id,{bucket:dest,...patch},parking?(clears?"Saved in Ideas and removed from your plans.":"Saved in Ideas."):"Moved to "+labels[dest]+".",null,open?"Couldn’t move this idea. The idea is unchanged.":"")){picker.value=review?"":e.bucket;return}
@@ -613,7 +622,7 @@ function movePicker(e,review=false,card=null){
    const moved=entries.find(item=>item.id===e.id);
    if(moved){openSavedItem(moved,searchReturnId===e.id);return}
   }
-  if(review)finishInboxReview();else get("heading").focus();
+  if(review)finishInboxReview(nextId);else get("heading").focus();
  };
  return picker;
 }
@@ -901,11 +910,15 @@ function todayView(root){
    const pick=make("button",todayPickLabel(e,planned));if(e.bucket==="long")pick.className="whole-goal-action";
    pick.onclick=()=>{
     if(!confirmToday(today,kind==="inbox"?"review-inbox-summary":"heading"))return;
-    if(kind==="inbox")reviewReceipt="";
+    const nextId=kind==="inbox"?reviewNextId(e.id,today):null;
+    if(kind==="inbox"){inboxReviewOpen=true;reviewReceipt=""}
     if(inLater)laterDatesOpen=true;
     if(kind==="past")pastPrioritiesOpen=true;
     plan(e.id,today);
-    if(kind==="inbox")(get("review-inbox-summary")??get("heading")).focus();
+    if(kind==="inbox"){
+     if(isPriorityOn(entries.find(item=>item.id===e.id),today))finishInboxReview(nextId);
+     else (get("review-entry-"+e.id)??get("review-inbox-summary")??get("heading")).focus();
+    }
     else if(inLater)(get("later-dates-summary")??get("heading")).focus();
     else if(kind==="past"&&isPriorityOn(entries.find(item=>item.id===e.id),today))(get("past-priorities-summary")??get("priority-"+e.id)??get("heading")).focus();
    };
@@ -931,7 +944,7 @@ function todayView(root){
  const completed=entries.filter(e=>e.done&&canPlan(e)&&e.completedOn===today);
  const completedPicks=completed.filter(e=>planDays(e).includes(today));
  fill(prioritySection,priorities,"priority",completedPicks.length?"No priorities left on Today.":"Nothing picked yet. Add a priority from the Inbox, a goal, or a deadline below.");
- const inbox=active.filter(e=>e.bucket==="inbox"&&!isPriorityOn(e,today)).sort((a,b)=>reviewOrder==="oldest"?a.created-b.created:b.created-a.created);
+ const inbox=inboxReviewItems(today);
  if(inbox.length){
   const details=make("details");details.open=inboxReviewOpen;
   details.ontoggle=()=>{inboxReviewOpen=details.open};
