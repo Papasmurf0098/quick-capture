@@ -2457,3 +2457,26 @@ test('a failed Inbox review completion does not remove the task or offer undo',(
  assert.deepEqual(app.stored(),[task]);assert.deepEqual(app.reviewTitles(),[task.text]);assert.equal(app.undoVisible(),false);
  assert.match(app.status(),/couldn.t mark this task done/i);
 });
+
+test('evening review separates the priorities I picked from other work completed today',()=>{
+ const task=(id,extra={})=>row(id,{done:true,completedOn:today,...extra});
+ const input=[task('Unexpected errand'),task('Priority using second plan',{plannedFor:yesterday,extraPlanFor:today}),task('Due today only',{due:today}),task('Priority using first plan',{plannedFor:today}),task('Done yesterday',{completedOn:yesterday}),task('Archived idea',{bucket:'ideas'})];
+ const app=load(input),panel=app.entryNode('completed-today');
+ assert.ok(panel);assert.equal(panel.childNodes[0].textContent,'Completed today · 4');
+ const groups=panel.childNodes.filter(n=>n.tag==='h4'||n.tag==='ul').map(n=>n.tag==='h4'?n.textContent:n.childNodes.map(li=>li.textContent));
+ assert.deepEqual(groups,['Today’s priorities',['Priority using second plan','Priority using first plan'],'Other completed tasks',['Unexpected errand','Due today only']]);
+ assert.deepEqual(app.stored(),input);assert.deepEqual(app.writes,[]);
+});
+
+test('completing and undoing a priority updates the evening review without moving other work',()=>{
+ const other=row('Unexpected errand',{done:true,completedOn:today}),planned=row('Picked task',{plannedFor:today});
+ const app=load([other,planned]);
+ assert.equal(app.entryNode('completed-today').childNodes.filter(n=>n.tag==='h4').length,0);
+ app.clickInPriority(planned.text,'Mark done');
+ assert.deepEqual(app.entryNode('completed-today').childNodes.filter(n=>n.tag==='h4').map(n=>n.textContent),['Today’s priorities','Other completed tasks']);
+ app.undo();
+ const panel=app.entryNode('completed-today');
+ assert.equal(panel.childNodes.filter(n=>n.tag==='h4').length,0);
+ assert.deepEqual(panel.childNodes.find(n=>n.tag==='ul').childNodes.map(n=>n.textContent),[other.text]);
+ assert.deepEqual(app.order(),[planned.text]);
+});
