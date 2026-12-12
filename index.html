@@ -544,6 +544,7 @@ function dateFileEditor(e,card,picker,review){
 }
 function movePicker(e,review=false,card=null){
  const picker=make("select");
+ const opensTask=!review&&e.bucket==="ideas";
  picker.setAttribute("aria-label",review?"Move "+e.text:"Move item");
  if(review){
   picker.id="review-move-"+e.id;picker.className="review-sort";
@@ -551,7 +552,7 @@ function movePicker(e,review=false,card=null){
  }
  for(const key of review?["short","long","ideas"]:["inbox","short","long","ideas"]){
   const planned=key==="ideas"&&planDays(e).some(day=>day>=dayKey());
-  const opt=make("option",labels[key]+(planned?" (clears plan)":""));opt.value=key;picker.append(opt);
+  const opt=make("option",labels[key]+(planned?" (clears plan)":opensTask&&key==="short"?" (open task)":""));opt.value=key;picker.append(opt);
  }
  const allowDate=Boolean(card&&canFileDate(e));
  if(allowDate){const opt=make("option","Important date…");opt.value="date";picker.append(opt)}
@@ -567,7 +568,12 @@ function movePicker(e,review=false,card=null){
   const parking=dest==="ideas",clears=parking&&planDays(e).some(day=>day>=dayKey());
   const patch=parking||e.bucket==="ideas"?{plannedFor:"",extraPlanFor:undefined,todayRank:undefined,extraPlanRank:undefined}:{};
   if(review)inboxReviewOpen=true;
-  if(!update(e.id,{bucket:dest,...patch},parking?(clears?"Saved in Ideas and removed from your plans.":"Saved in Ideas."):"Moved to "+labels[dest]+".")){picker.value=review?"":e.bucket;return}
+  const open=opensTask&&dest==="short";
+  if(!update(e.id,{bucket:dest,...patch},parking?(clears?"Saved in Ideas and removed from your plans.":"Saved in Ideas."):"Moved to "+labels[dest]+".",null,open?"Couldn’t move this idea. The idea is unchanged.":"")){picker.value=review?"":e.bucket;return}
+  if(open){
+   const moved=entries.find(item=>item.id===e.id);
+   if(moved){openSavedItem(moved,searchReturnId===e.id);return}
+  }
   if(review)finishInboxReview();else get("heading").focus();
  };
  return picker;

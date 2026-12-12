@@ -2532,3 +2532,22 @@ test('the Today editor makes yearly archive scope explicit and preserves the dat
  assert.match(app.status(),/couldn’t archive this date/i);
  assert.ok(app.entryNode('today-date-form-Birthday'));
 });
+
+test('moving an idea to Short-term opens precisely that saved task and keeps Search return',()=>{
+ const match=row('saved',{text:'Shelf brackets',bucket:'ideas',firstStep:'Measure the wall'}),other=row('other',{text:'Shelf brackets',bucket:'ideas'}),picked=row('Pick',{plannedFor:today});
+ const app=load([match,other,picked]);app.tab('Search');app.filterSearch('idea');app.search('brackets');
+ app.entryNode('search-result-saved').onclick();
+ const picker=app.entryNode('entry-saved').childNodes.find(n=>n.className==='actions').childNodes.find(n=>n.tag==='select');
+ assert.equal(picker.childNodes.find(n=>n.value==='short').textContent,'Short-term (open task)');
+ picker.value='short';picker.onchange();
+ assert.equal(app.heading(),'Short-term');assert.equal(app.focused('entry-saved'),true);
+ assert.deepEqual(app.cardTitles(),[match.text]);
+ assert.deepEqual(app.stored(),[{...match,bucket:'short',plannedFor:''},other,picked]);
+ app.click('Back to results');assert.equal(app.searchFilterValue(),'idea');assert.equal(app.searchQueryValue(),'brackets');assert.deepEqual(app.cardTitles(),[other.text]);
+});
+
+test('a failed move to Short-term keeps the idea and leaves the picker in Ideas',()=>{
+ const idea=row('Keep me',{bucket:'ideas'}),app=load([idea],{failPrimary:true});app.tab('Inbox · 0');app.click('Ideas · 1');app.moveTo('short');
+ assert.equal(app.heading(),'Ideas');assert.deepEqual(app.stored(),[idea]);assert.equal(app.writes.length,0);
+ assert.match(app.status(),/idea is unchanged/);
+});
