@@ -12,6 +12,7 @@
 #draft-notice{color:var(--sub);font-size:.875rem;overflow-wrap:anywhere}
 #capture:not([hidden]){margin-block:10px 0}
 #status:not(:empty){margin-top:6px}
+#undo-completion.short-undo-sticky{position:sticky;top:max(8px,env(safe-area-inset-top));z-index:2;min-height:44px;background:var(--paper);box-shadow:0 2px 7px #17263620}
 #short-filter-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:10px}
 #short-filter{min-height:44px;max-width:100%;min-width:0;font-size:16px}
 #short-filter-count{color:var(--sub);font-size:.875rem}
@@ -279,7 +280,7 @@ function markDone(e){
  const kind=archiveKind(e);
  const message=kind?(kind==="idea"?"Idea archived. Find it under Done.":"Date archived.")+" Undo is available.":"Marked done. Undo completion is available.";
  const error=kind?"Couldn’t archive this "+kind+". Try again.":"Couldn’t mark this task done. Try again.";
- if(update(e.id,{done:true,completedOn:kind?undefined:dayKey()},message,e.id,error))get("undo-completion").focus();
+ if(update(e.id,{done:true,completedOn:kind?undefined:dayKey()},message,e.id,error))get("undo-completion").focus(view==="short"?{preventScroll:true}:undefined);
 }
 function restore(e){
  if(e.kind==="date"&&e.repeatYearly){
@@ -1350,7 +1351,7 @@ function goalJump(goals){
 function render(openNoteId=null){
  reviewStatusNode=null;
  get("today-date").hidden=view!=="today";
- const undo=get("undo-completion");undo.hidden=undoDoneId===null;
+ const undo=get("undo-completion");undo.hidden=undoDoneId===null;undo.className=view==="short"?"short-undo-sticky":"";
  undo.textContent=entries.some(e=>e.id===undoDoneId&&archiveKind(e))?"Undo archive":"Undo completion";
  get("views").replaceChildren();get("entries").replaceChildren();get("heading").textContent=views[view]??labels[view];
  get("capture-label").textContent=view==="ideas"?"What idea do you want to save?":"What do you need to get done?";
@@ -1452,7 +1453,11 @@ get("undo-completion").onclick=()=>{
  const item=entries.find(e=>e.id===undoDoneId&&e.done);if(!item)return;
  if(undoAddedStep){
   if(save(entries.filter(e=>e!==item),"Completion undone.",null,"Couldn’t undo the completed step. Try again."))get("heading").focus();
- }else{restore(item);get("heading").focus()}
+ }else{
+  restore(item);
+  if(view==="short"&&entries.some(e=>e.id===item.id&&e.done)){get("undo-completion").focus({preventScroll:true});return}
+  ((view==="short"?get("entry-"+item.id)??get("short-filter"):null)??get("heading")).focus();
+ }
 };
 
 const DRAFT_KEY=KEY+"-draft", captureInput=get("thought");
