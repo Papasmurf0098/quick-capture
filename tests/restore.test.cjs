@@ -2992,3 +2992,27 @@ test('an Inbox priority can gain and clear its deadline from Today without distu
  assert.ok(app.focused(id));
  assert.ok(!app.entryNode('deadline-change-'+task.id));
 });
+
+test('removing a Today priority focuses the next card or the previous card when last',()=>{
+ const tasks=['First','Second','Third'].map((text,i)=>row(text,{id:'remove-'+i,plannedFor:today,todayRank:i,due:today,bucket:'short',...(i===1?{extraPlanFor:'2026-12-10',extraPlanRank:0}:{})}));
+ const app=load(tasks);
+ app.clickInPriority('Second','Remove from Today');
+ assert.ok(app.focused('priority-remove-2'));
+ assert.deepEqual(app.order(),['First','Third']);
+ const removed=app.stored().find(e=>e.id==='remove-1');
+ assert.equal(removed.due,today);
+ assert.ok([removed.plannedFor,removed.extraPlanFor].includes('2026-12-10'));
+ assert.equal(removed.done,false);
+ assert.deepEqual(app.stored().filter(e=>e.id!=='remove-1'),[tasks[0],tasks[2]]);
+ app.clickInPriority('Third','Remove from Today');
+ assert.ok(app.focused('priority-remove-0'));
+});
+
+test('removing the sole priority keeps focus within My priorities',()=>{
+ const note=row('Inbox task',{id:'sole-inbox',bucket:'inbox',plannedFor:today});
+ const due=row('Dated task',{id:'sole-short',bucket:'short',due:today,plannedFor:today});
+ const inbox=load([note]);inbox.clickInPriority(note.text,'Remove from Today');
+ assert.ok(inbox.focused('review-inbox-summary'));
+ const dated=load([due]);dated.clickInPriority(due.text,'Remove from Today');
+ assert.ok(dated.focused('today-priorities-heading'));
+});

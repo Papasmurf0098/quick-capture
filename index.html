@@ -917,6 +917,15 @@ function todayView(root){
    const pick=make("button",todayPickLabel(e,planned));if(e.bucket==="long")pick.className="whole-goal-action";
    pick.onclick=()=>{
     if(!confirmToday(today,kind==="inbox"?"review-inbox-summary":"heading"))return;
+    if(kind==="priority"){
+     const at=priorities.findIndex(item=>item.id===e.id);
+     const neighbor=at<0?null:priorities[at+1]??priorities[at-1];
+     plan(e.id,today);
+     if(!isPriorityOn(entries.find(item=>item.id===e.id),today)){
+      ((neighbor?get("priority-"+neighbor.id):null)??get("review-inbox-summary")??get("today-priorities-heading")??get("heading")).focus();
+     }
+     return;
+    }
     const nextId=kind==="inbox"?reviewNextId(e.id,today):null;
     if(kind==="inbox"){inboxReviewOpen=true;reviewReceipt=""}
     if(inLater)laterDatesOpen=true;
@@ -948,6 +957,7 @@ function todayView(root){
   for(const e of list)target.append(row(e,kind));
  }
  const prioritySection=section("My priorities · "+priorities.length+"/"+MAX_PRIORITIES);
+ const priorityHeading=prioritySection.childNodes[0];priorityHeading.id="today-priorities-heading";priorityHeading.tabIndex=-1;
  const completed=entries.filter(e=>e.done&&canPlan(e)&&e.completedOn===today);
  const completedPicks=completed.filter(e=>planDays(e).includes(today));
  fill(prioritySection,priorities,"priority",completedPicks.length?"No priorities left on Today.":"Nothing picked yet. Add a priority from the Inbox, a goal, or a deadline below.");
