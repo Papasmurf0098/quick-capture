@@ -1184,9 +1184,9 @@ test('cancel or a failed Inbox deadline save keeps the capture undated',()=>{
  app.setField('inbox-deadline-day-permit','2026-12-10');
 });
 
-test('the Inbox deadline action stays off Today when the item is already picked',()=>{
+test('an already picked Inbox item appears in priorities, not Inbox review',()=>{
  const app=load([row('Chosen capture',{plannedFor:today})]);
- assert.ok(!app.nodes('button').includes('Add deadline'));
+ assert.ok(app.order().includes('Chosen capture'));
  assert.ok(!app.review());
 });
 
@@ -1721,9 +1721,10 @@ test('Tomorrow is called out on Today only for the next local day, independent o
  const event=row('Yearly dinner',{due:'2023-12-10',bucket:'short',kind:'date',repeatYearly:true});
  const later=row('Weekend job',{due:'2026-12-12',bucket:'short',plannedFor:'2026-12-10'});
  const data=[task,event,later];const app=load(data);
- assert.equal(app.nodes('button').filter(t=>t?.startsWith('Due tomorrow · ')).length,1);
+ assert.equal(app.nodes('button').filter(t=>t?.startsWith('Due tomorrow · ')).length,2);
+ assert.match(app.entryNode('priority-deadline-change-'+task.id).textContent,/^Due tomorrow · /);
+ assert.match(app.entryNode('deadline-change-'+task.id).textContent,/^Due tomorrow · /);
  assert.equal(app.nodes('div').filter(t=>t?.startsWith('Tomorrow · ')&&t.includes('Important date')).length,1);
- assert.ok(app.nodes('div').some(t=>t?.startsWith('Due tomorrow · ')));
  assert.ok(app.nodes('summary').includes('Plan tomorrow · 1/3'));
  assert.deepEqual(app.order(),[task.text]);assert.deepEqual(app.stored(),data);assert.deepEqual(app.writes,[]);
  const next=load(data,{now:[2026,11,10,8]});
@@ -2965,4 +2966,29 @@ test('picking an Inbox note moves focus to the next note without changing any ot
  assert.ok(app.focused('review-entry-pick-focus-2'));
  assert.ok(app.order().includes('Inbox choice 3'));
  assert.deepEqual(app.stored().filter(x=>x.id!=='pick-focus-3'),data.filter(x=>x.id!=='pick-focus-3'));
+});
+
+test('an Inbox priority can gain and clear its deadline from Today without disturbing either plan',()=>{
+ const task=row('Call about the permit',{id:'permit-priority',bucket:'inbox',plannedFor:today,extraPlanFor:'2026-12-10',extraPlanRank:0});
+ const goal=row('A picked goal',{id:'picked-goal',bucket:'long',plannedFor:today,todayRank:1});
+ const app=load([task,goal]);
+ const id='priority-deadline-change-'+task.id;
+ assert.ok(!app.entryNode('priority-deadline-change-'+goal.id));
+ assert.ok(!app.entryNode('inbox-deadline-change-'+task.id));
+ const trigger=app.entryNode(id);assert.ok(trigger,'the picked task has its own deadline control');
+ assert.equal(trigger.textContent,'Add deadline');trigger.onclick();
+ const field=app.entryNode('priority-deadline-day-'+task.id);
+ field.value=today;field.oninput();
+ assert.deepEqual(app.writes,[]);
+ const form=app.entryNode('priority-deadline-edit-'+task.id);
+ form.onsubmit({preventDefault(){}});
+ assert.deepEqual(app.stored(),[{...task,due:today},goal]);
+ assert.ok(app.focused(id));
+ assert.match(app.entryNode(id).textContent,/Due today/);
+ assert.ok(app.entryNode('deadline-change-'+task.id));
+ app.entryNode(id).onclick();
+ app.click('Clear deadline');
+ assert.deepEqual(app.stored(),[task,goal]);
+ assert.ok(app.focused(id));
+ assert.ok(!app.entryNode('deadline-change-'+task.id));
 });
