@@ -1031,7 +1031,7 @@ function searchReturnButton(){
 function openSavedItem(e,fromSearch=false){
  searchReturnId=fromSearch?e.id:null;
  view=group(e);if(view==="short")shortFilter="all";
- render(view==="ideas"?e.id:null);(get("entry-"+e.id)??get("heading")).focus();
+ render(view==="ideas"||view==="short"?e.id:null);(get("entry-"+e.id)??get("heading")).focus();
 }
 const canCopyFinished=e=>Boolean(e?.done&&(e.bucket==="inbox"||e.bucket==="short")&&!e.kind&&!e.goalId&&!e.goalStep);
 function copyFinishedToInbox(id){
@@ -1347,7 +1347,7 @@ function goalJump(goals){
  };
  field.append(label,select);form.append(field,go);return form;
 }
-function render(openIdeaId=null){
+function render(openNoteId=null){
  reviewStatusNode=null;
  get("today-date").hidden=view!=="today";
  const undo=get("undo-completion");undo.hidden=undoDoneId===null;
@@ -1386,8 +1386,8 @@ function render(openIdeaId=null){
  meta.className=late?"meta overdue":"meta";
  if(e.id===searchReturnId)card.append(searchReturnButton());
  const line=make("p",e.text);card.append(line);
- if(view==="ideas"){
-  const note=notePreview(e,line,false,e.id===openIdeaId);
+ if(view==="ideas"||shortTask){
+  const note=notePreview(e,line,false,e.id===openNoteId);
   if(note)card.append(note);
  }
  card.append(meta);

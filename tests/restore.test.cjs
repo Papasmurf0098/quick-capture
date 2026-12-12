@@ -2551,3 +2551,23 @@ test('a failed move to Short-term keeps the idea and leaves the picker in Ideas'
  assert.equal(app.heading(),'Ideas');assert.deepEqual(app.stored(),[idea]);assert.equal(app.writes.length,0);
  assert.match(app.status(),/idea is unchanged/);
 });
+
+test('long Short-term notes start compact without changing saved text, dates, or priority choices',()=>{
+ const long=row('large',{bucket:'short',text:'Buy shelf brackets for the storage room\n'+'Measurements from the back wall. '.repeat(35),due:today,plannedFor:today});
+ const small=row('Tidy shelf',{bucket:'short'});
+ const app=load([long,small]);app.tab('Short-term · 2');
+ assert.deepEqual(app.cardTitles(),['Buy shelf brackets for the storage room …',small.text]);
+ app.click('Read full note');assert.deepEqual(app.cardTitles(),[long.text,small.text]);
+ app.click('Show less');assert.deepEqual(app.cardTitles(),['Buy shelf brackets for the storage room …',small.text]);
+ assert.deepEqual(app.stored(),[long,small]);assert.deepEqual(app.writes,[]);
+});
+
+test('opening a long task from Search opens the full note without expanding other tasks',()=>{
+ const task=(id,opening)=>row(id,{bucket:'short',text:opening+'\n'+'Notes about the size. '.repeat(22)+id});
+ const a=task('maple','Buy timber'),b=task('pine','Buy wood stain for the hallway shelves'),app=load([a,b]);
+ app.tab('Search');app.search('maple');app.entryNode('search-result-maple').onclick();
+ assert.deepEqual(app.cardTitles(),[a.text,'Buy wood stain for the hallway shelves …']);
+ assert.equal(app.focused('entry-maple'),true);
+ app.click('Back to results');assert.equal(app.searchQueryValue(),'maple');
+ assert.deepEqual(app.writes,[]);
+});
