@@ -3458,3 +3458,29 @@ test('undo updates the goal progress cue without showing a redundant one-step co
  assert.equal(justOne.entryNode('goal-done-count-g'),undefined);
  assert.ok(justOne.nodes('div').includes('Last step done: Make a template'));
 });
+
+test('backup preview names each crowded plan without affecting plans that fit',async()=>{
+ const tomorrow='2026-12-10',later='2026-12-12';
+ const local=[...active(3),...Array.from({length:3},(_,i)=>row('Tomorrow '+i,{plannedFor:tomorrow}))];
+ const fresh=[row('Both plans',{plannedFor:today,extraPlanFor:tomorrow}),row('Later',{plannedFor:later})];
+ const app=load(local);
+ await app.previewRows(fresh);
+ assert.match(app.previewText(),/won’t fit: Today, Tomorrow\./);
+ assert.doesNotMatch(app.previewText(),/Dec 12/);
+ assert.match(app.previewText(),/original lists/);
+ assert.deepEqual(app.stored(),local);
+ app.confirmImport();
+ assert.match(app.importResult(),/didn’t fit: Today, Tomorrow\./);
+ assert.deepEqual(app.stored().slice(0,6),local);
+ assert.equal(app.stored()[6].plannedFor,'');
+ assert.equal(app.stored()[6].extraPlanFor,'');
+ assert.equal(app.stored()[7].plannedFor,later);
+});
+
+test('backup preview names a crowded plan beyond tomorrow',async()=>{
+ const later='2026-12-12';
+ const app=load(Array.from({length:3},(_,i)=>row('Later '+i,{plannedFor:later})));
+ await app.previewRows([row('From backup',{plannedFor:later})]);
+ assert.match(app.previewText(),/won’t fit: Sat, Dec 12\./);
+ assert.doesNotMatch(app.previewText(),/Tomorrow/);
+});

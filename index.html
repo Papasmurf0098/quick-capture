@@ -1899,11 +1899,18 @@ function planImport(data){
   const patch=Object.assign({},...planDays(e).filter(day=>days.has(day)&&isPriorityOn(e,day)).map(day=>overflow.has(day)?removePlan(e,day):locals.get(day)?rankPatch(e,day,undefined):{}));
   return {...e,...patch};
  });
- return {imported,skipped:data.length-fresh.length,overflow:!overflow.size?"":overflow.size===1&&overflow.has(today)?"Today":"other"};
+ return {imported,skipped:data.length-fresh.length,overflowDays:[...overflow].sort()};
 }
 const importPreview=get("import-preview"), importResult=get("import-result"), importNote=get("import-note");
 const itemCount=n=>n+" "+(n===1?"item":"items");
 let pendingImport=null, importRead=0;
+function importOverflowNote(days,verb){
+ if(!days.length)return "";
+ const today=dayKey(),tomorrow=tomorrowKey();
+ const names=days.slice(0,3).map(day=>day===today?"Today":day===tomorrow?"Tomorrow":humanDate(day));
+ if(days.length>3)names.push((days.length-3)+" more");
+ return " Backup priorities "+verb+" fit: "+names.join(", ")+".";
+}
 function closeImport(message="",focus=false){
  pendingImport=null;importPreview.hidden=true;importNote.textContent="";importResult.textContent=message;
  if(focus)get("import").focus();
@@ -1912,7 +1919,7 @@ function showImport(data,plan,note=""){
  if(!plan.imported.length){closeImport("No new items in that backup.",true);return}
  pendingImport={data,signature:JSON.stringify(plan)};
  get("import-summary").textContent=plan.imported.length+" new "+(plan.imported.length===1?"item":"items")+" · "+plan.skipped+" skipped. Existing entries won’t be replaced."
-  +(plan.overflow?" "+(plan.overflow==="Today"?"The backup’s Today picks won’t fit.":"Some of the backup’s priority picks won’t fit.")+" Those items stay in their original lists. Your current picks won’t change.":"");
+  +importOverflowNote(plan.overflowDays,"won’t")+(plan.overflowDays.length?" Those items stay in their original lists. Your current picks won’t change.":"");
  get("confirm-import").textContent="Import "+itemCount(plan.imported.length);
  importPreview.hidden=false;importNote.textContent=note;get("import-heading").focus();
 }
@@ -1935,7 +1942,7 @@ get("confirm-import").onclick=()=>{
  if(!pendingImport)return;
  const {data,signature}=pendingImport, next=planImport(data);
  if(JSON.stringify(next)!==signature){showImport(data,next,"Entries changed. Review this preview before importing.");return}
- const notes=next.overflow?" "+(next.overflow==="Today"?"The backup’s Today picks didn’t fit.":"Some of the backup’s priority picks didn’t fit.")+" Find those items in their original lists and choose their priorities yourself.":"";
+ const notes=importOverflowNote(next.overflowDays,"didn’t")+(next.overflowDays.length?" Find those items in their original lists and choose their priorities yourself.":"");
  const message="Imported "+itemCount(next.imported.length)+"."+notes;
  if(save([...entries,...next.imported],message,null,"Backup not saved. Check available storage or export your existing entries, then try again."))
   closeImport(message,true);
