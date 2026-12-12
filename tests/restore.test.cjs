@@ -2876,3 +2876,73 @@ test('Search identifies the saved next step as finished, and reflects a restored
  assert.equal(app.stored().find(item=>item.id===goal.id).nextStep,stepText);
  assert.equal(app.stored().find(item=>item.id===older.id).done,true);
 });
+
+test('a linked task can become the next step by identity without changing its date or plan',()=>{
+ const goal=row('Replace the garden gate',{id:'gate',bucket:'long',nextStep:'Ask about slab'});
+ const plain=row('Take a measurement',{id:'wanted',bucket:'short',goalId:goal.id,due:'2026-12-15',plannedFor:'2026-12-10'});
+ const duplicate=row(plain.text,{id:'other',bucket:'short',goalId:goal.id,goalStep:plain.text,done:true,completedOn:today});
+ const app=load([goal,duplicate,plain]);
+ app.tab('Long-term · 1');
+ const choose=app.entryNode('use-linked-step-'+plain.id);
+ assert.ok(choose);
+ choose.onclick();
+ assert.equal(app.stored().find(x=>x.id===goal.id).nextStepTaskId,plain.id);
+ assert.deepEqual(app.stored().find(x=>x.id===plain.id),plain);
+ assert.deepEqual(app.stored().find(x=>x.id===duplicate.id),duplicate);
+ app.tab('Today');
+ assert.ok(app.nodes('div').includes('Next: '+plain.text));
+ app.click('Add next step to Today');
+ assert.equal(app.stored().length,3);
+ assert.equal(app.stored().find(x=>x.id===plain.id).extraPlanFor,today);
+ assert.equal(app.stored().find(x=>x.id===plain.id).due,plain.due);
+});
+
+test('a failed next-step selection does not overwrite the goal or linked task',()=>{
+ const goal=row('Build a shelf',{id:'shelf',bucket:'long',nextStep:'Find a pencil'});
+ const task=row('Buy four brackets',{id:'brackets',bucket:'short',goalId:goal.id});
+ const app=load([goal,task],{failPrimary:true});app.tab('Long-term · 1');
+ const choose=app.entryNode('use-linked-step-'+task.id);
+ assert.ok(choose);choose.onclick();
+ assert.match(app.status(),/Couldn’t set the next step/);
+ assert.deepEqual(app.stored(),[goal,task]);
+});
+
+test('linked next-step captions follow the current task title, and undo restores its open state',()=>{
+ const goal=row('Build a shelf',{id:'shelf',bucket:'long',nextStep:'Old wording',nextStepTaskId:'brackets'});
+ const task=row('Buy four brackets',{id:'brackets',bucket:'short',goalId:goal.id});
+ const app=load([goal,task]);app.tab('Long-term · 1');
+ app.click('Mark next step done');
+ assert.equal(app.stored().find(x=>x.id===task.id).done,true);
+ assert.equal(app.stored().length,2);
+ app.tab('Today');
+ assert.ok(app.nodes('div').includes('Last step done: '+task.text));
+ app.undo();
+ assert.ok(app.nodes('div').includes('Next: '+task.text));
+ app.tab('Search');app.search('four brackets');app.filterSearch('goal');
+ assert.ok(app.cardTitles().includes(goal.text));
+});
+
+test('an imported goal with a missing linked task does not pick or complete a same-name task',async()=>{
+ const goal=row('Fix a fence',{id:'fence',bucket:'long',nextStep:'Buy screws',nextStepTaskId:'absent'});
+ const same=row('Buy screws',{id:'same',bucket:'short',goalId:goal.id,goalStep:goal.nextStep});
+ const app=load([]);await app.importRows([goal,same]);
+ assert.ok(app.nodes('div').includes('Linked task unavailable: Buy screws'));
+ assert.ok(!app.nodes('button').includes('Add next step to Today'));
+ app.tab('Long-term · 1');
+ assert.ok(!app.nodes('button').includes('Mark next step done'));
+ app.click('Save next step');
+ assert.equal(app.stored().find(x=>x.id===goal.id).nextStepTaskId,undefined);
+ assert.deepEqual(app.stored().find(x=>x.id===same.id),same);
+});
+
+test('using a linked task does not discard an open next-step draft',()=>{
+ const goal=row('Fix a fence',{id:'fence',bucket:'long',nextStep:'Buy screws'});
+ const task=row('Find a driver',{id:'driver',bucket:'short',goalId:goal.id});
+ const app=load([goal,task]);app.tab('Long-term · 1');
+ const input=app.goalStepField(goal.id);
+ input.value='Measure panel';input.oninput();
+ app.entryNode('use-linked-step-'+task.id).onclick();
+ assert.match(app.status(),/Save or discard/);
+ assert.equal(input.value,'Measure panel');
+ assert.deepEqual(app.writes,[]);
+});

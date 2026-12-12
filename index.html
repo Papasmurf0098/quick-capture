@@ -13,7 +13,7 @@
 #capture:not([hidden]){margin-block:10px 0}
 #capture-feedback{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}
 #status:not(:empty){margin-top:6px}
-#open-capture-receipt{min-height:44px}
+#open-capture-receipt,.use-linked-step{min-height:44px}
 #undo-completion.short-undo-sticky{position:sticky;top:max(8px,env(safe-area-inset-top));z-index:2;min-height:44px;background:var(--paper);box-shadow:0 2px 7px #17263620}
 #short-filter-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:10px}
 #short-filter{min-height:44px;max-width:100%;min-width:0;font-size:16px}
@@ -136,7 +136,7 @@ function restoredOccurrence(e){return humanDate(shownDate({...e,done:false}))}
 function archivedYearlyLabel(e){
  return e.kind==="date"&&e.done&&e.repeatYearly?"Archived yearly date · Next if restored: "+restoredOccurrence(e):"";
 }
-function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=CAPTURE_LIMIT&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&(e.kind===undefined||e.kind==="date"&&e.bucket==="short"&&realDate(e.due))&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.repeatYearly===undefined||e.kind==="date"&&e.repeatYearly===true)&&(e.completedOn===undefined||realDate(e.completedOn))&&(e.extraPlanFor===undefined||e.extraPlanFor===""||realDate(e.extraPlanFor))&&(e.extraPlanRank===undefined||Number.isSafeInteger(e.extraPlanRank)&&e.extraPlanRank>=0)&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&(e.todayRank===undefined||Number.isSafeInteger(e.todayRank)&&e.todayRank>=0)&&(e.milestone===undefined||typeof e.milestone==="string"&&e.milestone.length<=160)&&(e.milestoneReached===undefined||typeof e.milestoneReached==="boolean")&&(e.goalId===undefined||typeof e.goalId==="string")&&(e.goalStep===undefined||typeof e.goalStep==="string"&&e.goalStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
+function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=CAPTURE_LIMIT&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&(e.kind===undefined||e.kind==="date"&&e.bucket==="short"&&realDate(e.due))&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.repeatYearly===undefined||e.kind==="date"&&e.repeatYearly===true)&&(e.completedOn===undefined||realDate(e.completedOn))&&(e.extraPlanFor===undefined||e.extraPlanFor===""||realDate(e.extraPlanFor))&&(e.extraPlanRank===undefined||Number.isSafeInteger(e.extraPlanRank)&&e.extraPlanRank>=0)&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&(e.nextStepTaskId===undefined||typeof e.nextStepTaskId==="string"&&Boolean(e.nextStepTaskId))&&(e.todayRank===undefined||Number.isSafeInteger(e.todayRank)&&e.todayRank>=0)&&(e.milestone===undefined||typeof e.milestone==="string"&&e.milestone.length<=160)&&(e.milestoneReached===undefined||typeof e.milestoneReached==="boolean")&&(e.goalId===undefined||typeof e.goalId==="string")&&(e.goalStep===undefined||typeof e.goalStep==="string"&&e.goalStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
 const RECOVERY_KEY=KEY+"-recovery";
 let unreadable=null,recoveryCopy=null,loadedRaw=null,readBlocked=false,sessionChanges=false;
 function storageNotice(){
@@ -311,11 +311,22 @@ function plan(id,day=dayKey(),diskError=""){
  if(!patch){announce("This task already has two planned dates.");return}
  update(id,patch,"Added to "+label+".",null,diskError);
 }
-function linkedStep(goal){return entries.find(e=>e.id!==goal.id&&e.kind!=="date"&&e.bucket!=="ideas"&&e.goalId===goal.id&&e.goalStep===goal.nextStep)}
-const goalStepCaption=(goal,step)=>goal.nextStep?(step?.done?"Last step done: ":"Next: ")+goal.nextStep:"No next step yet.";
+function goalTask(e,goal){return e.id!==goal.id&&!e.kind&&(e.bucket==="short"||e.bucket==="inbox")&&e.goalId===goal.id}
+function linkedStep(goal){
+ if(goal.nextStepTaskId)return entries.find(e=>e.id===goal.nextStepTaskId&&goalTask(e,goal));
+ return entries.find(e=>e.id!==goal.id&&e.kind!=="date"&&e.bucket!=="ideas"&&e.goalId===goal.id&&e.goalStep===goal.nextStep);
+}
+function linkedStepTitle(task){
+ const text=task.text.trim().replace(/\s+/g," ");
+ return text.length<=200?text:text.slice(0,199).replace(/[\uD800-\uDBFF]$/u,"")+"…";
+}
+const goalStepText=(goal,step)=>goal.nextStepTaskId&&step?linkedStepTitle(step):goal.nextStep||"";
+const goalStepCaption=(goal,step)=>!goal.nextStep?"No next step yet.":
+ (goal.nextStepTaskId&&!step?"Linked task unavailable: ":step?.done?"Last step done: ":"Next: ")+goalStepText(goal,step);
 function pickNextStep(goal,focusId="heading"){
  const step=goal.nextStep;if(!step)return;
  const today=dayKey(),existing=linkedStep(goal);
+ if(goal.nextStepTaskId&&!existing)return;
  if(existing?.done||isPriorityOn(existing,today))return;
  if(todayIsFull(today)){announce("Today already has three priorities. Remove or finish one before adding another.");return}
  if(existing){plan(existing.id)}else{
@@ -326,7 +337,7 @@ function pickNextStep(goal,focusId="heading"){
 function recordStepDone(goal){
  const step=goal.nextStep;if(!step)return;
  const linked=linkedStep(goal);
- if(linked?.done)return;
+ if(linked?.done||goal.nextStepTaskId&&!linked)return;
  const today=dayKey();
  const completed=linked?{...linked,done:true,completedOn:today}:
   {id:newId(),text:step,bucket:"short",done:true,created:Date.now(),due:"",completedOn:today,goalId:goal.id,goalStep:step};
@@ -869,7 +880,7 @@ function todayView(root){
    }
   }
   if(kind==="goal"){
-   const needsStep=!e.nextStep||step?.done;
+   const needsStep=!e.nextStep||step?.done||e.nextStepTaskId&&!step;
    const edit=make("button",needsStep?"Choose next step":"Edit goal");edit.type="button";
    edit.onclick=()=>{
     view="long";render();
@@ -881,7 +892,7 @@ function todayView(root){
   }
   const planned=isPriorityOn(e,today);
   if(kind==="goal"){
-   if(e.nextStep&&!planned&&!step?.done&&!isPriorityOn(step,today)){const pick=make("button","Add next step to Today");pick.onclick=()=>{if(confirmToday(today))pickNextStep(e)};actions.append(pick)}
+   if(e.nextStep&&(!e.nextStepTaskId||step)&&!planned&&!step?.done&&!isPriorityOn(step,today)){const pick=make("button","Add next step to Today");pick.onclick=()=>{if(confirmToday(today))pickNextStep(e)};actions.append(pick)}
   }else if(kind==="date"){
    actions.append(importantDateEditor(e,card));
   }else if(kind==="inbox"&&priorities.length===MAX_PRIORITIES){
@@ -1150,7 +1161,7 @@ function searchView(root){
     if(e.done||e.bucket!=="inbox")continue;
    }else if(searchFilter!=="all"&&searchType(e)!==searchFilter)continue;
    if(!query){matches.push({e,rank:0});continue}
-   const text=searchKey([e.text,e.nextStep||"",e.milestone||""].join(" "));
+   const text=searchKey([e.text,goalStepText(e,e.nextStepTaskId?linkedStep(e):null),e.milestone||""].join(" "));
    const firstMove=searchType(e)==="task"||(e.done&&e.bucket!=="ideas"&&e.bucket!=="long"&&e.kind!=="date")?firstStepText(e):"";
    const startsWith=firstMove?searchKey(firstMove):"";
    if(!words.every(word=>text.includes(word)||startsWith.includes(word)))continue;
@@ -1278,15 +1289,31 @@ function relatedTaskEditor(goal){
  };
  actions.append(submit,cancel);form.append(label,field,actions);container.append(toggle,form);return container;
 }
-function openGoalTasks(goal,steps){
+function openGoalTasks(goal,steps,beforeChoose){
  const panel=make("details");panel.className="goal-history";
  const summary=make("summary","Open linked tasks · "+steps.length);summary.id="related-tasks-summary-"+goal.id;panel.append(summary);
  const list=make("ul"), sortDate=e=>realDate(e.due)?e.due:"9999-99-99";
+ const selected=goal.nextStep?linkedStep(goal):null;
  for(const task of steps.sort((a,b)=>sortDate(a).localeCompare(sortDate(b))||b.created-a.created)){
   const item=make("li");
   const open=make("button",task.text);open.className="open-goal-task";
   open.type="button";open.onclick=()=>openSavedItem(task);item.append(open);
   if(realDate(task.due))item.append(make("small",(task.due<dayKey()?"Overdue · ":"Due · ")+humanDate(task.due)));
+  if(task===selected){
+   item.append(make("small","Current next step"));
+  }else if(goalTask(task,goal)){
+   const use=make("button","Use as next step");use.type="button";use.id="use-linked-step-"+task.id;use.className="use-linked-step";
+   use.setAttribute("aria-label","Use as next step: "+linkedStepTitle(task));
+   use.onclick=()=>{
+    if(!beforeChoose())return;
+    const latest=entries.find(t=>t.id===task.id&&!t.done&&goalTask(t,goal));
+    if(!latest||!entries.some(g=>g===goal&&!g.done))return;
+    if(update(goal.id,{nextStep:linkedStepTitle(latest),nextStepTaskId:latest.id},"Linked task set as next step. Your plans and deadline are unchanged.",null,"Couldn’t set the next step. The goal and task are unchanged.")){
+     (get("next-"+goal.id)??get("entry-"+goal.id)??get("heading")).focus();
+    }
+   };
+   item.append(use);
+  }
   list.append(item);
  }
  panel.append(list);return panel;
@@ -1488,7 +1515,8 @@ function render(openNoteId=null){
   card.append(preview);
   const editor=make("div");editor.className="next-editor";
   const input=make("input");input.id="next-"+e.id;input.setAttribute("aria-label","Next step for "+e.text);input.placeholder="One concrete next step";input.maxLength=200;
-  const original=typeof e.nextStep==="string"?e.nextStep:"";
+  const step=e.nextStep?linkedStep(e):null;
+  const original=goalStepText(e,step);
   input.value=goalNextDraft?.id===e.id&&goalNextDraft.original===original?goalNextDraft.value:original;
   const clear=()=>{if(goalNextDraft?.id===e.id)goalNextDraft=null};
   const discard=make("button","Discard next-step draft");discard.type="button";discard.className="goal-step-done";
@@ -1500,16 +1528,24 @@ function render(openNoteId=null){
   input.oninput=stage;
   discard.onclick=()=>{input.value=original;stage();input.focus()};
   const set=()=>{
-   if(update(e.id,{nextStep:input.value.trim()},"Next step saved.",null,"Couldn’t save the next step. Your draft is still here.")){
+   const value=input.value.trim();
+   if(value.length>200){announce("Keep the next step under 201 characters.");input.focus();return}
+   const keepLink=Boolean(e.nextStepTaskId&&step&&value===original);
+   if(update(e.id,{nextStep:value,nextStepTaskId:keepLink?e.nextStepTaskId:undefined},"Next step saved.",null,"Couldn’t save the next step. Your draft is still here.")){
     clear();(get("entry-"+e.id)??get("heading")).focus({preventScroll:true});
    }
   };
   const button=make("button","Save next step");button.type="button";button.onclick=set;
   input.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();set()}};
   editor.append(input,button,discard);
+  if(e.nextStepTaskId&&step){
+   const info=make("p","Linked task. Editing the text sets a separate next step.");info.className="quiet goal-step-state";editor.append(info);
+  }
   if(e.nextStep){
-   const step=linkedStep(e);
-   if(step?.done){const done=make("p","Next step completed.");done.className="quiet goal-step-state";editor.append(done)}
+   if(e.nextStepTaskId&&!step){
+    const missing=make("p","Linked task unavailable. Save the text above to use it as a standalone next step, or choose another linked task.");
+    missing.className="quiet goal-step-state";editor.append(missing);
+   }else if(step?.done){const done=make("p","Next step completed.");done.className="quiet goal-step-state";editor.append(done)}
    else{
     if(isPriorityOn(step,displayedToday)){
      const state=make("p","Next step is on Today.");state.className="quiet goal-step-state";editor.append(state);
@@ -1517,19 +1553,22 @@ function render(openNoteId=null){
      const pick=make("button","Add next step to Today");pick.type="button";pick.className="goal-step-pick";
      pick.onclick=()=>{
       if(!confirmToday(displayedToday,"entry-"+e.id))return;
-      if(input.value.trim()!==e.nextStep){announce("Save the edited next step before adding it to Today.");input.focus();return}
+      if(input.value.trim()!==original){announce("Save the edited next step before adding it to Today.");input.focus();return}
       pickNextStep(e,"entry-"+e.id);
      };
      editor.append(pick);
     }
     const done=make("button","Mark next step done");done.type="button";done.className="goal-step-done";
-    done.onclick=()=>{if(input.value.trim()!==e.nextStep){announce("Save the edited next step before marking it done.");input.focus();return}recordStepDone(e)};
+    done.onclick=()=>{if(input.value.trim()!==original){announce("Save the edited next step before marking it done.");input.focus();return}recordStepDone(e)};
     editor.append(done);
    }
   }
   card.append(editor,milestoneEditor(e));
   const linked=linkedByGoal?.get(e.id);
-  if(linked?.open.length)card.append(openGoalTasks(e,linked.open));
+  if(linked?.open.length)card.append(openGoalTasks(e,linked.open,()=>{
+   if(input.value!==original){announce("Save or discard your next-step draft before choosing a linked task.");input.focus();return false}
+   return true;
+  }));
   card.append(relatedTaskEditor(e));
   if(linked?.done.length)card.append(goalHistory(linked.done));
  }
