@@ -384,7 +384,7 @@ function yearlyControl(id,checked){
  const box=make("input");box.type="checkbox";box.id=id;box.checked=checked;
  label.append(box,make("span","Repeat yearly"));return {label,box};
 }
-function dateForm(){
+function dateForm({focusNewDate=false}={}){
  const panel=make("details"),summary=make("summary","Add important date");summary.className="add-date-summary";summary.id="add-date-summary";
  const form=make("form");form.className="date-form";form.id="important-date-form";
  const fields=make("div");fields.className="date-fields";
@@ -405,8 +405,11 @@ function dateForm(){
  form.onsubmit=event=>{
   event.preventDefault();const name=title.value.trim();
   if(!name||name.length>4000||!realDate(date.value)){error.textContent="Enter a name and a valid date.";return}
-  if(save([{id:newId(),text:name,bucket:"short",kind:"date",done:false,created:Date.now(),due:date.value,...(yearly.box.checked?{repeatYearly:true}:{})},...entries],"Important date saved."))get(summary.id).focus();
-  else error.textContent="This date wasn’t saved. Load the latest entries and enter the date again.";
+  const item={id:newId(),text:name,bucket:"short",kind:"date",done:false,created:Date.now(),due:date.value,...(yearly.box.checked?{repeatYearly:true}:{})};
+  if(save([item,...entries],"Important date saved.",null,"Couldn’t save this date. Your draft is still here.")){
+   ((focusNewDate?get("entry-"+item.id):null)??get(summary.id))?.focus();
+  }
+  else error.textContent="This date wasn’t saved. Your draft is still here.";
  };
  return panel;
 }
@@ -1269,16 +1272,14 @@ function showShortFilter(all,root){
  const shown=shortFilter==="all"?all:shortFilter==="event"?all.filter(e=>e.kind==="date"):
   all.filter(e=>e.kind!=="date"&&realDate(e.due)===(shortFilter==="deadline"));
  if(shortFilter==="deadline")shown.sort((a,b)=>a.due.localeCompare(b.due));
- if(all.length||shortFilter!=="all"){
-  const bar=make("div");bar.id="short-filter-bar";
-  const label=make("label","Show");label.htmlFor="short-filter";
-  const select=make("select");select.id="short-filter";select.setAttribute("aria-label","Show short-term items");
-  for(const [key,info] of Object.entries(shortFilters)){const option=make("option",info.label);option.value=key;select.append(option)}
-  select.value=shortFilter;
-  select.onchange=()=>{if(Object.hasOwn(shortFilters,select.value)){shortFilter=select.value;render();get("short-filter")?.focus()}};
-  const count=make("span",shortFilter==="all"?"":shown.length+" of "+all.length+" shown");
-  count.id="short-filter-count";count.setAttribute("role","status");bar.append(label,select,count);root.append(bar);
- }
+ const bar=make("div");bar.id="short-filter-bar";
+ const label=make("label","Show");label.htmlFor="short-filter";
+ const select=make("select");select.id="short-filter";select.setAttribute("aria-label","Show short-term items");
+ for(const [key,info] of Object.entries(shortFilters)){const option=make("option",info.label);option.value=key;select.append(option)}
+ select.value=shortFilter;
+ select.onchange=()=>{if(Object.hasOwn(shortFilters,select.value)){shortFilter=select.value;render();get("short-filter")?.focus()}};
+ const count=make("span",shortFilter==="all"?"":shown.length+" of "+all.length+" shown");
+ count.id="short-filter-count";count.setAttribute("role","status");bar.append(label,select,count);root.append(bar);
  return shown;
 }
 function goalCaption(goal){
@@ -1512,6 +1513,7 @@ function render(openNoteId=null){
   note.className="ideas-note quiet";get("entries").append(note);
  }
  const all=entries.filter(e=>group(e)===view), list=view==="short"?showShortFilter(all,get("entries")):all;
+ if(view==="short"&&shortFilter==="event")get("entries").append(dateForm({focusNewDate:true}));
  if(searchReturnId!==null&&!list.some(e=>e.id===searchReturnId))get("entries").append(searchReturnButton());
  if(!list.length){const p=make("p",view==="inbox"?"Inbox is clear. Tap New capture to add a thought.":view==="short"?shortFilters[shortFilter].empty:"Nothing here yet.");p.className="empty";get("entries").append(p)}
  const groups=view==="done"?groupDone(list,get("entries")):

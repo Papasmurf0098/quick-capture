@@ -3179,3 +3179,44 @@ test('typed date search updates yearly labels on focus while the input keeps its
  assert.deepEqual(app.cardTitles(),['Birthday']);
  assert.deepEqual(app.writes,[]);
 });
+
+test('Short-term important dates can add a date without leaving the agenda or taking a priority slot',()=>{
+ const next='2026-12-10';
+ const existing=row('Tomorrow call',{bucket:'short',kind:'date',due:next});
+ const task=row('Priority',{bucket:'short',plannedFor:today,extraPlanFor:next});
+ const app=load([existing,task]);
+ app.tab('Short-term · 2');
+ assert.ok(!app.entryNode('important-date-form'));
+ app.shortFilter('event');
+ assert.deepEqual(app.cardTitles(),[existing.text]);
+ app.saveDate('Annual dinner',today,true);
+ const added=app.stored()[0];
+ assert.equal(added.text,'Annual dinner');
+ assert.equal(added.kind,'date');
+ assert.equal(added.bucket,'short');
+ assert.equal(added.due,today);
+ assert.equal(added.repeatYearly,true);
+ assert.equal(added.plannedFor,undefined);
+ assert.deepEqual(app.stored().slice(1),[existing,task]);
+ assert.equal(app.shortFilterValue(),'event');
+ assert.deepEqual(app.cardTitles(),[added.text,existing.text]);
+ assert.equal(app.focused('entry-'+added.id),true);
+ app.tab('Today');
+ assert.deepEqual(app.order(),[task.text]);
+});
+
+test('an empty Short-term important dates agenda can start a date and a failed save preserves inputs',()=>{
+ const app=load([],{failPrimary:true});
+ app.tab('Short-term · 0');
+ app.shortFilter('event');
+ assert.ok(app.nodes('p').includes('No important dates in this list.'));
+ const form=app.entryNode('important-date-form');
+ assert.ok(form);
+ app.saveDate('Keep this draft',today);
+ assert.equal(app.entryNode('important-date-form'),form);
+ assert.equal(app.entryNode('important-date-title').value,'Keep this draft');
+ assert.equal(app.entryNode('important-date-day').value,today);
+ assert.ok(app.nodes('p').some(text=>text?.includes('wasn’t saved')));
+ assert.equal(app.shortFilterValue(),'event');
+ assert.deepEqual(app.stored(),[]);
+});
