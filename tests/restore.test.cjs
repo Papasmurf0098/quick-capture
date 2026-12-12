@@ -2716,3 +2716,20 @@ test('discarding an unfinished goal step and a failed save leave the saved actio
  app.tab('Today');app.tab('Long-term · 1');
  assert.equal(app.goalStepField(goal.id).value,goal.nextStep);
 });
+
+test('whole-goal controls say what they affect and do not complete a linked step',()=>{
+ const goal=row('Build a ramp',{bucket:'long',nextStep:'Measure the doorway'});
+ const task=row(goal.nextStep,{bucket:'short',goalId:goal.id,goalStep:goal.nextStep});
+ const app=load([goal,task]);app.tab('Long-term · 1');
+ assert.ok(app.nodes('button').includes('Complete goal'));
+ assert.ok(app.nodes('button').includes('Add next step to Today'));
+ app.click('Add goal to Today');
+ assert.ok(app.nodes('button').includes('Remove goal from Today'));
+ assert.deepEqual(app.stored()[1],task);
+ app.tab('Today');app.clickInPriority(goal.text,'Complete goal');
+ assert.match(app.status(),/Goal completed/);
+ assert.equal(app.stored()[0].done,true);
+ assert.deepEqual(app.stored()[1],task);
+ app.undo();
+ assert.equal(app.stored()[0].done,false);assert.deepEqual(app.stored()[1],task);
+});

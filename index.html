@@ -87,6 +87,7 @@
 #goal-jump select{width:100%;min-width:0;font-size:16px}
 #goal-jump select,#goal-jump button{min-height:44px}
 #extra-goals-today summary{min-height:44px;padding-block:10px}
+.whole-goal-action{min-height:44px;max-width:100%;overflow-wrap:anywhere}
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
@@ -276,10 +277,13 @@ function putFirst(id){
 }
 function todayIsFull(day){return priorityCount(day)>=MAX_PRIORITIES}
 function archiveKind(e){return e.kind==="date"?"date":e.bucket==="ideas"?"idea":""}
+function todayPickLabel(e,planned){
+ return e.bucket==="long"?(planned?"Remove goal from Today":"Add goal to Today"):(planned?"Remove from Today":"Add to Today");
+}
 function markDone(e){
  const kind=archiveKind(e);
- const message=kind?(kind==="idea"?"Idea archived. Find it under Done.":"Date archived.")+" Undo is available.":"Marked done. Undo completion is available.";
- const error=kind?"Couldn’t archive this "+kind+". Try again.":"Couldn’t mark this task done. Try again.";
+ const message=kind?(kind==="idea"?"Idea archived. Find it under Done.":"Date archived.")+" Undo is available.":e.bucket==="long"?"Goal completed. Undo completion is available.":"Marked done. Undo completion is available.";
+ const error=kind?"Couldn’t archive this "+kind+". Try again.":e.bucket==="long"?"Couldn’t complete this goal. Try again.":"Couldn’t mark this task done. Try again.";
  if(update(e.id,{done:true,completedOn:kind?undefined:dayKey()},message,e.id,error))get("undo-completion").focus(view==="short"?{preventScroll:true}:undefined);
 }
 function restore(e){
@@ -834,7 +838,7 @@ function todayView(root){
     const cue=make("p","Start with: "+firstStepText(e));cue.className="meta first-step-line";card.append(cue);
    }
    actions.append(editButton(e,card,e.bucket!=="long"));
-   const done=make("button","Mark done");done.onclick=()=>markDone(e);actions.append(done);
+   const done=make("button",e.bucket==="long"?"Complete goal":"Mark done");if(e.bucket==="long")done.className="whole-goal-action";done.onclick=()=>markDone(e);actions.append(done);
    if(e!==priorities[0]){
     const first=make("button","Put first");first.type="button";first.setAttribute("aria-label","Put "+e.text+" first");first.onclick=()=>{if(confirmToday(today,"priority-"+e.id))putFirst(e.id)};actions.append(first);
    }
@@ -858,7 +862,7 @@ function todayView(root){
   }else if(kind==="inbox"&&priorities.length===MAX_PRIORITIES){
    actions.append(swapFromReview(e,card,today));
   }else if(!planned||kind==="priority"){
-   const pick=make("button",planned?"Remove from Today":"Add to Today");
+   const pick=make("button",todayPickLabel(e,planned));if(e.bucket==="long")pick.className="whole-goal-action";
    pick.onclick=()=>{
     if(!confirmToday(today,kind==="inbox"?"review-inbox-summary":"heading"))return;
     if(kind==="inbox")reviewReceipt="";
@@ -1412,7 +1416,7 @@ function render(openNoteId=null){
  }
  card.append(meta);
  if(shortDue){meta.textContent=late?"Overdue · ":"Due · ";meta.append(deadlineToggle(e,card,{source:"short"}))}
- const actions=make("div");actions.className="actions";{const kind=archiveKind(e);const done=make("button",e.done?"Restore":kind?"Archive "+kind:"Mark done");if(kind==="idea")done.className="archive-idea";done.onclick=()=>{if(e.done){restore(e);get("heading").focus()}else markDone(e)};actions.append(done)}if(!shortTask)actions.append(editButton(e,card,!e.done&&e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")));
+ const actions=make("div");actions.className="actions";{const kind=archiveKind(e);const done=make("button",e.done?"Restore":kind?"Archive "+kind:e.bucket==="long"?"Complete goal":"Mark done");if(kind==="idea")done.className="archive-idea";else if(!e.done&&e.bucket==="long")done.className="whole-goal-action";done.onclick=()=>{if(e.done){restore(e);get("heading").focus()}else markDone(e)};actions.append(done)}if(!shortTask)actions.append(editButton(e,card,!e.done&&e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")));
  if(!e.done&&e.kind==="date"){
   const displayed=shownDate(e);
   const date=make("input");date.type="date";date.value=displayed;date.required=true;date.setAttribute("aria-label","Change important date");
@@ -1438,7 +1442,7 @@ function render(openNoteId=null){
    const date=make("input");date.type="date";date.value=e.due;date.setAttribute("aria-label","Optional due date");date.onchange=()=>{update(e.id,{due:date.value},date.value?"Due date saved.":"Due date cleared.");get("heading").focus()};actions.append(date);
   }
  }
- if(!e.done&&e.bucket!=="ideas"&&e.kind!=="date"){const planned=isPriorityOn(e,displayedToday);const pick=make("button",planned?"Remove from Today":"Add to Today");pick.onclick=()=>{if(confirmToday(displayedToday,"entry-"+e.id))plan(e.id,displayedToday)};actions.append(pick)}
+ if(!e.done&&e.bucket!=="ideas"&&e.kind!=="date"){const planned=isPriorityOn(e,displayedToday);const pick=make("button",todayPickLabel(e,planned));if(e.bucket==="long")pick.className="whole-goal-action";pick.onclick=()=>{if(confirmToday(displayedToday,"entry-"+e.id))plan(e.id,displayedToday)};actions.append(pick)}
  if(shortTomorrow&&!e.done&&canPlan(e))actions.append(shortTomorrowButton(e,shortTomorrow));
  if(view==="done"&&canCopyFinished(e)){
   const copy=make("button","Copy to Inbox");copy.type="button";copy.className="copy-finished";
