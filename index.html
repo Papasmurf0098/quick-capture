@@ -1198,6 +1198,40 @@ function searchPreview(e,query,words){
  const chunk=chars.slice(start,end).join("").replace(/\s+/g," ").trim();
  return (start?"… ":"")+chunk+(end<chars.length?" …":"");
 }
+function searchResultNotes(records){
+ const key=text=>searchKey(text).trim().replace(/\s+/g," ");
+ const groups=new Map(),notes=new Map();
+ for(const record of records){
+  const signature=JSON.stringify([key(record.preview),record.meta,record.goalCaption]);
+  if(!groups.has(signature))groups.set(signature,[]);
+  groups.get(signature).push(record);
+ }
+ for(const rows of groups.values()){
+  if(rows.length<2)continue;
+  const openings=rows.map(({e})=>{
+   const chars=Array.from(e.text.trim().split(/\r?\n/,1)[0].trim().replace(/\s+/g," "));
+   return chars.length>68?chars.slice(0,67).join("").trimEnd()+"…":chars.join("");
+  });
+  const openingKeys=openings.map(key);
+  const distinctOpenings=new Set(openingKeys).size>1;
+  const dates=rows.map(({e})=>{
+   if(!(e.created>0))return "";
+   const date=new Date(e.created);
+   return Number.isNaN(date.getTime())?"":date.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
+  });
+  const datesByOpening=new Map();
+  openingKeys.forEach((opening,i)=>{
+   if(!datesByOpening.has(opening))datesByOpening.set(opening,new Set());
+   datesByOpening.get(opening).add(dates[i]);
+  });
+  rows.forEach(({e},i)=>{
+   const showDate=dates[i]&&datesByOpening.get(openingKeys[i]).size>1;
+   const context=[distinctOpenings?"Starts with: "+openings[i]:"",showDate?"Captured "+dates[i]:""].filter(Boolean).join(" · ");
+   if(context)notes.set(e.id,context);
+  });
+ }
+ return notes;
+}
 let refreshSearchDay=null;
 function searchView(root){
  const label=make("label","Search saved items");label.className="search-label";label.htmlFor="search-query";
@@ -1247,27 +1281,36 @@ function searchView(root){
    :searchFilter==="all"?"No matching items."
    :(query?"No matches in ":"No saved items in ")+searchFilters[searchFilter]+". Try All items.";
   const goals=new Map(entries.filter(e=>e.bucket==="long").map(e=>[e.id,e]));
+  const records=matches.map(record=>{
+   const {e,date}=record;
+   const goal=e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")?goals.get(e.goalId):null;
+   const goalCaption=goal?"Goal: "+(compactNote(goal,true)??goal.text):"";
+   const meta=archivedYearlyLabel(e)||((e.done&&e.bucket==="ideas"?"Archived idea":labels[group(e)])+(e.due&&e.bucket!=="ideas"?(e.kind==="date"?" · Important date: ":" · Due ")+humanDate(date??shownDate(e,today))+yearlyLabel(e):""));
+   return {...record,preview:searchPreview(e,query,words),meta,goalCaption};
+  });
+  const notes=searchResultNotes(records);
   let dateGroup="";
-  for(const {e,matchedFirstMove,date} of matches){
+  for(const {e,matchedFirstMove,date,preview,meta,goalCaption} of records){
    if(browseDates){
     const group=date<today?"Past dates":"Today & upcoming";
     if(group!==dateGroup){
      const heading=make("h3",group);heading.className="search-date-heading";results.append(heading);dateGroup=group;
     }
    }
-   const preview=searchPreview(e,query,words);
    const card=make("article");card.className="entry";card.append(make("p",preview));
-   const label=make("div",archivedYearlyLabel(e)||((e.done&&e.bucket==="ideas"?"Archived idea":labels[group(e)])+(e.due&&e.bucket!=="ideas"?(e.kind==="date"?" · Important date: ":" · Due ")+humanDate(date??shownDate(e,today))+yearlyLabel(e):"")));label.className="meta";card.append(label);
+   const label=make("div",meta);label.className="meta";card.append(label);
    if(e.nextStep){const step=make("div",goalStepCaption(e,e.bucket==="long"?linkedStep(e):null));step.className="quiet goal-next-preview";card.append(step)}
    if(e.milestone)card.append(milestoneLine(e));
    if(matchedFirstMove){const cue=make("div","Start with: "+matchedFirstMove);cue.className="quiet first-step-line";card.append(cue)}
    const actions=make("div");actions.className="actions";
    const open=make("button","Open item");open.type="button";open.setAttribute("aria-label","Open "+preview);
-   const goal=e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")?goals.get(e.goalId):null;
-   if(goal){
-    const context=make("p","Goal: "+(compactNote(goal,true)??goal.text));context.className="quiet goal-next-preview";
-    context.id="search-goal-context-"+e.id;card.append(context);open.setAttribute("aria-describedby",context.id);
+   const contextIds=[];
+   for(const [prefix,caption] of [["search-context-",notes.get(e.id)],["search-goal-context-",goalCaption]]){
+    if(!caption)continue;
+    const context=make("p",caption);context.className="quiet goal-next-preview";
+    context.id=prefix+e.id;card.append(context);contextIds.push(context.id);
    }
+   if(contextIds.length)open.setAttribute("aria-describedby",contextIds.join(" "));
    open.id="search-result-"+e.id;open.onclick=()=>openSavedItem(e,true);
    actions.append(open);card.append(actions);results.append(card);
   }

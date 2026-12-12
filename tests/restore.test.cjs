@@ -3272,3 +3272,31 @@ test('search shows the full phrase across line breaks instead of an earlier sing
  assert.deepEqual(app.stored(),[note,other]);
  assert.deepEqual(app.writes,[]);
 });
+
+test('matching search excerpts show different openings only when result cards would look the same',()=>{
+ const common='\n'+('Same background details for the permit. '.repeat(16))+'Remember the zebra receipt after the appointment. '+('Keep this on file. '.repeat(20));
+ const a=row('a',{bucket:'ideas',text:'Kitchen cabinet idea'+common});
+ const b=row('b',{bucket:'ideas',text:'Garden shed design'+common});
+ const c=row('c',{bucket:'short',text:'Office storage ideas'+common});
+ const app=load([a,b,c]);app.tab('Search');app.search('zebra receipt');
+ assert.equal(new Set(app.cardTitles()).size,1);
+ assert.equal(app.entryNode('search-context-a').textContent,'Starts with: Kitchen cabinet idea');
+ assert.equal(app.entryNode('search-context-b').textContent,'Starts with: Garden shed design');
+ assert.equal(app.entryNode('search-context-c'),undefined);
+ app.entryNode('search-result-b').onclick();
+ assert.equal(app.focused('entry-b'),true);
+ assert.deepEqual(app.stored(),[a,b,c]);assert.deepEqual(app.writes,[]);
+});
+
+test('identically titled Search results distinguish capture dates without changing a unique result',()=>{
+ const a=row('a',{text:'Take a picture',created:new Date(2025,9,1,9).getTime()});
+ const b=row('b',{text:'Take a picture',created:new Date(2026,9,1,9).getTime()});
+ const c=row('c',{text:'Take a picture of the shelf',created:new Date(2026,9,1,9).getTime()});
+ const app=load([a,b,c]);app.tab('Search');app.search('take a picture');
+ assert.match(app.entryNode('search-context-a').textContent,/Captured .*2025/);
+ assert.match(app.entryNode('search-context-b').textContent,/Captured .*2026/);
+ assert.equal(app.entryNode('search-context-c'),undefined);
+ app.entryNode('search-result-a').onclick();
+ assert.equal(app.focused('entry-a'),true);
+ assert.deepEqual(app.writes,[]);
+});
