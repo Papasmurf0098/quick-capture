@@ -3425,3 +3425,36 @@ test('adding a later deadline preserves the original card focus instead of jumpi
  assert.equal(app.stored()[0].plannedFor,'2026-12-10');
  assert.equal(app.stored()[0].extraPlanFor,today);
 });
+
+test('Today shows completed goal progress alongside the current action without counting open tasks or archived entries',()=>{
+ const goal=row('goal',{bucket:'long',nextStep:'Test the current fit'});
+ const other=row('no-progress',{bucket:'long',nextStep:'Pick a color'});
+ const first=row('first',{bucket:'short',goalId:goal.id,done:true,completedOn:yesterday});
+ const second=row('second',{bucket:'inbox',goalId:goal.id,done:true});
+ const open=row('open',{bucket:'short',goalId:goal.id,plannedFor:'2026-12-10'});
+ const archived=row('idea',{bucket:'ideas',done:true,goalId:goal.id});
+ const legacyDate=row('date',{bucket:'short',kind:'date',done:true,goalId:goal.id,due:today});
+ const data=[goal,other,first,second,open,archived,legacyDate];
+ const app=load(data);
+ const count=app.entryNode('goal-done-count-goal');
+ assert.equal(count?.textContent,' · 2 steps done');
+ assert.equal(count?.parentNode.textContent,'Next: Test the current fit');
+ assert.equal(app.entryNode('goal-done-count-no-progress'),undefined);
+ assert.deepEqual(app.stored(),data);
+ assert.deepEqual(app.writes,[]);
+});
+
+test('undo updates the goal progress cue without showing a redundant one-step count',()=>{
+ const goal=row('g',{bucket:'long',nextStep:'Make a template'});
+ const previous=row('prev',{bucket:'short',goalId:goal.id,done:true});
+ const app=load([goal,previous]);
+ assert.equal(app.entryNode('goal-done-count-g')?.textContent,' · 1 step done');
+ app.tab('Long-term · 1');app.click('Mark next step done');
+ app.tab('Today');
+ assert.equal(app.entryNode('goal-done-count-g')?.textContent,' · 2 steps done');
+ app.undo();
+ assert.equal(app.entryNode('goal-done-count-g')?.textContent,' · 1 step done');
+ const justOne=load([goal]);justOne.tab('Long-term · 1');justOne.click('Mark next step done');justOne.tab('Today');
+ assert.equal(justOne.entryNode('goal-done-count-g'),undefined);
+ assert.ok(justOne.nodes('div').includes('Last step done: Make a template'));
+});
