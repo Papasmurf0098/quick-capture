@@ -1611,7 +1611,8 @@ get("undo-completion").onclick=()=>{
  }else{
   restore(item);
   if(view==="short"&&entries.some(e=>e.id===item.id&&e.done)){get("undo-completion").focus({preventScroll:true});return}
-  ((view==="short"?get("entry-"+item.id)??get("short-filter"):null)??get("heading")).focus();
+  const target=view==="short"?get("entry-"+item.id)??get("short-filter"):view==="today"?get("priority-"+item.id):null;
+  (target??get("heading")).focus();
  }
 };
 

@@ -3016,3 +3016,17 @@ test('removing the sole priority keeps focus within My priorities',()=>{
  const dated=load([due]);dated.clickInPriority(due.text,'Remove from Today');
  assert.ok(dated.focused('today-priorities-heading'));
 });
+
+test('undoing a completed priority returns focus to its restored card and keeps its plans',()=>{
+ const task=row('Mail the forms',{id:'restored-pick',bucket:'short',due:'2026-12-08',plannedFor:today,todayRank:0,extraPlanFor:'2026-12-10',extraPlanRank:0});
+ const other=row('Check the receipts',{id:'other-pick',bucket:'short',plannedFor:today,todayRank:1});
+ const app=load([task,other]);
+ app.clickInPriority(task.text,'Mark done');
+ assert.ok(app.focused('undo-completion'));
+ assert.deepEqual(app.order(),[other.text]);
+ app.undo();
+ assert.ok(app.focused('priority-'+task.id));
+ assert.deepEqual(app.order(),[task.text,other.text]);
+ assert.deepEqual(app.stored(),[task,other]);
+ assert.equal(app.undoVisible(),false);
+});
