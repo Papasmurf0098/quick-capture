@@ -2733,3 +2733,33 @@ test('whole-goal controls say what they affect and do not complete a linked step
  app.undo();
  assert.equal(app.stored()[0].done,false);assert.deepEqual(app.stored()[1],task);
 });
+
+test('Plan tomorrow offers an atomic move only for a selected Today priority',()=>{
+ const tomorrow='2026-12-10';
+ const due=row('Call the shop',{bucket:'short',due:today,plannedFor:today,todayRank:0});
+ const keep=row('Read the receipt',{plannedFor:today,todayRank:1});
+ const later=row('Buy tape',{plannedFor:tomorrow});
+ const app=load([due,keep,later]);
+ const mover=()=>app.entryNode('tomorrow-move');
+ assert.ok(mover().hidden);
+ app.chooseTomorrow(due.id);assert.equal(mover().hidden,false);
+ assert.deepEqual(app.writes,[]);
+ app.click('Move from Today to tomorrow');
+ assert.equal(app.writes.length,1);
+ assert.deepEqual(app.stored(),[{...due,plannedFor:tomorrow,todayRank:undefined},keep,later].map(x=>JSON.parse(JSON.stringify(x))));
+ assert.ok(app.nodes('h3').includes('My priorities · 1/3'));
+ assert.ok(app.nodes('h4').includes('Due today'));
+ assert.ok(app.focused('tomorrow-summary'));
+ const ordinary=load([row('Not picked')]);ordinary.chooseTomorrow('Not picked');assert.ok(ordinary.entryNode('tomorrow-move').hidden);
+});
+
+test('an atomic move keeps both plans on failed storage and does not offer overbooking',()=>{
+ const task=row('Call the shop',{plannedFor:today}),next=row('Buy tape',{plannedFor:'2026-12-10'});
+ const denied=load([task,next],{failPrimary:true});
+ denied.chooseTomorrow(task.id);denied.click('Move from Today to tomorrow');
+ assert.deepEqual(denied.stored(),[task,next]);
+ assert.match(denied.status(),/Both plans are unchanged/);
+ const full=load([task,next,row('Pick two',{plannedFor:'2026-12-10'}),row('Pick three',{plannedFor:'2026-12-10'})]);
+ assert.equal(full.entryNode('tomorrow-move'),undefined);
+ assert.deepEqual(full.writes,[]);
+});
