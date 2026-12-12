@@ -1054,7 +1054,7 @@ function copyFinishedToInbox(id){
  if(save([copy,...entries],"Copied to Inbox. The original stays in Done.",null,"Couldn’t copy the task. The original is unchanged."))openSavedItem(copy);
 }
 function searchKey(value){return value.normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase()}
-const searchFilters={all:"All items",task:"Active tasks",idea:"Ideas",goal:"Long-term goals",date:"Important dates",done:"Done & archived"};
+const searchFilters={all:"All items",inbox:"Inbox",task:"Active tasks",idea:"Ideas",goal:"Long-term goals",date:"Important dates",done:"Done & archived"};
 function searchType(e){
  if(e.done)return "done";
  if(e.kind==="date")return "date";
@@ -1107,7 +1107,9 @@ function searchView(root){
   const words=query?query.split(/\s+/):[];
   const matches=[];
   for(const e of entries){
-   if(searchFilter!=="all"&&searchType(e)!==searchFilter)continue;
+   if(searchFilter==="inbox"){
+    if(e.done||e.bucket!=="inbox")continue;
+   }else if(searchFilter!=="all"&&searchType(e)!==searchFilter)continue;
    if(!query){matches.push({e,rank:0});continue}
    const text=searchKey([e.text,e.nextStep||"",e.milestone||""].join(" "));
    const firstMove=searchType(e)==="task"||(e.done&&e.bucket!=="ideas"&&e.bucket!=="long"&&e.kind!=="date")?firstStepText(e):"";

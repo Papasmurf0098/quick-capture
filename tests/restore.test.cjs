@@ -2641,3 +2641,20 @@ test('Long-term next-step planning keeps the cap and reuses the existing linked 
  assert.equal(app.stored().length,2);
  assert.deepEqual(app.stored()[1],{...task,extraPlanFor:today});
 });
+
+test('search can browse only unfiled Inbox captures without narrowing Active tasks',()=>{
+ const oldest=row('Shelf measurement',{created:1});
+ const newer=row('Shelf photo',{created:2,plannedFor:today});
+ const filed=row('Shelf brackets',{bucket:'short',created:3});
+ const data=[oldest,newer,filed,row('Shelf idea',{bucket:'ideas',created:4}),row('Shelf note done',{done:true,created:5})];
+ const app=load(data);app.tab('Search');
+ assert.ok(app.nodes('option').includes('Inbox'));
+ app.filterSearch('inbox');assert.deepEqual(app.cardTitles(),[newer.text,oldest.text]);
+ app.search('measurement');assert.deepEqual(app.cardTitles(),[oldest.text]);
+ app.click('Open item');assert.equal(app.heading(),'Inbox');
+ app.click('Back to results');
+ assert.equal(app.searchFilterValue(),'inbox');assert.equal(app.searchQueryValue(),'measurement');
+ app.search('shelf');app.filterSearch('task');
+ assert.deepEqual(app.cardTitles(),[filed.text,newer.text,oldest.text]);
+ assert.deepEqual(app.writes,[]);
+});
