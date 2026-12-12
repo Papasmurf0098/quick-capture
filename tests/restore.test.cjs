@@ -2611,3 +2611,33 @@ test('cancelling a restored manual deadline draft discards it without changing t
  app.click('Cancel');app.openDeadline(task.id);assert.equal(app.deadlineValue(task.id),today);
  assert.deepEqual(app.stored(),[task]);assert.deepEqual(app.writes,[]);
 });
+
+test('a goal next step can be picked directly from Long-term without planning the goal',()=>{
+ const goal=row('Build a model',{bucket:'long',nextStep:'Cut the cardboard'});
+ const tomorrow=row('Tomorrow task',{plannedFor:'2026-12-10'});
+ const app=load([goal,tomorrow]);app.tab('Long-term · 1');
+ app.setField('next-'+goal.id,'Cut the blue cardboard');
+ app.click('Add next step to Today');
+ assert.deepEqual(app.stored(),[goal,tomorrow]);
+ assert.match(app.status(),/Save the edited next step/);
+ app.setField('next-'+goal.id,goal.nextStep);
+ app.click('Add next step to Today');
+ const [action,...unchanged]=app.stored();
+ assert.equal(action.goalId,goal.id);
+ assert.equal(action.plannedFor,today);
+ assert.deepEqual(unchanged,[goal,tomorrow]);
+ assert.ok(app.nodes('p').includes('Next step is on Today.'));
+ assert.ok(!app.nodes('button').includes('Add next step to Today'));
+});
+
+test('Long-term next-step planning keeps the cap and reuses the existing linked task',()=>{
+ const goal=row('Build a model',{bucket:'long',nextStep:'Cut the cardboard'});
+ const task=row(goal.nextStep,{bucket:'short',goalId:goal.id,goalStep:goal.nextStep,plannedFor:'2026-12-10',due:'2026-12-10'});
+ const full=[goal,task,...active(3)];
+ const blocked=load(full);blocked.tab('Long-term · 1');blocked.click('Add next step to Today');
+ assert.deepEqual(blocked.stored(),full);
+ assert.match(blocked.status(),/three priorities/);
+ const app=load([goal,task]);app.tab('Long-term · 1');app.click('Add next step to Today');
+ assert.equal(app.stored().length,2);
+ assert.deepEqual(app.stored()[1],{...task,extraPlanFor:today});
+});
