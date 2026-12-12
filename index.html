@@ -15,6 +15,12 @@
 #short-filter-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:10px}
 #short-filter{min-height:44px;max-width:100%;min-width:0;font-size:16px}
 #short-filter-count{color:var(--sub);font-size:.875rem}
+[id^="review-entry-"] > .actions button{min-height:44px}
+@media(max-width:430px){
+ [id^="review-entry-"] > .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+ [id^="review-entry-"] > .actions > *{min-width:0;width:100%}
+ [id^="review-entry-"] > .actions button{overflow-wrap:anywhere}
+}
 #review-order-bar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 0 8px}
 #review-order{min-height:44px;max-width:100%;min-width:0;font-size:16px}
  .goal-history{margin-top:8px}
@@ -841,7 +847,12 @@ function todayView(root){
    const done=make("button","Mark done");done.type="button";done.setAttribute("aria-label","Mark done: "+e.text);
    done.onclick=()=>markDone(e);actions.append(done);
   }
-  if(kind==="inbox")actions.append(movePicker(e,true,card),editButton(e,card,true));
+  if(kind==="inbox"){
+   const done=make("button","Mark done");done.type="button";
+   done.setAttribute("aria-label","Mark done: "+e.text);
+   done.onclick=()=>{inboxReviewOpen=true;markDone(e)};
+   actions.append(done,movePicker(e,true,card),editButton(e,card,true));
+  }
   if(actions.childNodes.length)card.append(actions);return card;
  }
  function fill(target,list,kind,fallback){
