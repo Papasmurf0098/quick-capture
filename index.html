@@ -1777,13 +1777,26 @@ function showCapture(show,focus=true){
  captureToggle.textContent=show?"Close capture":captureInput.value?"Resume draft":"New capture";
  if(focus)(show?captureInput:captureToggle).focus();
 }
-captureToggle.onclick=()=>showCapture(captureForm.hidden);
+captureToggle.onclick=()=>{
+ if(captureForm.hidden)syncSharedDraft();
+ showCapture(captureForm.hidden);
+};
 captureForm.onkeydown=event=>{
  if(event.key==="Escape"&&!event.isComposing){event.preventDefault();showCapture(false)}
 };
 function draftStatus(message=""){
  get("draft-controls").hidden=!captureInput.value;
  get("draft-notice").textContent=message;
+}
+function syncSharedDraft(){
+ if(!captureForm.hidden||captureInput.value&&captureInput.value!==(savedDraft??""))return false;
+ try{
+  const latest=localStorage.getItem(DRAFT_KEY);
+  if(latest===savedDraft)return false;
+  savedDraft=latest;captureInput.value=latest??"";
+  draftStatus(latest?"Draft restored.":"");
+  return true;
+ }catch{return false}
 }
 function writeDraft(text){
  const draft=text||null;
@@ -1889,6 +1902,7 @@ get("confirm-import").onclick=()=>{
 render();
 function refreshAfterResume(){
  if(document.hidden)return;
+ if(syncSharedDraft())showCapture(false,false);
  const today=dayKey();
  if(view==="today"&&viewedDay!==today)render();
  else if(view==="search")refreshSearchDay?.(today);

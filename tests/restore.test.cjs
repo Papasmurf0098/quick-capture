@@ -3300,3 +3300,40 @@ test('identically titled Search results distinguish capture dates without changi
  assert.equal(app.focused('entry-a'),true);
  assert.deepEqual(app.writes,[]);
 });
+
+test('a closed capture reads the current saved draft on resume instead of staying blank or stale',()=>{
+ const base=[row('Existing')],sharedStore=new Map([['quick-capture-v1',JSON.stringify(base)]]);
+ const first=load(base,{sharedStore}),second=load(base,{sharedStore});
+ first.typeDraft('Saved in the other tab');
+ assert.equal(second.captureButton(),'New capture');
+ second.resume('visibilitychange',true);
+ assert.equal(second.captureButton(),'New capture');
+ second.resume('visibilitychange');
+ assert.equal(second.captureButton(),'Resume draft');
+ second.jumpToCapture();
+ assert.equal(second.draft(),'Saved in the other tab');
+ assert.equal(second.captureFocused(),true);
+ second.jumpToCapture();
+ first.discard();
+ second.resume('focus');
+ assert.equal(second.captureButton(),'New capture');
+ assert.equal(second.draft(),'');
+ assert.deepEqual(second.stored(),base);
+});
+
+test('reopening a closed capture loads a newer shared draft but not over text from this tab',()=>{
+ const base=[row('Existing')],sharedStore=new Map([['quick-capture-v1',JSON.stringify(base)]]);
+ const a=load(base,{sharedStore}),b=load(base,{sharedStore});
+ a.typeDraft('Active draft in tab A');
+ b.jumpToCapture();
+ assert.equal(b.draft(),'Active draft in tab A');
+ a.typeDraft('Updated in tab A');
+ b.typeDraft('Different text in tab B');
+ assert.match(b.draftNotice(),/another tab/i);
+ b.jumpToCapture();
+ b.resume('focus');
+ b.jumpToCapture();
+ assert.equal(b.draft(),'Different text in tab B');
+ assert.equal(load(base,{sharedStore}).draft(),'Updated in tab A');
+ assert.deepEqual(b.stored(),base);
+});
