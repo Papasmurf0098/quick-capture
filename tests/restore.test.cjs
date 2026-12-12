@@ -2334,3 +2334,37 @@ test('using a deadline shortcut preserves the existing date if storage cannot sa
  assert.equal(app.entryNode('short-deadline-day-paper').value,today);
  assert.match(app.status(),/original date is unchanged/);
 });
+
+test('a busy Today folds only extra goal previews, leaving deadlines, priorities and planning in place',()=>{
+ const goals=Array.from({length:6},(_,i)=>row('Goal '+i,{bucket:'long',nextStep:'Action '+i,...(i===1?{hideGoalPreview:true}:{})}));
+ const data=[row('Call the shop',{plannedFor:today}),row('Return the filter',{due:today}),...goals];
+ const app=load(data),sections=app.todaySections(),goalsSection=sections.find(s=>s.childNodes[0].textContent==='Long-term goals');
+ assert.deepEqual(sections.map(s=>s.childNodes[0].textContent),['My priorities · 1/3','Deadlines & dates','Long-term goals','Plan & review']);
+ assert.ok(app.nodes('h4').includes('Due today'));
+ assert.deepEqual(goalsSection.childNodes.filter(n=>n.tag==='article').map(n=>n.childNodes[0].textContent),['Goal 0','Goal 2','Goal 3']);
+ const panel=app.entryNode('extra-goals-today');
+ assert.equal(panel.open,false);assert.equal(panel.childNodes[0].textContent,'Show 2 more goals');
+ assert.deepEqual(panel.childNodes.filter(n=>n.tag==='article').map(n=>n.childNodes[0].textContent),['Goal 4','Goal 5']);
+ assert.deepEqual(app.stored(),data);assert.deepEqual(app.writes,[]);
+});
+
+test('extra goal previews stay open across same-day actions and reset the next day',()=>{
+ const now=[2026,11,9,12],data=Array.from({length:5},(_,i)=>row('Goal '+i,{bucket:'long',nextStep:'Do action '+i}));
+ const app=load(data,{now}),panel=app.entryNode('extra-goals-today');
+ panel.open=true;panel.ontoggle();
+ app.clickInPriority('Goal 4','Add next step to Today');
+ assert.equal(app.entryNode('extra-goals-today').open,true);
+ assert.ok(app.nodes('h3').includes('My priorities · 1/3'));
+ now[2]=10;app.tab('Today');
+ assert.equal(app.entryNode('extra-goals-today').open,false);
+ assert.ok(app.nodes('h3').includes('My priorities · 0/3'));
+ assert.equal(app.stored().filter(e=>e.bucket==='long').length,5);
+});
+
+test('four or fewer visible goals do not add a More goals control',()=>{
+ const initial=Array.from({length:6},(_,i)=>row('Goal '+i,{bucket:'long',hideGoalPreview:i>=4}));
+ const app=load(initial);
+ assert.equal(app.entryNode('extra-goals-today'),undefined);
+ assert.deepEqual(app.cardTitles(),['Goal 0','Goal 1','Goal 2','Goal 3']);
+ assert.deepEqual(app.writes,[]);
+});

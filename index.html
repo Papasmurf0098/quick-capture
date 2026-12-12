@@ -79,6 +79,7 @@
 #goal-jump label{font-size:.875rem;margin-bottom:2px}
 #goal-jump select{width:100%;min-width:0;font-size:16px}
 #goal-jump select,#goal-jump button{min-height:44px}
+#extra-goals-today summary{min-height:44px;padding-block:10px}
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
@@ -98,7 +99,7 @@ const CAPTURE_LIMIT=4000;
 const KEY="quick-capture-v1", labels={inbox:"Inbox",short:"Short-term",long:"Long-term",ideas:"Ideas",done:"Done"};
 const get=id=>document.getElementById(id);
 const make=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;return node};
-let entries=[],view="today",undoDoneId=null,undoAddedStep=false,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all",reviewOrder="newest",laterDatesOpen=false,searchFilter="all",undatedPickOpen=false,pastPrioritiesOpen=false,inboxReviewLimit=3,searchReturnId=null;
+let entries=[],view="today",undoDoneId=null,undoAddedStep=false,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all",reviewOrder="newest",laterDatesOpen=false,searchFilter="all",undatedPickOpen=false,pastPrioritiesOpen=false,inboxReviewLimit=3,searchReturnId=null,extraGoalsOpen=false;
 const views={today:"Today",inbox:labels.inbox,short:labels.short,long:labels.long,done:labels.done,search:"Search"};
 function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 let viewedDay=dayKey(),extraWeekOpen=false;
@@ -740,7 +741,7 @@ function swapFromReview(e,card,day){
  return trigger;
 }
 function todayView(root){
- const today=dayKey();if(viewedDay!==today){pastPrioritiesOpen=false;inboxReviewLimit=3;extraWeekOpen=false}viewedDay=today;
+ const today=dayKey();if(viewedDay!==today){pastPrioritiesOpen=false;inboxReviewLimit=3;extraWeekOpen=false;extraGoalsOpen=false}viewedDay=today;
  const tomorrow=tomorrowKey();
  get("today-date").textContent=humanDate(today);
  const active=entries.filter(e=>!e.done&&e.bucket!=="ideas");
@@ -944,9 +945,18 @@ function todayView(root){
  }
  dueSection.append(dateForm());
  const goals=active.filter(e=>e.bucket==="long");
- fill(section("Long-term goals"),goals.filter(e=>e.hideGoalPreview!==true),"goal",goals.length
+ const previews=goals.filter(e=>e.hideGoalPreview!==true),goalsSection=section("Long-term goals");
+ const overflowGoals=previews.length>4?previews.slice(3):[];
+ fill(goalsSection,overflowGoals.length?previews.slice(0,3):previews,"goal",goals.length
   ?"All goal previews are hidden. Manage them in Long-term."
   :"Move an inbox item to Long-term to see it here.");
+ if(overflowGoals.length){
+  const panel=make("details");panel.id="extra-goals-today";panel.open=extraGoalsOpen;
+  panel.ontoggle=()=>{if(panel.isConnected!==false)extraGoalsOpen=panel.open};
+  panel.append(make("summary","Show "+overflowGoals.length+" more goals"));
+  for(const goal of overflowGoals)panel.append(row(goal,"goal"));
+  goalsSection.append(panel);
+ }else extraGoalsOpen=false;
  const planning=section("Plan & review");
  planning.append(tomorrowPanel(tomorrow));
  const past=active.filter(e=>canPlan(e)&&!isPriorityOn(e,today)&&planDays(e).some(day=>day<today));
