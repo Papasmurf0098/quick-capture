@@ -11,7 +11,9 @@
 #discard-draft{min-height:44px;font-size:.875rem}
 #draft-notice{color:var(--sub);font-size:.875rem;overflow-wrap:anywhere}
 #capture:not([hidden]){margin-block:10px 0}
+#capture-feedback{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}
 #status:not(:empty){margin-top:6px}
+#open-capture-receipt{min-height:44px}
 #undo-completion.short-undo-sticky{position:sticky;top:max(8px,env(safe-area-inset-top));z-index:2;min-height:44px;background:var(--paper);box-shadow:0 2px 7px #17263620}
 #short-filter-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:10px}
 #short-filter{min-height:44px;max-width:100%;min-width:0;font-size:16px}
@@ -92,7 +94,7 @@
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
-<form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" aria-describedby="capture-limit" rows="2" required></textarea><p id="capture-limit" class="hint" role="status" hidden></p><div class="row"><button id="capture-submit" class="primary" type="submit">Save to Inbox</button><button id="capture-to-ideas" type="button" hidden>Save to Ideas</button><span class="hint">Type or use your keyboard mic</span><button id="review-capture-lines" type="button" aria-expanded="false" aria-controls="capture-lines-preview" hidden>Review separate items</button></div><section id="capture-lines-preview" aria-label="Separate Inbox captures" hidden><p>Each line becomes one Inbox item.</p><ol id="capture-lines-list"></ol><div class="actions"><button id="save-capture-lines" class="primary" type="button">Save separate items</button><button id="cancel-capture-lines" type="button">Cancel split</button></div><p id="capture-lines-status" role="status"></p></section><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="discard-draft" type="button">Discard draft</button></div></form><div id="status" role="status"></div><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
+<form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" aria-describedby="capture-limit" rows="2" required></textarea><p id="capture-limit" class="hint" role="status" hidden></p><div class="row"><button id="capture-submit" class="primary" type="submit">Save to Inbox</button><button id="capture-to-ideas" type="button" hidden>Save to Ideas</button><span class="hint">Type or use your keyboard mic</span><button id="review-capture-lines" type="button" aria-expanded="false" aria-controls="capture-lines-preview" hidden>Review separate items</button></div><section id="capture-lines-preview" aria-label="Separate Inbox captures" hidden><p>Each line becomes one Inbox item.</p><ol id="capture-lines-list"></ol><div class="actions"><button id="save-capture-lines" class="primary" type="button">Save separate items</button><button id="cancel-capture-lines" type="button">Cancel split</button></div><p id="capture-lines-status" role="status"></p></section><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="discard-draft" type="button">Discard draft</button></div></form><div id="capture-feedback"><div id="status" role="status"></div><button id="open-capture-receipt" type="button" hidden>Open saved item</button></div><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
 <nav aria-label="Lists" id="views"></nav>
 <section aria-labelledby="heading"><div class="view-header"><h2 id="heading" tabindex="-1"></h2><p id="today-date" class="quiet" hidden></p></div><button id="undo-completion" type="button" hidden>Undo completion</button><div id="entries"></div></section>
 <footer><p>Entries are saved on this device in this app. No account, sync, or push reminders. Export a backup before clearing app data.</p><div class="row"><button type="button" id="export">Export backup</button><button type="button" id="import">Import backup</button><input hidden id="file" type="file" accept=".json,application/json"></div>
@@ -113,7 +115,9 @@ function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"
 let viewedDay=dayKey(),extraWeekOpen=false,extraOverdueOpen=false;
 function tomorrowKey(){const next=new Date();next.setDate(next.getDate()+1);return dayKey(next)}
 function humanDate(date){const [y,m,d]=date.split("-").map(Number);const local=new Date(0);local.setFullYear(y,m-1,d);local.setHours(12,0,0,0);return local.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",...(y!==new Date().getFullYear()?{year:"numeric"}:{})})}
-const announce=(msg)=>{get("status").textContent=msg};
+const captureReceipt=get("open-capture-receipt");
+function clearCaptureReceipt(){captureReceipt.hidden=true;captureReceipt.onclick=null}
+const announce=(msg)=>{clearCaptureReceipt();get("status").textContent=msg};
 function realDate(value){
  if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value)||value.startsWith("0000"))return false;
  const date=new Date(value+"T00:00:00Z");return Number.isFinite(+date)&&date.toISOString().slice(0,10)===value;
@@ -196,8 +200,8 @@ const newId=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.rando
 function add(text,bucket){
  text=text.trim();if(!text)return false;
  if(text.length>CAPTURE_LIMIT){announce("One item can hold up to 4,000 characters. Your full draft is still here.");return false}
- const id=newId();
- return save([{id,text,bucket,done:false,created:Date.now(),due:""},...entries],bucket==="ideas"?"Idea saved.":"Captured in Inbox.",null,"Couldn’t save this capture. Your text is still here; try again or copy it.");
+ const item={id:newId(),text,bucket,done:false,created:Date.now(),due:""};
+ return save([item,...entries],bucket==="ideas"?"Idea saved.":"Captured in Inbox.",null,"Couldn’t save this capture. Your text is still here; try again or copy it.")?item:null;
 }
 const firstStepText=e=>typeof e.firstStep==="string"&&e.firstStep.length<=120?e.firstStep.trim():"";
 function editButton(e,card,allowFirstStep=false,formHost=card){
@@ -1390,7 +1394,7 @@ function goalJump(goals){
  field.append(label,select);form.append(field,go);return form;
 }
 function render(openNoteId=null){
- reviewStatusNode=null;
+ clearCaptureReceipt();reviewStatusNode=null;
  get("today-date").hidden=view!=="today";
  const undo=get("undo-completion");undo.hidden=undoDoneId===null;undo.className=view==="short"?"short-undo-sticky":"";
  undo.textContent=entries.some(e=>e.id===undoDoneId&&archiveKind(e))?"Undo archive":"Undo completion";
@@ -1582,7 +1586,7 @@ lineSave.onclick=()=>{
 };
 function showCapture(show,focus=true){
  captureForm.hidden=!show;
- if(!show)closeCaptureLines();else syncCaptureLines();
+ if(!show)closeCaptureLines();else{clearCaptureReceipt();syncCaptureLines()}
  captureToggle.setAttribute("aria-expanded",String(show));
  captureToggle.textContent=show?"Close capture":captureInput.value?"Resume draft":"New capture";
  if(focus)(show?captureInput:captureToggle).focus();
@@ -1628,8 +1632,11 @@ function finishCapture(clearWarning){
  showCapture(false);
 }
 function submitCapture(bucket){
- if(add(captureInput.value,bucket)){
+ const item=add(captureInput.value,bucket);
+ if(item){
   finishCapture("Item saved, but the old draft couldn’t be cleared.");
+  captureReceipt.hidden=false;
+  captureReceipt.onclick=()=>openSavedItem(item);
  }else{
   if(captureInput.value)rememberDraft();
   showCapture(true);
