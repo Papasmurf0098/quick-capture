@@ -16,7 +16,7 @@ class Node {
 function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,failPrimary=false,now=[2026,11,9,12]}={}){
  const ids=new Map(), documentListeners=new Map(), windowListeners=new Map();
  const doc={body:new Node("body"),getElementById:null,createElement:tag=>new Node(tag),hidden:false,activeElement:null,addEventListener(type,fn){documentListeners.set(type,fn)}};
- const get=id=>{if(((id==='search-query'||id.startsWith('search-result-'))||id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id==='review-inbox-summary'||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-')||id.startsWith('tomorrow-order-')||id.startsWith('tomorrow-first-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
+ const get=id=>{if(((id==='search-query'||id.startsWith('search-result-'))||id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id==='review-inbox-summary'||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-')||id.startsWith('tomorrow-order-')||id.startsWith('tomorrow-first-')||id.startsWith('today-deadline-card-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
  const find=(parent,fn)=>parent.childNodes.flatMap(child=>[...(fn(child)?[child]:[]),...find(child,fn)]);
  const primary="quick-capture-v1", recovery=primary+"-recovery";
  const store=sharedStore??new Map([[primary,raw]]), writes=[], downloads=[];if(previousRecovery!==null)store.set(recovery,previousRecovery);
@@ -3398,4 +3398,30 @@ test('Today’s Choose next step opens an existing replacement draft without sel
  assert.equal(reopened.focused,true);
  assert.notEqual(reopened.selected,true);
  assert.deepEqual(app.stored(),[goal,done]);assert.deepEqual(app.writes,[]);
+});
+
+test('adding a deadline from a folded week keeps focus on that deadline and keeps the group open',()=>{
+ const tasks=Array.from({length:6},(_,i)=>row('week-'+i,{bucket:'short',due:'2026-12-'+(11+i)}));
+ const app=load(tasks);
+ const panel=app.entryNode('extra-week-deadlines');
+ assert.ok(panel);panel.open=true;
+ const before=app.entryNode('today-deadline-card-week-5');assert.ok(before);
+ before.childNodes.find(n=>n.className==='actions').childNodes.find(n=>n.textContent==='Add to Today').onclick();
+ assert.equal(app.entryNode('extra-week-deadlines').open,true);
+ const card=app.entryNode('today-deadline-card-week-5');
+ assert.equal(card.focused,true);
+ assert.equal(card.focusOptions.preventScroll,true);
+ assert.deepEqual(app.order(),['week-5']);
+ assert.equal(app.stored()[5].due,tasks[5].due);
+});
+
+test('adding a later deadline preserves the original card focus instead of jumping to the disclosure',()=>{
+ const task=row('later',{bucket:'short',due:'2027-01-12',plannedFor:'2026-12-10'});
+ const app=load([task]);app.laterDates().open=true;
+ app.click('Add to Today');
+ assert.equal(app.laterDates().open,true);
+ assert.equal(app.focused('today-deadline-card-later'),true);
+ assert.deepEqual(app.order(),['later']);
+ assert.equal(app.stored()[0].plannedFor,'2026-12-10');
+ assert.equal(app.stored()[0].extraPlanFor,today);
 });

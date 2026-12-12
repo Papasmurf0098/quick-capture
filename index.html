@@ -879,7 +879,7 @@ function todayView(root){
  const active=entries.filter(e=>!e.done&&e.bucket!=="ideas");
  const priorities=prioritiesOn(today);
  function section(title){const part=make("section");part.className="today-section";part.append(make("h3",title));root.append(part);return part}
- function row(e,kind,inLater=false){
+ function row(e,kind,inLater=false,overflowGroup=""){
   const card=make("article");card.className="entry";
   const line=make("p",e.text);card.append(line);
   if(kind==="inbox"){
@@ -892,6 +892,7 @@ function todayView(root){
    if(kind==="priority"&&(e.bucket==="short"||e.bucket==="inbox")){
     due.className="meta deadline-meta";due.append(deadlineToggle(e,card,{source:"priority",dueTomorrow:e.due===tomorrow}));
    }else if(kind==="date"){due.className="meta date-tag";due.textContent=(e.due===tomorrow?"Tomorrow · ":"")+humanDate(e.due)+" · Important date"+yearlyLabel(e)}else if(kind==="deadline"){
+    card.id="today-deadline-card-"+e.id;card.tabIndex=-1;
     due.className="meta deadline-meta";due.append(deadlineToggle(e,card,{inLater,dueTomorrow:e.due===tomorrow}));
     if(isPriorityOn(e,today)){
      const preview=e.bucket!=="long"?compactNote(e,true):null;
@@ -975,13 +976,17 @@ function todayView(root){
     const nextId=kind==="inbox"?reviewNextId(e.id,today):null;
     if(kind==="inbox"){inboxReviewOpen=true;reviewReceipt=""}
     if(inLater)laterDatesOpen=true;
+    if(overflowGroup==="week")extraWeekOpen=true;
+    if(overflowGroup==="overdue")extraOverdueOpen=true;
     if(kind==="past")pastPrioritiesOpen=true;
-    plan(e.id,today);
+    plan(e.id,today,kind==="deadline"?"Couldn’t save this priority. Your plans are unchanged.":"");
     if(kind==="inbox"){
      if(isPriorityOn(entries.find(item=>item.id===e.id),today))finishInboxReview(nextId);
      else (get("review-entry-"+e.id)??get("review-inbox-summary")??get("heading")).focus();
     }
-    else if(inLater)(get("later-dates-summary")??get("heading")).focus();
+    else if(kind==="deadline"&&isPriorityOn(entries.find(item=>item.id===e.id),today)){
+     (get(card.id)??get("today-deadlines-heading")??get("heading")).focus({preventScroll:true});
+    }
     else if(kind==="past"&&isPriorityOn(entries.find(item=>item.id===e.id),today))(get("past-priorities-summary")??get("priority-"+e.id)??get("heading")).focus();
    };
    actions.append(pick);
@@ -1077,7 +1082,7 @@ function todayView(root){
   panel.ontoggle=()=>{if(panel.isConnected!==false)extraOverdueOpen=panel.open};
   const summary=make("summary","Show "+foldedOverdue.length+" more overdue tasks");summary.id="extra-overdue-summary";
   panel.append(summary);
-  for(const e of foldedOverdue)panel.append(row(e,"deadline"));
+  for(const e of foldedOverdue)panel.append(row(e,"deadline",false,"overdue"));
   overdueGroup.append(panel);
  }else extraOverdueOpen=false;
  const upcoming=dated.filter(e=>e.due>today&&e.due<=week);
@@ -1090,7 +1095,7 @@ function todayView(root){
   panel.ontoggle=()=>{if(panel.isConnected!==false)extraWeekOpen=panel.open};
   const summary=make("summary","Show "+overflow.length+" more deadlines this week");summary.id="extra-week-summary";
   panel.append(summary);
-  for(const e of overflow)panel.append(row(e,"deadline"));
+  for(const e of overflow)panel.append(row(e,"deadline",false,"week"));
   nextWeekGroup.append(panel);
  }else extraWeekOpen=false;
  if(!tasks.some(e=>e.due<=week)&&!dates.some(e=>e.due>=today&&e.due<=week))fill(dueSection,[],"deadline","Nothing due in the next seven days.");
