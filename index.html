@@ -841,7 +841,7 @@ function todayView(root){
    const done=make("button","Mark done");done.type="button";done.setAttribute("aria-label","Mark done: "+e.text);
    done.onclick=()=>markDone(e);actions.append(done);
   }
-  if(kind==="inbox")actions.append(movePicker(e,true,card));
+  if(kind==="inbox")actions.append(movePicker(e,true,card),editButton(e,card,true));
   if(actions.childNodes.length)card.append(actions);return card;
  }
  function fill(target,list,kind,fallback){

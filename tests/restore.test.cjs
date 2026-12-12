@@ -2398,3 +2398,32 @@ test('a failed preview preference save keeps the prior first goal',()=>{
  const app=load([a,b],{failPrimary:true});app.tab('Long-term · 2');app.clickInPriority(b.text,'Show first on Today');
  assert.match(app.status(),/couldn.t save/i);assert.deepEqual(app.stored(),[a,b]);assert.deepEqual(app.writes,[]);
 });
+
+test('correcting a capture from Review Inbox stays on Today and keeps both plans and its deadline',()=>{
+ const picked=row('Today choice',{plannedFor:today}),tomorrow='2026-12-10';
+ const task=row('phone',{text:'Call the sale shop',plannedFor:tomorrow,due:tomorrow,firstStep:'Find their number'});
+ const app=load([picked,task]),review=app.review();
+ review.open=true;review.ontoggle();
+ app.clickReviewButton('Edit');
+ assert.equal(app.entryNode('edit-phone').value,task.text);
+ app.setField('edit-phone','Call the sail shop');app.submitEntryEdit(task.id);
+ assert.deepEqual(app.stored(),[picked,{...task,text:'Call the sail shop'}]);
+ assert.equal(app.heading(),'Today');assert.equal(app.review().open,true);
+ assert.equal(app.focused('review-entry-phone'),true);
+ assert.deepEqual(app.order(),['Today choice']);assert.ok(app.nodes('button').some(s=>s.startsWith('Due tomorrow')));
+});
+
+test('canceling the Inbox review editor leaves the saved capture untouched',()=>{
+ const task=row('keep',{text:'Keep this wording'}),app=load([task]);
+ const review=app.review();review.open=true;review.ontoggle();
+ app.clickReviewButton('Edit');app.setField('edit-keep','Not committed');app.clickReviewButton('Cancel');
+ assert.deepEqual(app.reviewTitles(),[task.text]);assert.deepEqual(app.stored(),[task]);assert.deepEqual(app.writes,[]);
+});
+
+test('a failed edit in Inbox review leaves both the saved note and the unsaved correction',()=>{
+ const task=row('keep',{text:'Keep this wording'}),app=load([task],{failPrimary:true});
+ const review=app.review();review.open=true;review.ontoggle();
+ app.clickReviewButton('Edit');app.setField('edit-keep','Not yet committed');app.submitEntryEdit(task.id);
+ assert.deepEqual(app.stored(),[task]);assert.equal(app.entryNode('edit-keep').value,'Not yet committed');
+ assert.match(app.status(),/couldn.t save this edit/i);
+});
