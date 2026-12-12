@@ -69,7 +69,13 @@ test('a goal stays untouched while its next step becomes a separate priority and
  assert.deepEqual(reopened.stored(),data);
  reopened.click('Mark done');
  assert.equal(reopened.stored().find(x=>x.id===goal.id).done,false);
- assert.ok(reopened.nodes('p').includes('Next step done. Choose a new one when you’re ready.'));
+ assert.ok(reopened.nodes('div').includes('Last step done: '+goal.nextStep));
+ assert.ok(!reopened.nodes('div').includes('Next: '+goal.nextStep));
+ assert.ok(reopened.nodes('button').includes('Choose next step'));
+ assert.ok(!reopened.nodes('button').includes('Add next step to Today'));
+ reopened.undo();
+ assert.ok(reopened.nodes('div').includes('Next: '+goal.nextStep));
+ assert.ok(!reopened.nodes('div').includes('Last step done: '+goal.nextStep));
 });
 test('choosing a goal step when priorities are full adds no task and changes no priority',()=>{
  const goal=row('Goal',{bucket:'long',nextStep:'Action'});

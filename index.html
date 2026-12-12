@@ -808,7 +808,7 @@ function todayView(root){
    card.append(due);
   }
   const step=kind==="goal"&&e.nextStep?linkedStep(e):null;
-  if(kind==="goal"){const next=make("div",e.nextStep?"Next: "+e.nextStep:"No next step yet.");next.className="quiet goal-next-preview";card.append(next);if(e.milestone)card.append(milestoneLine(e))}
+  if(kind==="goal"){const next=make("div",e.nextStep?(step?.done?"Last step done: ":"Next: ")+e.nextStep:"No next step yet.");next.className="quiet goal-next-preview";card.append(next);if(e.milestone)card.append(milestoneLine(e))}
   if(kind==="priority"&&e.goalId){
    const goal=entries.find(g=>g.id===e.goalId&&g.bucket==="long");
    if(goal){
@@ -822,7 +822,7 @@ function todayView(root){
     }
    }
   }
-  if(step?.done||isPriorityOn(step,today)){const status=make("p",step.done?"Next step done. Choose a new one when you’re ready.":"Next step is on Today.");status.className="quiet";card.append(status)}
+  if(isPriorityOn(step,today)){const status=make("p","Next step is on Today.");status.className="quiet";card.append(status)}
   const actions=make("div");actions.className="actions";
   if(kind==="inbox"){
    if(isPriorityOn(e,tomorrow)){const nextPick=make("div","On tomorrow");nextPick.className="meta";card.append(nextPick)}
