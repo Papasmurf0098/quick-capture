@@ -16,7 +16,7 @@ class Node {
 function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,failPrimary=false,now=[2026,11,9,12]}={}){
  const ids=new Map(), documentListeners=new Map(), windowListeners=new Map();
  const doc={body:new Node("body"),getElementById:null,createElement:tag=>new Node(tag),hidden:false,activeElement:null,addEventListener(type,fn){documentListeners.set(type,fn)}};
- const get=id=>{if(((id==='search-query'||id.startsWith('search-result-'))||id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id==='review-inbox-summary'||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
+ const get=id=>{if(((id==='search-query'||id.startsWith('search-result-'))||id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id==='review-inbox-summary'||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-')||id.startsWith('tomorrow-order-')||id.startsWith('tomorrow-first-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
  const find=(parent,fn)=>parent.childNodes.flatMap(child=>[...(fn(child)?[child]:[]),...find(child,fn)]);
  const primary="quick-capture-v1", recovery=primary+"-recovery";
  const store=sharedStore??new Map([[primary,raw]]), writes=[], downloads=[];if(previousRecovery!==null)store.set(recovery,previousRecovery);
@@ -3219,4 +3219,42 @@ test('an empty Short-term important dates agenda can start a date and a failed s
  assert.ok(app.nodes('p').some(text=>text?.includes('wasn’t saved')));
  assert.equal(app.shortFilterValue(),'event');
  assert.deepEqual(app.stored(),[]);
+});
+
+test('putting a task first tomorrow leaves Today alone and sets the order for the next morning',()=>{
+ const next='2026-12-10';
+ const a=row('a',{text:'Today first',plannedFor:today,todayRank:0,extraPlanFor:next,extraPlanRank:0});
+ const b=row('b',{text:'Tomorrow second',plannedFor:next,todayRank:1});
+ const c=row('c',{text:'Make first tomorrow',plannedFor:today,todayRank:1,extraPlanFor:next,extraPlanRank:2,due:next});
+ const app=load([a,b,c]);const button=app.entryNode('tomorrow-first-'+c.id);
+ assert.ok(button);
+ button.onclick();
+ assert.deepEqual(app.order(),[a.text,c.text]);
+ assert.equal(app.entryNode('tomorrow-order-'+c.id).focused,true);
+ assert.deepEqual(app.stored(),[{...a,extraPlanRank:1},{...b,todayRank:2},{...c,extraPlanRank:0}]);
+ const nextMorning=load(app.stored(),{now:[2026,11,10,7]});
+ assert.deepEqual(nextMorning.order(),[c.text,a.text,b.text]);
+ assert.equal(nextMorning.entryNode('tomorrow-first-'+a.id),undefined);
+});
+
+test('an old tomorrow reorder button cannot change the morning plan after midnight',()=>{
+ const next='2026-12-10';
+ const a=row('a',{plannedFor:next}),b=row('b',{plannedFor:next});
+ const now=[2026,11,9,23,59], app=load([a,b],{now});
+ const button=app.entryNode('tomorrow-first-b');assert.ok(button);
+ now[2]=10;now[3]=0;button.onclick();
+ assert.deepEqual(app.stored(),[a,b]);
+ assert.deepEqual(app.order(),['a','b']);
+ assert.deepEqual(app.writes,[]);
+ assert.match(app.status(),/date changed/i);
+});
+
+test('a failed tomorrow reorder keeps the previous order',()=>{
+ const next='2026-12-10';
+ const a=row('a',{plannedFor:next}),b=row('b',{plannedFor:next});
+ const app=load([a,b],{failPrimary:true});
+ const button=app.entryNode('tomorrow-first-b');assert.ok(button);button.onclick();
+ assert.deepEqual(app.stored(),[a,b]);
+ assert.ok(app.entryNode('tomorrow-first-b'));
+ assert.match(app.status(),/couldn’t reorder/i);
 });
