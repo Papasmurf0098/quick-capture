@@ -2685,3 +2685,34 @@ test('long overdue lists fold without hiding today or upcoming important dates',
  const few=load(overdue.slice(0,5));
  assert.equal(few.entryNode('extra-overdue-deadlines'),undefined);
 });
+
+test('a goal step draft survives an in-app detour without changing Today until saved',()=>{
+ const goal=row('Read the book',{bucket:'long',nextStep:'Find chapter one'});
+ const tomorrow=row('Write a note',{plannedFor:'2026-12-10'});
+ const app=load([goal,tomorrow]);app.tab('Long-term · 1');
+ const field=app.goalStepField(goal.id);
+ field.value='Read five pages';field.oninput?.();
+ app.tab('Today');
+ assert.ok(app.nodes('div').includes('Next: Find chapter one'));
+ app.tab('Long-term · 1');assert.equal(app.goalStepField(goal.id).value,'Read five pages');
+ assert.deepEqual(app.writes,[]);
+ assert.equal(load(app.stored()).stored()[0].nextStep,goal.nextStep);
+ app.click('Save next step');
+ assert.deepEqual(app.stored(),[{...goal,nextStep:'Read five pages'},tomorrow]);
+ app.tab('Today');assert.ok(app.nodes('div').includes('Next: Read five pages'));
+});
+
+test('discarding an unfinished goal step and a failed save leave the saved action alone',()=>{
+ const goal=row('Read the book',{bucket:'long',nextStep:'Find chapter one'});
+ const app=load([goal],{failPrimary:true});app.tab('Long-term · 1');
+ let field=app.goalStepField(goal.id);
+ field.value='';field.oninput?.();
+ app.tab('Search');app.tab('Long-term · 1');
+ assert.equal(app.goalStepField(goal.id).value,'');
+ app.click('Save next step');
+ assert.match(app.status(),/Couldn’t save/i);assert.deepEqual(app.stored(),[goal]);
+ app.click('Discard next-step draft');
+ assert.equal(app.goalStepField(goal.id).value,goal.nextStep);
+ app.tab('Today');app.tab('Long-term · 1');
+ assert.equal(app.goalStepField(goal.id).value,goal.nextStep);
+});

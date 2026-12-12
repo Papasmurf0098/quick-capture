@@ -579,7 +579,7 @@ function movePicker(e,review=false,card=null){
  };
  return picker;
 }
-let deadlineDraft=null;
+let deadlineDraft=null,goalNextDraft=null;
 function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false}={}){
  const prefix=source==="today"?"":source+"-",id=prefix+"deadline-change-"+e.id,formId=prefix+"deadline-edit-"+e.id;
  const dateLabel=e.due?(dueTomorrow?"Due tomorrow · ":"")+humanDate(e.due):"";
@@ -1451,7 +1451,27 @@ function render(openNoteId=null){
   const preview=make("div");preview.className="actions";preview.append(goalPreviewToggle(e));
   if(e.hideGoalPreview!==true&&(visibleGoals.length>1||firstGoal===e))preview.append(goalPreviewOrderButton(e,firstGoal===e));
   card.append(preview);
-  const editor=make("div");editor.className="next-editor";const input=make("input");input.id="next-"+e.id;input.setAttribute("aria-label","Next step for "+e.text);input.placeholder="One concrete next step";input.maxLength=200;input.value=typeof e.nextStep==="string"?e.nextStep:"";const set=()=>update(e.id,{nextStep:input.value.trim()},"Next step saved.");const button=make("button","Save next step");button.onclick=set;input.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();set()}};editor.append(input,button);
+  const editor=make("div");editor.className="next-editor";
+  const input=make("input");input.id="next-"+e.id;input.setAttribute("aria-label","Next step for "+e.text);input.placeholder="One concrete next step";input.maxLength=200;
+  const original=typeof e.nextStep==="string"?e.nextStep:"";
+  input.value=goalNextDraft?.id===e.id&&goalNextDraft.original===original?goalNextDraft.value:original;
+  const clear=()=>{if(goalNextDraft?.id===e.id)goalNextDraft=null};
+  const discard=make("button","Discard next-step draft");discard.type="button";discard.className="goal-step-done";
+  discard.hidden=input.value===original;
+  const stage=()=>{
+   discard.hidden=input.value===original;
+   if(discard.hidden)clear();else goalNextDraft={id:e.id,original,value:input.value};
+  };
+  input.oninput=stage;
+  discard.onclick=()=>{input.value=original;stage();input.focus()};
+  const set=()=>{
+   if(update(e.id,{nextStep:input.value.trim()},"Next step saved.",null,"Couldn’t save the next step. Your draft is still here.")){
+    clear();(get("entry-"+e.id)??get("heading")).focus({preventScroll:true});
+   }
+  };
+  const button=make("button","Save next step");button.type="button";button.onclick=set;
+  input.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();set()}};
+  editor.append(input,button,discard);
   if(e.nextStep){
    const step=linkedStep(e);
    if(step?.done){const done=make("p","Next step completed.");done.className="quiet goal-step-state";editor.append(done)}
