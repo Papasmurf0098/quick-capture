@@ -3030,3 +3030,24 @@ test('undoing a completed priority returns focus to its restored card and keeps 
  assert.deepEqual(app.stored(),[task,other]);
  assert.equal(app.undoVisible(),false);
 });
+
+test('browsing important dates puts upcoming occurrences first without changing text search',()=>{
+ const event=(text,due,created,opts={})=>row(text,{bucket:'short',kind:'date',due,created,...opts});
+ const future=event('Appointment next week','2026-12-15',30);
+ const nearest=event('Yearly anniversary','2020-12-10',5,{repeatYearly:true});
+ const leap=event('Leap birthday','2024-02-29',60,{repeatYearly:true});
+ const past=event('Appointment','2026-12-07',90);
+ const older=event('Older past event','2026-09-01',100);
+ const archived=event('Archived event','2026-12-09',200,{done:true});
+ const data=[future,nearest,leap,past,older,archived];
+ const app=load(data);app.tab('Search');app.filterSearch('date');
+ assert.deepEqual(app.cardTitles(),[nearest.text,future.text,leap.text,past.text,older.text]);
+ assert.deepEqual(app.nodes('h3'),['Today & upcoming','Past dates']);
+ app.search('Appointment');
+ assert.deepEqual(app.cardTitles(),[past.text,future.text]);
+ assert.deepEqual(app.nodes('h3'),[]);
+ app.search('');
+ assert.deepEqual(app.cardTitles(),[nearest.text,future.text,leap.text,past.text,older.text]);
+ assert.deepEqual(app.stored(),data);
+ assert.deepEqual(app.writes,[]);
+});

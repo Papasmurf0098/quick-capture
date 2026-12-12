@@ -55,6 +55,7 @@
 #today-undated-form select{width:100%;min-width:0;min-height:44px;font-size:16px}
 #today-undated-form button,#tomorrow-pick-form button{min-height:44px}
  .done-group{margin:16px 0 22px}
+.search-date-heading{margin:14px 0 5px;font-size:1rem;color:var(--blue)}
 .done-group h3,.short-deadline-group h3{font-size:1rem;color:var(--blue);margin:0 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .short-deadline-group{margin:16px 0 22px}
 .deadline-edit-toggle.overdue{color:#8a3514}.deadline-edit-toggle{min-height:44px;padding:3px 4px;color:var(--blue);background:transparent;border:0;text-decoration:underline;text-underline-offset:3px;font-size:inherit}
@@ -1185,12 +1186,13 @@ function searchView(root){
   const query=searchKey(searchQuery).trim().replace(/\s+/g," ");
   if(!query&&searchFilter==="all"){summary.textContent="Type a word to find a saved item, or choose a category.";return}
   const words=query?query.split(/\s+/):[];
+  const browseDates=!query&&searchFilter==="date",today=dayKey();
   const matches=[];
   for(const e of entries){
    if(searchFilter==="inbox"){
     if(e.done||e.bucket!=="inbox")continue;
    }else if(searchFilter!=="all"&&searchType(e)!==searchFilter)continue;
-   if(!query){matches.push({e,rank:0});continue}
+   if(!query){matches.push({e,rank:0,...(browseDates?{date:shownDate(e,today)}:{})});continue}
    const text=searchKey([e.text,goalStepText(e,e.nextStepTaskId?linkedStep(e):null),e.milestone||""].join(" "));
    const firstMove=searchType(e)==="task"||(e.done&&e.bucket!=="ideas"&&e.bucket!=="long"&&e.kind!=="date")?firstStepText(e):"";
    const startsWith=firstMove?searchKey(firstMove):"";
@@ -1199,16 +1201,31 @@ function searchView(root){
    const rank=title===query?3:title.includes(query)?2:words.every(word=>title.includes(word))?1:0;
    matches.push({e,rank,matchedFirstMove:words.some(word=>!text.includes(word))?firstMove:""});
   }
-  matches.sort((a,b)=>b.rank-a.rank||b.e.created-a.e.created);
+  matches.sort((a,b)=>{
+   if(browseDates){
+    const aPast=a.date<today,bPast=b.date<today;
+    if(aPast!==bPast)return aPast?1:-1;
+    const byDate=a.date.localeCompare(b.date);
+    if(byDate)return aPast?-byDate:byDate;
+   }
+   return b.rank-a.rank||b.e.created-a.e.created;
+  });
   summary.textContent=matches.length
    ?matches.length+(query?(matches.length===1?" match":" matches"):(matches.length===1?" item":" items"))
    :searchFilter==="all"?"No matching items."
    :(query?"No matches in ":"No saved items in ")+searchFilters[searchFilter]+". Try All items.";
   const goals=new Map(entries.filter(e=>e.bucket==="long").map(e=>[e.id,e]));
-  for(const {e,matchedFirstMove} of matches){
+  let dateGroup="";
+  for(const {e,matchedFirstMove,date} of matches){
+   if(browseDates){
+    const group=date<today?"Past dates":"Today & upcoming";
+    if(group!==dateGroup){
+     const heading=make("h3",group);heading.className="search-date-heading";results.append(heading);dateGroup=group;
+    }
+   }
    const preview=searchPreview(e,query,words);
    const card=make("article");card.className="entry";card.append(make("p",preview));
-   const label=make("div",archivedYearlyLabel(e)||((e.done&&e.bucket==="ideas"?"Archived idea":labels[group(e)])+(e.due&&e.bucket!=="ideas"?(e.kind==="date"?" · Important date: ":" · Due ")+humanDate(shownDate(e))+yearlyLabel(e):"")));label.className="meta";card.append(label);
+   const label=make("div",archivedYearlyLabel(e)||((e.done&&e.bucket==="ideas"?"Archived idea":labels[group(e)])+(e.due&&e.bucket!=="ideas"?(e.kind==="date"?" · Important date: ":" · Due ")+humanDate(date??shownDate(e))+yearlyLabel(e):"")));label.className="meta";card.append(label);
    if(e.nextStep){const step=make("div",goalStepCaption(e,e.bucket==="long"?linkedStep(e):null));step.className="quiet goal-next-preview";card.append(step)}
    if(e.milestone)card.append(milestoneLine(e));
    if(matchedFirstMove){const cue=make("div","Start with: "+matchedFirstMove);cue.className="quiet first-step-line";card.append(cue)}
