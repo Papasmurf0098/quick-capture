@@ -696,7 +696,17 @@ function importantDateEditor(e,card){
    }
    (get(trigger.id)??get("today-deadlines-heading")??get("heading")).focus();
   };
-  actions.append(confirm,cancel);form.append(label,input,hint,actions,notice);card.append(form);input.focus();
+  const archive=make("button",original.repeatYearly?"Archive yearly date":"Archive date");
+  archive.id="today-date-archive-"+e.id;archive.type="button";
+  archive.onclick=()=>{
+   const latest=entries.find(item=>item.id===e.id&&item.kind==="date"&&!item.done);
+   if(!latest||latest.due!==original.due||latest.repeatYearly!==original.repeatYearly){
+    announce("This date changed. Open it again before archiving.");close();return;
+   }
+   markDone(latest);
+   if(form?.isConnected)notice.textContent=get("status").textContent;
+  };
+  actions.append(confirm,cancel,archive);form.append(label,input,hint,actions,notice);card.append(form);input.focus();
  };
  return trigger;
 }

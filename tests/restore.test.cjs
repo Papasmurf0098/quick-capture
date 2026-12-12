@@ -2506,3 +2506,29 @@ test('the yearly date filing form warns only for leap day and preserves the draf
  assert.equal(day.value,'2024-02-29');assert.equal(hint.hidden,false);
  day.value='2024-03-01';day.onchange();assert.equal(hint.hidden,true);
 });
+
+test('a canceled appointment can be archived from Today and restored without changing priorities',()=>{
+ const appointment=row('Canceled appointment',{bucket:'short',kind:'date',due:today});
+ const task=row('My task',{plannedFor:today,extraPlanFor:'2026-12-10'});
+ const app=load([appointment,task]);const editor='today-date-edit-'+appointment.id;
+ assert.ok(!app.entryNode('today-date-archive-'+appointment.id));
+ app.entryNode(editor).onclick();
+ app.setField('today-date-value-'+appointment.id,'2026-12-10');
+ app.entryNode('today-date-archive-'+appointment.id).onclick();
+ assert.deepEqual(app.stored(),[{...appointment,done:true},task]);
+ assert.equal(app.heading(),'Today');assert.deepEqual(app.order(),[task.text]);
+ assert.equal(app.undoVisible(),true);
+ assert.ok(!app.nodes('summary').some(x=>x.startsWith('Completed today')));
+ app.undo();assert.deepEqual(app.stored(),[appointment,task]);
+ assert.ok(app.entryNode(editor));
+});
+
+test('the Today editor makes yearly archive scope explicit and preserves the date when storage fails',()=>{
+ const birthday=row('Birthday',{bucket:'short',kind:'date',due:'2024-12-09',repeatYearly:true});
+ const app=load([birthday],{failPrimary:true});app.entryNode('today-date-edit-Birthday').onclick();
+ const archive=app.entryNode('today-date-archive-Birthday');
+ assert.equal(archive.textContent,'Archive yearly date');
+ archive.onclick();assert.deepEqual(app.stored(),[birthday]);assert.equal(app.undoVisible(),false);
+ assert.match(app.status(),/couldn’t archive this date/i);
+ assert.ok(app.entryNode('today-date-form-Birthday'));
+});
