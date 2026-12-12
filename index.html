@@ -435,7 +435,10 @@ function tomorrowContext(tasks){
 function tomorrowPanel(day){
  const panel=make("details");panel.open=tomorrowOpen;panel.ontoggle=()=>{tomorrowOpen=panel.open};
  const picks=prioritiesOn(day);
- const candidates=entries.filter(e=>!e.done&&canPlan(e)&&!isPriorityOn(e,day)).sort((a,b)=>b.created-a.created);
+ const todayPicks=prioritiesOn(dayKey()).filter(e=>!isPriorityOn(e,day));
+ const preferred=new Set(todayPicks);
+ const other=entries.filter(e=>!e.done&&canPlan(e)&&!isPriorityOn(e,day)&&!preferred.has(e)).sort((a,b)=>b.created-a.created);
+ const candidates=[...todayPicks,...other];
  const context=tomorrowContext([...picks,...candidates]);
  const summary=make("summary","Plan tomorrow · "+picks.length+"/"+MAX_PRIORITIES);
  summary.id="tomorrow-summary";summary.className="tomorrow-summary";
@@ -458,7 +461,7 @@ function tomorrowPanel(day){
   const label=make("label","Choose a task for tomorrow");label.htmlFor="tomorrow-pick";
   const picker=make("select");picker.id=label.htmlFor;
   const placeholder=make("option","Choose a saved task");placeholder.value="";picker.append(placeholder);picker.value="";
-  for(const e of candidates){const opt=make("option",context.get(e.id)??plannerTitle(e));opt.value=e.id;picker.append(opt)}
+  for(const e of candidates){const opt=make("option",(preferred.has(e)?"On Today · ":"")+(context.get(e.id)??plannerTitle(e)));opt.value=e.id;picker.append(opt)}
   const add=make("button","Add to tomorrow");add.type="submit";add.disabled=true;
   const move=make("button","Move from Today to tomorrow");move.type="button";move.id="tomorrow-move";move.className="tomorrow-move";move.hidden=true;
   picker.onchange=()=>{

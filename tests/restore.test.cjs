@@ -2763,3 +2763,20 @@ test('an atomic move keeps both plans on failed storage and does not offer overb
  assert.equal(full.entryNode('tomorrow-move'),undefined);
  assert.deepEqual(full.writes,[]);
 });
+
+test('the tomorrow picker puts current Today priorities first without changing either plan',()=>{
+ const day='2026-12-10';
+ const nowFirst=row('Call the shop',{bucket:'short',due:today,plannedFor:today,todayRank:0,created:1});
+ const nowSecond=row('Find the receipt',{plannedFor:today,todayRank:1,created:2});
+ const both=row('Keep both',{plannedFor:today,extraPlanFor:day,todayRank:2,created:3});
+ const rest=Array.from({length:20},(_,i)=>row('Saved task '+i,{created:4+i}));
+ const data=[...rest,nowSecond,nowFirst,both],app=load(data);
+ const options=app.entryNode('tomorrow-pick').childNodes.slice(1);
+ assert.deepEqual(options.slice(0,3).map(o=>[o.value,o.textContent]),[
+  [nowFirst.id,'On Today · '+nowFirst.text],
+  [nowSecond.id,'On Today · '+nowSecond.text],
+  [rest[19].id,rest[19].text],
+ ]);
+ assert.ok(!options.some(o=>o.value===both.id));
+ assert.deepEqual(app.stored(),data);assert.deepEqual(app.writes,[]);
+});
