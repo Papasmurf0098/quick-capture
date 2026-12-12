@@ -2860,3 +2860,19 @@ test('Search distinguishes linked and standalone copies of the same task title',
  assert.ok(app.focused('search-result-'+linked.id));
  assert.deepEqual(app.writes,[]);
 });
+
+test('Search identifies the saved next step as finished, and reflects a restored step',()=>{
+ const stepText='Draft the materials list';
+ const goal=row('Repair the garden gate',{id:'garden-gate',bucket:'long',nextStep:stepText});
+ const step=row(stepText,{id:'materials-list',bucket:'short',goalId:goal.id,goalStep:stepText,done:true,completedOn:today});
+ const older=row('Decide which screws',{id:'older-gate-step',bucket:'short',goalId:goal.id,goalStep:'Decide which screws',done:true,completedOn:today});
+ const app=load([goal,step,older]);app.tab('Search');app.search('garden gate');
+ assert.ok(app.nodes('div').includes('Last step done: '+stepText));
+ assert.ok(!app.nodes('div').includes('Next: '+stepText));
+ assert.deepEqual(app.writes,[]);
+ app.tab('Done · 2');app.clickInPriority(stepText,'Restore');app.tab('Search');
+ assert.ok(app.nodes('div').includes('Next: '+stepText));
+ assert.ok(!app.nodes('div').includes('Last step done: '+stepText));
+ assert.equal(app.stored().find(item=>item.id===goal.id).nextStep,stepText);
+ assert.equal(app.stored().find(item=>item.id===older.id).done,true);
+});

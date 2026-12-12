@@ -312,6 +312,7 @@ function plan(id,day=dayKey(),diskError=""){
  update(id,patch,"Added to "+label+".",null,diskError);
 }
 function linkedStep(goal){return entries.find(e=>e.id!==goal.id&&e.kind!=="date"&&e.bucket!=="ideas"&&e.goalId===goal.id&&e.goalStep===goal.nextStep)}
+const goalStepCaption=(goal,step)=>goal.nextStep?(step?.done?"Last step done: ":"Next: ")+goal.nextStep:"No next step yet.";
 function pickNextStep(goal,focusId="heading"){
  const step=goal.nextStep;if(!step)return;
  const today=dayKey(),existing=linkedStep(goal);
@@ -836,7 +837,7 @@ function todayView(root){
    card.append(due);
   }
   const step=kind==="goal"&&e.nextStep?linkedStep(e):null;
-  if(kind==="goal"){const next=make("div",e.nextStep?(step?.done?"Last step done: ":"Next: ")+e.nextStep:"No next step yet.");next.className="quiet goal-next-preview";card.append(next);if(e.milestone)card.append(milestoneLine(e))}
+  if(kind==="goal"){const next=make("div",goalStepCaption(e,step));next.className="quiet goal-next-preview";card.append(next);if(e.milestone)card.append(milestoneLine(e))}
   if(kind==="priority"&&e.goalId){
    const goal=entries.find(g=>g.id===e.goalId&&g.bucket==="long");
    if(goal){
@@ -1167,7 +1168,7 @@ function searchView(root){
    const preview=searchPreview(e,query,words);
    const card=make("article");card.className="entry";card.append(make("p",preview));
    const label=make("div",archivedYearlyLabel(e)||((e.done&&e.bucket==="ideas"?"Archived idea":labels[group(e)])+(e.due&&e.bucket!=="ideas"?(e.kind==="date"?" · Important date: ":" · Due ")+humanDate(shownDate(e))+yearlyLabel(e):"")));label.className="meta";card.append(label);
-   if(e.nextStep){const step=make("div","Next: "+e.nextStep);step.className="quiet goal-next-preview";card.append(step)}
+   if(e.nextStep){const step=make("div",goalStepCaption(e,e.bucket==="long"?linkedStep(e):null));step.className="quiet goal-next-preview";card.append(step)}
    if(e.milestone)card.append(milestoneLine(e));
    if(matchedFirstMove){const cue=make("div","Start with: "+matchedFirstMove);cue.className="quiet first-step-line";card.append(cue)}
    const actions=make("div");actions.className="actions";
