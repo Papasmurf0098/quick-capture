@@ -1415,7 +1415,7 @@ test('an Inbox task can save a first move before it is ever picked for Today',()
  assert.deepEqual(app.stored(),[{...task,firstStep:'Locate the receipt'}]);
  assert.ok(app.focused('entry-'+task.id));
  app.tab('Today');assert.equal(app.nodes('h3')[0],'My priorities · 0/3');
- assert.ok(!app.nodes('p').includes('Start with: Locate the receipt'));
+ assert.ok(app.entryNode('review-entry-'+task.id).childNodes.some(n=>n.textContent==='Start with: Locate the receipt'));
  app.tab('Inbox · 1');app.click('Add to Today');app.tab('Today');
  assert.ok(app.nodes('p').includes('Start with: Locate the receipt'));
 });
@@ -3110,4 +3110,23 @@ test('the first-step shortcut does not overwrite a custom unsaved draft',()=>{
  assert.deepEqual(app.writes,[]);
  app.click('Discard next-step draft');
  assert.equal(shortcut.disabled,false);
+});
+
+test('a saved start cue is visible on Inbox and Review Inbox cards without taking a priority slot',()=>{
+ const task=row('Get household supplies',{id:'supply-cue',bucket:'inbox',firstStep:'Check the cabinet'});
+ const plain=row('Another capture',{id:'plain-cue',bucket:'inbox'});
+ const app=load([task,plain]);const cue='Start with: '+task.firstStep;
+ assert.ok(app.entryNode('review-entry-'+task.id).childNodes.some(n=>n.textContent===cue));
+ assert.ok(!app.entryNode('review-entry-'+plain.id).childNodes.some(n=>n.className?.includes('first-step-line')));
+ app.tab('Inbox · 2');
+ const item=()=>app.entryNode('entry-'+task.id);
+ assert.ok(item().childNodes.some(n=>n.textContent===cue));
+ app.clickInPriority(task.text,'Edit');
+ app.setField('first-step-'+task.id,'');
+ app.submitEntryEdit(task.id);
+ assert.ok(!item().childNodes.some(n=>n.className?.includes('first-step-line')));
+ assert.deepEqual(app.stored(),[{...task,firstStep:undefined},plain].map(e=>JSON.parse(JSON.stringify(e))));
+ app.tab('Today');
+ assert.deepEqual(app.order(),[]);
+ assert.ok(!app.nodes('p').includes(cue));
 });

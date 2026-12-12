@@ -205,6 +205,11 @@ function add(text,bucket){
  return save([item,...entries],bucket==="ideas"?"Idea saved.":"Captured in Inbox.",null,"Couldn’t save this capture. Your text is still here; try again or copy it.")?item:null;
 }
 const firstStepText=e=>typeof e.firstStep==="string"&&e.firstStep.length<=120?e.firstStep.trim():"";
+function appendFirstStep(card,e){
+ const text=firstStepText(e);
+ if(!text||e.kind==="date")return;
+ const cue=make("p","Start with: "+text);cue.className="meta first-step-line";card.append(cue);
+}
 function editButton(e,card,allowFirstStep=false,formHost=card){
  const edit=make("button","Edit");edit.type="button";edit.setAttribute("aria-label","Edit "+e.text);
  edit.onclick=()=>{
@@ -840,6 +845,7 @@ function todayView(root){
   if(kind==="inbox"){
    card.id="review-entry-"+e.id;card.tabIndex=-1;
    const note=notePreview(e,line);if(note)card.append(note);
+   appendFirstStep(card,e);
    const due=make("div");due.className="meta deadline-meta";due.append(deadlineToggle(e,card,{source:"inbox"}));card.append(due);
   }else if(e.due){
    const due=make("div");
@@ -887,9 +893,7 @@ function todayView(root){
   if(kind==="priority"){
    card.id="priority-"+e.id;card.tabIndex=-1;
    if(e.bucket!=="long"){const note=notePreview(e,line,true);if(note)card.append(note)}
-   if(e.bucket!=="long"&&firstStepText(e)){
-    const cue=make("p","Start with: "+firstStepText(e));cue.className="meta first-step-line";card.append(cue);
-   }
+   if(e.bucket!=="long")appendFirstStep(card,e);
    actions.append(editButton(e,card,e.bucket!=="long"));
    if(!e.due&&(e.bucket==="short"||e.bucket==="inbox"))actions.append(deadlineToggle(e,card,{source:"priority"}));
    const done=make("button",e.bucket==="long"?"Complete goal":"Mark done");if(e.bucket==="long")done.className="whole-goal-action";done.onclick=()=>markDone(e);actions.append(done);
@@ -1516,6 +1520,7 @@ function render(openNoteId=null){
  meta.className=late?"meta overdue":"meta";
  if(e.id===searchReturnId)card.append(searchReturnButton());
  const line=make("p",e.text);card.append(line);
+ if(view==="inbox"&&!e.done)appendFirstStep(card,e);
  if(view==="ideas"||shortTask){
   const note=notePreview(e,line,false,e.id===openNoteId);
   if(note)card.append(note);
