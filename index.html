@@ -1494,7 +1494,7 @@ function render(openNoteId=null){
   get("entries").append(ideas);
  }
  if(view==="ideas"){
-  const note=make("p","Save thoughts here without putting them on Today. Move an idea to Inbox when you want to act on it.");
+  const note=make("p","Keep ideas here without adding them to Today. Move one to Short-term or Long-term when you’re ready to act on it.");
   note.className="ideas-note quiet";get("entries").append(note);
  }
  const all=entries.filter(e=>group(e)===view), list=view==="short"?showShortFilter(all,get("entries")):all;
@@ -1569,9 +1569,13 @@ function render(openNoteId=null){
   const clear=()=>{if(goalNextDraft?.id===e.id)goalNextDraft=null};
   const discard=make("button","Discard next-step draft");discard.type="button";discard.className="goal-step-done";
   discard.hidden=input.value===original;
+  const priorCue=!original&&!e.nextStepTaskId?firstStepText(e):"";
+  const reuse=priorCue?make("button","Use saved first step"):null;
+  if(reuse){reuse.type="button";reuse.id="use-first-step-"+e.id;reuse.className="goal-step-done";reuse.disabled=input.value!==original}
   const stage=()=>{
    discard.hidden=input.value===original;
    if(discard.hidden)clear();else goalNextDraft={id:e.id,original,value:input.value};
+   if(reuse)reuse.disabled=!discard.hidden;
   };
   input.oninput=stage;
   discard.onclick=()=>{input.value=original;stage();input.focus()};
@@ -1586,6 +1590,11 @@ function render(openNoteId=null){
   const button=make("button","Save next step");button.type="button";button.onclick=set;
   input.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();set()}};
   editor.append(input,button,discard);
+  if(reuse){
+   const note=make("p","Saved first step: "+priorCue);note.className="quiet goal-step-state";
+   reuse.onclick=()=>{if(input.value!==original)return;input.value=priorCue;stage();button.focus()};
+   editor.append(note,reuse);
+  }
   if(e.nextStepTaskId&&step){
    const info=make("p","Linked task. Editing the text sets a separate next step.");info.className="quiet goal-step-state";editor.append(info);
   }

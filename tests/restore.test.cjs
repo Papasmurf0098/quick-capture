@@ -3079,3 +3079,35 @@ test('a failed move to Long-term keeps the original idea in view',()=>{
  assert.equal(app.writes.length,0);
  assert.match(app.status(),/idea is unchanged/);
 });
+
+test('a promoted idea can reuse Start with as a draft and save it explicitly as a goal next step',()=>{
+ const idea=row('Tidy the shed',{id:'shed',bucket:'ideas',firstStep:'Measure the back wall'});
+ const app=load([idea]);app.tab('Inbox · 0');app.click('Ideas · 1');app.moveTo('long');
+ const goal={...idea,bucket:'long',plannedFor:''};
+ assert.deepEqual(app.stored(),[goal]);
+ assert.equal(app.goalStepField(idea.id).value,'');
+ assert.ok(app.nodes('p').includes('Saved first step: '+idea.firstStep));
+ app.click('Use saved first step');
+ assert.equal(app.goalStepField(idea.id).value,idea.firstStep);
+ assert.deepEqual(app.stored(),[goal]);
+ app.tab('Today');assert.ok(!app.nodes('div').includes('Next: '+idea.firstStep));assert.deepEqual(app.order(),[]);
+ app.tab('Long-term · 1');assert.equal(app.goalStepField(idea.id).value,idea.firstStep);
+ app.click('Save next step');
+ assert.deepEqual(app.stored(),[{...goal,nextStep:idea.firstStep}]);
+ assert.ok(!app.nodes('button').includes('Use saved first step'));
+ app.tab('Today');assert.ok(app.nodes('div').includes('Next: '+idea.firstStep));assert.deepEqual(app.order(),[]);
+});
+
+test('the first-step shortcut does not overwrite a custom unsaved draft',()=>{
+ const goal=row('Tidy the shed',{id:'shed',bucket:'long',firstStep:'Measure the wall'});
+ const app=load([goal]);app.tab('Long-term · 1');
+ const field=app.goalStepField(goal.id);
+ field.value='Set aside paint';field.oninput();
+ const shortcut=app.entryNode('use-first-step-'+goal.id);
+ assert.ok(shortcut);assert.equal(shortcut.disabled,true);
+ shortcut.onclick();
+ assert.equal(field.value,'Set aside paint');
+ assert.deepEqual(app.writes,[]);
+ app.click('Discard next-step draft');
+ assert.equal(shortcut.disabled,false);
+});
