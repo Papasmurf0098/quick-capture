@@ -331,6 +331,11 @@ function linkedStepTitle(task){
 const goalStepText=(goal,step)=>goal.nextStepTaskId&&step?linkedStepTitle(step):goal.nextStep||"";
 const goalStepCaption=(goal,step)=>!goal.nextStep?"No next step yet.":
  (goal.nextStepTaskId&&!step?"Linked task unavailable: ":step?.done?"Last step done: ":"Next: ")+goalStepText(goal,step);
+function focusReplacementStep(field,completedText){
+ field.focus();
+ if(field.value===completedText)field.select();
+ else field.setSelectionRange?.(field.value.length,field.value.length);
+}
 function pickNextStep(goal,focusId="heading"){
  const step=goal.nextStep;if(!step)return;
  const today=dayKey(),existing=linkedStep(goal);
@@ -942,8 +947,8 @@ function todayView(root){
    edit.onclick=()=>{
     view="long";render();
     const field=needsStep?get("next-"+e.id):null;
-    (field??get("entry-"+e.id)??get("heading")).focus();
-    if(field&&step?.done)field.select();
+    if(field&&step?.done)focusReplacementStep(field,goalStepText(e,step));
+    else (field??get("entry-"+e.id)??get("heading")).focus();
    };
    actions.append(edit);
   }
@@ -1701,7 +1706,12 @@ function render(openNoteId=null){
    if(e.nextStepTaskId&&!step){
     const missing=make("p","Linked task unavailable. Save the text above to use it as a standalone next step, or choose another linked task.");
     missing.className="quiet goal-step-state";editor.append(missing);
-   }else if(step?.done){const done=make("p","Next step completed.");done.className="quiet goal-step-state";editor.append(done)}
+   }else if(step?.done){
+    const done=make("p","Next step completed.");done.className="quiet goal-step-state";
+    const replace=make("button","Write next step");replace.type="button";replace.className="goal-step-done";
+    replace.onclick=()=>focusReplacementStep(input,original);
+    editor.append(done,replace);
+   }
    else{
     if(isPriorityOn(step,displayedToday)){
      const state=make("p","Next step is on Today.");state.className="quiet goal-step-state";editor.append(state);

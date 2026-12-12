@@ -3368,3 +3368,34 @@ test('Review Inbox does not show a filed-item shortcut for a failed move or a ne
  assert.equal(app.stored()[0].bucket,'ideas');
  assert.equal(app.stored()[1].plannedFor,today);
 });
+
+test('writing a new goal step selects the completed text and leaves the prior action saved',()=>{
+ const goal=row('goal',{bucket:'long',nextStep:'Cut the template',nextStepTaskId:'finished'});
+ const finished=row('finished',{bucket:'short',text:goal.nextStep,goalId:goal.id,done:true,completedOn:today});
+ const app=load([goal,finished]);app.tab('Long-term · 1');
+ app.click('Write next step');
+ const input=app.goalStepField('goal');
+ assert.equal(input.focused,true);
+ assert.equal(input.selected,true);
+ assert.deepEqual(app.stored(),[goal,finished]);
+ input.value='Test the fit';input.oninput();
+ input.selected=false;app.click('Write next step');
+ assert.equal(input.value,'Test the fit');
+ assert.equal(input.selected,false);
+ assert.deepEqual(app.writes,[]);
+ app.click('Save next step');
+ assert.deepEqual(app.stored(),[{...goal,nextStep:'Test the fit',nextStepTaskId:undefined},finished].map(e=>JSON.parse(JSON.stringify(e))));
+});
+
+test('Today’s Choose next step opens an existing replacement draft without selecting over it',()=>{
+ const goal=row('goal',{bucket:'long',nextStep:'Measure the corner',nextStepTaskId:'finished'});
+ const done=row('finished',{bucket:'short',text:goal.nextStep,goalId:goal.id,done:true});
+ const app=load([goal,done]);app.tab('Long-term · 1');
+ const input=app.goalStepField('goal');input.value='Buy the hinge';input.oninput();
+ app.tab('Today');app.click('Choose next step');
+ const reopened=app.goalStepField('goal');
+ assert.equal(reopened.value,'Buy the hinge');
+ assert.equal(reopened.focused,true);
+ assert.notEqual(reopened.selected,true);
+ assert.deepEqual(app.stored(),[goal,done]);assert.deepEqual(app.writes,[]);
+});
