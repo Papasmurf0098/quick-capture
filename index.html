@@ -517,6 +517,10 @@ function dateFileEditor(e,card,picker,review){
  const form=make("form");form.id=id;form.className="deadline-editor";
  const label=make("label","Important date"),date=make("input");date.id="file-date-day-"+e.id;
  date.type="date";date.required=true;date.value=realDate(e.due)?e.due:"";label.htmlFor=date.id;
+ const yearly=yearlyControl("file-date-repeat-"+e.id,false);
+ const leapHelp=make("p","February 29 repeats only in leap years.");
+ leapHelp.className="quiet";leapHelp.id="file-date-leap-"+e.id;leapHelp.hidden=true;
+ date.onchange=yearly.box.onchange=()=>{leapHelp.hidden=!yearly.box.checked||date.value.slice(4)!=="-02-29"};
  const note=make("p","This moves the note to Important dates without changing its text.");note.className="quiet";
  const actions=make("div");actions.className="actions";
  const saveDate=make("button","Save as important date");saveDate.type="submit";saveDate.className="primary";
@@ -531,12 +535,12 @@ function dateFileEditor(e,card,picker,review){
   const latest=entries.find(item=>item.id===e.id);
   if(!latest||!canFileDate(latest)){announce("This note can no longer be filed as a date.");close();return}
   if(review)inboxReviewOpen=true;
-  if(!update(e.id,{bucket:"short",kind:"date",due:date.value},"Saved as an important date.",null,"Couldn’t save this important date. The Inbox note is unchanged.")){
+  if(!update(e.id,{bucket:"short",kind:"date",due:date.value,...(yearly.box.checked?{repeatYearly:true}:{})},"Saved as an important date.",null,"Couldn’t save this important date. The Inbox note is unchanged.")){
    notice.textContent=get("status").textContent;return;
   }
   if(review)finishInboxReview();else get("heading").focus();
  };
- actions.append(saveDate,cancel);form.append(note,label,date,actions,notice);card.append(form);picker.disabled=true;date.focus();
+ actions.append(saveDate,cancel);form.append(note,label,date,yearly.label,leapHelp,actions,notice);card.append(form);picker.disabled=true;date.focus();
 }
 function movePicker(e,review=false,card=null){
  const picker=make("select");

@@ -2480,3 +2480,29 @@ test('completing and undoing a priority updates the evening review without movin
  assert.deepEqual(panel.childNodes.find(n=>n.tag==='ul').childNodes.map(n=>n.textContent),[other.text]);
  assert.deepEqual(app.order(),[planned.text]);
 });
+
+test('an Inbox birthday can become a yearly date in one save without moving priorities',()=>{
+ const capture=row('Birthday',{due:'2022-12-11'}),pick=row('Priority',{plannedFor:today}),app=load([capture,pick]);
+ app.reviewMove(capture.id,'date');
+ const form=app.entryNode('file-date-form-'+capture.id),repeat=app.entryNode('file-date-repeat-'+capture.id);
+ assert.equal(repeat.checked,false);repeat.checked=true;repeat.onchange();
+ assert.deepEqual(app.writes,[]);
+ form.onsubmit({preventDefault(){}});
+ assert.deepEqual(app.stored(),[{...capture,bucket:'short',kind:'date',repeatYearly:true},pick]);
+ assert.deepEqual(app.order(),[pick.text]);
+ assert.ok(app.cardTitles().includes(capture.text));
+ assert.ok(app.nodes('div').some(x=>x?.includes('Dec 11')&&x?.includes('Repeats yearly')));
+});
+
+test('the yearly date filing form warns only for leap day and preserves the draft if saving fails',()=>{
+ const capture=row('Leap-day birthday'),app=load([capture],{failPrimary:true});
+ app.reviewMove(capture.id,'date');
+ const form=app.entryNode('file-date-form-'+capture.id),repeat=app.entryNode('file-date-repeat-'+capture.id),day=app.entryNode('file-date-day-'+capture.id);
+ const hint=app.entryNode('file-date-leap-'+capture.id);
+ day.value='2024-02-29';day.onchange();assert.equal(hint.hidden,true);
+ repeat.checked=true;repeat.onchange();assert.equal(hint.hidden,false);
+ form.onsubmit({preventDefault(){}});
+ assert.deepEqual(app.stored(),[capture]);assert.equal(repeat.checked,true);
+ assert.equal(day.value,'2024-02-29');assert.equal(hint.hidden,false);
+ day.value='2024-03-01';day.onchange();assert.equal(hint.hidden,true);
+});
