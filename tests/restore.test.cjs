@@ -3337,3 +3337,34 @@ test('reopening a closed capture loads a newer shared draft but not over text fr
  assert.equal(load(base,{sharedStore}).draft(),'Updated in tab A');
  assert.deepEqual(b.stored(),base);
 });
+
+test('Review Inbox keeps its place and offers to open the exact note just moved',()=>{
+ const next='2026-12-10';
+ const item=row('file-me',{text:'Call supplier',due:next,plannedFor:next,created:2});
+ const same=row('other',{text:item.text,created:1});
+ const app=load([item,same]);app.reviewMove(item.id,'short');
+ assert.equal(app.heading(),'Today');
+ assert.equal(app.focused('review-entry-'+same.id),true);
+ const open=app.entryNode('review-open-filed');assert.equal(open.hidden,false);
+ assert.deepEqual(app.stored(),[{...item,bucket:'short'},same]);
+ open.onclick();
+ assert.equal(app.heading(),'Short-term');
+ assert.equal(app.focused('entry-'+item.id),true);
+ assert.deepEqual(app.stored(),[{...item,bucket:'short'},same]);
+});
+
+test('Review Inbox does not show a filed-item shortcut for a failed move or a new priority',()=>{
+ const a=row('a',{created:2}),b=row('b',{created:1});
+ const failed=load([a,b],{failPrimary:true});
+ failed.reviewMove('a','short');
+ assert.deepEqual(failed.stored(),[a,b]);
+ assert.deepEqual(failed.reviewTitles(),['a','b']);
+ assert.equal(failed.entryNode('review-open-filed').hidden,true);
+ assert.match(failed.status(),/unchanged/i);
+ const app=load([a,b]);app.reviewMove('a','ideas');
+ assert.equal(app.entryNode('review-open-filed').hidden,false);
+ app.clickReviewButton('Add to Today');
+ assert.equal(app.entryNode('review-open-filed').hidden,true);
+ assert.equal(app.stored()[0].bucket,'ideas');
+ assert.equal(app.stored()[1].plannedFor,today);
+});
