@@ -579,6 +579,7 @@ function movePicker(e,review=false,card=null){
  };
  return picker;
 }
+let deadlineDraft=null;
 function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false}={}){
  const prefix=source==="today"?"":source+"-",id=prefix+"deadline-change-"+e.id,formId=prefix+"deadline-edit-"+e.id;
  const dateLabel=e.due?(dueTomorrow?"Due tomorrow · ":"")+humanDate(e.due):"";
@@ -587,13 +588,14 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false}=
  toggle.setAttribute("aria-label",e.due?"Change deadline for "+e.text+" ("+dateLabel+")":"Add deadline for "+e.text);
  toggle.setAttribute("aria-expanded","false");
  let editor=null;
- const close=()=>{editor?.remove();editor=null;toggle.setAttribute("aria-expanded","false");toggle.focus()};
+ const clearDraft=()=>{if(deadlineDraft?.id===e.id)deadlineDraft=null};
+ const close=()=>{clearDraft();editor?.remove();editor=null;toggle.setAttribute("aria-expanded","false");toggle.focus()};
  toggle.onclick=()=>{
   if(editor){close();return}
   editor=make("form");editor.id=formId;editor.className="deadline-editor";
   toggle.setAttribute("aria-expanded","true");
   const label=make("label","New deadline"),date=make("input");date.id=prefix+"deadline-day-"+e.id;
-  date.type="date";date.value=e.due;label.htmlFor=date.id;
+  date.type="date";date.value=deadlineDraft?.id===e.id&&deadlineDraft.original===e.due?deadlineDraft.value:e.due;label.htmlFor=date.id;
   const actions=make("div");actions.className="actions";
   const confirm=make("button","Save deadline");confirm.className="primary";confirm.type="submit";
   const cancel=make("button","Cancel"),clear=make("button","Clear deadline");cancel.type=clear.type="button";
@@ -603,11 +605,15 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false}=
   nearToday.type=nearTomorrow.type="button";
   nearToday.setAttribute("aria-label","Set date to today");
   nearTomorrow.setAttribute("aria-label","Set date to tomorrow");
-  function previewDate(value){
-   date.value=value;notice.textContent=humanDate(value)+" selected. Save deadline to apply.";
+  function stageDate(){
+   if(!realDate(date.value)||date.value===e.due){clearDraft();notice.textContent="";return}
+   deadlineDraft={id:e.id,original:e.due,value:date.value};
+   notice.textContent=humanDate(date.value)+" selected. Save deadline to apply.";
   }
+  if(date.value!==e.due)stageDate();
+  function previewDate(value){date.value=value;stageDate()}
   nearToday.onclick=()=>previewDate(dayKey());nearTomorrow.onclick=()=>previewDate(tomorrowKey());
-  date.oninput=()=>{notice.textContent=""};
+  date.oninput=date.onchange=stageDate;
   shortcuts.append(nearToday,nearTomorrow);
   function commit(value){
    if(value===e.due){close();return}
@@ -616,6 +622,7 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false}=
    if(!update(e.id,{due:value},value?(e.due?"Deadline moved to ":"Deadline set for ")+humanDate(value)+".":"Deadline cleared.",null,"Deadline not saved. Your original date is unchanged. Try again.")){
     notice.textContent=get("status").textContent;return;
    }
+   clearDraft();
    if(source==="inbox"){(get(id)??get("review-inbox-summary")??get("heading")).focus();return}
    if(source==="short"){
     const stillVisible=shortFilter==="all"||shortFilter==="deadline"&&Boolean(value)||shortFilter==="undated"&&!value;

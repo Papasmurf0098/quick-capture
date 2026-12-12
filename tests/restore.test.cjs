@@ -2590,3 +2590,24 @@ test('the Short-term Undo layout does not change Today or change the active Shor
  app.tab('Short-term · 1');app.undo();assert.equal(app.shortFilterValue(),'deadline');
  assert.deepEqual(app.cardTitles(),[due.text]);assert.equal(app.focused('entry-Dated task'),true);
 });
+
+test('a staged deadline survives a trip to Search and does not save until confirmed',()=>{
+ const task=row('Compare paint',{bucket:'short',due:today}),app=load([task]);
+ app.openDeadline(task.id);const form=app.entryNode('deadline-edit-'+task.id);
+ form.childNodes[0].childNodes.find(n=>n.textContent==='Tomorrow').onclick();
+ assert.equal(app.deadlineValue(task.id),'2026-12-10');
+ app.tab('Search');app.tab('Today');
+ assert.deepEqual(app.stored(),[task]);assert.deepEqual(app.writes,[]);
+ app.openDeadline(task.id);assert.equal(app.deadlineValue(task.id),'2026-12-10');
+ app.saveDeadline(task.id);assert.equal(app.stored()[0].due,'2026-12-10');
+});
+
+test('cancelling a restored manual deadline draft discards it without changing the deadline',()=>{
+ const task=row('Call the shop',{bucket:'short',due:today}),app=load([task]);
+ const field='deadline-day-'+task.id;
+ app.openDeadline(task.id);app.deadlineDate(task.id,'2026-12-18');app.entryNode(field).oninput();
+ app.tab('Search');app.tab('Today');app.openDeadline(task.id);
+ assert.equal(app.deadlineValue(task.id),'2026-12-18');
+ app.click('Cancel');app.openDeadline(task.id);assert.equal(app.deadlineValue(task.id),today);
+ assert.deepEqual(app.stored(),[task]);assert.deepEqual(app.writes,[]);
+});
