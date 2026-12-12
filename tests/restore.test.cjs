@@ -2664,3 +2664,24 @@ test('search can browse only unfiled Inbox captures without narrowing Active tas
  assert.deepEqual(app.cardTitles(),[filed.text,newer.text,oldest.text]);
  assert.deepEqual(app.writes,[]);
 });
+
+test('long overdue lists fold without hiding today or upcoming important dates',()=>{
+ const overdue=Array.from({length:6},(_,i)=>row('Overdue task '+i,{bucket:'short',due:'2026-12-0'+(i+1)}));
+ const due=row('Due now',{bucket:'short',due:today});
+ const event=row('Important tomorrow',{bucket:'short',kind:'date',due:'2026-12-10'});
+ const app=load([...overdue,due,event]);
+ const panel=app.entryNode('extra-overdue-deadlines');
+ assert.ok(panel);
+ assert.equal(panel.open,false);
+ assert.equal(panel.childNodes[0].textContent,'Show 3 more overdue tasks');
+ assert.deepEqual(panel.childNodes.slice(1).map(card=>card.childNodes[0].textContent),overdue.slice(3).map(e=>e.text));
+ assert.ok(app.nodes('h4').includes('Due today'));
+ assert.ok(app.nodes('h4').includes('Next 7 days'));
+ const parent=app.todaySections().find(n=>n.childNodes[0].textContent==='Deadlines & dates');
+ assert.ok(parent.childNodes.some(n=>n.childNodes[0]?.textContent==='Next 7 days'&&n.childNodes[1]?.childNodes[0]?.textContent===event.text));
+ panel.open=true;panel.ontoggle();app.tab('Search');app.tab('Today');
+ assert.equal(app.entryNode('extra-overdue-deadlines').open,true);
+ assert.deepEqual(app.writes,[]);
+ const few=load(overdue.slice(0,5));
+ assert.equal(few.entryNode('extra-overdue-deadlines'),undefined);
+});

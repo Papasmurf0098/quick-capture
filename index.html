@@ -40,7 +40,7 @@
 #import-preview button,footer .row button{min-height:44px}
 #import-note{color:var(--ink);font-weight:600}
 #later-dates{border-top:1px solid var(--line)}
-#later-dates-summary,#extra-week-summary{min-height:44px;padding-block:10px;overflow-wrap:anywhere}
+#later-dates-summary,#extra-week-summary,#extra-overdue-summary{min-height:44px;padding-block:10px;overflow-wrap:anywhere}
 .later-next{display:block;margin-inline-start:1.15em;color:var(--sub);font-size:.875rem;font-weight:400}
 #search-filter-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:8px}
 #search-filter{min-height:44px;min-width:0;max-width:100%;font-size:16px}
@@ -109,7 +109,7 @@ const make=(tag,value)=>{const node=document.createElement(tag);if(value!==undef
 let entries=[],view="today",undoDoneId=null,undoAddedStep=false,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all",reviewOrder="newest",laterDatesOpen=false,searchFilter="all",undatedPickOpen=false,pastPrioritiesOpen=false,inboxReviewLimit=3,searchReturnId=null,extraGoalsOpen=false;
 const views={today:"Today",inbox:labels.inbox,short:labels.short,long:labels.long,done:labels.done,search:"Search"};
 function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
-let viewedDay=dayKey(),extraWeekOpen=false;
+let viewedDay=dayKey(),extraWeekOpen=false,extraOverdueOpen=false;
 function tomorrowKey(){const next=new Date();next.setDate(next.getDate()+1);return dayKey(next)}
 function humanDate(date){const [y,m,d]=date.split("-").map(Number);const local=new Date(0);local.setFullYear(y,m-1,d);local.setHours(12,0,0,0);return local.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",...(y!==new Date().getFullYear()?{year:"numeric"}:{})})}
 const announce=(msg)=>{get("status").textContent=msg};
@@ -775,7 +775,7 @@ function swapFromReview(e,card,day){
  return trigger;
 }
 function todayView(root){
- const today=dayKey();if(viewedDay!==today){pastPrioritiesOpen=false;inboxReviewLimit=3;extraWeekOpen=false;extraGoalsOpen=false}viewedDay=today;
+ const today=dayKey();if(viewedDay!==today){pastPrioritiesOpen=false;inboxReviewLimit=3;extraWeekOpen=false;extraOverdueOpen=false;extraGoalsOpen=false}viewedDay=today;
  const tomorrow=tomorrowKey();
  get("today-date").textContent=humanDate(today);
  const active=entries.filter(e=>!e.done&&e.bucket!=="ideas");
@@ -947,7 +947,17 @@ function todayView(root){
  }
  deadlineGroup("Happening today",dates.filter(e=>e.due===today));
  deadlineGroup("Due today",tasks.filter(e=>e.due===today));
- deadlineGroup("Overdue",tasks.filter(e=>e.due<today));
+ const overdue=tasks.filter(e=>e.due<today);
+ const foldedOverdue=overdue.length>5?overdue.slice(3):[];
+ const overdueGroup=deadlineGroup("Overdue",foldedOverdue.length?overdue.slice(0,3):overdue);
+ if(foldedOverdue.length){
+  const panel=make("details");panel.id="extra-overdue-deadlines";panel.open=extraOverdueOpen;
+  panel.ontoggle=()=>{if(panel.isConnected!==false)extraOverdueOpen=panel.open};
+  const summary=make("summary","Show "+foldedOverdue.length+" more overdue tasks");summary.id="extra-overdue-summary";
+  panel.append(summary);
+  for(const e of foldedOverdue)panel.append(row(e,"deadline"));
+  overdueGroup.append(panel);
+ }else extraOverdueOpen=false;
  const upcoming=dated.filter(e=>e.due>today&&e.due<=week);
  const nonUrgent=upcoming.filter(e=>e.kind!=="date"&&e.due>tomorrow);
  const overflow=nonUrgent.length>5?nonUrgent.slice(3):[];
