@@ -3051,3 +3051,31 @@ test('browsing important dates puts upcoming occurrences first without changing 
  assert.deepEqual(app.stored(),data);
  assert.deepEqual(app.writes,[]);
 });
+
+test('moving a searched idea to Long-term opens that saved goal without picking it',()=>{
+ const idea=row('design',{text:'Design a bookshelf',bucket:'ideas',nextStep:'Sketch the height'});
+ const other=row('another-design',{text:idea.text,bucket:'ideas'});
+ const picked=row('current priority',{plannedFor:today,extraPlanFor:'2026-12-10'});
+ const app=load([idea,other,picked]);app.tab('Search');app.filterSearch('idea');app.search('bookshelf');
+ app.entryNode('search-result-'+idea.id).onclick();
+ const picker=app.entryNode('entry-'+idea.id).childNodes.find(n=>n.className==='actions').childNodes.find(n=>n.tag==='select');
+ picker.value='long';picker.onchange();
+ assert.equal(app.heading(),'Long-term');
+ assert.ok(app.focused('entry-'+idea.id));
+ assert.equal(app.goalStepField(idea.id).value,idea.nextStep);
+ assert.deepEqual(app.stored(),[{...idea,bucket:'long',plannedFor:''},other,picked]);
+ app.click('Back to results');
+ assert.equal(app.searchFilterValue(),'idea');
+ assert.equal(app.searchQueryValue(),'bookshelf');
+ assert.ok(app.entryNode('search-result-'+other.id));
+ assert.ok(!app.entryNode('search-result-'+idea.id));
+});
+
+test('a failed move to Long-term keeps the original idea in view',()=>{
+ const idea=row('Keep me',{bucket:'ideas'}),app=load([idea],{failPrimary:true});
+ app.tab('Inbox · 0');app.click('Ideas · 1');app.moveTo('long');
+ assert.equal(app.heading(),'Ideas');
+ assert.deepEqual(app.stored(),[idea]);
+ assert.equal(app.writes.length,0);
+ assert.match(app.status(),/idea is unchanged/);
+});
