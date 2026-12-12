@@ -2368,3 +2368,33 @@ test('four or fewer visible goals do not add a More goals control',()=>{
  assert.deepEqual(app.cardTitles(),['Goal 0','Goal 1','Goal 2','Goal 3']);
  assert.deepEqual(app.writes,[]);
 });
+
+test('a picked goal preview can come first without moving goals, plans, or deadlines',()=>{
+ const plans=[row('Today task',{plannedFor:today,due:today}),row('Tomorrow task',{plannedFor:'2026-12-10'})];
+ const goals=Array.from({length:5},(_,i)=>row('Goal '+i,{bucket:'long',nextStep:'Action '+i}));
+ const app=load([...plans,...goals]);app.tab('Long-term · 5');
+ app.clickInPriority('Goal 4','Show first on Today');
+ assert.deepEqual(app.cardTitles(),goals.map(g=>g.text));
+ const stored=app.stored();
+ assert.deepEqual(stored.slice(0,2),plans);assert.deepEqual(stored.slice(2),[...goals.slice(0,4),{...goals[4],showGoalFirst:true}]);
+ const fresh=load(stored),section=fresh.todaySections().find(x=>x.childNodes[0].textContent==='Long-term goals');
+ assert.equal(section.childNodes[1].childNodes[0].textContent,'Goal 4');
+ assert.ok(fresh.nodes('h3').includes('My priorities · 1/3'));assert.ok(fresh.nodes('h4').includes('Due today'));
+ assert.deepEqual(fresh.writes,[]);
+});
+
+test('choosing a different first goal replaces the preference and normal order can be restored',()=>{
+ const a=row('Old favorite',{bucket:'long',showGoalFirst:true}),b=row('New favorite',{bucket:'long'}),hidden=row('Hidden',{bucket:'long',hideGoalPreview:true});
+ const app=load([a,b,hidden]);app.tab('Long-term · 3');
+ assert.equal(app.entryNode('goal-first-Hidden'),undefined);
+ app.clickInPriority(b.text,'Show first on Today');
+ assert.deepEqual(app.stored(),[{...a,showGoalFirst:undefined},{...b,showGoalFirst:true},hidden].map(x=>JSON.parse(JSON.stringify(x))));
+ app.clickInPriority(b.text,'Use normal order');
+ assert.deepEqual(app.stored(),[row('Old favorite',{bucket:'long'}),b,hidden]);
+});
+
+test('a failed preview preference save keeps the prior first goal',()=>{
+ const a=row('First',{bucket:'long',showGoalFirst:true}),b=row('Keep second',{bucket:'long'});
+ const app=load([a,b],{failPrimary:true});app.tab('Long-term · 2');app.clickInPriority(b.text,'Show first on Today');
+ assert.match(app.status(),/couldn.t save/i);assert.deepEqual(app.stored(),[a,b]);assert.deepEqual(app.writes,[]);
+});

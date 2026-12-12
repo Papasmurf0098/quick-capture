@@ -946,6 +946,8 @@ function todayView(root){
  dueSection.append(dateForm());
  const goals=active.filter(e=>e.bucket==="long");
  const previews=goals.filter(e=>e.hideGoalPreview!==true),goalsSection=section("Long-term goals");
+ const first=previews.findIndex(goal=>goal.showGoalFirst===true);
+ if(first>0)previews.unshift(...previews.splice(first,1));
  const overflowGoals=previews.length>4?previews.slice(3):[];
  fill(goalsSection,overflowGoals.length?previews.slice(0,3):previews,"goal",goals.length
   ?"All goal previews are hidden. Manage them in Long-term."
@@ -1269,9 +1271,20 @@ function goalPreviewToggle(e){
  button.type="button";button.className="goal-preview-toggle";button.id="goal-preview-"+e.id;
  button.setAttribute("aria-label",(hidden?"Show":"Hide")+" Today goal preview for "+e.text);
  button.onclick=()=>{
-  if(update(e.id,{hideGoalPreview:hidden?undefined:true},hidden?"Goal preview is visible on Today.":"Hidden from Today’s goals section. Priorities and deadlines are unchanged.",null,"Couldn’t save the goal preview change. Try again.")){
+  if(update(e.id,{hideGoalPreview:hidden?undefined:true,showGoalFirst:undefined},hidden?"Goal preview is visible on Today.":"Hidden from Today’s goals section. Priorities and deadlines are unchanged.",null,"Couldn’t save the goal preview change. Try again.")){
    (get(button.id)??get("heading")).focus();
   }
+ };
+ return button;
+}
+function goalPreviewOrderButton(e,first){
+ const button=make("button",first?"Use normal order":"Show first on Today");
+ button.type="button";button.className="goal-preview-toggle";button.id="goal-first-"+e.id;
+ button.setAttribute("aria-label",(first?"Use normal order for ":"Show first on Today: ")+e.text);
+ button.onclick=()=>{
+  if(!entries.some(goal=>goal.id===e.id&&goal.bucket==="long"&&!goal.done&&goal.hideGoalPreview!==true))return;
+  const next=entries.map(goal=>!first&&goal.id===e.id?{...goal,showGoalFirst:true}:goal.showGoalFirst===true?{...goal,showGoalFirst:undefined}:goal);
+  if(save(next,first?"Today’s goal previews use their normal order.":"Goal preview shown first on Today.",null,"Couldn’t save the goal preview order. Try again."))(get(button.id)??get("entry-"+e.id)??get("heading")).focus();
  };
  return button;
 }
@@ -1321,6 +1334,8 @@ function render(openIdeaId=null){
   view==="short"&&shortFilter==="deadline"?groupShortDeadlines(list,get("entries")):
   view==="short"&&shortFilter==="event"?groupImportantDates(list,get("entries")):null;
  const linkedByGoal=view==="long"?stepsByGoal():null;
+ const visibleGoals=view==="long"?list.filter(goal=>goal.hideGoalPreview!==true):[];
+ const firstGoal=visibleGoals.find(goal=>goal.showGoalFirst===true);
  if(view==="long"&&list.length>=5)get("entries").append(goalJump(list));
  const displayedToday=dayKey(),shortTomorrow=view==="short"?tomorrowKey():null;
  const availableGoals=view==="short"?entries.filter(e=>e.bucket==="long"&&!e.done&&e.id):[];
@@ -1373,7 +1388,9 @@ function render(openIdeaId=null){
  card.append(actions);
  if(shortTask){card.append(shortTaskOptions(e,card));const control=taskGoalControl(e,availableGoals);if(control)card.append(control)}
  if(e.bucket==="long"&&!e.done){
-  const preview=make("div");preview.className="actions";preview.append(goalPreviewToggle(e));card.append(preview);
+  const preview=make("div");preview.className="actions";preview.append(goalPreviewToggle(e));
+  if(e.hideGoalPreview!==true&&(visibleGoals.length>1||firstGoal===e))preview.append(goalPreviewOrderButton(e,firstGoal===e));
+  card.append(preview);
   const editor=make("div");editor.className="next-editor";const input=make("input");input.id="next-"+e.id;input.setAttribute("aria-label","Next step for "+e.text);input.placeholder="One concrete next step";input.maxLength=200;input.value=typeof e.nextStep==="string"?e.nextStep:"";const set=()=>update(e.id,{nextStep:input.value.trim()},"Next step saved.");const button=make("button","Save next step");button.onclick=set;input.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();set()}};editor.append(input,button);
   if(e.nextStep){
    if(linkedStep(e)?.done){const done=make("p","Next step completed.");done.className="quiet goal-step-state";editor.append(done)}
