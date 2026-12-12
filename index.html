@@ -331,6 +331,13 @@ function linkedStepTitle(task){
 const goalStepText=(goal,step)=>goal.nextStepTaskId&&step?linkedStepTitle(step):goal.nextStep||"";
 const goalStepCaption=(goal,step)=>!goal.nextStep?"No next step yet.":
  (goal.nextStepTaskId&&!step?"Linked task unavailable: ":step?.done?"Last step done: ":"Next: ")+goalStepText(goal,step);
+function goalStepSchedule(step,today,tomorrow){
+ if(!step||step.done)return "";
+ const onToday=isPriorityOn(step,today),onTomorrow=isPriorityOn(step,tomorrow);
+ const plan=onToday&&onTomorrow?"Next step is on Today and in tomorrow’s plan.":onToday?"Next step is on Today.":onTomorrow?"Next step is in tomorrow’s plan.":"";
+ const due=step.due===today?"Due today.":step.due===tomorrow?"Due tomorrow.":step.due?(step.due<today?"Overdue: ":"Due: ")+humanDate(step.due)+".":"";
+ return plan&&due?plan+" "+due:plan||due&&"Next step "+due.charAt(0).toLowerCase()+due.slice(1);
+}
 function focusReplacementStep(field,completedText){
  field.focus();
  if(field.value===completedText)field.select();
@@ -934,7 +941,8 @@ function todayView(root){
     }
    }
   }
-  if(isPriorityOn(step,today)){const status=make("p","Next step is on Today.");status.className="quiet";card.append(status)}
+  const stepSchedule=goalStepSchedule(step,today,tomorrow);
+  if(stepSchedule){const status=make("p",stepSchedule);status.className="quiet";card.append(status)}
   const actions=make("div");actions.className="actions";
   if(kind==="inbox"){
    if(isPriorityOn(e,tomorrow)){const nextPick=make("div","On tomorrow");nextPick.className="meta";card.append(nextPick)}
@@ -1623,7 +1631,7 @@ function render(openNoteId=null){
  const visibleGoals=view==="long"?list.filter(goal=>goal.hideGoalPreview!==true):[];
  const firstGoal=visibleGoals.find(goal=>goal.showGoalFirst===true);
  if(view==="long"&&list.length>=5)get("entries").append(goalJump(list));
- const displayedToday=dayKey(),shortTomorrow=view==="short"?tomorrowKey():null;
+ const displayedToday=dayKey(),displayedTomorrow=tomorrowKey(),shortTomorrow=view==="short"?displayedTomorrow:null;
  const availableGoals=view==="short"?entries.filter(e=>e.bucket==="long"&&!e.done&&e.id):[];
  const displayedItems=view==="short"&&shortFilter==="event"?groups.keys():list;
  for(const e of displayedItems){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const shortTask=view==="short"&&!e.done&&e.kind!=="date",shortDue=shortTask&&realDate(e.due);
@@ -1726,9 +1734,9 @@ function render(openNoteId=null){
     editor.append(done,replace);
    }
    else{
-    if(isPriorityOn(step,displayedToday)){
-     const state=make("p","Next step is on Today.");state.className="quiet goal-step-state";editor.append(state);
-    }else{
+    const stepSchedule=goalStepSchedule(step,displayedToday,displayedTomorrow);
+    if(stepSchedule){const state=make("p",stepSchedule);state.className="quiet goal-step-state";editor.append(state)}
+    if(!isPriorityOn(step,displayedToday)){
      const pick=make("button","Add next step to Today");pick.type="button";pick.className="goal-step-pick";
      pick.onclick=()=>{
       if(!confirmToday(displayedToday,"entry-"+e.id))return;

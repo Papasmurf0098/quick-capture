@@ -3519,3 +3519,30 @@ test('backgrounding retries temporary draft failures but never overwrites a newe
  assert.equal(load([],{sharedStore}).draft(),'Newer text from second tab');
  assert.deepEqual(app.stored(),[]);
 });
+
+test('goal next steps show chosen days and due dates in Today and Long-term',()=>{
+ const next='2026-12-10';
+ const task=row('step',{text:'Make a prototype',bucket:'short',goalId:'g',due:next,plannedFor:next});
+ const goal=row('g',{bucket:'long',nextStep:'Make a prototype',nextStepTaskId:task.id});
+ const app=load([goal,task]);
+ assert.ok(app.nodes('p').includes('Next step is in tomorrow’s plan. Due tomorrow.'));
+ app.tab('Long-term · 1');
+ assert.ok(app.nodes('p').includes('Next step is in tomorrow’s plan. Due tomorrow.'));
+ assert.deepEqual(app.writes,[]);
+ app.click('Add next step to Today');
+ assert.ok(app.nodes('p').includes('Next step is on Today and in tomorrow’s plan. Due tomorrow.'));
+ assert.equal(app.stored().find(e=>e.id===task.id).due,next);
+});
+
+test('goal next step deadlines do not suggest a pick, and disappear for completed steps',()=>{
+ const task=row('step',{text:'Call supplier',bucket:'short',goalId:'g',due:yesterday});
+ const goal=row('g',{bucket:'long',nextStep:task.text,nextStepTaskId:task.id});
+ const data=[goal,task];
+ const app=load(data);
+ assert.ok(app.nodes('p').includes('Next step overdue: Tue, Dec 8.'));
+ assert.deepEqual(app.order(),[]);
+ assert.deepEqual(app.writes,[]);
+ const done=load([goal,{...task,done:true,plannedFor:today}]);
+ assert.ok(done.nodes('div').includes('Last step done: Call supplier'));
+ assert.ok(!done.nodes('p').some(line=>line?.startsWith('Next step overdue')));
+});
