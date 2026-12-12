@@ -1173,7 +1173,7 @@ function searchType(e){
 function searchPreview(e,query,words){
  const preview=compactNote(e);
  if(!preview||!query)return preview||e.text;
- const body=searchKey(e.text),head=searchKey(preview);
+ const body=searchKey(e.text).replace(/\s+/g," "),head=searchKey(preview).replace(/\s+/g," ");
  // Prefer the full phrase. If the words are scattered, show a matching word
  // rather than a large part of the note that might not explain the result.
  let term=query,offset=body.indexOf(term);
@@ -1185,11 +1185,12 @@ function searchPreview(e,query,words){
   }
  }
  if(offset<0||head.includes(term))return preview;
- // Map the folded search offset back to original text without dropping accents
- // or slicing UTF-16 pairs. Stored text is never rewritten.
- const chars=e.text.match(/\P{M}\p{M}*|\p{M}+/gu)||[];
+ // Keep original accents and surrogate pairs. Runs of spaces and line
+ // breaks count as one space in both the search and its source offsets.
+ const chars=e.text.match(/\s+|\P{M}\p{M}*|\p{M}+/gu)||[];
+ const foldedLength=part=>/^\s+$/u.test(part)?1:searchKey(part).length;
  let first=0,folded=0;
- while(first<chars.length&&folded+searchKey(chars[first]).length<=offset)folded+=searchKey(chars[first++]).length;
+ while(first<chars.length&&folded+foldedLength(chars[first])<=offset)folded+=foldedLength(chars[first++]);
  const lead=Math.max(0,Math.min(40,180-Array.from(term).length));
  let start=Math.max(0,first-lead);
  while(start>0&&start<first&&!/\s/u.test(chars[start-1]))start++;

@@ -3258,3 +3258,17 @@ test('a failed tomorrow reorder keeps the previous order',()=>{
  assert.ok(app.entryNode('tomorrow-first-b'));
  assert.match(app.status(),/couldn’t reorder/i);
 });
+
+test('search shows the full phrase across line breaks instead of an earlier single-word match',()=>{
+ const header='Café expenses for next month';
+ const note=row('dictated',{text:header+'\n'+('🧾  Details about the workshop.\n'.repeat(18))+'Save the cafe\u0301\n\t receipt before filing. '+('Later notes. '.repeat(24)),bucket:'ideas'});
+ const other=row('similar',{text:header+'\n'+('General background. '.repeat(20))+'Ask for a duplicate receipt.',bucket:'ideas'});
+ const app=load([note,other]);app.tab('Search');app.filterSearch('idea');app.search('cafe receipt');
+ const [snippet,otherSnippet]=app.cardTitles();
+ assert.match(snippet,/^… .*cafe\u0301 receipt before filing/u);
+ assert.equal(otherSnippet,header+' …');
+ app.entryNode('search-result-'+note.id).onclick();
+ assert.deepEqual(app.cardTitles(),[note.text,header+' …']);
+ assert.deepEqual(app.stored(),[note,other]);
+ assert.deepEqual(app.writes,[]);
+});
