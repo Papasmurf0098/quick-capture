@@ -1175,6 +1175,7 @@ function searchPreview(e,query,words){
  const chunk=chars.slice(start,end).join("").replace(/\s+/g," ").trim();
  return (start?"… ":"")+chunk+(end<chars.length?" …":"");
 }
+let refreshSearchDay=null;
 function searchView(root){
  const label=make("label","Search saved items");label.className="search-label";label.htmlFor="search-query";
  const input=make("input");input.id="search-query";input.className="search-query";input.type="search";input.placeholder="Find a thought, task, or goal";input.autocomplete="off";input.value=searchQuery;
@@ -1186,12 +1187,14 @@ function searchView(root){
  for(const [key,value] of Object.entries(searchFilters)){const option=make("option",value);option.value=key;filter.append(option)}
  filter.value=searchFilter;filterBar.append(filterLabel,filter);
  root.append(label,input,filterBar,summary,results);
- function refresh(){
+ let resultDay, showDateSensitiveResults=false;
+ function refresh(today=dayKey()){
+  resultDay=today;showDateSensitiveResults=false;
   results.replaceChildren();
   const query=searchKey(searchQuery).trim().replace(/\s+/g," ");
   if(!query&&searchFilter==="all"){summary.textContent="Type a word to find a saved item, or choose a category.";return}
   const words=query?query.split(/\s+/):[];
-  const browseDates=!query&&searchFilter==="date",today=dayKey();
+  const browseDates=!query&&searchFilter==="date";
   const matches=[];
   for(const e of entries){
    if(searchFilter==="inbox"){
@@ -1206,6 +1209,7 @@ function searchView(root){
    const rank=title===query?3:title.includes(query)?2:words.every(word=>title.includes(word))?1:0;
    matches.push({e,rank,matchedFirstMove:words.some(word=>!text.includes(word))?firstMove:""});
   }
+  showDateSensitiveResults=matches.length>0&&(browseDates||matches.some(({e})=>e.repeatYearly===true&&!e.done));
   matches.sort((a,b)=>{
    if(browseDates){
     const aPast=a.date<today,bPast=b.date<today;
@@ -1230,7 +1234,7 @@ function searchView(root){
    }
    const preview=searchPreview(e,query,words);
    const card=make("article");card.className="entry";card.append(make("p",preview));
-   const label=make("div",archivedYearlyLabel(e)||((e.done&&e.bucket==="ideas"?"Archived idea":labels[group(e)])+(e.due&&e.bucket!=="ideas"?(e.kind==="date"?" · Important date: ":" · Due ")+humanDate(date??shownDate(e))+yearlyLabel(e):"")));label.className="meta";card.append(label);
+   const label=make("div",archivedYearlyLabel(e)||((e.done&&e.bucket==="ideas"?"Archived idea":labels[group(e)])+(e.due&&e.bucket!=="ideas"?(e.kind==="date"?" · Important date: ":" · Due ")+humanDate(date??shownDate(e,today))+yearlyLabel(e):"")));label.className="meta";card.append(label);
    if(e.nextStep){const step=make("div",goalStepCaption(e,e.bucket==="long"?linkedStep(e):null));step.className="quiet goal-next-preview";card.append(step)}
    if(e.milestone)card.append(milestoneLine(e));
    if(matchedFirstMove){const cue=make("div","Start with: "+matchedFirstMove);cue.className="quiet first-step-line";card.append(cue)}
@@ -1247,6 +1251,12 @@ function searchView(root){
  }
  input.oninput=()=>{searchQuery=input.value;refresh()};
  filter.onchange=()=>{searchFilter=filter.value;refresh()};
+ refreshSearchDay=today=>{
+  if(today===resultDay||!showDateSensitiveResults)return;
+  const activeId=document.activeElement?.id;
+  refresh(today);
+  if(activeId?.startsWith("search-result-"))get(activeId)?.focus({preventScroll:true});
+ };
  refresh();
 }
 const shortFilters={
@@ -1482,7 +1492,7 @@ function goalJump(goals){
  field.append(label,select);form.append(field,go);return form;
 }
 function render(openNoteId=null){
- clearCaptureReceipt();reviewStatusNode=null;
+ clearCaptureReceipt();reviewStatusNode=null;refreshSearchDay=null;
  get("today-date").hidden=view!=="today";
  const undo=get("undo-completion");undo.hidden=undoDoneId===null;undo.className=view==="short"?"short-undo-sticky":"";
  undo.textContent=entries.some(e=>e.id===undoDoneId&&archiveKind(e))?"Undo archive":"Undo completion";
@@ -1812,6 +1822,13 @@ get("confirm-import").onclick=()=>{
  else importNote.textContent=get("status").textContent;
 };
 render();
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&view==="today"&&viewedDay!==dayKey())render()});
+function refreshAfterResume(){
+ if(document.hidden)return;
+ const today=dayKey();
+ if(view==="today"&&viewedDay!==today)render();
+ else if(view==="search")refreshSearchDay?.(today);
+}
+document.addEventListener("visibilitychange",refreshAfterResume);
+globalThis.window?.addEventListener("focus",refreshAfterResume);
 if(globalThis.navigator?.serviceWorker){navigator.serviceWorker.register("./sw.js").catch(()=>{});}
 </script></body></html>
