@@ -2819,3 +2819,25 @@ test('failed captures and split captures do not offer a single-item shortcut',()
  assert.equal(app.stored().length,2);
  assert.equal(app.captureReceiptVisible(),false);
 });
+
+test('an unpicked deadline previews long notes without changing the date or plan',()=>{
+ const first='Gather measurements before ordering shelf brackets.';
+ const tail='VERY LAST DETAIL remains on the saved task.';
+ const text=first+'\n'+('Extra background about materials and measurements. '.repeat(12))+tail;
+ const entry=row(text,{bucket:'inbox',due:today});
+ const app=load([entry]);
+ const part=app.todaySections().find(section=>section.childNodes[0].id==='today-deadlines-heading');
+ const find=(node,match)=>node.childNodes.flatMap(child=>[...(match(child)?[child]:[]),...find(child,match)]);
+ const [note]=find(part,node=>node.id==='deadline-note-'+entry.id);
+ assert.ok(note);
+ assert.equal(note.textContent,first+' …');
+ const [expand]=find(part,node=>node.textContent==='Read full note');
+ assert.ok(expand);
+ assert.equal(find(part,node=>node.id==='deadline-change-'+entry.id).length,1);
+ expand.onclick();
+ assert.equal(note.textContent,text);
+ assert.equal(expand.textContent,'Show less');
+ expand.onclick();
+ assert.equal(note.textContent,first+' …');
+ assert.deepEqual(app.stored(),[entry]);assert.deepEqual(app.writes,[]);
+});

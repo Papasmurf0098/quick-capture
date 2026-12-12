@@ -683,12 +683,12 @@ function compactNote(e,priority=false){
  const snippet=priority&&chars.length<=limit?lines.slice(0,3).join(" "):softCut>120?prefix.slice(0,softCut):prefix;
  return (first.length>=28&&first.length<=limit?first:snippet).trimEnd()+" …";
 }
-function notePreview(e,line,priority=false,startOpen=false){
+function notePreview(e,line,priority=false,startOpen=false,context=priority?"priority":"inbox"){
  const preview=compactNote(e,priority);
  if(!preview)return null;
  const toggle=make("button",startOpen?"Show less":"Read full note");
  toggle.type="button";toggle.className="inbox-note-toggle";
- line.className="inbox-note-text";line.id=(priority?"priority-note-":"inbox-note-")+e.id;
+ line.className="inbox-note-text";line.id=context+"-note-"+e.id;
  line.textContent=startOpen?e.text:preview;
  toggle.setAttribute("aria-controls",line.id);toggle.setAttribute("aria-expanded",String(startOpen));
  let open=startOpen;
@@ -826,6 +826,8 @@ function todayView(root){
       open.onclick=()=>(get("priority-"+e.id)??get("heading")).focus();
       due.append(open);
      }else{const badge=make("span","On Today");badge.className="today-tag";due.append(badge)}
+    }else{
+     const note=notePreview(e,line,true,false,"deadline");if(note)card.append(note);
     }
    }else{
     due.textContent=(e.due<today?"Overdue · ":e.due===today?"Due today · ":e.due===tomorrow?"Due tomorrow · ":"Due · ")+humanDate(e.due);
