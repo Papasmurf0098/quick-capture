@@ -2841,3 +2841,22 @@ test('an unpicked deadline previews long notes without changing the date or plan
  assert.equal(note.textContent,first+' …');
  assert.deepEqual(app.stored(),[entry]);assert.deepEqual(app.writes,[]);
 });
+
+test('Search distinguishes linked and standalone copies of the same task title',()=>{
+ const title='Compare prices';
+ const goal=row('Replace the patio furniture',{bucket:'long'});
+ const linked=row(title,{id:'search-linked',bucket:'short',goalId:goal.id});
+ const alone=row(title,{id:'search-alone',bucket:'short'});
+ const missing=row(title,{id:'search-missing',bucket:'short',goalId:'missing'});
+ const app=load([goal,alone,linked,missing]);app.tab('Search');app.search(title);
+ assert.deepEqual(app.cardTitles(),[title,title,title]);
+ assert.equal(app.nodes('p').filter(x=>x==='Goal: '+goal.text).length,1);
+ const open=app.entryNode('search-result-'+linked.id);
+ assert.ok(open);open.onclick();
+ assert.equal(app.heading(),'Short-term');
+ assert.equal(app.focused('entry-'+linked.id),true);
+ app.click('Back to results');
+ assert.equal(app.searchQueryValue(),title);
+ assert.ok(app.focused('search-result-'+linked.id));
+ assert.deepEqual(app.writes,[]);
+});

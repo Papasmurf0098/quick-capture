@@ -1162,6 +1162,7 @@ function searchView(root){
    ?matches.length+(query?(matches.length===1?" match":" matches"):(matches.length===1?" item":" items"))
    :searchFilter==="all"?"No matching items."
    :(query?"No matches in ":"No saved items in ")+searchFilters[searchFilter]+". Try All items.";
+  const goals=new Map(entries.filter(e=>e.bucket==="long").map(e=>[e.id,e]));
   for(const {e,matchedFirstMove} of matches){
    const preview=searchPreview(e,query,words);
    const card=make("article");card.className="entry";card.append(make("p",preview));
@@ -1171,6 +1172,11 @@ function searchView(root){
    if(matchedFirstMove){const cue=make("div","Start with: "+matchedFirstMove);cue.className="quiet first-step-line";card.append(cue)}
    const actions=make("div");actions.className="actions";
    const open=make("button","Open item");open.type="button";open.setAttribute("aria-label","Open "+preview);
+   const goal=e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")?goals.get(e.goalId):null;
+   if(goal){
+    const context=make("p","Goal: "+(compactNote(goal,true)??goal.text));context.className="quiet goal-next-preview";
+    context.id="search-goal-context-"+e.id;card.append(context);open.setAttribute("aria-describedby",context.id);
+   }
    open.id="search-result-"+e.id;open.onclick=()=>openSavedItem(e,true);
    actions.append(open);card.append(actions);results.append(card);
   }
