@@ -1766,7 +1766,7 @@ get("undo-completion").onclick=()=>{
 };
 
 const DRAFT_KEY=KEY+"-draft", captureInput=get("thought");
-let savedDraft=null;
+let savedDraft=null,draftNeedsRetry=false;
 const captureForm=get("capture"), captureToggle=get("jump-capture");
 const lineToggle=get("review-capture-lines"), linePreview=get("capture-lines-preview"), lineList=get("capture-lines-list");
 const lineSave=get("save-capture-lines"), lineNote=get("capture-lines-status");
@@ -1813,6 +1813,7 @@ lineSave.onclick=()=>{
  finishCapture("Items saved, but the old draft couldn’t be cleared.");
 };
 function showCapture(show,focus=true){
+ if(draftNeedsRetry)rememberDraft();
  captureForm.hidden=!show;
  if(!show)closeCaptureLines();else{clearCaptureReceipt();syncCaptureLines()}
  captureToggle.setAttribute("aria-expanded",String(show));
@@ -1854,7 +1855,8 @@ function writeDraft(text){
 }
 function rememberDraft(){
  const result=writeDraft(captureInput.value);
- draftStatus(result==="conflict"?"Another tab has a draft. This text is only in this tab.":result==="error"?"This draft couldn’t be kept after closing.":"Draft kept on this device.");
+ draftNeedsRetry=result==="error";
+ draftStatus(result==="conflict"?"Another tab has a draft. This text is only in this tab.":result==="error"?"This draft couldn’t be kept on this device. The text is still in this tab.":"Draft kept on this device.");
 }
 try{
  savedDraft=localStorage.getItem(DRAFT_KEY);
@@ -1864,11 +1866,11 @@ showCapture(false,false);
 captureInput.oninput=()=>{rememberDraft();syncCaptureLines()};
 get("discard-draft").onclick=()=>{
  if(writeDraft("")==="error"){draftStatus("Couldn’t discard this draft. Try again.");return}
- captureInput.value="";draftStatus();closeCaptureLines();announce("Draft discarded.");captureInput.focus();
+ draftNeedsRetry=false;captureInput.value="";draftStatus();closeCaptureLines();announce("Draft discarded.");captureInput.focus();
 };
 function finishCapture(clearWarning){
  const cleared=writeDraft("");
- captureInput.value="";draftStatus();
+ draftNeedsRetry=false;captureInput.value="";draftStatus();
  if(cleared==="error")announce(clearWarning);
  showCapture(false);
 }
@@ -1950,6 +1952,7 @@ get("confirm-import").onclick=()=>{
 };
 render();
 function refreshAfterResume(){
+ if(draftNeedsRetry)rememberDraft();
  if(document.hidden)return;
  if(syncSharedDraft())showCapture(false,false);
  const today=dayKey();
