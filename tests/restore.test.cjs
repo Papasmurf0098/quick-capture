@@ -18,7 +18,7 @@ class Node {
 function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,failPrimary=false,failDraft=()=>false,clipboard=null,now=[2026,11,9,12]}={}){
  const ids=new Map(), documentListeners=new Map(), windowListeners=new Map();
  const doc={body:new Node("body"),getElementById:null,createElement:tag=>new Node(tag),hidden:false,activeElement:null,addEventListener(type,fn){documentListeners.set(type,fn)}};
- const get=id=>{if(((id==='short-filter'||id==='search-query'||id.startsWith('search-result-')||id.startsWith('focus-')||id.startsWith('goal-log-summary-')||id==='ideas-topic-filter')||id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id==='review-inbox-summary'||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-')||id.startsWith('tomorrow-order-')||id.startsWith('tomorrow-first-')||id.startsWith('today-deadline-card-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
+ const get=id=>{if(((id==='short-filter'||id==='search-query'||id.startsWith('search-result-')||id.startsWith('focus-')||id.startsWith('goal-log-summary-')||id==='ideas-topic-filter'||id.startsWith('goal-ideas-summary-'))||id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id==='review-inbox-summary'||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-')||id.startsWith('tomorrow-order-')||id.startsWith('tomorrow-first-')||id.startsWith('today-deadline-card-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
  const find=(parent,fn)=>parent.childNodes.flatMap(child=>[...(fn(child)?[child]:[]),...find(child,fn)]);
  const primary="quick-capture-v1", recovery=primary+"-recovery";
  const store=sharedStore??new Map([[primary,raw]]), writes=[], downloads=[];if(previousRecovery!==null)store.set(recovery,previousRecovery);
@@ -4452,4 +4452,63 @@ test('idea topics survive archiving and backup import without appearing in Today
  assert.ok(restore.nodes('p').includes('Topic: Workshop'));
  restore.click('Restore');assert.equal(restore.stored()[0].ideaTopic,'Workshop');
  restore.tab('Today');assert.doesNotMatch(restore.nodes('p').join('\n'),/Workshop/);
+});
+
+function addIdeaReference(app,goalId,ideaId){
+ const input=app.entryNode('goal-ideas-choice-'+goalId),form=app.entryNode('goal-ideas-form-'+goalId);
+ assert.ok(input&&form,'goal has link-to-idea controls');
+ input.value=ideaId;input.onchange();
+ form.onsubmit({preventDefault(){}});
+}
+test('an idea reference links an existing idea without changing any task, next step, deadline, or priority',()=>{
+ const goal=row('Workshop',{bucket:'long',nextStep:'Measure the shelves',due:'2026-12-12'});
+ const idea=row('Drawer sketches',{bucket:'ideas',ideaTopic:'Furniture'});
+ const task=row('Buy screws',{bucket:'short',goalId:goal.id,plannedFor:today});
+ const app=goalLogApp([goal,idea,task]);
+ assert.equal(app.entryNode('goal-ideas-Workshop')?.open,false);
+ addIdeaReference(app,goal.id,idea.id);
+ assert.deepEqual(app.stored(),[{...goal,referenceIdeaIds:[idea.id]},idea,task]);
+ assert.ok(app.entryNode('goal-ideas-Workshop').open);
+ assert.ok(app.nodes('button').includes('Drawer sketches'));
+ app.tab('Today');
+ assert.doesNotMatch(app.nodes('p').join('\n'),/Drawer sketches/);
+});
+test('opening a linked idea and returning to its goal brings back the same expanded references',()=>{
+ const goal=row('Workshop',{bucket:'long',referenceIdeaIds:['Drawer sketches']});
+ const idea=row('Drawer sketches',{bucket:'ideas'});
+ const app=goalLogApp([goal,idea]);app.click('Drawer sketches');
+ assert.equal(app.heading(),'Ideas');
+ app.click('Back to goal');
+ assert.equal(app.heading(),'Long-term');
+ assert.ok(app.entryNode('goal-ideas-Workshop').open);
+ assert.equal(app.focused('goal-ideas-summary-Workshop'),true);
+ assert.deepEqual(app.writes,[]);
+});
+test('unlinking an idea leaves the original and other links unchanged',()=>{
+ const goal=row('Workshop',{bucket:'long',referenceIdeaIds:['Drawer sketches','Missing']});
+ const idea=row('Drawer sketches',{bucket:'ideas'});
+ const app=goalLogApp([goal,idea]);
+ assert.ok(app.nodes('small').includes('Idea not available on this device'));
+ app.entryNode('unlink-idea-Workshop-0').onclick();
+ assert.deepEqual(app.stored(),[{...goal,referenceIdeaIds:['Missing']},idea]);
+});
+test('idea references survive local backups and find archived ideas without changing them',async()=>{
+ const goal=row('Workshop',{bucket:'long',referenceIdeaIds:['Drawer sketches']});
+ const idea=row('Drawer sketches',{bucket:'ideas',done:true});
+ const source=goalLogApp([goal,idea]);source.exportEntries();
+ const app=load([]);await app.importRows(JSON.parse(await source.downloads[0].text()));app.tab('Long-term · 1');
+ assert.ok(app.nodes('small').includes('Archived idea'));
+ app.click('Drawer sketches');
+ assert.equal(app.heading(),'Done');
+ app.click('Back to goal');
+ assert.deepEqual(app.stored(),[goal,idea]);
+});
+test('a failed idea reference update keeps the selected idea and the original entries',()=>{
+ const goal=row('Workshop',{bucket:'long'});
+ const idea=row('Drawer sketches',{bucket:'ideas'});
+ const app=goalLogApp([goal,idea],{failPrimary:true});
+ addIdeaReference(app,goal.id,idea.id);
+ assert.equal(app.entryNode('goal-ideas-choice-Workshop').value,idea.id);
+ assert.deepEqual(app.stored(),[goal,idea]);
+ assert.match(app.status(),/Couldn’t save/);
 });

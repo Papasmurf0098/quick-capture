@@ -31,6 +31,12 @@
 .goal-history ul{margin:0 0 4px;padding-inline-start:1.25em}
 .goal-history li{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .goal-history small{display:block;color:var(--sub)}
+.goal-ideas form{display:flex;flex-wrap:wrap;align-items:end;gap:7px;margin:8px 0 3px;padding:0;border:0;background:transparent}
+.goal-ideas label{width:100%;margin:0}
+.goal-ideas select{flex:1 1 185px;min-width:0;max-width:100%;min-height:44px;font-size:16px}
+.goal-ideas button,.goal-ideas-return{min-height:44px;max-width:100%;overflow-wrap:anywhere}
+.goal-ideas li{margin-bottom:8px}
+
 .goal-log textarea{box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:6em;font-size:16px;resize:vertical}
 .goal-log form label{display:block;color:var(--sub);margin:4px 0}
 .goal-log button{min-height:44px;white-space:normal}
@@ -1565,7 +1571,8 @@ function searchReturnButton(){
  const back=make("button","Back to results");back.type="button";back.className="search-return";
  back.onclick=returnToSearch;return back;
 }
-function openSavedItem(e,fromSearch=false,initialShortFilter="all"){
+function openSavedItem(e,fromSearch=false,initialShortFilter="all",referenceGoal=null){
+ goalReferenceReturn=referenceGoal?{goalId:referenceGoal,itemId:e.id}:null;
  searchReturnId=fromSearch?e.id:null;
  view=group(e);if(view==="short")shortFilter=initialShortFilter;
  if(view==="ideas"&&ideasTopicFilter&&ideaTopicValue(ideaTopicText(e))!==ideasTopicFilter)ideasTopicFilter="";
@@ -1843,6 +1850,100 @@ function stepsByGoal(){
   groups.get(e.goalId)[e.done?"done":"open"].push(e);
  }
  return groups;
+}
+const GOAL_REFERENCE_LIMIT=24;
+let reopenGoalReferences=null,goalReferenceReturn=null;
+function goalIdeaIds(goal){
+ const ids=goal.referenceIdeaIds;
+ if(ids===undefined)return [];
+ if(!Array.isArray(ids)||ids.some(id=>typeof id!=="string"||!id||id===goal.id)||new Set(ids).size!==ids.length)return null;
+ return ids;
+}
+function withGoalReferencesOpen(id,fn){
+ const previous=reopenGoalReferences;reopenGoalReferences=id;
+ try{return fn()}finally{reopenGoalReferences=previous}
+}
+function backToReferenceGoal(goal){
+ const button=make("button","Back to goal");button.type="button";button.className="goal-ideas-return";
+ button.onclick=()=>{
+  const latest=entries.find(e=>e.id===goal.id&&e.bucket==="long");
+  if(!latest)return;
+  withGoalReferencesOpen(latest.id,()=>openSavedItem(latest));
+  (get("goal-ideas-summary-"+latest.id)??get("entry-"+latest.id)??get("heading")).focus({preventScroll:true});
+ };
+ return button;
+}
+function goalIdeaReferences(goal,entryIndex,liveIdeas){
+ const ids=goalIdeaIds(goal);
+ const other=goal.done||!ids?[]:liveIdeas.filter(e=>!ids.includes(e.id));
+ if(ids&&ids.length===0&&other.length===0)return null;
+ const panel=make("details");panel.className="goal-history goal-ideas";
+ panel.id="goal-ideas-"+goal.id;panel.open=reopenGoalReferences===goal.id;
+ const summary=make("summary","Idea references"+(ids?.length?" · "+ids.length:""));
+ summary.id="goal-ideas-summary-"+goal.id;panel.append(summary);
+ if(!ids){
+  panel.append(make("p","This reference list couldn’t be read. Its original links are still in your backup."));return panel;
+ }
+ const hint=make("p","Saved ideas that inform this goal. Links don’t turn them into tasks.");hint.className="quiet";panel.append(hint);
+ const error=make("p");error.className="quiet";error.setAttribute("role","status");
+ function persist(next,message){
+  if(panel.isConnected===false||!entries.some(e=>e===goal&&!e.done))return false;
+  const saved=withGoalReferencesOpen(goal.id,()=>save(entries.map(e=>e===goal?{...e,referenceIdeaIds:next.length?next:undefined}:e),
+   message,undoDoneId,"Couldn’t save the idea references. Nothing changed.",undoAddedStep,undoWeeklyId));
+  if(saved)(get(summary.id)??get("entry-"+goal.id)??get("heading")).focus({preventScroll:true});
+  else error.textContent=get("status").textContent;
+  return saved;
+ }
+ if(other.length&&ids.length<GOAL_REFERENCE_LIMIT){
+  const form=make("form");form.id="goal-ideas-form-"+goal.id;
+  const label=make("label","Choose a saved idea"),field=make("select");
+  field.id="goal-ideas-choice-"+goal.id;label.htmlFor=field.id;
+  const empty=make("option","Select an idea");empty.value="";field.append(empty);field.value="";
+  for(const idea of other){
+   const topic=ideaTopicText(idea);
+   const choice=make("option",(compactNote(idea,true)??idea.text)+(topic?" · "+topic:""));
+   choice.value=idea.id;field.append(choice);
+  }
+  const add=make("button","Link idea");add.type="submit";add.disabled=true;
+  field.onchange=()=>{add.disabled=!other.some(e=>e.id===field.value)};
+  form.onsubmit=event=>{
+   event.preventDefault();
+   const id=field.value;
+   if(!other.some(e=>e.id===id)||!entries.some(e=>e.id===id&&e.bucket==="ideas"&&!e.done))return;
+   persist([...ids,id],"Idea linked. It’s still in Ideas.");
+  };
+  form.append(label,field,add);panel.append(form);
+ }else if(!goal.done&&ids.length>=GOAL_REFERENCE_LIMIT){
+  panel.append(make("p","Remove an existing reference before adding another."));
+ }
+ if(ids.length){
+  const list=make("ul");
+  for(const [i,id] of ids.entries()){
+   const source=entryIndex.get(id);
+   const item=make("li");
+   if(source){
+    const title=compactNote(source,true)??source.text;
+    const open=make("button",title);open.type="button";open.className="open-goal-task";
+    open.onclick=()=>{
+     const latest=entries.find(e=>e.id===id);
+     if(latest)openSavedItem(latest,false,latest.kind==="date"?"event":"all",goal.id);
+    };
+    item.append(open);
+    const status=source.bucket==="ideas"?(source.done?"Archived idea":ideaTopicText(source)?("Topic: "+ideaTopicText(source)):"Saved idea"):(source.done?"Now in Done":"Now in "+labels[source.bucket]);
+    item.append(make("small",status));
+   }else item.append(make("small","Idea not available on this device"));
+   if(!goal.done){
+    const unlink=make("button","Unlink idea");unlink.type="button";unlink.id="unlink-idea-"+goal.id+"-"+i;
+    unlink.setAttribute("aria-label",source?"Unlink idea: "+(compactNote(source,true)??source.text):"Unlink missing idea");
+    unlink.onclick=()=>persist(ids.filter(value=>value!==id),"Reference removed. The original idea is unchanged.");
+    item.append(unlink);
+   }
+   list.append(item);
+  }
+  panel.append(list);
+ }
+ panel.append(error);
+ return panel;
 }
 function relatedTaskEditor(goal){
  const container=make("div");container.className="related-task-editor";
@@ -2191,7 +2292,7 @@ function render(openNoteId=null){
  get("views").replaceChildren();get("entries").replaceChildren();get("heading").textContent=views[view]??labels[view];
  get("capture-label").textContent=view==="ideas"?"What idea do you want to save?":"What do you need to get done?";
  syncCaptureLines();
- for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}searchReturnId=null;focusedTask=null;view=key;render();get("heading").focus()};get("views").append(b)}
+ for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}searchReturnId=null;goalReferenceReturn=null;focusedTask=null;view=key;render();get("heading").focus()};get("views").append(b)}
  if(view==="today"){
   const today=dayKey();
   const task=focusedTask?.day===today?entries.find(e=>e.id===focusedTask.id&&isPriorityOn(e,today)):null;
@@ -2235,12 +2336,20 @@ function render(openNoteId=null){
   for(const update of goalDayUpdates)update(today,tomorrow);
  };
  const availableGoals=view==="short"?entries.filter(e=>e.bucket==="long"&&!e.done&&e.id):[];
+ const goalCards=list.some(e=>e.bucket==="long");
+ const refIndex=goalCards?new Map(entries.map(e=>[e.id,e])):null;
+ const refIdeas=goalCards?entries.filter(e=>e.bucket==="ideas"&&!e.done&&e.id).sort((a,b)=>b.created-a.created):[];
  const displayedItems=view==="short"&&shortFilter==="event"?groups.keys():list;
  for(const e of displayedItems){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const shortTask=view==="short"&&!e.done&&e.kind!=="date",shortDue=shortTask&&realDate(e.due);
  const late=shortDue&&e.due<dayKey();
  const meta=make("div",e.kind==="date"?(archivedYearlyLabel(e)||(e.done?"Archived date · ":"Important date · ")+humanDate(shownDate(e))+yearlyLabel(e)):shortDue?(late?"Overdue · ":"Due · ")+humanDate(e.due):"Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due&&e.bucket!=="ideas"&&view!=="short"?" · Due "+e.due:""));
  meta.className=late?"meta overdue":"meta";
  if(e.id===searchReturnId)card.append(searchReturnButton());
+ if(e.id===goalReferenceReturn?.itemId){
+  const goal=entries.find(g=>g.id===goalReferenceReturn.goalId&&g.bucket==="long");
+  if(goal)card.append(backToReferenceGoal(goal));
+ }
+
  const line=make("p",e.text);card.append(line);
  if((view==="inbox"&&!e.done)||shortTask){appendStartCue(card,e);appendFirstStep(card,e)}
  if(view==="ideas"||shortTask){
@@ -2369,6 +2478,7 @@ function render(openNoteId=null){
   if(linked?.done.length)card.append(goalHistory(linked.done));
  }
  if(e.bucket==="long"){const progress=goalProgressLog(e);if(progress)card.append(progress)}
+ if(e.bucket==="long"){const references=goalIdeaReferences(e,refIndex,refIdeas);if(references)card.append(references)}
  (groups?.get(e)??get("entries")).append(card)}
 }
 get("undo-completion").onclick=()=>{
