@@ -4765,3 +4765,92 @@ test('date week refreshes the local horizon instead of opening a stale day after
  assert.equal(app.entryNode('date-week-day-'+today),undefined);
  assert.deepEqual(app.writes,[]);
 });
+
+function pastDueReviewRows(){
+ return [
+  row('oldest-task',{due:'2026-12-05',plannedFor:today}),
+  row('second-task',{bucket:'short',due:'2026-12-06',plannedFor:'2026-12-10'}),
+  row('long-goal',{bucket:'long',due:'2026-12-04'}),
+  row('past-event',{bucket:'short',kind:'date',due:'2026-12-05'}),
+  row('today-task',{due:today}),
+  row('complete-task',{due:'2026-12-05',done:true})
+ ];
+}
+function startOverdueReview(app){
+ const toggle=app.entryNode('overdue-review-toggle');
+ assert.ok(toggle,'review overdue tasks button');toggle.onclick();
+ assert.ok(app.entryNode('overdue-review'));
+}
+test('overdue review is optional, oldest first, and excludes goals, important dates, and finished tasks',()=>{
+ assert.equal(load([pastDueReviewRows()[0]]).entryNode('overdue-review-toggle'),undefined);
+ const app=load(pastDueReviewRows());
+ assert.equal(app.entryNode('overdue-review'),undefined);
+ startOverdueReview(app);
+ assert.equal(app.entryNode('overdue-review-note').textContent,'oldest-task');
+ assert.equal(app.entryNode('overdue-review-count').textContent,'2 left to review');
+ assert.deepEqual(app.writes,[]);
+});
+test('overdue review skips without changing the date and can revisit unchanged tasks',()=>{
+ const rows=pastDueReviewRows(),app=load(rows);startOverdueReview(app);
+ app.entryNode('overdue-review-skip').onclick();
+ assert.equal(app.entryNode('overdue-review-note').textContent,'second-task');
+ assert.match(app.entryNode('overdue-review-count').textContent,/1 left to review.*1 skipped/);
+ app.entryNode('overdue-review-skip').onclick();
+ assert.match(app.entryNode('overdue-review-count').textContent,/2 skipped/);
+ assert.equal(app.entryNode('overdue-review-note'),undefined);
+ app.entryNode('overdue-review-revisit').onclick();
+ assert.equal(app.entryNode('overdue-review-note').textContent,'oldest-task');
+ assert.deepEqual(app.stored(),rows);
+ assert.deepEqual(app.writes,[]);
+});
+test('overdue review changes a deadline only on Save and does not change existing priorities',()=>{
+ const rows=pastDueReviewRows(),app=load(rows);startOverdueReview(app);
+ app.entryNode('overdue-review-deadline-change-oldest-task').onclick();
+ const editor=app.entryNode('overdue-review-deadline-edit-oldest-task');
+ const date=app.entryNode('overdue-review-deadline-day-oldest-task');
+ date.value='2026-12-10';date.onchange();
+ assert.deepEqual(app.stored(),rows);
+ editor.onsubmit({preventDefault(){}});
+ assert.equal(app.entryNode('overdue-review-note').textContent,'second-task');
+ assert.deepEqual(app.stored(),[{...rows[0],due:'2026-12-10'},...rows.slice(1)]);
+});
+test('overdue review can finish a task and undo returns that original task to the review',()=>{
+ const rows=pastDueReviewRows(),app=load(rows);startOverdueReview(app);
+ app.entryNode('overdue-review-done').onclick();
+ assert.equal(app.stored()[0].done,true);
+ assert.equal(app.entryNode('overdue-review-note').textContent,'second-task');
+ assert.equal(app.undoVisible(),true);
+ app.undo();
+ assert.equal(app.entryNode('overdue-review-note').textContent,'oldest-task');
+ assert.equal(app.stored()[0].done,false);
+ assert.equal(app.stored()[1].plannedFor,'2026-12-10');
+});
+test('overdue review stays on the same task if confirmation cannot be saved',()=>{
+ const rows=pastDueReviewRows(),app=load(rows,{failPrimary:true});startOverdueReview(app);
+ app.entryNode('overdue-review-done').onclick();
+ assert.match(app.status(),/couldn.t mark/i);
+ assert.equal(app.entryNode('overdue-review-note').textContent,'oldest-task');
+ app.entryNode('overdue-review-deadline-change-oldest-task').onclick();
+ const date=app.entryNode('overdue-review-deadline-day-oldest-task');
+ date.value='2026-12-10';date.onchange();
+ app.entryNode('overdue-review-deadline-edit-oldest-task').onsubmit({preventDefault(){}});
+ assert.match(app.status(),/original date is unchanged/i);
+ assert.equal(app.entryNode('overdue-review-note').textContent,'oldest-task');
+ assert.deepEqual(app.stored(),rows);
+});
+test('overdue review discards a stale date choice at midnight with no storage mutation',()=>{
+ const now=[2026,11,9,23,59],rows=pastDueReviewRows(),app=load(rows,{now});startOverdueReview(app);
+ app.entryNode('overdue-review-deadline-change-oldest-task').onclick();
+ const date=app.entryNode('overdue-review-deadline-day-oldest-task');
+ date.value='2026-12-09';date.onchange();
+ const editor=app.entryNode('overdue-review-deadline-edit-oldest-task');
+ now.splice(0,5,2026,11,10,0,1);
+ editor.onsubmit({preventDefault(){}});
+ assert.match(app.status(),/it.s a new day/i);
+ assert.equal(app.entryNode('overdue-review'),undefined);
+ startOverdueReview(app);
+ app.entryNode('overdue-review-deadline-change-oldest-task').onclick();
+ assert.equal(app.entryNode('overdue-review-deadline-day-oldest-task').value,'2026-12-05');
+ assert.deepEqual(app.stored(),rows);
+ assert.deepEqual(app.writes,[]);
+});

@@ -76,6 +76,11 @@
 #import-preview button,footer .row button{min-height:44px}
 #import-note{color:var(--ink);font-weight:600}
 #later-dates{border-top:1px solid var(--line)}
+#overdue-review-toggle,#overdue-review button{min-height:44px;max-width:100%;overflow-wrap:anywhere}
+#overdue-review{margin:6px 0 10px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+#overdue-review p{overflow-wrap:anywhere}
+#overdue-review .actions{display:flex;flex-wrap:wrap;gap:4px 8px}
+#overdue-review-title{margin:0 0 6px}
 #date-week{margin:6px 0 10px}
 #date-week>summary,.date-week-day,.date-week-item{min-height:44px;max-width:100%;overflow-wrap:anywhere}
 #date-week>summary{padding-block:10px}
@@ -986,7 +991,7 @@ function movePicker(e,review=false,card=null){
  return picker;
 }
 let deadlineDraft=null,goalNextDraft=null;
-function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false}={}){
+function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false,canSave=null,afterSave=null}={}){
  const prefix=source==="today"?"":source+"-",id=prefix+"deadline-change-"+e.id,formId=prefix+"deadline-edit-"+e.id;
  const today=dayKey();
  const datePrefix=source==="priority"?(e.due<today?"Overdue · ":e.due===today?"Due today · ":dueTomorrow?"Due tomorrow · ":"Due · "):dueTomorrow?"Due tomorrow · ":"";
@@ -1016,7 +1021,7 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false}=
   nearTomorrow.setAttribute("aria-label","Set date to tomorrow");
   function stageDate(){
    if(!realDate(date.value)||date.value===e.due){clearDraft();notice.textContent="";return}
-   deadlineDraft={id:e.id,original:e.due,value:date.value};
+   deadlineDraft={id:e.id,original:e.due,value:date.value,source};
    notice.textContent=humanDate(date.value)+" selected. Save deadline to apply.";
   }
   if(date.value!==e.due)stageDate();
@@ -1025,6 +1030,7 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false}=
   date.oninput=date.onchange=stageDate;
   shortcuts.append(nearToday,nearTomorrow);
   function commit(value){
+   if(canSave&&!canSave())return;
    if(value===e.due){close();return}
    if(inLater)laterDatesOpen=true;
    if(source==="inbox")inboxReviewOpen=true;
@@ -1033,6 +1039,7 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false}=
     notice.textContent=get("status").textContent;return;
    }
    clearDraft();
+   if(afterSave){afterSave();return}
    if(source==="priority"){(get(id)??get("priority-"+e.id)??get("heading")).focus();return}
    if(source==="inbox"){(get(id)??get("review-inbox-summary")??get("heading")).focus();return}
    if(source==="short"){
@@ -1398,8 +1405,64 @@ function portableTodayPlan(today,priorities,dated,week,goals){
  panel.ontoggle=()=>{if(panel.open&&panel.isConnected!==false&&confirmToday(today,summary.id))renderPreview()};
  return panel;
 }
+let overdueReviewOpen=false;
+const skippedOverdue=new Set();
+function overdueReviewPanel(today,tasks){
+ const eligible=tasks.filter(e=>!e.kind&&(e.bucket==="inbox"||e.bucket==="short")&&realDate(e.due));
+ if(eligible.length<2&&!overdueReviewOpen)return null;
+ const current=eligible.filter(e=>!skippedOverdue.has(e.id));
+ const skipped=eligible.length-current.length;
+ const wrap=make("div"), toggle=make("button",overdueReviewOpen?"Close overdue review":"Review overdue tasks");
+ toggle.id="overdue-review-toggle";toggle.type="button";
+ toggle.setAttribute("aria-expanded",String(overdueReviewOpen));
+ if(overdueReviewOpen)toggle.setAttribute("aria-controls","overdue-review");
+ const focusTitle=()=>{(get("overdue-review-title")??get("overdue-review-toggle")??get("today-deadlines-heading")??get("heading")).focus()};
+ const currentDay=()=>confirmToday(today,"overdue-review-toggle");
+ toggle.onclick=()=>{
+  if(!currentDay())return;
+  overdueReviewOpen=!overdueReviewOpen;skippedOverdue.clear();
+  if(!overdueReviewOpen&&deadlineDraft?.source==="overdue-review")deadlineDraft=null;
+  render();
+  if(overdueReviewOpen)focusTitle();
+  else (get("overdue-review-toggle")??get("today-deadlines-heading")??get("heading")).focus();
+ };
+ wrap.append(toggle);
+ if(!overdueReviewOpen)return wrap;
+ const panel=make("div");panel.id="overdue-review";
+ const title=make("h4","Review overdue tasks");title.id="overdue-review-title";title.tabIndex=-1;
+ const count=make("p",current.length+" left to review"+(skipped?" · "+skipped+" skipped":""));count.id="overdue-review-count";count.className="hint";
+ panel.append(title,count);wrap.append(panel);
+ const e=current[0];
+ if(!e){
+  const help=make("p",skipped?"Skipped tasks kept their original deadlines.":"No overdue tasks left in this review.");help.className="quiet";
+  panel.append(help);
+  if(skipped){
+   const revisit=make("button","Review skipped tasks");revisit.id="overdue-review-revisit";revisit.type="button";
+   revisit.onclick=()=>{if(currentDay()){skippedOverdue.clear();render();focusTitle()}};
+   panel.append(revisit);
+  }
+  return wrap;
+ }
+ const line=make("p",e.text);panel.append(line);
+ const note=notePreview(e,line,false,false,"overdue-review");line.id="overdue-review-note";
+ if(note){note.setAttribute("aria-controls",line.id);panel.append(note)}
+ const meta=make("div");meta.className="meta deadline-meta";
+ meta.append(make("span","Was due "),deadlineToggle(e,panel,{source:"overdue-review",canSave:currentDay,afterSave:focusTitle}));
+ if(e.weeklyRepeat===true)meta.append(weeklyRepeatBadge());
+ const planned=[isPriorityOn(e,today)?"On Today":"",isPriorityOn(e,tomorrowKey())?"In tomorrow’s plan":""].filter(Boolean);
+ for(const text of planned){const badge=make("span",text);badge.className="today-tag";meta.append(badge)}
+ panel.append(meta);
+ const actions=make("div");actions.className="actions";
+ const done=make("button","Mark done and continue"),skip=make("button","Skip for now");
+ done.id="overdue-review-done";skip.id="overdue-review-skip";done.type=skip.type="button";
+ done.onclick=()=>{if(currentDay())markDone(e)};
+ skip.onclick=()=>{if(currentDay()){if(deadlineDraft?.id===e.id)deadlineDraft=null;skippedOverdue.add(e.id);render();focusTitle()}};
+ const help=make("p","Skipping keeps the deadline. Nothing is added to your priorities.");help.className="quiet";
+ actions.append(done,skip);panel.append(actions,help);
+ return wrap;
+}
 function todayView(root){
- const today=dayKey();if(viewedDay!==today){reviewFiled=null;reviewReceipt="";pastPrioritiesOpen=false;inboxReviewLimit=3;extraWeekOpen=false;extraOverdueOpen=false;extraGoalsOpen=false;dateWeekOpen=false;dateWeekSelected=""}viewedDay=today;
+ const today=dayKey();if(viewedDay!==today){reviewFiled=null;reviewReceipt="";pastPrioritiesOpen=false;inboxReviewLimit=3;extraWeekOpen=false;extraOverdueOpen=false;extraGoalsOpen=false;dateWeekOpen=false;dateWeekSelected="";overdueReviewOpen=false;skippedOverdue.clear();if(deadlineDraft?.source==="overdue-review")deadlineDraft=null}viewedDay=today;
  const tomorrow=tomorrowKey();
  get("today-date").textContent=humanDate(today);
  const active=entries.filter(e=>!e.done&&e.bucket!=="ideas");
@@ -1614,6 +1677,7 @@ function todayView(root){
  deadlineGroup("Happening today",dates.filter(e=>e.due===today));
  deadlineGroup("Due today",tasks.filter(e=>e.due===today));
  const overdue=tasks.filter(e=>e.due<today);
+ const overdueReview=overdueReviewPanel(today,overdue);if(overdueReview)dueSection.append(overdueReview);
  const foldedOverdue=overdue.length>5?overdue.slice(3):[];
  const overdueGroup=deadlineGroup("Overdue",foldedOverdue.length?overdue.slice(0,3):overdue);
  if(foldedOverdue.length){
