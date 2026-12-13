@@ -3752,3 +3752,23 @@ test('Plan tomorrow shows dates for uniquely named tasks before and after pickin
  assert.deepEqual(app.stored(),[{...task,extraPlanFor:'2026-12-10'},future,plain]);
  assert.equal(app.writes.length,1);
 });
+
+test('tomorrow’s picked tasks can reveal the original long or multiline note without changing the plan',()=>{
+ const next='2026-12-10';
+ const long=row('long-note',{text:'Measure the cabinet opening carefully. '.repeat(5)+'Keep the hinge clearance.',bucket:'short',plannedFor:next,due:next});
+ const multiline=row('lines',{text:'Before leaving\nTake the envelope',plannedFor:next});
+ const plain=row('plain',{text:'Bring keys',plannedFor:next});
+ const data=[long,multiline,plain],app=load(data);
+ for(const task of [long,multiline]){
+  const pick=app.entryNode('tomorrow-order-'+task.id);
+  const section=pick.childNodes.find(n=>n.tag==='details');
+  assert.ok(section);
+  assert.equal(section.open,false);
+  assert.equal(section.childNodes[0].textContent,'Read full note');
+  assert.equal(section.childNodes[1].textContent,task.text);
+ }
+ assert.ok(app.nodes('li').some(t=>t.startsWith('Due Thu, Dec 10')));
+ assert.ok(!app.entryNode('tomorrow-order-plain').childNodes.some(n=>n.tag==='details'));
+ assert.deepEqual(app.stored(),data);
+ assert.deepEqual(app.writes,[]);
+});

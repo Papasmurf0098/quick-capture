@@ -91,6 +91,7 @@
 #goal-jump select,#goal-jump button{min-height:44px}
 #extra-goals-today summary{min-height:44px;padding-block:10px}
 .whole-goal-action{min-height:44px;max-width:100%;overflow-wrap:anywhere}
+.tomorrow-plan .tomorrow-full-note{margin-top:2px}.tomorrow-full-note summary{min-height:44px;padding-block:10px}.tomorrow-full-note p{margin:0 0 6px}
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style></head><body><main>
@@ -515,6 +516,11 @@ function tomorrowPanel(day){
    const display=context.get(e.id)??e.text;
    const item=make("li",display),remove=make("button","Remove "+display+" from tomorrow");
    item.id="tomorrow-order-"+e.id;item.tabIndex=-1;
+   if(e.text.trim().replace(/\s+/g," ").length>100||/\r?\n/.test(e.text.trim())){
+    const note=make("details"),text=make("p",e.text);
+    note.open=false;note.className="tomorrow-full-note";text.className="inbox-note-text";
+    note.append(make("summary","Read full note"),text);item.append(note);
+   }
    const controls=make("div");controls.className="tomorrow-order-actions";
    if(index>0){
     const promote=make("button","Put first");promote.type="button";promote.id="tomorrow-first-"+e.id;
