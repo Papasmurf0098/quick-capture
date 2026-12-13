@@ -3899,3 +3899,56 @@ test('an open Weekly review moves its local seven-day windows at midnight',()=>{
  assert.ok(app.entryNode('weekly-open-dates-Tomorrow in a week'));
  assert.deepEqual(app.writes,[]);
 });
+
+test('Inbox batch filing moves selected captures to Short-term in one write with their dates and plans intact',()=>{
+ const goal=row('goal',{bucket:'long',nextStep:'Open draft',nextStepTaskId:'a'});
+ const a=row('a',{text:'Open draft',due:'2026-12-09',plannedFor:'2026-12-09',todayRank:0,extraPlanFor:'2026-12-10',extraPlanRank:0,goalId:'goal'});
+ const b=row('b',{text:'Another thought'}), c=row('c',{text:'Keep me here'});
+ const app=load([a,b,c,goal]);app.tab('Inbox · 3');
+ const start=app.entryNode('inbox-batch-start');assert.ok(start);start.onclick();
+ for(const id of ['a','b']){const x=app.entryNode('inbox-batch-pick-'+id);x.checked=true;x.onchange()}
+ const dest=app.entryNode('inbox-batch-destination');dest.value='short';dest.onchange();
+ assert.equal(app.entryNode('inbox-batch-submit').textContent,'Move 2 to Short-term');assert.deepEqual(app.writes,[]);
+ app.entryNode('inbox-batch-form').onsubmit({preventDefault(){}});
+ assert.deepEqual(app.stored(),[{...a,bucket:'short'},{...b,bucket:'short'},c,goal]);
+ assert.equal(app.writes.length,1);assert.equal(app.heading(),'Inbox');
+});
+
+test('Inbox batch filing blocks Ideas when a selected capture has a deadline, plan, or goal link',()=>{
+ const rows=[row('dated',{due:'2026-12-09'}),row('planned',{extraPlanFor:'2026-12-10'}),row('linked',{goalId:'g'}),row('plain')];
+ const app=load(rows);app.tab('Inbox · 4');
+ const start=app.entryNode('inbox-batch-start');assert.ok(start);start.onclick();
+ const dest=app.entryNode('inbox-batch-destination');dest.value='ideas';dest.onchange();
+ for(const id of ['dated','planned','linked','plain']){const x=app.entryNode('inbox-batch-pick-'+id);x.checked=true;x.onchange()}
+ const submit=app.entryNode('inbox-batch-submit');assert.equal(submit.disabled,true);
+ assert.match(app.entryNode('inbox-batch-note').textContent,/3 selected items/);
+ app.entryNode('inbox-batch-form').onsubmit({preventDefault(){}});assert.deepEqual(app.writes,[]);
+ for(const id of ['dated','planned','linked']){const x=app.entryNode('inbox-batch-pick-'+id);x.checked=false;x.onchange()}
+ assert.equal(submit.disabled,false);
+ app.entryNode('inbox-batch-form').onsubmit({preventDefault(){}});
+ assert.deepEqual(app.stored(),[...rows.slice(0,3),{...rows[3],bucket:'ideas'}]);
+});
+
+test('Inbox batch cancellation and failed storage leave every item unchanged',()=>{
+ const rows=[row('a'),row('b')],app=load(rows,{failPrimary:true});app.tab('Inbox · 2');
+ const start=app.entryNode('inbox-batch-start');assert.ok(start);start.onclick();
+ const dest=app.entryNode('inbox-batch-destination');dest.value='short';dest.onchange();
+ const pick=app.entryNode('inbox-batch-pick-a');pick.checked=true;pick.onchange();
+ app.entryNode('inbox-batch-form').onsubmit({preventDefault(){}});
+ assert.equal(app.entryNode('inbox-batch-pick-a').checked,true);
+ assert.match(app.status(),/Nothing was moved/);assert.deepEqual(app.stored(),rows);
+ app.entryNode('inbox-batch-cancel').onclick();
+ assert.equal(app.entryNode('inbox-batch-form'),undefined);assert.deepEqual(app.writes,[]);
+});
+
+test('Inbox batch filing cannot overwrite another tab and closes the stale selection after loading latest',()=>{
+ const rows=[row('a'),row('b')],store=new Map([['quick-capture-v1',JSON.stringify(rows)]]);
+ const app=load(rows,{sharedStore:store});app.tab('Inbox · 2');app.entryNode('inbox-batch-start').onclick();
+ const dest=app.entryNode('inbox-batch-destination');dest.value='short';dest.onchange();
+ const pick=app.entryNode('inbox-batch-pick-a');pick.checked=true;pick.onchange();
+ const latest=[{...rows[0],due:'2026-12-11'},rows[1]];store.set('quick-capture-v1',JSON.stringify(latest));
+ app.entryNode('inbox-batch-form').onsubmit({preventDefault(){}});
+ assert.equal(app.refreshVisible(),true);assert.deepEqual(app.stored(),latest);assert.deepEqual(app.writes,[]);
+ app.refresh();assert.equal(app.entryNode('inbox-batch-form'),undefined);
+ assert.deepEqual(app.stored(),latest);assert.deepEqual(app.writes,[]);
+});

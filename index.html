@@ -93,6 +93,15 @@
 .short-tomorrow{min-height:44px}
 .short-task-options{margin-top:5px}.short-task-options summary{display:list-item;width:fit-content;min-height:44px;padding-block:10px;color:var(--blue);font-weight:650;cursor:pointer}.short-task-options .actions{margin-top:0}.short-task-options button,.short-task-options select{min-height:44px}
 .archive-idea{min-height:44px}
+#inbox-batch-start{min-height:44px}
+#inbox-batch-form{margin:8px 0 14px;padding:10px;border:1px solid var(--line);border-radius:10px}
+#inbox-batch-form h3,#inbox-batch-form p{margin:0 0 6px}
+#inbox-batch-form button,#inbox-batch-form select{min-height:44px;max-width:100%;white-space:normal}
+#inbox-batch-destination{font-size:16px}
+.inbox-batch-options{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.inbox-batch-row{display:flex;gap:8px;align-items:center;min-height:44px;padding-block:5px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.inbox-batch-row input{flex:none;width:20px;height:20px;min-height:0;margin:0;accent-color:var(--blue)}
+.inbox-batch-row small{display:block;color:var(--sub)}
 .search-return{display:block;min-height:44px;margin:0 0 8px;text-align:left}
 .deadline-priority-link,.copy-finished{min-height:44px}
 .priority-goal-link{display:block;min-height:44px;max-width:100%;padding:2px 0;color:var(--blue);background:transparent;border:0;text-align:start;text-decoration:underline;text-underline-offset:3px;white-space:normal;overflow-wrap:anywhere}
@@ -182,7 +191,7 @@ get("refresh-entries").onclick=()=>{
   const raw=localStorage.getItem(KEY), copy=localStorage.getItem(RECOVERY_KEY);
   readStored(raw);recoveryCopy=copy;readBlocked=false;sessionChanges=false;undoDoneId=null;
  }catch{announce("Couldn’t load the latest entries. Try again or export a backup.");return}
- showRefresh(false);render();storageNotice();
+ showRefresh(false);inboxBatch=null;render();storageNotice();
  announce("Latest entries loaded. Retry your change.");
  (!get("capture").hidden&&get("thought").value?get("thought"):get("heading")).focus();
 };
@@ -1770,7 +1779,62 @@ function goalJump(goals){
  };
  field.append(label,select);form.append(field,go);return form;
 }
+let inboxBatch=null;
+const batchCandidates=()=>entries.filter(e=>!e.done&&e.bucket==="inbox"&&!e.kind);
+const protectsIdea=e=>Boolean(e.due||planDays(e).length||e.goalId||e.goalStep);
+function inboxBatchForm(){
+ const state=inboxBatch;
+ const form=make("form");form.id="inbox-batch-form";
+ const title=make("h3","File several Inbox items");title.tabIndex=-1;title.id="inbox-batch-heading";
+ const hint=make("p","Check the items to move. Unchecked items stay in the Inbox.");hint.className="quiet";
+ const options=make("div");options.className="inbox-batch-options";
+ const label=make("label","Move to");label.htmlFor="inbox-batch-destination";
+ const select=make("select");select.id="inbox-batch-destination";
+ for(const [value,name] of [["","Choose a list"],["short","Short-term"],["ideas","Ideas"]]){
+  const opt=make("option",name);opt.value=value;select.append(opt);
+ }
+ select.value=state.destination;
+ options.append(label,select);
+ const readout=make("p");readout.id="inbox-batch-note";readout.className="quiet";readout.setAttribute("role","status");
+ const go=make("button","Move selected");go.id="inbox-batch-submit";go.type="submit";
+ const cancel=make("button","Cancel");cancel.id="inbox-batch-cancel";cancel.type="button";
+ const actions=make("div");actions.className="actions";actions.append(go,cancel);
+ const rows=batchCandidates();
+ const list=make("div");
+ for(const e of rows){
+  const row=make("label");row.className="inbox-batch-row";
+  const box=make("input");box.type="checkbox";box.id="inbox-batch-pick-"+e.id;box.checked=state.ids.has(e.id);
+  const text=make("span",compactNote(e,true)??e.text);
+  const tags=[...(e.due?["Has a due date"]:[]),...(planDays(e).length?["In a plan"]:[]),...(e.goalId||e.goalStep?["Goal-linked"]:[])];
+  if(tags.length)text.append(make("small",tags.join(" · ")));
+  box.onchange=()=>{if(box.checked)state.ids.add(e.id);else state.ids.delete(e.id);refresh()};
+  row.append(box,text);list.append(row);
+ }
+ function chosen(){return batchCandidates().filter(e=>state.ids.has(e.id))}
+ function refresh(){
+  const selected=chosen(),n=selected.length,dest=state.destination;
+  const blocked=dest==="ideas"?selected.filter(protectsIdea).length:0;
+  readout.textContent=blocked?blocked+" selected "+(blocked===1?"item has":"items have")+" a due date, plan, or goal link. Uncheck them or choose Short-term.":n+" selected.";
+  go.disabled=!n||!dest||Boolean(blocked);
+  go.textContent=n&&dest?"Move "+n+" to "+labels[dest]:"Move selected";
+ }
+ select.onchange=()=>{state.destination=["short","ideas"].includes(select.value)?select.value:"";refresh()};
+ cancel.onclick=()=>{if(inboxBatch!==state)return;inboxBatch=null;render();(get("inbox-batch-start")??get("heading")).focus()};
+ form.onsubmit=event=>{
+  event.preventDefault();
+  if(view!=="inbox"||inboxBatch!==state)return;
+  const selected=chosen(),dest=state.destination;
+  if(!selected.length||selected.length!==state.ids.size||!["short","ideas"].includes(dest)||(dest==="ideas"&&selected.some(protectsIdea))){refresh();return}
+  const picked=new Set(selected.map(e=>e.id));
+  inboxBatch=null;
+  if(!save(entries.map(e=>picked.has(e.id)?{...e,bucket:dest}:e),"Moved "+selected.length+" to "+labels[dest]+".",undoDoneId,"Couldn’t save this move. Nothing was moved.",undoAddedStep)){inboxBatch=state;return}
+  (get("inbox-batch-start")??get("heading")).focus();
+ };
+ form.append(title,hint,options,readout,list,actions);refresh();
+ return form;
+}
 function render(openNoteId=null){
+ if(view!=="inbox")inboxBatch=null;
  clearCaptureReceipt();reviewStatusNode=null;reviewFiledButton=null;refreshSearchDay=null;refreshLongDay=null;
  get("today-date").hidden=view!=="today";
  const undo=get("undo-completion");undo.hidden=undoDoneId===null;undo.className=view==="short"?"short-undo-sticky":"";
@@ -1785,6 +1849,12 @@ function render(openNoteId=null){
   const ideas=make("button","Ideas · "+entries.filter(e=>group(e)==="ideas").length);
   ideas.type="button";ideas.className="ideas-link";ideas.onclick=()=>{searchReturnId=null;view="ideas";render();get("heading").focus()};
   get("entries").append(ideas);
+  if(inboxBatch){get("entries").append(inboxBatchForm());return}
+  if(batchCandidates().length>1){
+   const batch=make("button","File several");batch.type="button";batch.id="inbox-batch-start";
+   batch.onclick=()=>{inboxBatch={ids:new Set(),destination:""};render();(get("inbox-batch-heading")??get("heading")).focus()};
+   get("entries").append(batch);
+  }
  }
  if(view==="ideas"){
   const note=make("p","Keep ideas here without adding them to Today. Move one to Short-term or Long-term when you’re ready to act on it.");
