@@ -4987,3 +4987,69 @@ test('a goal can start a fresh scoped search without carrying unrelated filters'
  assert.equal(app.entryNode('search-goal').value,'garden');assert.equal(app.searchFilterValue(),'all');
  assert.ok(app.entryNode('search-result-garden'));assert.ok(app.focused('search-query'));assert.deepEqual(app.writes,[]);
 });
+
+function compactTodayRows(){
+ return [row('Picked',{bucket:'short',plannedFor:today,firstStep:'Read notes'}),
+  row('Meeting',{bucket:'short',kind:'date',due:today}),
+  row('Overdue task',{bucket:'short',due:yesterday}),
+  row('Goal',{bucket:'long',nextStep:'Choose a sketch'})];
+}
+function compactToday(app){
+ const toggle=app.entryNode('today-density-toggle');assert.ok(toggle,'Compact Today toggle');toggle.onclick();
+}
+test('Compact Today is opt-in and keeps priorities, deadlines, dates and goals visible',()=>{
+ const rows=compactTodayRows(),app=load(rows);
+ assert.equal(app.entryNode('today-compact-actions-goal-Goal'),undefined);
+ compactToday(app);
+ assert.ok(app.nodes('h3').includes('My priorities · 1/3'));
+ assert.ok(app.nodes('p').includes('Picked'));
+ assert.ok(app.nodes('p').includes('Meeting'));
+ assert.ok(app.nodes('p').includes('Overdue task'));
+ assert.ok(app.nodes('div').includes('Next: Choose a sketch'));
+ assert.ok(app.nodes('h4').includes('Overdue'));
+ assert.deepEqual(app.stored(),rows);assert.deepEqual(app.writes,[]);
+});
+test('Compact Today leaves Focus and completion outside the priority disclosure',()=>{
+ const app=load(compactTodayRows());compactToday(app);
+ const card=app.entryNode('priority-Picked'),options=app.entryNode('today-compact-actions-priority-Picked'),focus=app.entryNode('focus-today-Picked');
+ assert.ok(card.contains(focus));assert.equal(options.contains(focus),false);
+ assert.ok(card.childNodes.some(n=>n.className==='actions today-essential-actions'&&n.childNodes.some(x=>x.textContent==='Mark done')));
+ assert.ok(options.childNodes[1].childNodes.some(x=>x.textContent==='Edit'));
+ assert.equal(options.open,false);
+ focus.onclick();app.click('Back to Today');
+ assert.ok(app.focused('focus-today-Picked'));assert.deepEqual(app.writes,[]);
+});
+test('Compact Today retains explicit deadline and goal actions in independently expandable cards',()=>{
+ const app=load(compactTodayRows());compactToday(app);
+ const deadline=app.entryNode('today-compact-actions-deadline-Overdue task'),goal=app.entryNode('today-compact-actions-goal-Goal'),event=app.entryNode('today-compact-actions-date-Meeting');
+ assert.ok(deadline.childNodes[1].childNodes.some(n=>n.textContent==='Add to Today'));
+ assert.ok(goal.childNodes[1].childNodes.some(n=>n.textContent==='Add next step to Today'));
+ assert.ok(event.childNodes[1].childNodes.some(n=>n.textContent==='Edit date'));
+ goal.open=true;goal.ontoggle();
+ assert.equal(deadline.open,false);
+ goal.childNodes[1].childNodes.find(n=>n.textContent==='Add next step to Today').onclick();
+ assert.ok(app.nodes('h3').includes('My priorities · 2/3'));
+ assert.equal(app.entryNode('today-compact-actions-goal-Goal').open,true);
+ assert.equal(app.entryNode('today-compact-actions-deadline-Overdue task').open,false);
+});
+test('Compact Today can be left and revisited without changing any saved entries',()=>{
+ const data=compactTodayRows(),app=load(data);compactToday(app);
+ app.tab('Short-term · 3');assert.equal(app.entryNode('today-density-toggle'),undefined);
+ app.tab('Today');assert.equal(app.entryNode('today-density-toggle').textContent,'Show all actions');
+ compactToday(app);assert.equal(app.entryNode('today-density-toggle').textContent,'Compact Today');
+ assert.equal(app.entryNode('today-compact-actions-goal-Goal'),undefined);assert.deepEqual(app.writes,[]);
+});
+test('Compact Today remembers the layout across midnight but closes yesterday’s item controls',()=>{
+ const now=[2026,11,9,23,59],app=load(compactTodayRows(),{now});compactToday(app);
+ const actions=app.entryNode('today-compact-actions-goal-Goal');actions.open=true;actions.ontoggle();
+ now.splice(0,5,2026,11,10,0,1);app.resume('focus');
+ assert.equal(app.entryNode('today-density-toggle').textContent,'Show all actions');
+ assert.equal(app.entryNode('today-compact-actions-goal-Goal').open,false);
+ assert.deepEqual(app.writes,[]);
+});
+test('changing Today density does not discard an already open edit draft',()=>{
+ const app=load(compactTodayRows());app.clickInPriority('Picked','Edit');
+ const draft=app.entryNode('edit-Picked');draft.value='Still typing';
+ compactToday(app);assert.equal(app.entryNode('edit-Picked'),draft);assert.equal(draft.value,'Still typing');
+ compactToday(app);assert.equal(app.entryNode('edit-Picked'),draft);assert.deepEqual(app.writes,[]);
+});
