@@ -195,6 +195,13 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .first-step-field{min-width:0;width:100%;max-width:100%;min-height:44px;font-size:16px}
 .edit-entry button{min-height:44px}
 .related-task-editor{margin-top:8px}.related-task-editor button{min-height:44px}.related-task-editor textarea{font-size:16px}
+.related-task-batch{margin-top:8px;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--paper);overflow-wrap:anywhere}
+.related-task-batch h4{margin:0 0 4px}
+.related-task-batch ol{padding-inline-start:1.35em}
+.related-task-batch li{margin-block:4px}
+.related-task-batch small{display:block;color:var(--sub)}
+.related-task-batch select{width:100%;max-width:100%;min-width:0;min-height:44px;font-size:16px}
+.related-task-batch button{white-space:normal;max-width:100%;overflow-wrap:anywhere}
 .short-tomorrow{min-height:44px}
 .short-task-options{margin-top:5px}.short-task-options summary{display:list-item;width:fit-content;min-height:44px;padding-block:10px;color:var(--blue);font-weight:650;cursor:pointer}.short-task-options .actions{margin-top:0}.short-task-options button,.short-task-options select{min-height:44px}
 .archive-idea{min-height:44px}
@@ -2680,7 +2687,7 @@ function goalIdeaReferences(goal,entryIndex,liveIdeas){
  panel.append(error);
  return panel;
 }
-function relatedTaskEditor(goal){
+function relatedTaskEditor(goal,canChooseNext){
  const container=make("div");container.className="related-task-editor";
  const toggle=make("button","Add related task");
  toggle.type="button";toggle.id="related-task-add-"+goal.id;
@@ -2688,27 +2695,95 @@ function relatedTaskEditor(goal){
  const form=make("form");form.id="related-task-form-"+goal.id;form.className="edit-entry";
  const label=make("label","Related task");
  const field=make("textarea");field.id="related-task-text-"+goal.id;label.htmlFor=field.id;
- field.rows=2;field.maxLength=4000;field.required=true;
+ field.rows=2;field.maxLength=CAPTURE_LIMIT;field.required=true;
+ field.placeholder="One task, or several tasks on separate lines";
  const actions=make("div");actions.className="actions";
  const submit=make("button","Save task");submit.type="submit";
  const cancel=make("button","Cancel");cancel.type="button";
+ const review=make("button","Review task list");review.type="button";review.id="related-task-review-"+goal.id;
+ const preview=make("section");preview.id="related-task-batch-"+goal.id;preview.className="related-task-batch";preview.hidden=true;
+ review.setAttribute("aria-controls",preview.id);review.setAttribute("aria-expanded","false");review.hidden=true;
+ let pending=null;
+ const formActive=()=>view==="long"&&form.isConnected!==false&&entries.some(e=>e===goal&&!e.done);
+ const lines=()=>field.value.split(/\r\n?|\n/).map(line=>line.trim()).filter(Boolean);
+ function dismissPreview(){
+  pending=null;preview.hidden=true;preview.replaceChildren();review.setAttribute("aria-expanded","false");
+  submit.disabled=false;
+ }
+ field.oninput=()=>{dismissPreview();review.hidden=lines().length<2};
  const setOpen=open=>{form.hidden=!open;toggle.setAttribute("aria-expanded",String(open))};
  setOpen(false);toggle.setAttribute("aria-controls",form.id);
  toggle.onclick=()=>{setOpen(form.hidden);if(!form.hidden)field.focus()};
- const close=()=>{field.value="";setOpen(false);toggle.focus()};
+ const close=()=>{field.value="";field.oninput();setOpen(false);toggle.focus()};
  cancel.onclick=close;
  form.onkeydown=event=>{if(event.key==="Escape"&&!event.isComposing){event.preventDefault();close()}};
+ function revealTasks(){
+  const summary=get("related-tasks-summary-"+goal.id);
+  if(summary?.parentNode){summary.parentNode.open=true;summary.focus()}else get("heading").focus();
+ }
+ function taskFor(text,stamp=Date.now()){
+  return {id:newId(),text,bucket:"short",done:false,created:stamp,due:"",goalId:goal.id};
+ }
+ review.onclick=()=>{
+  if(!formActive()||form.hidden)return;
+  const rows=lines();
+  if(rows.length<2)return;
+  if(rows.length>10||field.value.trim().length>CAPTURE_LIMIT){
+   announce("Review up to 10 task lines and 4,000 characters at a time. Your text is still here.");field.focus();return;
+  }
+  const key=text=>text.trim().replace(/\s+/g," ").toLowerCase();
+  const seen=new Set(entries.filter(e=>!e.done&&goalTask(e,goal)).map(e=>key(e.text)));
+  const snapshot={raw:field.value,items:[]};pending=snapshot;
+  const head=make("h4","Review related tasks");head.tabIndex=-1;head.id="related-task-batch-title-"+goal.id;
+  preview.setAttribute("aria-labelledby",head.id);
+  const readout=make("p");readout.id="related-task-batch-summary-"+goal.id;readout.className="quiet";
+  const list=make("ol");
+  const choice=make("select");choice.id="related-task-batch-next-"+goal.id;
+  const choiceLabel=make("label","Next step (optional)");choiceLabel.htmlFor=choice.id;
+  const keep=make("option","Keep current next step");keep.value="";choice.append(keep);
+  let skipped=0;
+  for(const text of rows){
+   const item=make("li",text),signature=key(text);
+   if(seen.has(signature)){
+    item.append(make("small","Duplicate · won’t be added"));skipped++;
+   }else{
+    seen.add(signature);snapshot.items.push(text);
+    const option=make("option",linkedStepTitle({text}));option.value=String(snapshot.items.length);choice.append(option);
+   }
+   list.append(item);
+  }
+  choice.value="";choice.disabled=!snapshot.items.length;
+  const count=snapshot.items.length;
+  readout.textContent=count+" new "+(count===1?"task":"tasks")+(skipped?" · "+skipped+" duplicate"+(skipped===1?"":"s")+" skipped":"")+". None will be added to Today.";
+  const status=make("p");status.className="quiet";status.setAttribute("role","status");
+  const controls=make("div");controls.className="actions";
+  const create=make("button",count?"Save "+count+" "+(count===1?"task":"tasks"):"No new tasks");create.type="button";
+  create.id="related-task-batch-save-"+goal.id;create.className="primary";create.disabled=!count;
+  const back=make("button","Back to editing");back.type="button";
+  back.onclick=()=>{dismissPreview();field.focus()};
+  create.onclick=()=>{
+   if(pending!==snapshot||snapshot.raw!==field.value||!formActive()||form.hidden||!count)return;
+   const index=choice.value?Number(choice.value)-1:-1;
+   if(!Number.isInteger(index)||index< -1||index>=count)return;
+   if(index>=0&&!canChooseNext())return;
+   const now=Date.now(),tasks=snapshot.items.map(text=>taskFor(text,now)),nextTask=tasks[index];
+   const next=nextTask?entries.map(e=>e===goal?{...e,nextStep:linkedStepTitle(nextTask),nextStepTaskId:nextTask.id}:e):entries;
+   const receipt=count+" related "+(count===1?"task saved":"tasks saved")+(nextTask?" and next step set.":" to Short-term.");
+   if(save([...tasks,...next],receipt,undoDoneId,"Couldn’t save your task list. Your text is still here.",undoAddedStep,undoRepeatId))revealTasks();
+   else status.textContent=get("status").textContent;
+  };
+  controls.append(create,back);
+  preview.replaceChildren(head,readout,list,choiceLabel,choice,controls,status);preview.hidden=false;
+  review.setAttribute("aria-expanded","true");submit.disabled=true;head.focus();
+ };
  form.onsubmit=event=>{
   event.preventDefault();
+  if(pending||!formActive()||form.hidden)return;
   const text=field.value.trim();
-  if(!text||text.length>4000){announce("Enter a task between 1 and 4,000 characters.");field.focus();return}
-  const task={id:newId(),text,bucket:"short",done:false,created:Date.now(),due:"",goalId:goal.id};
-  if(save([task,...entries],"Related task saved to Short-term.",null,"Couldn’t save the task. Your text is still here; try again or copy it.")){
-   const summary=get("related-tasks-summary-"+goal.id);
-   if(summary){summary.parentNode.open=true;summary.focus()}else get("heading").focus();
-  }
+  if(!text||text.length>CAPTURE_LIMIT){announce("Enter a task between 1 and 4,000 characters.");field.focus();return}
+  if(save([taskFor(text),...entries],"Related task saved to Short-term.",null,"Couldn’t save the task. Your text is still here; try again or copy it."))revealTasks();
  };
- actions.append(submit,cancel);form.append(label,field,actions);container.append(toggle,form);return container;
+ actions.append(submit,review,cancel);form.append(label,field,actions,preview);container.append(toggle,form);return container;
 }
 function openGoalTasks(goal,steps,beforeChoose){
  const panel=make("details");panel.className="goal-history";
@@ -3294,11 +3369,12 @@ function render(openNoteId=null){
   }
   card.append(editor,milestoneEditor(e));
   const linked=linkedByGoal?.get(e.id);
-  if(linked?.open.length)card.append(openGoalTasks(e,linked.open,()=>{
+  const canChooseLinked=()=>{
    if(input.value!==original){announce("Save or discard your next-step draft before choosing a linked task.");input.focus();return false}
    return true;
-  }));
-  card.append(relatedTaskEditor(e));
+  };
+  if(linked?.open.length)card.append(openGoalTasks(e,linked.open,canChooseLinked));
+  card.append(relatedTaskEditor(e,canChooseLinked));
   if(linked?.done.length)card.append(goalHistory(linked.done));
  }
  if(e.bucket==="long"){card.append(goalSearchShortcut(e));const progress=goalProgressLog(e);if(progress)card.append(progress)}

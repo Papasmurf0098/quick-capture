@@ -5372,3 +5372,104 @@ test('a device storage failure leaves the note in Inbox with the chosen review d
  assert.equal(app.entryNode('review-later-shelf'),undefined);
  assert.match(app.status(),/still in the Inbox/);
 });
+
+function goalTaskListDraft(app,id,text){
+ const toggle=app.entryNode('related-task-add-'+id);
+ assert.ok(toggle);toggle.onclick();
+ const field=app.entryNode('related-task-text-'+id);
+ field.value=text;field.oninput?.();
+ return {field,form:app.entryNode('related-task-form-'+id),review:app.entryNode('related-task-review-'+id)};
+}
+function reviewGoalTaskList(app,id,text){
+ const draft=goalTaskListDraft(app,id,text);
+ assert.ok(draft.review,'separate task-list preview');
+ assert.equal(draft.review.hidden,false);draft.review.onclick();
+ return {...draft,pick:app.entryNode('related-task-batch-next-'+id),
+  save:app.entryNode('related-task-batch-save-'+id),panel:app.entryNode('related-task-batch-'+id)};
+}
+
+test('goal task list previews new and duplicate lines without writing or automatically picking a next step',()=>{
+ const goal=row('g',{bucket:'long',nextStep:'Existing next step'});
+ const saved=row('saved',{text:'Measure opening',bucket:'short',goalId:'g',due:today,plannedFor:today});
+ const app=load([goal,saved]);app.tab('Long-term · 1');
+ const {pick,save,panel}=reviewGoalTaskList(app,'g',' measure opening \nBuy brackets\n\n buy  brackets \nInstall shelf');
+ assert.equal(panel.hidden,false);assert.equal(pick.value,'');
+ assert.equal(pick.childNodes.length,3);
+ assert.match(app.entryNode('related-task-batch-summary-g').textContent,/2 new.*2 duplicate/);
+ assert.deepEqual(app.writes,[]);
+ save.onclick();
+ const rows=app.stored(),added=rows.slice(0,2);
+ assert.deepEqual(rows.slice(2),[goal,saved]);
+ assert.deepEqual(added.map(e=>e.text),['Buy brackets','Install shelf']);
+ assert.ok(added.every(e=>e.bucket==='short'&&e.goalId==='g'&&!e.due&&!e.plannedFor));
+ assert.equal(app.writes.length,1);
+ assert.ok(app.nodes('summary').includes('Open linked tasks · 3'));
+});
+
+test('a goal task batch can atomically use one new linked task as the next step without planning it',()=>{
+ const goal=row('g',{bucket:'long',nextStep:'Existing next step',due:'2026-12-15'});
+ const app=load([goal]);app.tab('Long-term · 1');
+ const {pick,save}=reviewGoalTaskList(app,'g','Measure opening\nBuy brackets');
+ pick.value=pick.childNodes.find(n=>n.textContent==='Buy brackets').value;
+ save.onclick();
+ const data=app.stored(),task=data.find(e=>e.text==='Buy brackets');
+ assert.equal(data.length,3);
+ assert.deepEqual(data.find(e=>e.id==='g'),{...goal,nextStep:'Buy brackets',nextStepTaskId:task.id});
+ assert.equal(task.plannedFor,undefined);assert.equal(app.writes.length,1);
+ app.tab('Today');assert.ok(app.nodes('h3').includes('My priorities · 0/3'));
+ assert.ok(app.nodes('div').includes('Next: Buy brackets'));
+});
+
+test('the single-task form still preserves several lines when the list preview is not chosen',()=>{
+ const goal=row('g',{bucket:'long'}),app=load([goal]);app.tab('Long-term · 1');
+ const note='Gather paint chips\nChoose low-gloss or matte';
+ const {form}=goalTaskListDraft(app,'g',note);form.onsubmit({preventDefault(){}});
+ assert.equal(app.stored().length,2);assert.equal(app.stored()[0].text,note);
+});
+
+test('editing a goal task list after preview invalidates the old batch confirmation',()=>{
+ const goal=row('g',{bucket:'long'}),app=load([goal]);app.tab('Long-term · 1');
+ const draft=reviewGoalTaskList(app,'g','Measure opening\nBuy brackets');
+ draft.field.value='Measure opening\nOrder a sample';
+ draft.field.oninput();
+ draft.save.onclick();
+ assert.deepEqual(app.stored(),[goal]);
+ draft.review.onclick();
+ app.entryNode('related-task-batch-save-g').onclick();
+ assert.deepEqual(app.stored().slice(0,2).map(e=>e.text),['Measure opening','Order a sample']);
+});
+
+test('a next-step draft is not replaced by a selected batch action without clearing the draft',()=>{
+ const goal=row('g',{bucket:'long',nextStep:'Original'}),app=load([goal]);app.tab('Long-term · 1');
+ const step=app.entryNode('next-g');step.value='Unfinished change';step.oninput();
+ const {pick,save}=reviewGoalTaskList(app,'g','Measure opening\nBuy brackets');
+ pick.value=pick.childNodes[1].value;save.onclick();
+ assert.deepEqual(app.stored(),[goal]);assert.deepEqual(app.writes,[]);
+ assert.equal(app.entryNode('next-g').value,'Unfinished change');
+ assert.match(app.status(),/next-step draft/);
+ pick.value='';save.onclick();
+ assert.equal(app.stored().length,3);assert.equal(app.entryNode('next-g').value,'Unfinished change');
+});
+
+test('a stale goal list save preserves the pasted actions and never overwrites newer changes',()=>{
+ const goal=row('g',{bucket:'long'}),store=new Map([['quick-capture-v1',JSON.stringify([goal])]]);
+ const app=load([goal],{sharedStore:store});app.tab('Long-term · 1');
+ const draft=reviewGoalTaskList(app,'g','Measure opening\nBuy brackets');
+ const latest=[{...goal,nextStep:'Changed elsewhere'}];store.set('quick-capture-v1',JSON.stringify(latest));
+ draft.save.onclick();
+ assert.deepEqual(app.stored(),latest);assert.deepEqual(app.writes,[]);
+ assert.equal(app.refreshVisible(),true);assert.equal(draft.field.value,'Measure opening\nBuy brackets');
+ assert.equal(draft.panel.hidden,false);
+});
+
+test('oversized or all-duplicate goal lists never add a partial batch',()=>{
+ const g=row('g',{bucket:'long'}),saved=row('saved',{text:'Buy brackets',bucket:'short',goalId:'g'});
+ const app=load([g,saved]);app.tab('Long-term · 1');
+ const draft=goalTaskListDraft(app,'g',Array.from({length:11},(_,n)=>'task '+n).join('\n'));
+ assert.ok(draft.review);draft.review.onclick();
+ assert.match(app.status(),/10/);assert.deepEqual(app.writes,[]);
+ draft.field.value='Buy brackets\nbuy brackets';draft.field.oninput();draft.review.onclick();
+ assert.equal(app.entryNode('related-task-batch-save-g').disabled,true);
+ app.entryNode('related-task-batch-save-g').onclick();
+ assert.deepEqual(app.stored(),[g,saved]);assert.deepEqual(app.writes,[]);
+});
