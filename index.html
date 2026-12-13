@@ -220,7 +220,7 @@ const CAPTURE_LIMIT=4000;
 const KEY="quick-capture-v1", labels={inbox:"Inbox",short:"Short-term",long:"Long-term",ideas:"Ideas",done:"Done"};
 const get=id=>document.getElementById(id);
 const make=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;return node};
-let entries=[],view="today",undoDoneId=null,undoAddedStep=false,undoWeeklyId=null,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all",reviewOrder="newest",laterDatesOpen=false,searchFilter="all",undatedPickOpen=false,pastPrioritiesOpen=false,inboxReviewLimit=3,searchReturnId=null,extraGoalsOpen=false;
+let entries=[],view="today",undoDoneId=null,undoAddedStep=false,undoRepeatId=null,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all",reviewOrder="newest",laterDatesOpen=false,searchFilter="all",undatedPickOpen=false,pastPrioritiesOpen=false,inboxReviewLimit=3,searchReturnId=null,extraGoalsOpen=false;
 const views={today:"Today",inbox:labels.inbox,short:labels.short,long:labels.long,done:labels.done,search:"Search"};
 function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 let viewedDay=dayKey(),extraWeekOpen=false,extraOverdueOpen=false;
@@ -255,7 +255,7 @@ function restoredOccurrence(e){return humanDate(shownDate({...e,done:false}))}
 function archivedYearlyLabel(e){
  return e.kind==="date"&&e.done&&e.repeatYearly?"Archived yearly date · Next if restored: "+restoredOccurrence(e):"";
 }
-function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=CAPTURE_LIMIT&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&(e.kind===undefined||e.kind==="date"&&e.bucket==="short"&&realDate(e.due))&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.repeatYearly===undefined||e.kind==="date"&&e.repeatYearly===true)&&(e.weeklyRepeat===undefined||e.weeklyRepeat===true&&canRepeatWeekly(e))&&(e.completedOn===undefined||realDate(e.completedOn))&&(e.extraPlanFor===undefined||e.extraPlanFor===""||realDate(e.extraPlanFor))&&(e.extraPlanRank===undefined||Number.isSafeInteger(e.extraPlanRank)&&e.extraPlanRank>=0)&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&(e.nextStepTaskId===undefined||typeof e.nextStepTaskId==="string"&&Boolean(e.nextStepTaskId))&&(e.todayRank===undefined||Number.isSafeInteger(e.todayRank)&&e.todayRank>=0)&&(e.milestone===undefined||typeof e.milestone==="string"&&e.milestone.length<=160)&&(e.milestoneReached===undefined||typeof e.milestoneReached==="boolean")&&(e.goalId===undefined||typeof e.goalId==="string")&&(e.goalStep===undefined||typeof e.goalStep==="string"&&e.goalStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
+function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=CAPTURE_LIMIT&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&(e.kind===undefined||e.kind==="date"&&e.bucket==="short"&&realDate(e.due))&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.repeatYearly===undefined||e.kind==="date"&&e.repeatYearly===true)&&(e.weeklyRepeat===undefined||e.weeklyRepeat===true&&canRepeatTask(e))&&(e.monthlyRepeatDay===undefined||validMonthlyRepeat(e))&&(e.completedOn===undefined||realDate(e.completedOn))&&(e.extraPlanFor===undefined||e.extraPlanFor===""||realDate(e.extraPlanFor))&&(e.extraPlanRank===undefined||Number.isSafeInteger(e.extraPlanRank)&&e.extraPlanRank>=0)&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&(e.nextStepTaskId===undefined||typeof e.nextStepTaskId==="string"&&Boolean(e.nextStepTaskId))&&(e.todayRank===undefined||Number.isSafeInteger(e.todayRank)&&e.todayRank>=0)&&(e.milestone===undefined||typeof e.milestone==="string"&&e.milestone.length<=160)&&(e.milestoneReached===undefined||typeof e.milestoneReached==="boolean")&&(e.goalId===undefined||typeof e.goalId==="string")&&(e.goalStep===undefined||typeof e.goalStep==="string"&&e.goalStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
 const RECOVERY_KEY=KEY+"-recovery";
 let unreadable=null,recoveryCopy=null,loadedRaw=null,readBlocked=false,sessionChanges=false;
 function storageNotice(){
@@ -284,13 +284,13 @@ function showRefresh(show){
 get("refresh-entries").onclick=()=>{
  try{
   const raw=localStorage.getItem(KEY), copy=localStorage.getItem(RECOVERY_KEY);
-  readStored(raw);recoveryCopy=copy;readBlocked=false;sessionChanges=false;undoDoneId=null;undoWeeklyId=null;
+  readStored(raw);recoveryCopy=copy;readBlocked=false;sessionChanges=false;undoDoneId=null;undoRepeatId=null;
  }catch{announce("Couldn’t load the latest entries. Try again or export a backup.");return}
  showRefresh(false);inboxBatch=null;render();storageNotice();
  announce("Latest entries loaded. Retry your change.");
  (!get("capture").hidden&&get("thought").value?get("thought"):get("heading")).focus();
 };
-function save(next,message,undoId=null,diskError="",newStepRecord=false,weeklyId=null){
+function save(next,message,undoId=null,diskError="",newStepRecord=false,repeatId=null){
  let saved=true;
  try{
   if(readBlocked)throw Error();
@@ -310,7 +310,7 @@ function save(next,message,undoId=null,diskError="",newStepRecord=false,weeklyId
   saved=false;
  }
  sessionChanges=!saved;showRefresh(false);
- entries=next;undoDoneId=undoId;undoAddedStep=newStepRecord;undoWeeklyId=weeklyId;render();storageNotice();
+ entries=next;undoDoneId=undoId;undoAddedStep=newStepRecord;undoRepeatId=repeatId;render();storageNotice();
  announce(saved?message:"Changes are only in this session, not saved on this device. Export a backup before closing.");
  return true;
 }
@@ -476,28 +476,49 @@ function archiveKind(e){return e.kind==="date"?"date":e.bucket==="ideas"?"idea":
 function todayPickLabel(e,planned){
  return e.bucket==="long"?(planned?"Remove goal from Today":"Add goal to Today"):(planned?"Remove from Today":"Add to Today");
 }
-function canRepeatWeekly(e){
+function canRepeatTask(e){
  return e.bucket==="short"&&!e.kind&&!e.done&&!e.goalId&&!e.goalStep&&realDate(e.due);
 }
+function monthDay(value){return Number(value.slice(8))}
+function dateInMonth(year,month,anchor){
+ if(year<1||year>9999)return "";
+ const leap=year%4===0&&(year%100!==0||year%400===0);
+ const length=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31][month-1];
+ return String(year).padStart(4,"0")+"-"+String(month).padStart(2,"0")+"-"+String(Math.min(anchor,length)).padStart(2,"0");
+}
+function validMonthlyRepeat(e){
+ const anchor=e.monthlyRepeatDay;
+ return canRepeatTask(e)&&!e.weeklyRepeat&&Number.isInteger(anchor)&&anchor>=1&&anchor<=31&&
+  e.due===dateInMonth(Number(e.due.slice(0,4)),Number(e.due.slice(5,7)),anchor);
+}
+function nextMonthlyDue(due,today,anchor){
+ const after=due>today?due:today;
+ const year=Number(after.slice(0,4)),month=Number(after.slice(5,7));
+ const same=dateInMonth(year,month,anchor);
+ return same>after?same:month===12?dateInMonth(year+1,1,anchor):dateInMonth(year,month+1,anchor);
+}
+function repeatName(e){return e.monthlyRepeatDay!==undefined?"Monthly":e.weeklyRepeat===true?"Weekly":""}
 function nextWeeklyDue(due,today){
  const elapsed=Date.parse(today+"T00:00:00Z")-Date.parse(due+"T00:00:00Z");
  const weeks=Math.max(1,Math.floor(elapsed/604800000)+1);
  return shiftLocalDay(due,weeks*7);
 }
-function finishWeeklyTask(e){
- const today=dayKey(),due=nextWeeklyDue(e.due,today);
- if(!realDate(due)){announce("The next weekly date is out of range. Change the deadline or turn off repeat.");return false}
+function finishRepeatingTask(e){
+ const today=dayKey(),monthly=e.monthlyRepeatDay!==undefined,mode=repeatName(e).toLowerCase();
+ const due=monthly?nextMonthlyDue(e.due,today,e.monthlyRepeatDay):nextWeeklyDue(e.due,today);
+ if(!realDate(due)){announce("The next "+mode+" date is out of range. Change the deadline or turn off repeat.");return false}
  const step=firstStepText(e),cue=startCueText(e);
- const next={id:newId(),text:e.text,bucket:"short",done:false,created:Date.now(),due,weeklyRepeat:true,...(step?{firstStep:step}:{}),...(cue?{startCue:cue}:{})};
- const finished={...e,done:true,completedOn:today,weeklyRepeat:undefined};
- return save([next,...entries.map(item=>item.id===e.id?finished:item)],"Finished. Next due "+humanDate(due)+". Undo is available.",e.id,"Couldn’t finish this weekly task. Nothing changed.",false,next.id);
+ const repeat=monthly?{monthlyRepeatDay:e.monthlyRepeatDay,...(e.sourceIdeaId?{sourceIdeaId:e.sourceIdeaId}:{})}:{weeklyRepeat:true};
+ const next={id:newId(),text:e.text,bucket:"short",done:false,created:Date.now(),due,...repeat,...(step?{firstStep:step}:{}),...(cue?{startCue:cue}:{})};
+ const finished={...e,done:true,completedOn:today,weeklyRepeat:undefined,monthlyRepeatDay:undefined};
+ return save([next,...entries.map(item=>item.id===e.id?finished:item)],"Finished. Next due "+humanDate(due)+". Undo is available.",e.id,"Couldn’t finish this "+mode+" task. Nothing changed.",false,next.id);
 }
 const stepDoneMessage="Next step completed. The goal is still active. Undo is available.";
 function markDone(e){
  e=entries.find(item=>item.id===e.id&&!item.done);
  if(!e)return;
- if(e.weeklyRepeat===true&&canRepeatWeekly(e)){
-  if(finishWeeklyTask(e))get("undo-completion").focus(view==="short"?{preventScroll:true}:undefined);
+ if(repeatName(e)&&canRepeatTask(e)){
+  if(finishRepeatingTask(e))get("undo-completion").focus(view==="short"?{preventScroll:true}:undefined);
   return;
  }
  const kind=archiveKind(e);
@@ -611,7 +632,7 @@ function milestoneHistoryPanel(e){
     if(!prompt.childNodes.length||panel.isConnected===false||!entries.some(goal=>goal===e&&!goal.done))return;
     const next=history.filter((_,index)=>index!==i);
     if(save(entries.map(goal=>goal===e?{...goal,milestoneHistory:next.length?next:undefined}:goal),
-     "Past milestone removed.",undoDoneId,"Couldn’t remove this milestone. History is unchanged.",undoAddedStep,undoWeeklyId)){
+     "Past milestone removed.",undoDoneId,"Couldn’t remove this milestone. History is unchanged.",undoAddedStep,undoRepeatId)){
      const target=get(summary.id);
      if(target?.parentNode){target.parentNode.open=true;target.focus({preventScroll:true});}
      else (get("entry-"+e.id)??get("heading")).focus({preventScroll:true});
@@ -643,7 +664,7 @@ function milestoneEditor(e){
  const change=(fields,message)=>{
   if(!entries.some(goal=>goal===e&&!goal.done))return;
   if(save(entries.map(goal=>goal===e?{...goal,...fields}:goal),message,undoDoneId,
-   "Couldn’t save the milestone. Your changes are still here.",undoAddedStep,undoWeeklyId))
+   "Couldn’t save the milestone. Your changes are still here.",undoAddedStep,undoRepeatId))
    (get(summary.id)??get("entry-"+e.id)??get("heading")).focus();
  };
  const commit=()=>{
@@ -723,8 +744,31 @@ function dateForm({focusNewDate=false}={}){
  };
  return panel;
 }
-function weeklyRepeatBadge(){
- const badge=make("span","Repeats weekly");badge.className="today-tag";return badge;
+function taskRepeatBadge(e){
+ const badge=make("span","Repeats "+repeatName(e).toLowerCase());badge.className="today-tag";return badge;
+}
+function monthlyTaskControl(e,panel,summary){
+ const enabled=e.monthlyRepeatDay!==undefined,anchor=enabled?e.monthlyRepeatDay:monthDay(e.due);
+ const button=make("button",enabled?"Stop monthly repeat":"Repeat monthly");
+ button.type="button";button.id="monthly-toggle-"+e.id;
+ const next=nextMonthlyDue(e.due,dayKey(),anchor);
+ const help=make("p","Due on day "+anchor+" each month (last day in shorter months). "+
+  (next?"If finished now, next due "+humanDate(next)+".":"No later date is in range."));
+ help.id="monthly-help-"+e.id;help.className="quiet";
+ button.setAttribute("aria-describedby",help.id);
+ button.onclick=()=>{
+  const current=entries.find(item=>item===e);
+  if(!current||!canRepeatTask(current)||current.weeklyRepeat)return;
+  const upcoming=nextMonthlyDue(current.due,dayKey(),anchor);
+  if(!enabled&&!upcoming){announce("Choose an earlier deadline before turning on monthly repeat.");return}
+  if(update(e.id,{monthlyRepeatDay:enabled?undefined:anchor},
+   enabled?"Monthly repeat stopped.":"Monthly repeat is on. Next after completion: "+humanDate(upcoming)+".",
+   null,"Couldn’t save monthly repeat. Your task is unchanged.")){
+   const currentPanel=get(panel.id);if(currentPanel)currentPanel.open=true;
+   (get(button.id)??get(summary.id)??get("heading")).focus();
+  }
+ };
+ return {button,help};
 }
 function shortTaskOptions(e,card){
  const panel=make("details");panel.id="short-options-"+e.id;panel.className="short-task-options";panel.open=false;
@@ -732,7 +776,7 @@ function shortTaskOptions(e,card){
  const row=make("div");row.className="actions";
  row.append(editButton(e,card,true,panel),movePicker(e));
  panel.append(summary,row);
- if(canRepeatWeekly(e)){
+ if(canRepeatTask(e)&&e.monthlyRepeatDay===undefined){
   const button=make("button",e.weeklyRepeat?"Stop weekly repeat":"Repeat weekly");
   button.type="button";button.id="weekly-toggle-"+e.id;
   const help=make("p","After you finish this task, the next one is due on the same weekday. It won’t be added to your priorities.");
@@ -740,7 +784,7 @@ function shortTaskOptions(e,card){
   button.setAttribute("aria-describedby",help.id);
   button.onclick=()=>{
    const current=entries.find(item=>item===e);
-   if(!current||!canRepeatWeekly(current))return;
+   if(!current||!canRepeatTask(current))return;
    const enabled=!current.weeklyRepeat;
    if(enabled&&!realDate(nextWeeklyDue(current.due,dayKey()))){announce("Choose an earlier deadline before turning on weekly repeat.");return}
    if(update(e.id,{weeklyRepeat:enabled?true:undefined},enabled?"Weekly repeat is on.":"Weekly repeat stopped.",null,"Couldn’t save weekly repeat. Your task is unchanged.")){
@@ -748,6 +792,10 @@ function shortTaskOptions(e,card){
     (get(button.id)??get(summary.id)??get("heading")).focus();
    }
   };
+  row.append(button);panel.append(help);
+ }
+ if(canRepeatTask(e)&&!e.weeklyRepeat){
+  const {button,help}=monthlyTaskControl(e,panel,summary);
   row.append(button);panel.append(help);
  }
  return panel;
@@ -997,12 +1045,12 @@ function movePicker(e,review=false,card=null){
   if(!dest||dest===e.bucket)return;
   const parking=dest==="ideas",clears=parking&&planDays(e).some(day=>day>=dayKey());
   const patch=parking||e.bucket==="ideas"?{plannedFor:"",extraPlanFor:undefined,todayRank:undefined,extraPlanRank:undefined}:{};
-  const stopWeekly=e.weeklyRepeat===true&&dest!=="short";
-  if(stopWeekly)patch.weeklyRepeat=undefined;
+  const stoppedRepeat=dest!=="short"?repeatName(e):"";
+  if(stoppedRepeat){patch.weeklyRepeat=undefined;patch.monthlyRepeatDay=undefined}
   const nextId=review?reviewNextId(e.id):null;
   if(review)inboxReviewOpen=true;
   const open=openIdeaAs&&(dest==="short"||dest==="long");
-  if(!update(e.id,{bucket:dest,...patch},(parking?(clears?"Saved in Ideas and removed from your plans.":"Saved in Ideas."):"Moved to "+labels[dest]+".")+(stopWeekly?" Weekly repeat stopped.":""),null,review?"Couldn’t move this note. The Inbox is unchanged.":open?"Couldn’t move this idea. The idea is unchanged.":"")){picker.value=review?"":e.bucket;return}
+  if(!update(e.id,{bucket:dest,...patch},(parking?(clears?"Saved in Ideas and removed from your plans.":"Saved in Ideas."):"Moved to "+labels[dest]+".")+(stoppedRepeat?" "+stoppedRepeat+" repeat stopped.":""),null,review?"Couldn’t move this note. The Inbox is unchanged.":open?"Couldn’t move this idea. The idea is unchanged.":"")){picker.value=review?"":e.bucket;return}
   if(open){
    const moved=entries.find(item=>item.id===e.id);
    if(moved){openSavedItem(moved,searchReturnId===e.id);return}
@@ -1043,7 +1091,7 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false,c
   function stageDate(){
    if(!realDate(date.value)||date.value===e.due){clearDraft();notice.textContent="";return}
    deadlineDraft={id:e.id,original:e.due,value:date.value,source};
-   notice.textContent=humanDate(date.value)+" selected. Save deadline to apply.";
+   notice.textContent=humanDate(date.value)+" selected. Save deadline to apply."+(e.monthlyRepeatDay!==undefined?" Monthly repeat will use day "+monthDay(date.value)+".":"");
   }
   if(date.value!==e.due)stageDate();
   function previewDate(value){date.value=value;stageDate()}
@@ -1055,8 +1103,13 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false,c
    if(value===e.due){close();return}
    if(inLater)laterDatesOpen=true;
    if(source==="inbox")inboxReviewOpen=true;
-   const stopWeekly=!value&&e.weeklyRepeat===true;
-   if(!update(e.id,{due:value,...(stopWeekly?{weeklyRepeat:undefined}:{})},value?(e.due?"Deadline moved to ":"Deadline set for ")+humanDate(value)+".":stopWeekly?"Deadline cleared. Weekly repeat stopped.":"Deadline cleared.",null,"Deadline not saved. Your original date is unchanged. Try again.")){
+   const mode=repeatName(e);
+   const repeatPatch=value?(mode==="Monthly"?{monthlyRepeatDay:monthDay(value)}:{}):
+    {weeklyRepeat:undefined,monthlyRepeatDay:undefined};
+   const repeatNote=mode?(!value?" "+mode+" repeat stopped.":mode==="Monthly"?" Monthly repeat now uses day "+monthDay(value)+".":""):"";
+   if(!update(e.id,{due:value,...repeatPatch},
+    (value?(e.due?"Deadline moved to ":"Deadline set for ")+humanDate(value)+".":"Deadline cleared.")+repeatNote,
+    null,"Deadline not saved. Your original date is unchanged. Try again.")){
     notice.textContent=get("status").textContent;return;
    }
    clearDraft();
@@ -1407,7 +1460,7 @@ function goalNextHandoff(today){
    if(!value||value.length>200){notice.textContent="Write a next step of 1 to 200 characters.";input.focus();return}
    if(value===original||linkedStep({...goal,nextStep:value,nextStepTaskId:undefined})?.done){notice.textContent="Write a different action. That step is already complete.";input.focus();return}
    const next=entries.map(e=>e.id===goal.id?{...e,nextStep:value,nextStepTaskId:undefined}:e);
-   if(!save(next,"New next step saved for the goal. The finished step is still in its history.",undoDoneId,"Couldn’t save the next step. Your draft is still here.",undoAddedStep,undoWeeklyId)){
+   if(!save(next,"New next step saved for the goal. The finished step is still in its history.",undoDoneId,"Couldn’t save the next step. Your draft is still here.",undoAddedStep,undoRepeatId)){
     notice.textContent=get("status").textContent;return;
    }
    if(goalNextDraft?.id===goal.id)goalNextDraft=null;
@@ -1518,7 +1571,7 @@ function overdueReviewPanel(today,tasks){
  if(note){note.setAttribute("aria-controls",line.id);panel.append(note)}
  const meta=make("div");meta.className="meta deadline-meta";
  meta.append(make("span","Was due "),deadlineToggle(e,panel,{source:"overdue-review",canSave:currentDay,afterSave:focusTitle}));
- if(e.weeklyRepeat===true)meta.append(weeklyRepeatBadge());
+ if(repeatName(e))meta.append(taskRepeatBadge(e));
  const planned=[isPriorityOn(e,today)?"On Today":"",isPriorityOn(e,tomorrowKey())?"In tomorrow’s plan":""].filter(Boolean);
  for(const text of planned){const badge=make("span",text);badge.className="today-tag";meta.append(badge)}
  panel.append(meta);
@@ -1593,7 +1646,7 @@ function todayView(root){
     due.textContent=(e.due<today?"Overdue · ":e.due===today?"Due today · ":e.due===tomorrow?"Due tomorrow · ":"Due · ")+humanDate(e.due);
     due.className=e.due<today?"overdue":"meta";
    }
-   if(e.weeklyRepeat===true)due.append(weeklyRepeatBadge());
+   if(repeatName(e))due.append(taskRepeatBadge(e));
    card.append(due);
   }
   const step=kind==="goal"&&e.nextStep?linkedStep(e):null;
@@ -1987,7 +2040,7 @@ function ideaActionLauncher(idea,card){
    const existing=entries.find(e=>isIdeaAction(e,idea.id)&&!e.done&&normalize(e.text)===normalize(text));
    if(existing){status.textContent="That action is already open for this idea.";openExisting.hidden=false;openExisting.onclick=()=>openSavedItem(existing);return}
    const task={id:newId(),text,bucket:"short",done:false,created:Date.now(),due,sourceIdeaId:idea.id};
-   if(!save([task,...entries],"Linked task saved to Short-term. The idea is unchanged.",undoDoneId,"Couldn’t save the task. Your draft is still here.",undoAddedStep,undoWeeklyId)){
+   if(!save([task,...entries],"Linked task saved to Short-term. The idea is unchanged.",undoDoneId,"Couldn’t save the task. Your draft is still here.",undoAddedStep,undoRepeatId)){
     status.textContent=get("status").textContent;return;
    }
    openSavedItem(task);
@@ -2281,8 +2334,9 @@ function taskGoalControl(task,available){
   const id=select.value;
   if(id===(task.goalId??""))return;
   if(id&&!available.some(goal=>goal.id===id)){select.value=task.goalId??"";return}
-  const stopWeekly=Boolean(id&&task.weeklyRepeat===true);
-  const saved=update(task.id,{goalId:id||undefined,...(stopWeekly?{weeklyRepeat:undefined}:{})},stopWeekly?"Task linked to goal. Weekly repeat stopped.":id?"Task linked to goal.":"Task unlinked from goal.",null,stopWeekly?"Couldn’t link this task. Weekly repeat is unchanged.":"");
+  const stoppedRepeat=id?repeatName(task):"";
+  const repeatPatch=stoppedRepeat?{weeklyRepeat:undefined,monthlyRepeatDay:undefined}:{};
+  const saved=update(task.id,{goalId:id||undefined,...repeatPatch},stoppedRepeat?"Task linked to goal. "+stoppedRepeat+" repeat stopped.":id?"Task linked to goal.":"Task unlinked from goal.",null,stoppedRepeat?"Couldn’t link this task. "+stoppedRepeat+" repeat is unchanged.":"");
   if(saved)(get(summary.id)??get("entry-"+task.id))?.focus();
   else select.value=task.goalId??"";
  };
@@ -2336,7 +2390,7 @@ function goalIdeaReferences(goal,entryIndex,liveIdeas){
  function persist(next,message){
   if(panel.isConnected===false||!entries.some(e=>e===goal&&!e.done))return false;
   const saved=withGoalReferencesOpen(goal.id,()=>save(entries.map(e=>e===goal?{...e,referenceIdeaIds:next.length?next:undefined}:e),
-   message,undoDoneId,"Couldn’t save the idea references. Nothing changed.",undoAddedStep,undoWeeklyId));
+   message,undoDoneId,"Couldn’t save the idea references. Nothing changed.",undoAddedStep,undoRepeatId));
   if(saved)(get(summary.id)??get("entry-"+goal.id)??get("heading")).focus({preventScroll:true});
   else error.textContent=get("status").textContent;
   return saved;
@@ -2484,7 +2538,7 @@ function goalProgressLog(goal){
   let saved;
   try{
    saved=save(entries.map(e=>e===goal?{...e,progressNotes:next.length?next:undefined}:e),
-    message,undoDoneId,"Couldn’t save the progress log. Your draft is still here.",undoAddedStep,undoWeeklyId);
+    message,undoDoneId,"Couldn’t save the progress log. Your draft is still here.",undoAddedStep,undoRepeatId);
   }finally{reopenGoalLog=null}
   if(saved)(get(summary.id)??get("entry-"+goal.id)??get("heading")).focus({preventScroll:true});
   return saved;
@@ -2792,7 +2846,7 @@ function inboxBatchForm(){
   if(!selected.length||selected.length!==state.ids.size||!["short","ideas"].includes(dest)||(dest==="ideas"&&selected.some(protectsIdea))){refresh();return}
   const picked=new Set(selected.map(e=>e.id));
   inboxBatch=null;
-  if(!save(entries.map(e=>picked.has(e.id)?{...e,bucket:dest}:e),"Moved "+selected.length+" to "+labels[dest]+".",undoDoneId,"Couldn’t save this move. Nothing was moved.",undoAddedStep,undoWeeklyId)){inboxBatch=state;return}
+  if(!save(entries.map(e=>picked.has(e.id)?{...e,bucket:dest}:e),"Moved "+selected.length+" to "+labels[dest]+".",undoDoneId,"Couldn’t save this move. Nothing was moved.",undoAddedStep,undoRepeatId)){inboxBatch=state;return}
   (get("inbox-batch-start")??get("heading")).focus();
  };
  form.append(title,hint,options,readout,list,actions);refresh();
@@ -2885,7 +2939,7 @@ function render(openNoteId=null){
  card.append(meta);
  const ideaTopic=ideaTopicText(e);
  if(ideaTopic){const line=make("p","Topic: "+ideaTopic);line.className="quiet idea-topic-line";card.append(line)}
- if(shortDue){meta.textContent=late?"Overdue · ":"Due · ";meta.append(deadlineToggle(e,card,{source:"short"}));if(e.weeklyRepeat===true)meta.append(weeklyRepeatBadge())}
+ if(shortDue){meta.textContent=late?"Overdue · ":"Due · ";meta.append(deadlineToggle(e,card,{source:"short"}));if(repeatName(e))meta.append(taskRepeatBadge(e))}
  const actions=make("div");actions.className="actions";{const kind=archiveKind(e);const done=make("button",e.done?"Restore":kind?"Archive "+kind:e.bucket==="long"?"Complete goal":"Mark done");if(kind==="idea")done.className="archive-idea";else if(!e.done&&e.bucket==="long")done.className="whole-goal-action";done.onclick=()=>{if(e.done){restore(e);get("heading").focus()}else markDone(e)};actions.append(done)}if(!shortTask)actions.append(editButton(e,card,!e.done&&e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")));
  if(!e.done&&e.kind==="date"){
   const displayed=shownDate(e);
@@ -3013,10 +3067,14 @@ function render(openNoteId=null){
 }
 get("undo-completion").onclick=()=>{
  const item=entries.find(e=>e.id===undoDoneId&&e.done);if(!item)return;
- if(undoWeeklyId){
-  const next=entries.find(e=>e.id===undoWeeklyId);
+ if(undoRepeatId){
+  const next=entries.find(e=>e.id===undoRepeatId);
   if(!next){announce("Couldn’t find the future occurrence. Nothing changed.");return}
-  if(save(entries.filter(e=>e.id!==next.id).map(e=>e.id===item.id?{...e,done:false,completedOn:undefined,weeklyRepeat:true}:e),"Weekly completion undone.",null,"Couldn’t undo the weekly completion. Nothing changed.")){
+  const mode=repeatName(next);
+  if(!mode){announce("The future occurrence changed. Nothing was undone.");return}
+  const repeat=mode==="Monthly"?{monthlyRepeatDay:next.monthlyRepeatDay}:{weeklyRepeat:true};
+  if(save(entries.filter(e=>e.id!==next.id).map(e=>e.id===item.id?{...e,done:false,completedOn:undefined,...repeat}:e),
+   mode+" completion undone.",null,"Couldn’t undo the "+mode.toLowerCase()+" completion. Nothing changed.")){
    (get("entry-"+item.id)??get("priority-"+item.id)??get("heading")).focus();
   }
  }else if(undoAddedStep){

@@ -5124,3 +5124,76 @@ test('making a task does not lose the source or draft when a newer tab changed s
  assert.equal(app.heading(),'Ideas');assert.equal(field.value,'Measure from the sill');
  assert.match(app.entryNode('idea-action-status-seed-idea').textContent,/load latest/i);
 });
+
+test('monthly repeat has a next-date preview and must be chosen explicitly on a dated task',()=>{
+ const a=row('rent',{bucket:'short',due:'2027-01-31',plannedFor:today});
+ const weekly=row('weekly',{bucket:'short',due:today,weeklyRepeat:true}),undated=row('undated',{bucket:'short'});
+ const app=load([a,weekly,undated]);app.tab('Short-term · 3');
+ const repeat=app.entryNode('monthly-toggle-rent');assert.ok(repeat);
+ assert.match(app.entryNode('monthly-help-rent').textContent,/Feb 28/);
+ assert.equal(app.entryNode('monthly-toggle-undated'),undefined);
+ assert.equal(app.entryNode('monthly-toggle-weekly'),undefined);
+ assert.deepEqual(app.writes,[]);
+ repeat.onclick();
+ assert.deepEqual(app.stored(),[{...a,monthlyRepeatDay:31},weekly,undated]);
+ assert.equal(app.entryNode('weekly-toggle-rent'),undefined);
+ assert.ok(app.nodes('span').includes('Repeats monthly'));
+ app.entryNode('monthly-toggle-rent').onclick();
+ assert.deepEqual(app.stored(),[a,weekly,undated]);
+});
+
+test('monthly completion clamps January 31 to February, then returns to the 31st',()=>{
+ const a=row('rent',{text:'Pay rent',bucket:'short',due:'2027-01-31',plannedFor:'2027-01-31',extraPlanFor:'2027-02-01',monthlyRepeatDay:31,firstStep:'Open bank',startCue:'After breakfast',sourceIdeaId:'original'});
+ const app=load([a],{now:[2027,0,31,12]});
+ app.clickInPriority(a.text,'Mark done');
+ const records=app.stored(),next=records.find(e=>!e.done);
+ assert.equal(records.length,2);
+ assert.equal(next.due,'2027-02-28');
+ assert.equal(next.monthlyRepeatDay,31);
+ assert.equal(next.plannedFor,undefined);
+ assert.equal(next.extraPlanFor,undefined);
+ assert.equal(next.firstStep,'Open bank');
+ assert.equal(next.startCue,'After breakfast');
+ assert.equal(next.sourceIdeaId,'original');
+ assert.equal(records.find(e=>e.done).monthlyRepeatDay,undefined);
+ app.undo();assert.deepEqual(app.stored(),[a]);
+ const later=load(records,{now:[2027,1,28,12]});later.tab('Short-term · 1');later.click('Mark done');
+ assert.equal(later.stored().find(e=>!e.done)?.due,'2027-03-31');
+});
+
+test('monthly repeats survive normal backup import and skip elapsed months on a leap year',async()=>{
+ const a=row('monthly',{bucket:'short',due:'2027-10-31',monthlyRepeatDay:31});
+ const app=load([],{now:[2028,1,28,12]});
+ await app.importRows([a]);assert.deepEqual(app.stored(),[a]);
+ app.tab('Short-term · 1');app.click('Mark done');
+ const next=app.stored().filter(e=>!e.done);
+ assert.equal(next.length,1);assert.equal(next[0].due,'2028-02-29');
+});
+
+test('changing a monthly deadline resets its anchor and clearing it stops repeat',()=>{
+ const a=row('rent',{bucket:'short',due:'2027-02-28',monthlyRepeatDay:31});
+ const app=load([a]);app.tab('Short-term · 1');app.openShortDeadline(a.id);
+ app.setField('short-deadline-day-rent','2027-02-25');app.saveShortDeadline(a.id);
+ assert.deepEqual(app.stored(),[{...a,due:'2027-02-25',monthlyRepeatDay:25}]);
+ app.openShortDeadline(a.id);app.click('Clear deadline');
+ const {monthlyRepeatDay,...oneOff}=a;
+ assert.deepEqual(app.stored(),[{...oneOff,due:''}]);
+});
+
+test('moving or linking a monthly task stops repeat rather than leaving hidden recurrence',()=>{
+ const a=row('rent',{bucket:'short',due:today,monthlyRepeatDay:9}),g=row('g',{bucket:'long'});
+ const app=load([a,g]);app.tab('Short-term · 1');app.linkTask(a.id,g.id);
+ assert.equal(app.stored().find(e=>e.id===a.id).monthlyRepeatDay,undefined);
+ const other=load([a]);other.tab('Short-term · 1');
+ const move=other.entryNode('short-options-rent').childNodes[1].childNodes.find(n=>n.tag==='select');
+ assert.ok(move);move.value='inbox';move.onchange();
+ assert.equal(other.stored()[0].bucket,'inbox');
+ assert.equal(other.stored()[0].monthlyRepeatDay,undefined);
+});
+
+test('a failed monthly completion does not write a future task or expose Undo',()=>{
+ const a=row('rent',{bucket:'short',due:today,monthlyRepeatDay:9,plannedFor:today});
+ const app=load([a],{failPrimary:true});app.clickInPriority(a.text,'Mark done');
+ assert.deepEqual(app.stored(),[a]);assert.deepEqual(app.writes,[]);
+ assert.equal(app.undoVisible(),false);assert.match(app.status(),/monthly task/i);
+});
