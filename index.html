@@ -31,6 +31,12 @@
 .goal-history ul{margin:0 0 4px;padding-inline-start:1.25em}
 .goal-history li{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .goal-history small{display:block;color:var(--sub)}
+.goal-log textarea{box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:6em;font-size:16px;resize:vertical}
+.goal-log form label{display:block;color:var(--sub);margin:4px 0}
+.goal-log button{min-height:44px;white-space:normal}
+.goal-log li+li{border-top:1px solid var(--line);padding-top:8px}
+.goal-log .goal-log-editors{margin-block:7px 14px}
+
 .related-goal{margin-top:7px;min-width:0}
 .related-goal summary{color:var(--blue);font-size:.9rem;cursor:pointer;min-height:44px;padding-block:10px;overflow-wrap:anywhere}
 .related-goal select{width:100%;min-width:0;min-height:44px;font-size:16px}
@@ -1819,6 +1825,119 @@ function openGoalTasks(goal,steps,beforeChoose){
  }
  panel.append(list);return panel;
 }
+const PROGRESS_LIMIT=80,PROGRESS_CHARS=600;
+let reopenGoalLog=null;
+function readableGoalNotes(notes){
+ if(notes===undefined)return [];
+ if(!Array.isArray(notes))return null;
+ const ids=new Set();
+ for(const note of notes){
+  if(!note||typeof note.id!=="string"||!note.id||ids.has(note.id)||!realDate(note.date)||
+     typeof note.text!=="string"||!note.text.trim()||note.text.length>PROGRESS_CHARS)return null;
+  ids.add(note.id);
+ }
+ return notes;
+}
+function goalProgressLog(goal){
+ const notes=readableGoalNotes(goal.progressNotes);
+ if(goal.done&&notes?.length===0)return null;
+ const panel=make("details");panel.id="goal-log-"+goal.id;panel.className="goal-history goal-log";panel.open=reopenGoalLog===goal.id;
+ const summary=make("summary","Progress log"+(notes?.length?" · "+notes.length:""));
+ summary.id="goal-log-summary-"+goal.id;panel.append(summary);
+ if(!notes){
+  const warning=make("p","The saved progress log couldn’t be read. Its original data is still in your backup.");
+  warning.className="quiet";panel.append(warning);return panel;
+ }
+ const ordered=[...notes].sort((a,b)=>b.date.localeCompare(a.date));
+ const choices=make("div");choices.className="goal-log-editors";
+ const field=make("textarea"),form=make("form"),label=make("label");
+ let editing=null,removing=null;
+ function persist(next,message){
+  if(panel.isConnected===false||!entries.some(e=>e===goal&&!e.done&&e.bucket==="long"))return false;
+  reopenGoalLog=goal.id;
+  let saved;
+  try{
+   saved=save(entries.map(e=>e===goal?{...e,progressNotes:next.length?next:undefined}:e),
+    message,undoDoneId,"Couldn’t save the progress log. Your draft is still here.",undoAddedStep,undoWeeklyId);
+  }finally{reopenGoalLog=null}
+  if(saved)(get(summary.id)??get("entry-"+goal.id)??get("heading")).focus({preventScroll:true});
+  return saved;
+ }
+ function button(label,fn){
+  const target=make("button",label);target.type="button";target.onclick=fn;return target;
+ }
+ function canSwitch(){
+  if(field.value!==(editing?.text??"")){
+   announce("Save or cancel your progress note draft first.");field.focus();return false;
+  }
+  return true;
+ }
+ const saveButton=make("button");saveButton.type="submit";
+ const cancel=button("Cancel note draft",()=>showEditor(null));
+ const fallback=make("p","To add a note, remove an older one from this full log.");fallback.className="quiet";
+ function showEditor(note,focus=true){
+  removing=null;editing=note;
+  label.textContent=note?"Edit progress note":"Add a progress note";
+  saveButton.textContent=note?"Save note changes":"Save progress note";
+  field.value=note?.text??"";cancel.hidden=!note;
+  if(!note&&notes.length>=PROGRESS_LIMIT){
+   choices.replaceChildren(fallback);if(focus)summary.focus();
+  }else{
+   choices.replaceChildren(form);if(focus)field.focus();
+  }
+ }
+ if(!goal.done){
+  const hint=make("p","Log what changed or what got in the way. This won’t change your next step.");hint.className="quiet";
+  panel.append(hint,choices);
+  form.id="goal-log-form-"+goal.id;field.id="goal-log-note-"+goal.id;
+  label.htmlFor=field.id;field.maxLength=PROGRESS_CHARS;field.rows=3;field.required=true;
+  field.placeholder="What changed?";
+  const actions=make("div");actions.className="actions";actions.append(saveButton,cancel);
+  form.append(label,field,actions);
+  form.onsubmit=event=>{
+   event.preventDefault();
+   const text=field.value.trim();
+   if(!text||text.length>PROGRESS_CHARS){announce("Write a progress note of up to "+PROGRESS_CHARS+" characters.");field.focus();return;}
+   if(editing){
+    if(text===editing.text){showEditor(null);return;}
+    persist(notes.map(note=>note===editing?{...note,text}:note),"Progress note updated.");
+   }else if(notes.length<PROGRESS_LIMIT){
+    persist([{id:newId(),date:dayKey(),text},...notes],"Progress note saved.");
+   }
+  };
+  field.oninput=()=>{cancel.hidden=!(editing||field.value)};
+  showEditor(null,false);
+ }
+ if(ordered.length){
+  const list=make("ul");
+  for(const note of ordered){
+   const item=make("li",note.text);
+   // Use a year when the log spans calendar years.
+   item.append(make("small",humanDate(note.date)));
+   if(!goal.done){
+    const actions=make("div");actions.className="actions";
+    let edit=button("Edit progress note",()=>{if(canSwitch())showEditor(note)});
+    let remove=button("Remove progress note",()=>{
+     if(!canSwitch())return;
+     removing=note;
+     const confirm=button("Remove this note",()=>{
+      if(removing!==note)return;
+      persist(notes.filter(existing=>existing!==note),"Progress note removed.");
+     });
+     const keep=button("Keep note",()=>{showEditor(null,false);remove.focus()});
+     const prompt=make("p","Remove this progress note? Your goal and next step will stay as they are.");
+     choices.replaceChildren(prompt,confirm,keep);keep.focus();
+    });
+    edit.setAttribute("aria-label","Edit progress note, "+humanDate(note.date)+": "+note.text.slice(0,40));
+    remove.setAttribute("aria-label","Remove progress note, "+humanDate(note.date)+": "+note.text.slice(0,40));
+    actions.append(edit,remove);item.append(actions);
+   }
+   list.append(item);
+  }
+  panel.append(list);
+ }
+ return panel;
+}
 function goalHistory(steps){
  const panel=make("details");panel.className="goal-history";
  panel.append(make("summary","Completed steps · "+steps.length));
@@ -2169,6 +2288,7 @@ function render(openNoteId=null){
   card.append(relatedTaskEditor(e));
   if(linked?.done.length)card.append(goalHistory(linked.done));
  }
+ if(e.bucket==="long"){const progress=goalProgressLog(e);if(progress)card.append(progress)}
  (groups?.get(e)??get("entries")).append(card)}
 }
 get("undo-completion").onclick=()=>{

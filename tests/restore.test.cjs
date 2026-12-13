@@ -8,7 +8,7 @@ class Node {
  append(...children){for(const child of children){child.remove();child.parentNode=this;this.childNodes.push(child)}}
  insertBefore(child,before){child.remove();const i=this.childNodes.indexOf(before);assert.ok(i>=0);child.parentNode=this;this.childNodes.splice(i,0,child)}
  contains(node){return this===node||this.childNodes.some(c=>c.contains(node))}
- replaceChildren(){for(const child of this.childNodes)child.parentNode=null;this.childNodes=[]}
+ replaceChildren(...children){for(const child of this.childNodes)child.parentNode=null;this.childNodes=[];this.append(...children)}
  setAttribute(){}
  focus(options){this.focused=true;this.focusOptions=options}
  select(){this.selected=true}
@@ -18,7 +18,7 @@ class Node {
 function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,failPrimary=false,failDraft=()=>false,clipboard=null,now=[2026,11,9,12]}={}){
  const ids=new Map(), documentListeners=new Map(), windowListeners=new Map();
  const doc={body:new Node("body"),getElementById:null,createElement:tag=>new Node(tag),hidden:false,activeElement:null,addEventListener(type,fn){documentListeners.set(type,fn)}};
- const get=id=>{if(((id==='short-filter'||id==='search-query'||id.startsWith('search-result-')||id.startsWith('focus-'))||id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id==='review-inbox-summary'||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-')||id.startsWith('tomorrow-order-')||id.startsWith('tomorrow-first-')||id.startsWith('today-deadline-card-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
+ const get=id=>{if(((id==='short-filter'||id==='search-query'||id.startsWith('search-result-')||id.startsWith('focus-')||id.startsWith('goal-log-summary-'))||id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id==='review-inbox-summary'||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-')||id.startsWith('tomorrow-order-')||id.startsWith('tomorrow-first-')||id.startsWith('today-deadline-card-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
  const find=(parent,fn)=>parent.childNodes.flatMap(child=>[...(fn(child)?[child]:[]),...find(child,fn)]);
  const primary="quick-capture-v1", recovery=primary+"-recovery";
  const store=sharedStore??new Map([[primary,raw]]), writes=[], downloads=[];if(previousRecovery!==null)store.set(recovery,previousRecovery);
@@ -4175,4 +4175,83 @@ test('portable Today refuses to copy yesterday’s open preview after midnight',
  assert.deepEqual(copied,[]);
  assert.match(openPortableToday(app).value,/New choice/);
  assert.doesNotMatch(app.entryNode('today-plan-text').value,/Old choice/);
+});
+
+function goalLogApp(rows,settings){
+ const app=load(rows,settings);
+ app.tab('Long-term · 1');
+ return app;
+}
+function submitProgress(app,goal,value){
+ const field=app.entryNode('goal-log-note-'+goal),form=app.entryNode('goal-log-form-'+goal);
+ assert.ok(field&&form,'progress note form');
+ field.value=value;
+ form.onsubmit({preventDefault(){}});
+}
+test('goal progress records a dated local note without changing the goal or adding tasks or Today rows',()=>{
+ const goal=row('Garden',{bucket:'long',nextStep:'Measure bed',milestone:'First planting',due:'2026-12-14'});
+ const task=row('Buy seeds',{bucket:'short',goalId:goal.id,plannedFor:today});
+ const app=goalLogApp([goal,task]);
+ const log=app.entryNode('goal-log-Garden');
+ assert.ok(log,'progress log');
+ assert.equal(log.open,false);
+ submitProgress(app,goal.id,' Measured the yard.\nOne side is shady. ');
+ const [saved,unchanged]=app.stored(),[note]=saved.progressNotes;
+ assert.equal(note.date,today);
+ assert.equal(note.text,'Measured the yard.\nOne side is shady.');
+ assert.deepEqual({...saved,progressNotes:undefined},{...goal,progressNotes:undefined});
+ assert.deepEqual(unchanged,task);
+ assert.equal(app.entryNode('goal-log-Garden').open,true);
+ app.tab('Today');
+ assert.doesNotMatch(app.nodes('p').join('\n'),/Measured the yard/);
+ assert.equal(app.stored().length,2);
+});
+test('progress log reloads and leaves completion and restore separate from notes',()=>{
+ const goal=row('Garden',{bucket:'long',progressNotes:[{id:'n1',date:yesterday,text:'Old sample'},{id:'n2',date:today,text:'New sample'}]});
+ const app=goalLogApp([goal]);
+ assert.deepEqual(app.nodes('li').filter(n=>/sample/.test(n)),['New sample','Old sample']);
+ app.click('Complete goal');
+ app.tab('Done · 1');
+ assert.deepEqual(app.nodes('li').filter(n=>/sample/.test(n)),['New sample','Old sample']);
+ assert.equal(app.entryNode('goal-log-form-Garden'),undefined);
+ app.click('Restore');
+ assert.deepEqual(app.stored()[0].progressNotes,goal.progressNotes);
+});
+test('progress log edits preserve the recorded day and removal requires a second click',()=>{
+ const note={id:'n1',date:yesterday,text:'Original note'};
+ const app=goalLogApp([row('Garden',{bucket:'long',progressNotes:[note]})]);
+ app.click('Edit progress note');
+ submitProgress(app,'Garden','Revised note');
+ assert.deepEqual(app.stored()[0].progressNotes,[{...note,text:'Revised note'}]);
+ app.click('Remove progress note');
+ assert.equal(app.stored()[0].progressNotes.length,1);
+ app.click('Keep note');
+ assert.equal(app.stored()[0].progressNotes.length,1);
+ app.click('Remove progress note');
+ app.click('Remove this note');
+ assert.equal(app.stored()[0].progressNotes,undefined);
+ assert.ok(app.entryNode('goal-log-form-Garden'));
+});
+test('progress log retains the draft on a device storage failure',()=>{
+ const goal=row('Garden',{bucket:'long'});
+ const app=goalLogApp([goal],{failPrimary:true});
+ submitProgress(app,'Garden','Keep this draft');
+ assert.equal(app.entryNode('goal-log-note-Garden').value,'Keep this draft');
+ assert.deepEqual(app.stored(),[goal]);
+ assert.match(app.status(),/draft is still here/);
+});
+test('goal progress survives an export and import and invalid note data does not hide the goal',async()=>{
+ const goal=row('Garden',{bucket:'long',progressNotes:[{id:'n1',date:yesterday,text:'Restore this note'}]});
+ const source=goalLogApp([goal]);
+ source.exportEntries();
+ const target=load([]);
+ await target.importRows(JSON.parse(await source.downloads[0].text()));
+ assert.deepEqual(target.stored(),[goal]);
+ target.tab('Long-term · 1');
+ assert.equal(target.nodes('li').includes('Restore this note'),true);
+ const broken={...goal,progressNotes:[{id:'n1',date:'bad',text:'Keep this original'}]};
+ const safe=goalLogApp([broken]);
+ assert.equal(safe.entryNode('goal-log-form-Garden'),undefined);
+ assert.equal(safe.nodes('p').includes('The saved progress log couldn’t be read. Its original data is still in your backup.'),true);
+ assert.deepEqual(safe.stored(),[broken]);
 });
