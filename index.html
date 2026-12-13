@@ -51,6 +51,15 @@
 .related-goal summary{color:var(--blue);font-size:.9rem;cursor:pointer;min-height:44px;padding-block:10px;overflow-wrap:anywhere}
 .related-goal select{width:100%;min-width:0;min-height:44px;font-size:16px}
 .start-cue-line{overflow-wrap:anywhere}
+.goal-overview-tools{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-block:4px 8px}
+.goal-overview-tools button,.goal-overview-tools select{min-height:44px;max-width:100%;min-width:0;overflow-wrap:anywhere}
+.goal-overview-tools select{font-size:16px}
+.goal-overview-list{list-style:none;margin:0;padding:0}
+.goal-overview-list li{margin:6px 0}
+.goal-overview-card{padding:8px 12px}
+.goal-overview-card .goal-overview-open{display:block;width:100%;min-height:44px;padding:5px 0;border:0;background:transparent;text-align:start;white-space:normal;overflow-wrap:anywhere}
+.goal-overview-card p{margin:0 0 4px;overflow-wrap:anywhere}
+
 .ideas-topics{display:flex;align-items:center;flex-wrap:wrap;gap:5px 9px;margin:7px 0 10px}
 .ideas-topics select{min-height:44px;min-width:0;max-width:100%;font-size:16px}
 .idea-topic-line{overflow-wrap:anywhere}
@@ -1177,7 +1186,7 @@ function weeklyReview(today){
   const goals=entries.filter(e=>{
    if(e.done||e.bucket!=="long"||e.hideGoalPreview===true)return false;
    const step=linkedStep(e);
-   return !e.nextStep?.trim()||(e.nextStepTaskId&&!step)||step?.done;
+   return goalNeedsNextStep(e,step);
   }).sort((a,b)=>b.created-a.created).map(e=>({e,caption:"Open goal to choose a next step"}));
   function list(id,rows){
    const ul=make("ul");ul.className="weekly-list";
@@ -2286,6 +2295,75 @@ function goalPreviewOrderButton(e,first){
  };
  return button;
 }
+let goalOverviewOpen=false,goalOverviewSelected=null,goalOverviewFilter="all";
+function goalNeedsNextStep(goal,step){
+ return !goal.nextStep?.trim()||Boolean(goal.nextStepTaskId&&!step)||Boolean(step?.done);
+}
+function openGoalOverviewButton(){
+ const button=make("button","Goal overview");button.id="goal-overview-start";button.type="button";
+ button.onclick=()=>{
+  goalOverviewOpen=true;goalOverviewSelected=null;render();
+  (get("goal-overview-filter")??get("heading")).focus({preventScroll:true});
+ };
+ const tools=make("div");tools.className="goal-overview-tools";tools.append(button);return tools;
+}
+function backToGoalOverview(){
+ const back=make("button","Back to goal overview");back.type="button";back.id="goal-overview-back";
+ back.onclick=()=>{
+  const selected=goalOverviewSelected;goalOverviewSelected=null;render();
+  (get("goal-overview-open-"+selected)??get("goal-overview-filter")??get("heading")).focus({preventScroll:true});
+ };
+ const tools=make("div");tools.className="goal-overview-tools";tools.append(back);return tools;
+}
+function renderGoalOverview(root,goals){
+ const tools=make("div");tools.className="goal-overview-tools";
+ const label=make("label","Show goals"),filter=make("select");
+ filter.id="goal-overview-filter";label.htmlFor=filter.id;
+ for(const [value,name] of [["all","All goals"],["needs","Needs a next step"]]){
+  const option=make("option",name);option.value=value;filter.append(option);
+ }
+ filter.value=goalOverviewFilter;
+ filter.onchange=()=>{
+  if(filter.value!=="all"&&filter.value!=="needs")return;
+  goalOverviewFilter=filter.value;render();
+  (get(filter.id)??get("heading")).focus({preventScroll:true});
+ };
+ const full=make("button","Show full cards");full.type="button";
+ full.onclick=()=>{goalOverviewOpen=false;render();(get("goal-overview-start")??get("heading")).focus({preventScroll:true})};
+ tools.append(label,filter,full);root.append(tools);
+ const rows=goals.map(goal=>({goal,step:goal.nextStep?linkedStep(goal):null}))
+   .filter(({goal,step})=>goalOverviewFilter==="all"||goalNeedsNextStep(goal,step));
+ const count=make("p",rows.length+" of "+goals.length+" goals");count.className="quiet";
+ count.setAttribute("role","status");root.append(count);
+ if(!rows.length){
+  const empty=make("p",goals.length?"No goals need a next step.":"No active goals.");
+  empty.className="empty";root.append(empty);return;
+ }
+ const list=make("ul");list.className="goal-overview-list";
+ const today=dayKey();
+ for(const {goal,step} of rows){
+  const item=make("li");item.className="entry goal-overview-card";
+  const open=make("button",compactNote(goal,true)??goal.text);
+  open.type="button";open.id="goal-overview-open-"+goal.id;open.className="goal-overview-open";
+  open.setAttribute("aria-label","Open goal: "+goal.text);
+  open.onclick=()=>{
+   if(!entries.some(e=>e.id===goal.id&&!e.done&&e.bucket==="long"))return;
+   goalOverviewSelected=goal.id;render();
+   (get("entry-"+goal.id)??get("goal-overview-back")??get("heading")).focus();
+  };
+  item.append(open);
+  const note=(text,className="quiet")=>{const line=make("p",text);line.className=className;item.append(line)};
+  note(goalStepCaption(goal,step));
+  if(goal.milestone)note(milestoneLabel(goal));
+  if(realDate(goal.due))note((goal.due<today?"Overdue ":goal.due===today?"Due today · ":"Due ")+humanDate(goal.due),goal.due<today?"quiet overdue":"quiet");
+  if(goal.hideGoalPreview===true)note("Hidden from Today");
+  list.append(item);
+ }
+ root.append(list);
+ refreshLongDay=current=>{
+  if(current!==today)render();
+ };
+}
 function goalJump(goals){
  const form=make("form");form.id="goal-jump";
  const field=make("div");field.className="goal-jump-field";
@@ -2362,6 +2440,7 @@ function inboxBatchForm(){
 function render(openNoteId=null){
  if(view!=="today")focusedTask=null;
  if(view!=="inbox")inboxBatch=null;
+ if(view!=="long"){goalOverviewOpen=false;goalOverviewSelected=null;}
  clearCaptureReceipt();reviewStatusNode=null;reviewFiledButton=null;refreshSearchDay=null;refreshLongDay=null;
  get("today-date").hidden=view!=="today";
  const undo=get("undo-completion");undo.hidden=undoDoneId===null;undo.className=view==="short"?"short-undo-sticky":"";
@@ -2369,7 +2448,7 @@ function render(openNoteId=null){
  get("views").replaceChildren();get("entries").replaceChildren();get("heading").textContent=views[view]??labels[view];
  get("capture-label").textContent=view==="ideas"?"What idea do you want to save?":"What do you need to get done?";
  syncCaptureLines();
- for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}searchReturnId=null;goalReferenceReturn=null;focusedTask=null;view=key;render();get("heading").focus()};get("views").append(b)}
+ for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}searchReturnId=null;goalReferenceReturn=null;focusedTask=null;goalOverviewOpen=false;goalOverviewSelected=null;view=key;render();get("heading").focus()};get("views").append(b)}
  if(view==="today"){
   const today=dayKey();
   const task=focusedTask?.day===today?entries.find(e=>e.id===focusedTask.id&&isPriorityOn(e,today)):null;
@@ -2402,7 +2481,16 @@ function render(openNoteId=null){
  const linkedByGoal=view==="long"?stepsByGoal():null;
  const visibleGoals=view==="long"?list.filter(goal=>goal.hideGoalPreview!==true):[];
  const firstGoal=visibleGoals.find(goal=>goal.showGoalFirst===true);
- if(view==="long"&&list.length>=5)get("entries").append(goalJump(list));
+ if(view==="long"){
+  if(goalOverviewOpen){
+   if(!list.some(e=>e.id===goalOverviewSelected))goalOverviewSelected=null;
+   if(goalOverviewSelected===null){renderGoalOverview(get("entries"),list);return;}
+   get("entries").append(backToGoalOverview());
+  }else{
+   if(list.length>=2)get("entries").append(openGoalOverviewButton());
+   if(list.length>=5)get("entries").append(goalJump(list));
+  }
+ }
  const displayedToday=dayKey(),displayedTomorrow=tomorrowKey(),shortTomorrow=view==="short"?displayedTomorrow:null;
  let goalActionDay=displayedToday;
  const goalDayUpdates=[];
@@ -2416,7 +2504,7 @@ function render(openNoteId=null){
  const goalCards=list.some(e=>e.bucket==="long");
  const refIndex=goalCards?new Map(entries.map(e=>[e.id,e])):null;
  const refIdeas=goalCards?entries.filter(e=>e.bucket==="ideas"&&!e.done&&e.id).sort((a,b)=>b.created-a.created):[];
- const displayedItems=view==="short"&&shortFilter==="event"?groups.keys():list;
+ const displayedItems=view==="short"&&shortFilter==="event"?groups.keys():view==="long"&&goalOverviewSelected!==null?list.filter(e=>e.id===goalOverviewSelected):list;
  for(const e of displayedItems){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const shortTask=view==="short"&&!e.done&&e.kind!=="date",shortDue=shortTask&&realDate(e.due);
  const late=shortDue&&e.due<dayKey();
  const meta=make("div",e.kind==="date"?(archivedYearlyLabel(e)||(e.done?"Archived date · ":"Important date · ")+humanDate(shownDate(e))+yearlyLabel(e)):shortDue?(late?"Overdue · ":"Due · ")+humanDate(e.due):"Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due&&e.bucket!=="ideas"&&view!=="short"?" · Due "+e.due:""));

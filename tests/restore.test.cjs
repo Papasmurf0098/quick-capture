@@ -18,7 +18,7 @@ class Node {
 function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,failPrimary=false,failDraft=()=>false,clipboard=null,now=[2026,11,9,12]}={}){
  const ids=new Map(), documentListeners=new Map(), windowListeners=new Map();
  const doc={body:new Node("body"),getElementById:null,createElement:tag=>new Node(tag),hidden:false,activeElement:null,addEventListener(type,fn){documentListeners.set(type,fn)}};
- const get=id=>{if(((id==='short-filter'||id==='search-query'||id.startsWith('search-result-')||id.startsWith('focus-')||id.startsWith('goal-log-summary-')||id==='ideas-topic-filter'||id.startsWith('goal-ideas-summary-')||id.startsWith('milestone-history-summary-'))||id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id==='review-inbox-summary'||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-')||id.startsWith('tomorrow-order-')||id.startsWith('tomorrow-first-')||id.startsWith('today-deadline-card-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
+ const get=id=>{if(((id==='short-filter'||id==='search-query'||id.startsWith('search-result-')||id.startsWith('focus-')||id.startsWith('goal-log-summary-')||id==='ideas-topic-filter'||id.startsWith('goal-ideas-summary-')||id.startsWith('milestone-history-summary-')||id.startsWith('goal-overview-'))||id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id==='review-inbox-summary'||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-')||id.startsWith('tomorrow-order-')||id.startsWith('tomorrow-first-')||id.startsWith('today-deadline-card-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
  const find=(parent,fn)=>parent.childNodes.flatMap(child=>[...(fn(child)?[child]:[]),...find(child,fn)]);
  const primary="quick-capture-v1", recovery=primary+"-recovery";
  const store=sharedStore??new Map([[primary,raw]]), writes=[], downloads=[];if(previousRecovery!==null)store.set(recovery,previousRecovery);
@@ -4564,4 +4564,69 @@ test('removing a past milestone requires a separate confirmation and leaves the 
  app.entryNode('remove-milestone-Build a workshop-0').onclick();
  app.click('Remove this milestone');
  assert.deepEqual(app.stored(),[{...goal,milestoneHistory:[{title:'Foundation'}]}]);
+});
+
+const overviewGoals=()=>[
+ row('Garden',{bucket:'long',nextStep:'Measure the bed',milestone:'First planting',due:'2026-12-15'}),
+ row('Workshop',{bucket:'long',hideGoalPreview:true})
+];
+function showGoalOverview(app){
+ app.tab('Long-term · 2');app.click('Goal overview');
+}
+function filterGoalOverview(app,value){
+ const field=app.entryNode('goal-overview-filter');
+ assert.ok(field,'overview filter');
+ field.value=value;field.onchange();
+}
+test('compact goal overview shows only a read-only summary per goal and retains the full list as the default',()=>{
+ const app=load(overviewGoals());
+ app.tab('Long-term · 2');assert.ok(app.goalStepField('Garden'));
+ app.click('Goal overview');
+ assert.ok(app.entryNode('goal-overview-open-Garden'));
+ assert.ok(app.entryNode('goal-overview-open-Workshop'));
+ assert.equal(app.goalStepField('Garden'),undefined);
+ assert.ok(app.nodes('p').includes('Next: Measure the bed'));
+ assert.ok(app.nodes('p').includes('Milestone: First planting'));
+ assert.ok(app.nodes('p').includes('Due Tue, Dec 15'));
+ assert.ok(app.nodes('p').includes('Hidden from Today'));
+ app.click('Show full cards');
+ assert.ok(app.goalStepField('Garden'));
+ assert.deepEqual(app.writes,[]);
+});
+test('needs-next-step overview filter checks missing and finished actions, and keeps the filter on return',()=>{
+ const garden=row('Garden',{bucket:'long',nextStep:'Measure bed',nextStepTaskId:'measure'});
+ const done=row('measure',{bucket:'short',done:true,goalId:'Garden'});
+ const shop=row('Workshop',{bucket:'long',nextStep:'Get tools'});
+ const app=load([garden,shop,done]);
+ showGoalOverview(app);
+ filterGoalOverview(app,'needs');
+ assert.ok(app.entryNode('goal-overview-open-Garden'));
+ assert.equal(app.entryNode('goal-overview-open-Workshop'),undefined);
+ app.entryNode('goal-overview-open-Garden').onclick();
+ assert.ok(app.goalStepField('Garden'));
+ assert.equal(app.goalStepField('Workshop'),undefined);
+ app.click('Back to goal overview');
+ assert.equal(app.entryNode('goal-overview-filter').value,'needs');
+ assert.ok(app.focused('goal-overview-open-Garden'));
+ assert.deepEqual(app.writes,[]);
+});
+test('completing a goal opened from the overview returns to the list instead of a blank detail',()=>{
+ const app=load(overviewGoals());showGoalOverview(app);
+ app.entryNode('goal-overview-open-Garden').onclick();app.click('Complete goal');
+ assert.equal(app.entryNode('entry-Garden'),undefined);
+ assert.ok(app.entryNode('goal-overview-open-Workshop'));
+ assert.equal(app.stored().find(e=>e.id==='Garden').done,true);
+});
+test('a search deep link opens the full goal and Back to results still works after using the overview',()=>{
+ const app=load(overviewGoals());showGoalOverview(app);
+ app.tab('Search');app.search('Workshop');
+ app.entryNode('search-result-Workshop').onclick();
+ assert.ok(app.goalStepField('Workshop'));
+ app.click('Back to results');assert.equal(app.searchQueryValue(),'Workshop');
+ assert.deepEqual(app.writes,[]);
+});
+test('overview is optional and stays hidden where there is only one goal to scan',()=>{
+ const app=load([overviewGoals()[0]]);app.tab('Long-term · 1');
+ assert.ok(app.goalStepField('Garden'));
+ assert.ok(!app.nodes('button').includes('Goal overview'));
 });
