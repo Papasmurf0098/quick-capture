@@ -15,7 +15,7 @@ class Node {
  click(){}
  remove(){if(this.parentNode)this.parentNode.childNodes=this.parentNode.childNodes.filter(n=>n!==this);this.parentNode=null}
 }
-function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,failPrimary=false,failDraft=()=>false,now=[2026,11,9,12]}={}){
+function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,failPrimary=false,failDraft=()=>false,clipboard=null,now=[2026,11,9,12]}={}){
  const ids=new Map(), documentListeners=new Map(), windowListeners=new Map();
  const doc={body:new Node("body"),getElementById:null,createElement:tag=>new Node(tag),hidden:false,activeElement:null,addEventListener(type,fn){documentListeners.set(type,fn)}};
  const get=id=>{if(((id==='short-filter'||id==='search-query'||id.startsWith('search-result-')||id.startsWith('focus-'))||id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id==='review-inbox-summary'||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-')||id.startsWith('tomorrow-order-')||id.startsWith('tomorrow-first-')||id.startsWith('today-deadline-card-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
@@ -25,7 +25,7 @@ function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery
  get("thought").value="";
  doc.getElementById=get;
  const date=class extends Date {constructor(...xs){super(...(xs.length?xs:now))}};
- vm.runInNewContext(script,{Date:date,Blob,setTimeout(){},URL:{createObjectURL(blob){downloads.push(blob);return "blob:test"}},document:doc,window:{addEventListener(type,fn){windowListeners.set(type,fn)}},localStorage:{getItem(k){return store.get(k)??null},setItem(k,v){if(k===primary&&failPrimary||k===recovery&&failRecovery||k===primary+"-draft"&&failDraft())throw Error('Storage full');writes.push(k);store.set(k,v)},removeItem(k){store.delete(k)}}});
+ vm.runInNewContext(script,{Date:date,Blob,navigator:clipboard?{clipboard}:undefined,setTimeout(){},URL:{createObjectURL(blob){downloads.push(blob);return "blob:test"}},document:doc,window:{addEventListener(type,fn){windowListeners.set(type,fn)}},localStorage:{getItem(k){return store.get(k)??null},setItem(k,v){if(k===primary&&failPrimary||k===recovery&&failRecovery||k===primary+"-draft"&&failDraft())throw Error('Storage full');writes.push(k);store.set(k,v)},removeItem(k){store.delete(k)}}});
  const preview=rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}});
  function button(id, name){const matches=find(get(id),n=>n.tag==='button'&&n.textContent===name);assert.equal(matches.length,1,name);matches[0].onclick()}
  return {resume(type,hidden=false){doc.hidden=hidden;(type==="focus"?windowListeners:documentListeners).get(type)?.()},setActive(node){doc.activeElement=node},todaySections:()=>get('entries').childNodes.filter(n=>n.tag==='section'),entryNode:id=>find(get('entries'),n=>n.id===id)[0],clickReviewButton(name){const panel=find(get("entries"),n=>n.tag==="details"&&n.childNodes[0]?.id==="review-inbox-summary")[0];assert.ok(panel);const button=find(panel,n=>n.tag==="button"&&n.textContent===name)[0];assert.ok(button,name);button.onclick()},pastPanel:()=>find(get("entries"),n=>n.id==="past-priorities")[0],clickDeadlineDone(text){const section=find(get("entries"),n=>n.tag==="section"&&n.childNodes[0]?.id==="today-deadlines-heading")[0];assert.ok(section);const cards=find(section,n=>n.tag==="article"&&n.childNodes.find(c=>c.tag==='p')?.textContent===text);const buttons=cards.flatMap(card=>find(card,n=>n.tag==="button"&&n.textContent==="Mark done"));assert.equal(buttons.length,1,text);buttons[0].onclick()},goalStepField(id){return find(get("entries"),n=>n.id==="next-"+id)[0]},batchButtonVisible:()=>get('review-capture-lines').hidden===false,batchPreviewVisible:()=>get('capture-lines-preview').hidden===false,batchOpen:()=>get('review-capture-lines').onclick?.(),batchCancel:()=>get('cancel-capture-lines').onclick?.(),batchSave:()=>get('save-capture-lines').onclick?.(),batchLines:()=>get('capture-lines-list').childNodes.map(n=>n.textContent),batchStatus:()=>get('capture-lines-status').textContent,focused:id=>get(id)?.focused===true,undoControl:()=>get("undo-completion"),openShortDeadline(id){const b=find(get("entries"),n=>n.id==="short-deadline-change-"+id)[0];assert.ok(b);b.onclick()},saveShortDeadline(id){const form=find(get("entries"),n=>n.id==="short-deadline-edit-"+id)[0];assert.ok(form);form.onsubmit({preventDefault(){}})},exportEntries:()=>get('export').onclick(),openInboxDeadline(id){const button=find(get('entries'),n=>n.id==='inbox-deadline-change-'+id)[0];assert.ok(button);button.onclick()},saveInboxDeadline(id){const form=find(get("entries"),n=>n.id==="inbox-deadline-edit-"+id)[0];assert.ok(form);form.onsubmit({preventDefault(){}})},submitEntryEdit(id){const form=find(get("entries"),n=>n.tag==="form"&&n.childNodes.some(c=>c.id==="edit-"+id))[0];assert.ok(form);form.onsubmit({preventDefault(){}})},openDeadline(id){const toggle=find(get("entries"),n=>n.id==="deadline-change-"+id)[0];assert.ok(toggle,"deadline button");toggle.onclick()},deadlineValue(id){return find(get("entries"),n=>n.id==="deadline-day-"+id)[0]?.value},deadlineDate(id,value){const field=find(get("entries"),n=>n.id==="deadline-day-"+id)[0];assert.ok(field);field.value=value},saveDeadline(id){const form=find(get("entries"),n=>n.id==="deadline-edit-"+id)[0];assert.ok(form);form.onsubmit({preventDefault(){}})},undatedPanel:()=>find(get("entries"),n=>n.id==="today-undated")[0],undatedOptions:()=>find(get("entries"),n=>n.id==="today-undated-pick")[0]?.childNodes.map(n=>n.value),chooseUndated(value){const pick=find(get("entries"),n=>n.id==="today-undated-pick")[0];assert.ok(pick);pick.value=value;pick.onchange?.()},submitUndated(){const form=find(get("entries"),n=>n.id==="today-undated-form")[0];assert.ok(form);form.onsubmit({preventDefault(){}})},toggleYearly(id,value){const box=find(get("entries"),n=>n.id==="yearly-"+id)[0];assert.ok(box);box.checked=value;box.onchange()},filterSearch(value){const select=find(get("entries"),n=>n.id==="search-filter")[0];assert.ok(select,"Search filter");select.value=value;select.onchange()},searchFilterValue:()=>find(get("entries"),n=>n.id==="search-filter")[0]?.value,searchQueryValue:()=>find(get("entries"),n=>n.id==="search-query")[0]?.value,laterDates(){return find(get("entries"),n=>n.id==="later-dates")[0]},completedGoalItems(tag){const panel=find(get("entries"),n=>n.tag==="details"&&n.childNodes[0]?.textContent?.startsWith("Completed steps"))[0];return panel?find(panel,n=>n.tag===tag).map(n=>n.textContent):[]},linkTask(id,goal){const picker=find(get("entries"),n=>n.id==="related-goal-"+id)[0];assert.ok(picker,"Related goal picker");picker.value=goal;picker.onchange()},goalOptions(id){return find(get("entries"),n=>n.id==="related-goal-"+id)[0]?.childNodes.map(o=>o.value)},reviewOrder(value){const select=find(get("entries"),n=>n.id==="review-order")[0];assert.ok(select,"Review order");select.value=value;select.onchange()},reviewOrderValue:()=>find(get("entries"),n=>n.id==="review-order")[0]?.value,reviewTitles:()=>find(get("entries"),n=>n.id==="review-inbox-summary")[0]&&find(get("entries"),n=>n.tag==="details"&&n.childNodes[0]?.id==="review-inbox-summary")[0].childNodes.filter(n=>n.tag==="article").map(n=>n.childNodes[0].textContent),shortFilter(value){const select=find(get("entries"),n=>n.id==="short-filter")[0];assert.ok(select,"Short-term filter");select.value=value;select.onchange()},shortFilterValue:()=>find(get("entries"),n=>n.id==="short-filter")[0]?.value,cardTitles:()=>find(get("entries"),n=>n.tag==="article").map(n=>n.childNodes.find(c=>c.tag==='p')?.textContent),deadlineCapture:()=>get('capture-with-deadline'),captureOpen:()=>get("capture").hidden===false,captureSubmit:()=>get('capture-submit').textContent,ideaCaptureVisible:()=>get('capture-to-ideas').hidden===false,captureIdea:()=>get('capture-to-ideas').onclick?.(),captureButton:()=>get("jump-capture").textContent,toggleFocused:()=>get("jump-capture").focused===true,escapeCapture:()=>get("capture").onkeydown?.({key:"Escape",preventDefault(){}}),typeDraft(text){get("thought").value=text;get("thought").oninput?.()},discard:()=>get("discard-draft").onclick?.(),draftNotice:()=>get("draft-notice").textContent,refresh:()=>get("refresh-entries").onclick(),refreshVisible:()=>get("refresh-entries").hidden===false,draft:()=>get("thought").value,reviewMove(id,value){const move=find(get("entries"),n=>n.id===("review-move-"+id))[0];assert.ok(move);move.value=value;move.onchange()},chooseTomorrow(id){const picker=find(get("entries"),n=>n.id==="tomorrow-pick")[0];assert.ok(picker,"Tomorrow picker");picker.value=id;picker.onchange?.()},submitTomorrow(){const form=find(get("entries"),n=>n.id==="tomorrow-pick-form")[0];assert.ok(form,"Tomorrow form");form.onsubmit({preventDefault(){}})},pickTomorrow(id){this.chooseTomorrow(id);this.submitTomorrow()},saveDate(text,date,repeat=false){const form=find(get("entries"),n=>n.id==="important-date-form")[0];assert.ok(form);find(form,n=>n.id==="important-date-title")[0].value=text;find(form,n=>n.id==="important-date-day")[0].value=date;const repeatInput=find(form,n=>n.id==="important-date-repeat")[0];if(repeatInput)repeatInput.checked=repeat;form.onsubmit({preventDefault(){}})},clickInPriority(text,name){const card=find(get("entries"),n=>n.tag==="article"&&n.childNodes.find(c=>c.tag==='p')?.textContent===text)[0];assert.ok(card,text);const target=find(card,n=>n.tag==="button"&&n.textContent===name)[0];assert.ok(target,name);target.onclick()},order(){return find(get("entries"),n=>n.tag==="section")[0].childNodes.filter(n=>n.tag==="article").map(n=>n.childNodes[0].textContent)},moveTo(bucket){const move=find(get("entries"),n=>n.tag==="select")[0];assert.ok(move);move.value=bucket;move.onchange()},capture(text){get("thought").value=text;get("capture").onsubmit({preventDefault(){}})},jumpToCapture:()=>get("jump-capture").onclick?.(),captureFocused:()=>get("thought").focused===true,dateVisible:()=>get("today-date").hidden===false,setField(id,value){const input=find(get('entries'),n=>n.id===id)[0];assert.ok(input,id);input.value=value},search(q){const field=find(get('entries'),n=>n.id==='search-query')[0];field.value=q;field.oninput()},review(){return find(get('entries'),n=>n.tag==='details'&&n.childNodes[0]?.textContent?.startsWith('Review Inbox'))[0]},heading:()=>get('heading').textContent,undoVisible:()=>get('undo-completion').hidden===false,undo:()=>get('undo-completion').onclick(),tab:name=>button('views',name),downloads,exportRecovery:()=>get("export-recovery").onclick(),raw:()=>store.get(primary),recovery:()=>store.get(recovery),writes,warning:()=>get('storage-warning').textContent,previewRows:rows=>preview(rows),previewText:()=>get('import-summary').textContent,previewNotice:()=>get('import-note').textContent,importLabel:()=>get('confirm-import').textContent,importResult:()=>get('import-result').textContent,previewOpen:()=>get('import-preview').hidden===false,confirmImport:()=>get('confirm-import').onclick?.(),cancelImport:()=>get('cancel-import').onclick?.(),async importRows(rows){await preview(rows);if(get('import-preview').hidden===false)get('confirm-import').onclick()},click:name=>button('entries',name),restore(){button('views','Done · 1');button('entries','Restore');button('views','Today')},stored:()=>JSON.parse(store.get(primary)),nodes:(tag)=>find(get('entries'),n=>n.tag===tag).map(n=>n.textContent),openCaptureReceipt:()=>get("open-capture-receipt").onclick?.(),captureReceiptVisible:()=>get("open-capture-receipt").hidden===false,status:()=>get('status').textContent};
@@ -1893,7 +1893,7 @@ test('a busy Today keeps core priorities, deadlines and goals ahead of planning 
  assert.deepEqual(sections.map(n=>n.childNodes[0].textContent),['My priorities · 3/3','Deadlines & dates','Long-term goals','Plan & review']);
  const summaries=section=>section.childNodes.filter(n=>n.tag==='details').map(n=>n.childNodes[0].textContent);
  assert.deepEqual(summaries(sections[0]),['Review Inbox · 1']);
- assert.deepEqual(summaries(sections[3]),['Plan tomorrow · 1/3','Unfinished priorities · 1','Completed today · 1','Weekly review']);
+ assert.deepEqual(summaries(sections[3]),['Plan tomorrow · 1/3','Unfinished priorities · 1','Completed today · 1','Weekly review','Copy today’s plan']);
  assert.ok(app.nodes('h4').includes('Due today'));
  assert.ok(app.nodes('div').includes('Next: Choose a time'));
  assert.deepEqual(app.writes,[]);
@@ -4105,4 +4105,74 @@ test('failed deadline capture keeps the full local draft and its visible date ch
  assert.equal(pick.hidden,false);pick.onclick();
  assert.deepEqual(app.stored(),[]);assert.equal(app.draft(),'Call the shop due Friday');
  assert.match(pick.textContent,/Dec 11/);assert.match(app.status(),/couldn’t save/i);
+});
+
+function openPortableToday(app){
+ const panel=app.entryNode('today-plan-copy');
+ assert.ok(panel,'Today has a collapsed portable plan panel');
+ assert.notEqual(panel.open,true);
+ panel.open=true;panel.ontoggle();
+ const field=app.entryNode('today-plan-text');
+ assert.equal(field.readOnly,true);
+ return field;
+}
+test('portable Today preview follows manual rank and includes only relevant dates, tasks, and visible goals',()=>{
+ const data=[
+  row('Second choice',{plannedFor:today,todayRank:2}),
+  row('First choice',{plannedFor:today,todayRank:1,firstStep:'Open the document'}),
+  row('Late task',{due:yesterday}),
+  row('Today appointment',{bucket:'short',kind:'date',due:today}),
+  row('Next week due',{due:'2026-12-16'}),
+  row('Beyond this week',{due:'2026-12-17'}),
+  row('Old date',{bucket:'short',kind:'date',due:yesterday}),
+  row('Yearly date',{bucket:'short',kind:'date',repeatYearly:true,due:'2022-12-10'}),
+  row('Yesterday only',{plannedFor:yesterday}),
+  row('Tomorrow only',{plannedFor:'2026-12-10'}),
+  row('Private parked idea',{bucket:'ideas'}),
+  row('Inbox without a plan'),
+  row('Already done',{plannedFor:today,done:true}),
+  row('Visible goal',{bucket:'long',nextStep:'Measure the bed'}),
+  row('Hidden goal',{bucket:'long',hideGoalPreview:true,nextStep:'A private step'})
+ ];
+ const app=load(data);
+ const {value}=openPortableToday(app);
+ assert.match(value,/Plan for Wed, Dec 9, 2026/);
+ assert.match(value,/My priorities\n1\. First choice\n   First step: Open the document\n2\. Second choice/);
+ assert.match(value,/Overdue · Tue, Dec 8: Late task/);
+ assert.match(value,/Important date · Wed, Dec 9: Today appointment/);
+ assert.match(value,/Important date · Thu, Dec 10: Yearly date/);
+ assert.match(value,/Due · Wed, Dec 16: Next week due/);
+ assert.match(value,/Visible goal\n   Next: Measure the bed/);
+ assert.doesNotMatch(value,/Beyond this week|Old date|Yesterday only|Tomorrow only|Private parked|Inbox without|Already done|Hidden goal/);
+ assert.deepEqual(app.writes,[]);
+ assert.deepEqual(app.stored(),data);
+});
+test('portable Today copies only after an explicit action and copies exactly the preview',async()=>{
+ const copied=[];
+ const app=load([row('Ready',{plannedFor:today})],{clipboard:{async writeText(value){copied.push(value)}}});
+ const field=openPortableToday(app);
+ assert.deepEqual(copied,[]);
+ await app.entryNode('today-plan-copy-button').onclick();
+ assert.deepEqual(copied,[field.value]);
+ assert.match(app.entryNode('today-plan-copy-status').textContent,/Plan copied/);
+ assert.deepEqual(app.writes,[]);
+});
+test('portable Today leaves a selected preview if clipboard access fails',async()=>{
+ for(const clipboard of [null,{async writeText(){throw Error('no clipboard access')}}]){
+  const app=load([row('Ready',{plannedFor:today})],{clipboard});
+  const field=openPortableToday(app);
+  await app.entryNode('today-plan-copy-button').onclick();
+  assert.ok(field.focused&&field.selected);
+  assert.match(app.entryNode('today-plan-copy-status').textContent,/use Copy/);
+ }
+});
+test('portable Today refuses to copy yesterday’s open preview after midnight',async()=>{
+ const now=[2026,11,9,23,59],copied=[];
+ const app=load([row('Old choice',{plannedFor:today}),row('New choice',{plannedFor:'2026-12-10'})],{now,clipboard:{async writeText(value){copied.push(value)}}});
+ assert.match(openPortableToday(app).value,/Old choice/);
+ now.splice(0,5,2026,11,10,0,1);
+ await app.entryNode('today-plan-copy-button').onclick();
+ assert.deepEqual(copied,[]);
+ assert.match(openPortableToday(app).value,/New choice/);
+ assert.doesNotMatch(app.entryNode('today-plan-text').value,/Old choice/);
 });

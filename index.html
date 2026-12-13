@@ -61,6 +61,10 @@
 #today-undated-form button,#tomorrow-pick-form button{min-height:44px}
  .done-group{margin:16px 0 22px}
 #weekly-review>summary,.weekly-more>summary{min-height:44px;padding-block:10px}
+#today-plan-copy>summary{min-height:44px;padding-block:10px;overflow-wrap:anywhere}
+#today-plan-text{box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%;min-height:8em;max-height:55vh;font-size:16px;resize:vertical;overflow-wrap:anywhere}
+#today-plan-copy-button{min-height:44px;margin-top:6px}
+#today-plan-copy-status{min-height:1.3em;margin:4px 0 0;overflow-wrap:anywhere}
 .weekly-block{border-inline-start:2px solid var(--line);padding-inline-start:10px;margin-block:8px 12px}
 .weekly-block h4,.weekly-block p{margin:4px 0}
 .weekly-list{list-style:none;padding:0;margin:0}
@@ -1084,6 +1088,61 @@ function todayFocusButton(e,today){
  };
  return button;
 }
+function portableTodayPlan(today,priorities,dated,week,goals){
+ const relevant=dated.filter(e=>realDate(e.due)&&e.due<=week&&(e.kind!=="date"||e.due>=today));
+ if(!priorities.length&&!relevant.length&&!goals.length)return null;
+ const panel=make("details");panel.id="today-plan-copy";
+ const summary=make("summary","Copy today’s plan");summary.id="today-plan-copy-summary";
+ const body=make("div");
+ panel.append(summary,body);
+ // The preview and clipboard payload are the same local plaintext.
+ const indented=text=>text.trim().replace(/\r\n?|\n/g,"\n   ");
+ function renderPreview(){
+  if(body.childNodes.length)return;
+  const localDay=new Date(today+"T12:00:00");
+  const label=localDay.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"});
+  const lines=["Plan for "+label,"","My priorities"];
+  for(const [i,item] of priorities.entries()){
+   lines.push((i+1)+". "+indented(item.text)+(realDate(item.due)?" (due "+humanDate(item.due)+")":""));
+   const step=firstStepText(item);if(step)lines.push("   First step: "+indented(step));
+  }
+  if(!priorities.length)lines.push("No priorities picked yet.");
+  lines.push("","Deadlines & dates (overdue through the next 7 days)");
+  for(const e of relevant){
+   const kind=e.kind==="date"?"Important date":e.due<today?"Overdue":e.due===today?"Due today":"Due";
+   lines.push("- "+kind+" · "+humanDate(e.due)+": "+indented(e.text));
+  }
+  if(!relevant.length)lines.push("No deadlines or dates in this window.");
+  if(goals.length){
+   lines.push("","Long-term goals");
+   for(const goal of goals){
+    lines.push("- "+indented(goal.text));
+    const linked=goal.nextStep?linkedStep(goal):null;
+    lines.push("   "+indented(goalStepCaption(goal,linked)));
+   }
+  }
+  const hint=make("p","Preview what will be copied. Nothing is shared until you paste it.");hint.className="quiet";
+  const field=make("textarea");field.id="today-plan-text";field.readOnly=true;field.rows=8;
+  field.setAttribute("aria-label","Today plan preview");field.value=lines.join("\n");
+  const copy=make("button","Copy plan");copy.id="today-plan-copy-button";copy.type="button";
+  const status=make("p");status.id="today-plan-copy-status";status.className="quiet";status.setAttribute("role","status");
+  copy.onclick=async()=>{
+   if(!panel.open||panel.isConnected===false||!confirmToday(today,summary.id))return;
+   const clipboard=globalThis.navigator?.clipboard;
+   try{
+    if(clipboard?.writeText){
+     await clipboard.writeText(field.value);status.textContent="Plan copied.";return;
+    }
+   }catch{}
+   if(!panel.open||panel.isConnected===false||!confirmToday(today,summary.id))return;
+   field.focus();field.select();
+   status.textContent="Couldn’t copy automatically. Touch and hold the preview, then use Copy.";
+  };
+  body.append(hint,field,copy,status);
+ }
+ panel.ontoggle=()=>{if(panel.open&&panel.isConnected!==false&&confirmToday(today,summary.id))renderPreview()};
+ return panel;
+}
 function todayView(root){
  const today=dayKey();if(viewedDay!==today){reviewFiled=null;reviewReceipt="";pastPrioritiesOpen=false;inboxReviewLimit=3;extraWeekOpen=false;extraOverdueOpen=false;extraGoalsOpen=false}viewedDay=today;
  const tomorrow=tomorrowKey();
@@ -1412,6 +1471,7 @@ function todayView(root){
   panel.append(show);planning.append(panel);
  }
  if(entries.length)planning.append(weeklyReview(today));
+ const portable=portableTodayPlan(today,priorities,dated,week,previews);if(portable)planning.append(portable);
 }
 function returnToSearch(){
  const id=searchReturnId;
