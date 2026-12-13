@@ -911,8 +911,9 @@ test('Later dates stays collapsed, previews the next date, and groups only activ
  assert.equal(later.open,false);
  assert.equal(later.childNodes[0].textContent,'Later dates · 4');
  assert.match(later.childNodes[0].childNodes[0].textContent,/Next: .*Dec 17/);
- assert.deepEqual(later.childNodes.slice(1).map(group=>group.childNodes[0].textContent),['December 2026','January 2027','December 2027']);
- assert.deepEqual(later.childNodes[1].childNodes.slice(1).map(card=>card.childNodes[0].textContent),['First later','Another December task']);
+ const groups=later.childNodes.filter(node=>node.className==='deadline-group');
+ assert.deepEqual(groups.map(group=>group.childNodes[0].textContent),['December 2026','January 2027','December 2027']);
+ assert.deepEqual(groups[0].childNodes.slice(1).map(card=>card.childNodes[0].textContent),['First later','Another December task']);
  assert.deepEqual(app.writes,[]);
  assert.equal(load([rows[2]]).laterDates(),undefined);
 });
@@ -995,7 +996,7 @@ test('annual dates do not move before a future start, and February 29 is skipped
  const data=[row('Future start',{bucket:'short',kind:'date',due:'2030-12-09',repeatYearly:true}),row('Leap day',{bucket:'short',kind:'date',due:'2024-02-29',repeatYearly:true}),row('Single date',{bucket:'short',kind:'date',due:'2024-12-09'})];
  const app=load(data);
  const later=app.laterDates();
- assert.deepEqual(later.childNodes.slice(1).map(x=>x.childNodes[0].textContent),['February 2028','December 2030']);
+ assert.deepEqual(later.childNodes.filter(node=>node.className==='deadline-group').map(x=>x.childNodes[0].textContent),['February 2028','December 2030']);
  assert.equal(app.nodes('h4').includes('Happening today'),false);
  assert.equal(app.nodes('h4').includes('Overdue'),false);
  assert.equal(app.cardTitles().includes('Single date'),false);
@@ -5196,4 +5197,78 @@ test('a failed monthly completion does not write a future task or expose Undo',(
  const app=load([a],{failPrimary:true});app.clickInPriority(a.text,'Mark done');
  assert.deepEqual(app.stored(),[a]);assert.deepEqual(app.writes,[]);
  assert.equal(app.undoVisible(),false);assert.match(app.status(),/monthly task/i);
+});
+
+function monthFixtures(){
+ return [row('early',{due:'2026-12-04'}),row('report',{bucket:'short',due:'2026-12-22'}),
+  row('yearly',{bucket:'short',kind:'date',repeatYearly:true,due:'2020-12-22'}),
+  row('project',{bucket:'long',due:'2027-02-28'}),row('later',{due:'2028-02-29'}),
+  row('parked-date',{bucket:'ideas',due:'2026-12-22'}),row('done-date',{done:true,due:'2026-12-22'})];
+}
+function openMonth(app){
+ const panel=app.entryNode('date-month');
+ assert.ok(panel,'Browse by month under Later dates');
+ assert.equal(panel.open,false);
+ panel.open=true;panel.ontoggle();return panel;
+}
+test('month browser stays folded within Later dates and is absent when only near dates exist',()=>{
+ assert.equal(load([row('Soon',{due:today})]).entryNode('date-month'),undefined);
+ const app=load(monthFixtures()),panel=app.entryNode('date-month');
+ assert.ok(app.laterDates().contains(panel));
+ assert.equal(app.laterDates().open,false);assert.equal(panel.open,false);
+ assert.equal(app.entryNode('date-month-day-2026-12-22'),undefined);
+ openMonth(app);
+ assert.equal(app.entryNode('date-month-title').textContent,'December 2026');
+ assert.deepEqual(app.writes,[]);
+});
+test('month browser distinguishes deadlines, important dates, blank days and past dates',()=>{
+ const app=load(monthFixtures());openMonth(app);
+ assert.equal(app.entryNode('date-month-day-2026-12-22').tag,'button');
+ assert.equal(app.entryNode('date-month-day-2026-12-23').tag,'span');
+ assert.equal(app.entryNode('date-month-day-2026-12-04').tag,'span');
+ assert.equal(app.entryNode('date-month-day-2026-12-22').childNodes[1].textContent,'1D 1I');
+ app.entryNode('date-month-day-2026-12-22').onclick();
+ assert.equal(app.entryNode('date-month-open-report').childNodes[0].textContent,'Task deadline');
+ assert.equal(app.entryNode('date-month-open-yearly').childNodes[0].textContent,'Important date');
+ assert.equal(app.entryNode('date-month-open-parked-date'),undefined);
+ assert.equal(app.entryNode('date-month-open-done-date'),undefined);
+});
+test('month browser can scan an empty month and jump to a distant leap day',()=>{
+ const app=load(monthFixtures());openMonth(app);
+ app.entryNode('date-month-next').onclick();
+ assert.equal(app.entryNode('date-month-title').textContent,'January 2027');
+ assert.ok(app.entryNode('date-month-day-2027-01-31'));
+ assert.match(app.entryNode('date-month-status').textContent,/No upcoming dates/);
+ assert.equal(app.entryNode('date-month-day-2026-12-22'),undefined);
+ const jump=app.entryNode('date-month-jump');jump.value='2028-02';jump.onchange();
+ assert.equal(app.entryNode('date-month-title').textContent,'February 2028');
+ assert.equal(app.entryNode('date-month-day-2028-02-29').tag,'button');
+ assert.equal(app.entryNode('date-month-day-2028-02-30'),undefined);
+ assert.deepEqual(app.writes,[]);
+});
+test('month browser opens the original yearly date and retains the picked day on return',()=>{
+ const app=load(monthFixtures());const later=app.laterDates();later.open=true;later.ontoggle();openMonth(app);
+ app.entryNode('date-month-day-2026-12-22').onclick();
+ app.entryNode('date-month-open-yearly').onclick();
+ assert.equal(app.shortFilterValue(),'event');assert.ok(app.entryNode('entry-yearly'));
+ app.tab('Today');assert.equal(app.laterDates().open,true);
+ assert.equal(app.entryNode('date-month').open,true);
+ assert.ok(app.entryNode('date-month-open-yearly'));
+ assert.deepEqual(app.writes,[]);
+});
+test('month browser stops opening a stale calendar day after local midnight',()=>{
+ const now=[2026,11,9,23,59],app=load(monthFixtures(),{now});openMonth(app);
+ const day=app.entryNode('date-month-day-2026-12-22');
+ now.splice(0,5,2026,11,10,0,1);day.onclick();
+ assert.equal(app.entryNode('date-month').open,false);
+ assert.equal(app.entryNode('date-month-open-yearly'),undefined);
+ assert.deepEqual(app.writes,[]);
+});
+
+test('a full month surfaces focused results with a direct return to the selected day',()=>{
+ const app=load(monthFixtures());openMonth(app);
+ const day=app.entryNode('date-month-day-2026-12-22');
+ day.onclick();assert.equal(app.entryNode('date-month-results-title').focused,true);
+ app.entryNode('date-month-back').onclick();assert.equal(day.focused,true);
+ assert.ok(app.entryNode('date-month-open-report'));
 });
