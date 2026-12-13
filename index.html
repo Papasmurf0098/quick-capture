@@ -12,6 +12,10 @@
 #draft-notice{color:var(--sub);font-size:.875rem;overflow-wrap:anywhere}
 #capture:not([hidden]){margin-block:10px 0}
 #capture-feedback{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}
+#plan-capture-receipt,#capture-plan-options button{min-height:44px;max-width:100%;overflow-wrap:anywhere}
+#capture-plan-options{width:100%;margin:6px 0;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+#capture-plan-options .actions{margin-top:4px}
+
 #status:not(:empty){margin-top:6px}
 #open-capture-receipt,.use-linked-step{min-height:44px}
 #undo-completion.short-undo-sticky{position:sticky;top:max(8px,env(safe-area-inset-top));z-index:2;min-height:44px;background:var(--paper);box-shadow:0 2px 7px #17263620}
@@ -162,7 +166,7 @@
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
-<form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" aria-describedby="capture-limit" rows="2" required></textarea><p id="capture-limit" class="hint" role="status" hidden></p><div class="row"><button id="capture-submit" class="primary" type="submit">Save to Inbox</button><button id="capture-to-ideas" type="button" hidden>Save to Ideas</button><button id="capture-with-deadline" type="button" hidden>Save with deadline</button><span class="hint">Type or use your keyboard mic</span><button id="review-capture-lines" type="button" aria-expanded="false" aria-controls="capture-lines-preview" hidden>Review separate items</button></div><section id="capture-lines-preview" aria-label="Separate Inbox captures" hidden><p>Each line becomes one Inbox item.</p><p id="capture-lines-date-hint" class="hint" hidden>Check only the deadlines you want to keep.</p><ol id="capture-lines-list"></ol><div class="actions"><button id="save-capture-lines" class="primary" type="button">Save separate items</button><button id="cancel-capture-lines" type="button">Cancel split</button></div><p id="capture-lines-status" role="status"></p></section><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="discard-draft" type="button">Discard draft</button></div></form><div id="capture-feedback"><div id="status" role="status"></div><button id="open-capture-receipt" type="button" hidden>Open saved item</button></div><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
+<form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" aria-describedby="capture-limit" rows="2" required></textarea><p id="capture-limit" class="hint" role="status" hidden></p><div class="row"><button id="capture-submit" class="primary" type="submit">Save to Inbox</button><button id="capture-to-ideas" type="button" hidden>Save to Ideas</button><button id="capture-with-deadline" type="button" hidden>Save with deadline</button><span class="hint">Type or use your keyboard mic</span><button id="review-capture-lines" type="button" aria-expanded="false" aria-controls="capture-lines-preview" hidden>Review separate items</button></div><section id="capture-lines-preview" aria-label="Separate Inbox captures" hidden><p>Each line becomes one Inbox item.</p><p id="capture-lines-date-hint" class="hint" hidden>Check only the deadlines you want to keep.</p><ol id="capture-lines-list"></ol><div class="actions"><button id="save-capture-lines" class="primary" type="button">Save separate items</button><button id="cancel-capture-lines" type="button">Cancel split</button></div><p id="capture-lines-status" role="status"></p></section><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="discard-draft" type="button">Discard draft</button></div></form><div id="capture-feedback"><div id="status" role="status"></div><button id="open-capture-receipt" type="button" hidden>Open saved item</button><button id="plan-capture-receipt" type="button" hidden aria-expanded="false" aria-controls="capture-plan-options">Plan saved item</button><section id="capture-plan-options" aria-label="Plan the saved item" hidden><p class="hint">Pick a priority slot without changing the deadline or moving the task.</p><div class="actions"><button id="capture-plan-today" type="button">Add to Today</button><button id="capture-plan-tomorrow" type="button">Add to tomorrow</button></div></section></div><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
 <nav aria-label="Lists" id="views"></nav>
 <section aria-labelledby="heading"><div class="view-header"><h2 id="heading" tabindex="-1"></h2><p id="today-date" class="quiet" hidden></p></div><button id="undo-completion" type="button" hidden>Undo completion</button><div id="entries"></div></section>
 <footer><p>Entries are saved on this device in this app. No account, sync, or push reminders. Export a backup before clearing app data.</p><div class="row"><button type="button" id="export">Export backup</button><button type="button" id="import">Import backup</button><input hidden id="file" type="file" accept=".json,application/json"></div>
@@ -183,8 +187,16 @@ function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"
 let viewedDay=dayKey(),extraWeekOpen=false,extraOverdueOpen=false;
 function tomorrowKey(){const next=new Date();next.setDate(next.getDate()+1);return dayKey(next)}
 function humanDate(date){const [y,m,d]=date.split("-").map(Number);const local=new Date(0);local.setFullYear(y,m-1,d);local.setHours(12,0,0,0);return local.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",...(y!==new Date().getFullYear()?{year:"numeric"}:{})})}
-const captureReceipt=get("open-capture-receipt");
-function clearCaptureReceipt(){captureReceipt.hidden=true;captureReceipt.onclick=null}
+const captureReceipt=get("open-capture-receipt"),capturePlanner=get("plan-capture-receipt"),capturePlanPanel=get("capture-plan-options");
+const capturePlanToday=get("capture-plan-today"),capturePlanTomorrow=get("capture-plan-tomorrow");
+function closeCapturePlan(){
+ capturePlanPanel.hidden=true;capturePlanner.setAttribute("aria-expanded","false");
+ capturePlanToday.onclick=null;capturePlanTomorrow.onclick=null;
+}
+function clearCaptureReceipt(){
+ captureReceipt.hidden=true;captureReceipt.onclick=null;
+ capturePlanner.hidden=true;capturePlanner.onclick=null;closeCapturePlan();
+}
 const announce=(msg)=>{clearCaptureReceipt();get("status").textContent=msg};
 function realDate(value){
  if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value)||value.startsWith("0000"))return false;
@@ -2839,14 +2851,52 @@ function finishCapture(clearWarning){
  if(cleared==="error")announce(clearWarning);
  showCapture(false);
 }
+function showCaptureReceipt(item,expand=false){
+ const latest=entries.find(e=>e.id===item.id&&!e.done);
+ if(!latest)return;
+ captureReceipt.hidden=false;
+ captureReceipt.onclick=()=>openSavedItem(latest);
+ if(latest.bucket!=="inbox"||latest.kind)return;
+ capturePlanner.hidden=false;
+ function openPlanner(focus=false){
+  const today=dayKey(),tomorrow=tomorrowKey();
+  capturePlanPanel.hidden=false;capturePlanner.setAttribute("aria-expanded","true");
+  function offer(button,day,label,plannedLabel){
+   const current=entries.find(e=>e.id===latest.id&&!e.done&&e.bucket==="inbox");
+   const planned=isPriorityOn(current,day),full=todayIsFull(day);
+   button.disabled=!current||planned||full;
+   button.textContent=(planned?plannedLabel:full?label+" is full":"Add to "+label)+" · "+humanDate(day);
+   button.onclick=()=>{
+    if(capturePlanPanel.hidden||capturePlanner.hidden)return;
+    if(today!==dayKey()||tomorrow!==tomorrowKey()){
+     announce("The plan dates changed. Check the updated day and choose again.");
+     showCaptureReceipt(latest,true);capturePlanner.focus();return;
+    }
+    const original=entries.find(e=>e.id===latest.id&&!e.done&&e.bucket==="inbox");
+    if(button.disabled||!original||isPriorityOn(original,day)||todayIsFull(day))return;
+    plan(original.id,day,"Couldn’t save this priority. The captured task is still in Inbox.");
+    showCaptureReceipt(original,true);capturePlanner.focus();
+   };
+  }
+  offer(capturePlanToday,today,"Today","On Today");
+  offer(capturePlanTomorrow,tomorrow,"tomorrow","In tomorrow’s plan");
+  if(focus)(!capturePlanToday.disabled?capturePlanToday:!capturePlanTomorrow.disabled?capturePlanTomorrow:capturePlanner).focus();
+ }
+ capturePlanner.onclick=()=>{
+  if(capturePlanPanel.hidden)openPlanner(true);else{closeCapturePlan();capturePlanner.focus();}
+ };
+ capturePlanPanel.onkeydown=event=>{
+  if(event.key==="Escape"){event.preventDefault();closeCapturePlan();capturePlanner.focus();}
+ };
+ if(expand)openPlanner();
+}
 function submitCapture(bucket,due=""){
  const previousFilter=ideasTopicFilter;
  if(view==="ideas"&&bucket==="ideas")ideasTopicFilter="";
  const item=add(captureInput.value,bucket,due);
  if(item){
   finishCapture("Item saved, but the old draft couldn’t be cleared.");
-  captureReceipt.hidden=false;
-  captureReceipt.onclick=()=>openSavedItem(item);
+  showCaptureReceipt(item);
  }else{
   ideasTopicFilter=previousFilter;
   if(captureInput.value)rememberDraft();
