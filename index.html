@@ -475,8 +475,13 @@ function tomorrowContext(tasks){
   return tally;
  }
  const titles=counts(tasks.map(plannerTitle));
- const ambiguous=tasks.filter(e=>titles.get(plannerTitle(e).toLowerCase())>1);
- if(!ambiguous.length)return new Map();
+ const ambiguous=[],labelsById=new Map();
+ for(const e of tasks){
+  const title=plannerTitle(e);
+  if(titles.get(title.toLowerCase())>1)ambiguous.push(e);
+  else if(realDate(e.due))labelsById.set(e.id,"Due "+humanDate(e.due)+" · "+title);
+ }
+ if(!ambiguous.length)return labelsById;
  const goals=new Map(entries.filter(e=>e.bucket==="long").map(e=>[e.id,e]));
  const choices=ambiguous.map(e=>{
   const goal=goals.get(e.goalId);
@@ -484,12 +489,13 @@ function tomorrowContext(tasks){
   return [e.id,context+" · "+plannerTitle(e)];
  });
  const repeats=counts(choices.map(([,label])=>label)),seen=new Map();
- return new Map(choices.map(([id,label])=>{
+ for(const [id,label] of choices){
   const key=label.toLowerCase();
-  if(repeats.get(key)<2)return [id,label];
+  if(repeats.get(key)<2){labelsById.set(id,label);continue}
   const order=(seen.get(key)||0)+1;seen.set(key,order);
-  return [id,order+". "+label];
- }));
+  labelsById.set(id,order+". "+label);
+ }
+ return labelsById;
 }
 function tomorrowPanel(day){
  const panel=make("details");panel.open=tomorrowOpen;panel.ontoggle=()=>{tomorrowOpen=panel.open};

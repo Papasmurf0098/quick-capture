@@ -2778,7 +2778,7 @@ test('the tomorrow picker puts current Today priorities first without changing e
  const data=[...rest,nowSecond,nowFirst,both],app=load(data);
  const options=app.entryNode('tomorrow-pick').childNodes.slice(1);
  assert.deepEqual(options.slice(0,3).map(o=>[o.value,o.textContent]),[
-  [nowFirst.id,'On Today · '+nowFirst.text],
+  [nowFirst.id,'On Today · Due Wed, Dec 9 · '+nowFirst.text],
   [nowSecond.id,'On Today · '+nowSecond.text],
   [rest[19].id,rest[19].text],
  ]);
@@ -3734,4 +3734,21 @@ test('expanding the weekly deadlines restores date order without replacing visib
  assert.equal(cards().length,7);
  assert.deepEqual(app.stored(),data);
  assert.deepEqual(app.writes,[]);
+});
+
+test('Plan tomorrow shows dates for uniquely named tasks before and after picking',()=>{
+ const task=row('Send the quote',{bucket:'short',due:today,plannedFor:today});
+ const future=row('Confirm reservation',{bucket:'short',due:'2026-12-12'});
+ const plain=row('Practice guitar',{bucket:'short'});
+ const app=load([task,future,plain]);
+ const options=app.entryNode('tomorrow-pick').childNodes.map(n=>n.textContent);
+ assert.ok(options.includes('On Today · Due Wed, Dec 9 · Send the quote'));
+ assert.ok(options.includes('Due Sat, Dec 12 · Confirm reservation'));
+ assert.ok(options.includes('Practice guitar'));
+ assert.deepEqual(app.writes,[]);
+ app.pickTomorrow(task.id);
+ assert.ok(app.nodes('li').includes('Due Wed, Dec 9 · Send the quote'));
+ assert.deepEqual(app.order(),[task.text]);
+ assert.deepEqual(app.stored(),[{...task,extraPlanFor:'2026-12-10'},future,plain]);
+ assert.equal(app.writes.length,1);
 });
