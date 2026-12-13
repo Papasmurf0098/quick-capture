@@ -92,6 +92,7 @@
 #extra-goals-today summary{min-height:44px;padding-block:10px}
 .whole-goal-action{min-height:44px;max-width:100%;overflow-wrap:anywhere}
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
+.today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -1135,7 +1136,12 @@ function todayView(root){
   }
   dueSection.append(details);
  }
- dueSection.append(dateForm());
+ if(dates.length){
+  const dayActions=make("div");dayActions.className="today-date-actions";
+  const allDates=make("button","All important dates");allDates.type="button";allDates.className="date-agenda-shortcut";
+  allDates.onclick=()=>{searchReturnId=null;view="short";shortFilter="event";render();(get("short-filter")??get("heading")).focus()};
+  dayActions.append(dateForm(),allDates);dueSection.append(dayActions);
+ }else dueSection.append(dateForm());
  const goals=active.filter(e=>e.bucket==="long");
  const previews=goals.filter(e=>e.hideGoalPreview!==true),goalsSection=section("Long-term goals");
  const first=previews.findIndex(goal=>goal.showGoalFirst===true);

@@ -17,7 +17,7 @@ class Node {
 function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,failPrimary=false,failDraft=()=>false,now=[2026,11,9,12]}={}){
  const ids=new Map(), documentListeners=new Map(), windowListeners=new Map();
  const doc={body:new Node("body"),getElementById:null,createElement:tag=>new Node(tag),hidden:false,activeElement:null,addEventListener(type,fn){documentListeners.set(type,fn)}};
- const get=id=>{if(((id==='search-query'||id.startsWith('search-result-'))||id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id==='review-inbox-summary'||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-')||id.startsWith('tomorrow-order-')||id.startsWith('tomorrow-first-')||id.startsWith('today-deadline-card-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
+ const get=id=>{if(((id==='short-filter'||id==='search-query'||id.startsWith('search-result-'))||id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id==='review-inbox-summary'||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-')||id.startsWith('tomorrow-order-')||id.startsWith('tomorrow-first-')||id.startsWith('today-deadline-card-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
  const find=(parent,fn)=>parent.childNodes.flatMap(child=>[...(fn(child)?[child]:[]),...find(child,fn)]);
  const primary="quick-capture-v1", recovery=primary+"-recovery";
  const store=sharedStore??new Map([[primary,raw]]), writes=[], downloads=[];if(previousRecovery!==null)store.set(recovery,previousRecovery);
@@ -3615,4 +3615,30 @@ test('Review Inbox opens a filed important date in its agenda without changing a
  assert.deepEqual(app.stored(),[{...captured,bucket:'short',kind:'date',due:date},ordinary,later]);
  assert.equal(app.writes.length,1);
  app.tab('Today');assert.deepEqual(app.order(),[ordinary.text]);
+});
+
+test('Today opens the important dates agenda without changing picks or an unsaved capture',()=>{
+ const old=row('Older meeting',{bucket:'short',kind:'date',due:yesterday});
+ const soon=row('Upcoming appointment',{bucket:'short',kind:'date',due:'2026-12-15'});
+ const task=row('Call the office',{bucket:'short',plannedFor:today,extraPlanFor:'2026-12-10'});
+ const data=[old,soon,task],app=load(data);
+ app.jumpToCapture();app.typeDraft('A separate unfinished thought');
+ assert.ok(app.nodes('button').includes('All important dates'));
+ const writes=app.writes.length;
+ app.click('All important dates');
+ assert.equal(app.heading(),'Short-term');
+ assert.equal(app.shortFilterValue(),'event');
+ assert.ok(app.entryNode('short-filter').focused);
+ assert.deepEqual(app.cardTitles(),[soon.text,old.text]);
+ assert.equal(app.draft(),'A separate unfinished thought');
+ assert.equal(app.captureOpen(),true);
+ assert.deepEqual(app.stored(),data);
+ assert.equal(app.writes.length,writes);
+ app.tab('Today');assert.deepEqual(app.order(),[task.text]);
+});
+
+test('Today leaves the agenda shortcut out if only tasks and archived dates exist',()=>{
+ const app=load([row('A deadline',{bucket:'short',due:today}),row('Old date',{bucket:'short',kind:'date',due:yesterday,done:true})]);
+ assert.ok(!app.nodes('button').includes('All important dates'));
+ assert.ok(app.nodes('summary').includes('Add important date'));
 });
