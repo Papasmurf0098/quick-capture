@@ -91,6 +91,10 @@
 .priority-swap select{display:block;min-height:44px;width:100%;min-width:0;font-size:16px;margin:4px 0 8px}
 #capture-lines-preview{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px}
 #capture-lines-list{margin-block:5px 8px;padding-inline-start:1.45rem;max-height:13rem;overflow:auto;overflow-wrap:anywhere}
+#capture-lines-list li{padding-inline-end:5px}
+#capture-lines-list .capture-line-date{display:flex;align-items:center;gap:8px;min-height:44px;margin:3px 0 7px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;color:var(--blue);font-weight:650;overflow-wrap:anywhere;cursor:pointer}
+.capture-line-date input{width:19px;height:19px;margin:0;flex:none;accent-color:var(--blue)}
+
 #capture-lines-preview button,#review-capture-lines,#capture-submit,#capture-to-ideas,#capture-with-deadline{min-height:44px}
 #capture-with-deadline{max-width:100%;text-align:start;white-space:normal}
 #capture-lines-status:empty{display:none}
@@ -134,7 +138,7 @@
 </style></head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
-<form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" aria-describedby="capture-limit" rows="2" required></textarea><p id="capture-limit" class="hint" role="status" hidden></p><div class="row"><button id="capture-submit" class="primary" type="submit">Save to Inbox</button><button id="capture-to-ideas" type="button" hidden>Save to Ideas</button><button id="capture-with-deadline" type="button" hidden>Save with deadline</button><span class="hint">Type or use your keyboard mic</span><button id="review-capture-lines" type="button" aria-expanded="false" aria-controls="capture-lines-preview" hidden>Review separate items</button></div><section id="capture-lines-preview" aria-label="Separate Inbox captures" hidden><p>Each line becomes one Inbox item.</p><ol id="capture-lines-list"></ol><div class="actions"><button id="save-capture-lines" class="primary" type="button">Save separate items</button><button id="cancel-capture-lines" type="button">Cancel split</button></div><p id="capture-lines-status" role="status"></p></section><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="discard-draft" type="button">Discard draft</button></div></form><div id="capture-feedback"><div id="status" role="status"></div><button id="open-capture-receipt" type="button" hidden>Open saved item</button></div><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
+<form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" aria-describedby="capture-limit" rows="2" required></textarea><p id="capture-limit" class="hint" role="status" hidden></p><div class="row"><button id="capture-submit" class="primary" type="submit">Save to Inbox</button><button id="capture-to-ideas" type="button" hidden>Save to Ideas</button><button id="capture-with-deadline" type="button" hidden>Save with deadline</button><span class="hint">Type or use your keyboard mic</span><button id="review-capture-lines" type="button" aria-expanded="false" aria-controls="capture-lines-preview" hidden>Review separate items</button></div><section id="capture-lines-preview" aria-label="Separate Inbox captures" hidden><p>Each line becomes one Inbox item.</p><p id="capture-lines-date-hint" class="hint" hidden>Check only the deadlines you want to keep.</p><ol id="capture-lines-list"></ol><div class="actions"><button id="save-capture-lines" class="primary" type="button">Save separate items</button><button id="cancel-capture-lines" type="button">Cancel split</button></div><p id="capture-lines-status" role="status"></p></section><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="discard-draft" type="button">Discard draft</button></div></form><div id="capture-feedback"><div id="status" role="status"></div><button id="open-capture-receipt" type="button" hidden>Open saved item</button></div><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
 <nav aria-label="Lists" id="views"></nav>
 <section aria-labelledby="heading"><div class="view-header"><h2 id="heading" tabindex="-1"></h2><p id="today-date" class="quiet" hidden></p></div><button id="undo-completion" type="button" hidden>Undo completion</button><div id="entries"></div></section>
 <footer><p>Entries are saved on this device in this app. No account, sync, or push reminders. Export a backup before clearing app data.</p><div class="row"><button type="button" id="export">Export backup</button><button type="button" id="import">Import backup</button><input hidden id="file" type="file" accept=".json,application/json"></div>
@@ -2318,9 +2322,9 @@ let pendingLines=null;
 const captureDeadlineButton=get("capture-with-deadline");
 const captureWeekdays=["sunday","monday","tuesday","wednesday","thursday","friday","saturday"];
 let shownCaptureDeadline=null;
-function captureDeadline(text,today=dayKey()){
+function explicitCaptureDate(text,today=dayKey()){
  const line=text.trim();
- if(view==="ideas"||pendingLines||!line||line.length>CAPTURE_LIMIT||/[\r\n]/.test(line))return "";
+ if(!line||line.length>CAPTURE_LIMIT||/[\r\n]/.test(line))return "";
  if((line.match(/\bdue\b/gi)||[]).length!==1)return "";
  const match=/\bdue[ \t]+(?:on[ \t]+)?(today|tomorrow|sunday|monday|tuesday|wednesday|thursday|friday|saturday|\d{4}-\d{2}-\d{2})[.!?]?$/i.exec(line);
  if(!match||!match.index)return "";
@@ -2335,6 +2339,7 @@ function captureDeadline(text,today=dayKey()){
  const offset=(weekday-new Date(today+"T12:00:00").getDay()+7)%7;
  return offset?shiftLocalDay(today,offset):"";
 }
+function captureDeadline(text){return view==="ideas"||pendingLines?"":explicitCaptureDate(text)}
 function syncCaptureDeadline(){
  const raw=captureInput.value, due=captureDeadline(raw);
  shownCaptureDeadline=due?{raw,due}:null;
@@ -2346,6 +2351,37 @@ function splitCaptureLines(text=""){
  if(view==="ideas"||text.length>30*(CAPTURE_LIMIT+2))return [];
  const lines=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
  return lines.length>=2&&lines.length<=30&&lines.every(line=>line.length<=CAPTURE_LIMIT)?lines:[];
+}
+const batchDateHint=get("capture-lines-date-hint");
+function showCaptureLineChoices(state){
+ lineList.replaceChildren();
+ batchDateHint.hidden=!state.dates.some(Boolean);
+ state.lines.forEach((text,i)=>{
+  const due=state.dates[i];
+  if(!due){lineList.append(make("li",text));return;}
+  const row=make("li",text), label=make("label");
+  label.className="capture-line-date";
+  const field=make("input");field.type="checkbox";field.id="capture-line-due-"+i;
+  field.value=due;field.checked=state.chosen.has(i);
+  field.setAttribute("aria-description","For item "+(i+1)+": "+text.slice(0,100));
+  field.onchange=()=>{
+   if(pendingLines!==state||state.dates[i]!==due)return;
+   if(field.checked)state.chosen.add(i);else state.chosen.delete(i);
+  };
+  label.append(field,make("span","Set deadline: "+humanDate(due)));row.append(label);lineList.append(row);
+ });
+}
+function refreshCaptureLineDates(){
+ if(!pendingLines)return false;
+ const state=pendingLines,today=dayKey();
+ if(state.day===today)return false;
+ state.day=today;
+ const dates=state.lines.map(text=>explicitCaptureDate(text,today));
+ if(dates.every((date,i)=>date===state.dates[i]))return false;
+ for(const i of state.chosen)if(dates[i]!==state.dates[i])state.chosen.delete(i);
+ state.dates=dates;showCaptureLineChoices(state);
+ lineNote.textContent="It’s a new day. Review the updated deadline suggestions before saving.";
+ return true;
 }
 function syncCaptureLines(){
  if(pendingLines&&(pendingLines.raw!==captureInput.value||view==="ideas")){
@@ -2361,7 +2397,7 @@ function syncCaptureLines(){
  linePreview.hidden=pendingLines===null;
  get("capture-submit").textContent=view==="ideas"?"Save to Ideas":pendingLines?"Save as one Inbox item":"Save to Inbox";
  get("capture-to-ideas").hidden=view==="ideas"||pendingLines!==null||!captureInput.value.trim();
- if(!pendingLines){lineList.replaceChildren();lineNote.textContent=""}
+ if(!pendingLines){lineList.replaceChildren();lineNote.textContent="";batchDateHint.hidden=true}
  syncCaptureDeadline();
 }
 function closeCaptureLines(){
@@ -2371,15 +2407,20 @@ lineToggle.onclick=()=>{
  if(pendingLines){closeCaptureLines();return}
  const raw=captureInput.value, lines=splitCaptureLines(raw);
  if(!lines.length)return;
- pendingLines={raw,lines};
- lineList.replaceChildren();lineList.append(...lines.map(text=>make("li",text)));
+ const day=dayKey();
+ pendingLines={raw,lines,day,dates:lines.map(text=>explicitCaptureDate(text,day)),chosen:new Set()};
+ showCaptureLineChoices(pendingLines);
  lineSave.textContent="Save "+lines.length+" items";syncCaptureLines();lineSave.focus();
 };
 get("cancel-capture-lines").onclick=()=>{closeCaptureLines();lineToggle.focus()};
 lineSave.onclick=()=>{
  if(!pendingLines||pendingLines.raw!==captureInput.value||view==="ideas"){closeCaptureLines();return}
- const now=Date.now(),batch=pendingLines.lines.map(text=>({id:newId(),text,bucket:"inbox",done:false,created:now,due:""}));
- if(!save([...batch,...entries],"Captured "+batch.length+" items in Inbox.",null,"Couldn’t save these items. Your draft is still here.")){
+ if(refreshCaptureLineDates()){lineSave.focus();return;}
+ const {lines,dates,chosen}=pendingLines,now=Date.now();
+ const batch=lines.map((text,i)=>({id:newId(),text,bucket:"inbox",done:false,created:now,due:chosen.has(i)?dates[i]:""}));
+ const count=chosen.size;
+ const receipt="Captured "+batch.length+" items in Inbox"+(count?" with "+count+" "+(count===1?"deadline":"deadlines"):"")+".";
+ if(!save([...batch,...entries],receipt,null,"Couldn’t save these items. Your draft is still here.")){
   lineNote.textContent=get("status").textContent;return;
  }
  finishCapture("Items saved, but the old draft couldn’t be cleared.");
@@ -2542,7 +2583,7 @@ function refreshAfterResume(){
  if(view==="today"&&viewedDay!==today)render();
  else if(view==="search")refreshSearchDay?.(today);
  else if(view==="long")refreshLongDay?.(today);
- if(!captureForm.hidden)syncCaptureDeadline();
+ if(!captureForm.hidden){refreshCaptureLineDates();syncCaptureDeadline()}
 }
 document.addEventListener("visibilitychange",refreshAfterResume);
 globalThis.window?.addEventListener("focus",refreshAfterResume);
