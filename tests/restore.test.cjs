@@ -3952,3 +3952,71 @@ test('Inbox batch filing cannot overwrite another tab and closes the stale selec
  app.refresh();assert.equal(app.entryNode('inbox-batch-form'),undefined);
  assert.deepEqual(app.stored(),latest);assert.deepEqual(app.writes,[]);
 });
+
+test('a weekly task schedules one future weekday without copying plans and Undo restores the original',()=>{
+ const a=row('weekly',{text:'Water the plants',bucket:'short',due:'2026-11-25',plannedFor:'2026-12-09',todayRank:0,extraPlanFor:'2026-12-10',extraPlanRank:0,weeklyRepeat:true,firstStep:'Fill the can'});
+ const app=load([a]);app.clickInPriority(a.text,'Mark done');
+ const records=app.stored(), finished=records.find(e=>e.id===a.id), next=records.find(e=>e.id!==a.id);
+ assert.equal(records.length,2);assert.equal(finished.done,true);assert.equal(finished.completedOn,today);
+ assert.equal(finished.weeklyRepeat,undefined);
+ assert.equal(next.text,a.text);assert.equal(next.firstStep,a.firstStep);
+ assert.equal(next.due,'2026-12-16');assert.equal(next.weeklyRepeat,true);
+ assert.equal(next.plannedFor,undefined);assert.equal(next.extraPlanFor,undefined);
+ assert.deepEqual(app.order(),[]);assert.equal(app.writes.length,1);
+ assert.match(app.status(),/Next due .*Dec 16/);
+ app.undo();assert.deepEqual(app.stored(),[a]);assert.equal(app.writes.length,2);
+});
+
+test('completing a weekly task before its deadline schedules a week after the due date, not after today',()=>{
+ const a=row('weekly',{text:'Run report',bucket:'short',due:'2026-12-11',plannedFor:today,weeklyRepeat:true});
+ const app=load([a]);app.clickInPriority(a.text,'Mark done');
+ assert.equal(app.stored().find(e=>!e.done)?.due,'2026-12-18');
+ const reopened=load(app.stored());reopened.tab('Done · 1');reopened.click('Restore');
+ assert.equal(reopened.stored().filter(e=>e.weeklyRepeat).length,1);
+ assert.equal(reopened.stored().find(e=>e.id===a.id)?.done,false);
+});
+
+test('a failed weekly completion writes neither the completion nor a future occurrence',()=>{
+ const a=row('weekly',{text:'Run report',bucket:'short',due:'2026-12-09',plannedFor:today,weeklyRepeat:true});
+ const app=load([a],{failPrimary:true});app.clickInPriority(a.text,'Mark done');
+ assert.deepEqual(app.stored(),[a]);assert.deepEqual(app.order(),[a.text]);assert.equal(app.undoVisible(),false);
+ assert.match(app.status(),/nothing changed/i);
+});
+
+test('Short-term Task options can start and stop weekly repeat without changing a due date or plans',()=>{
+ const a=row('a',{text:'Wash apron',bucket:'short',due:'2026-12-10',plannedFor:today});
+ const undated=row('undated',{bucket:'short'}),app=load([a,undated]);app.tab('Short-term · 2');
+ const repeat=app.entryNode('weekly-toggle-a');assert.ok(repeat);assert.equal(repeat.textContent,'Repeat weekly');
+ assert.equal(app.entryNode('weekly-toggle-undated'),undefined);
+ repeat.onclick();
+ assert.deepEqual(app.stored(),[{...a,weeklyRepeat:true},undated]);
+ assert.equal(app.entryNode('weekly-toggle-a').textContent,'Stop weekly repeat');
+ assert.ok(app.nodes('span').includes('Repeats weekly'));
+ app.tab('Today');assert.ok(app.nodes('span').includes('Repeats weekly'));
+ app.tab('Short-term · 2');app.entryNode('weekly-toggle-a').onclick();
+ assert.deepEqual(app.stored(),[a,undated]);
+});
+
+test('clearing a weekly Short-term deadline stops recurrence in the same saved change',()=>{
+ const a=row('a',{bucket:'short',due:today,weeklyRepeat:true}),app=load([a]);app.tab('Short-term · 1');
+ app.openShortDeadline('a');
+ app.click('Clear deadline');
+ assert.deepEqual(app.stored(),[{...a,due:'',weeklyRepeat:undefined}].map(e=>JSON.parse(JSON.stringify(e))));
+ assert.match(app.status(),/weekly repeat stopped/i);
+});
+
+test('linking a weekly task to a goal explicitly stops repeat and preserves the task',()=>{
+ const a=row('a',{bucket:'short',due:today,weeklyRepeat:true}), g=row('g',{bucket:'long'});
+ const app=load([a,g]);app.tab('Short-term · 1');app.linkTask('a','g');
+ const {weeklyRepeat,...oneOff}=a;
+ assert.deepEqual(app.stored(),[{...oneOff,goalId:'g'},g]);assert.match(app.status(),/weekly repeat stopped/i);
+});
+
+test('weekly repeat survives backup import and skips missed dates across daylight-saving time',async()=>{
+ const a=row('weekly-dst',{text:'Sunday task',bucket:'short',due:'2026-03-01',weeklyRepeat:true});
+ const app=load([],{now:[2026,2,8,12]});
+ await app.importRows([a]);assert.deepEqual(app.stored(),[a]);
+ app.tab('Short-term · 1');app.click('Mark done');
+ assert.equal(app.stored().find(e=>!e.done)?.due,'2026-03-15');
+ assert.equal(app.stored().find(e=>e.done)?.completedOn,'2026-03-08');
+});
