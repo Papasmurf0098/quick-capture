@@ -4325,3 +4325,64 @@ test('split capture clears application choices when the draft is changed or the 
  chooseBatchDue(app,0);app.batchCancel();app.batchOpen();
  assert.equal(app.batchDeadline(0).checked,false);
 });
+
+test('a start cue can be edited independently of a task due date, first step, and manually picked plans',()=>{
+ const task=row('Pay the bill',{bucket:'short',due:'2026-12-12',firstStep:'Open statement',plannedFor:today,todayRank:0,extraPlanFor:'2026-12-10',extraPlanRank:1});
+ const app=load([task]);
+ app.clickInPriority(task.text,'Edit');
+ app.setField('start-cue-'+task.id,'  After lunch  ');app.submitEntryEdit(task.id);
+ assert.deepEqual(app.stored(),[{...task,startCue:'After lunch'}]);
+ assert.ok(app.nodes('p').includes('When to start: After lunch'));
+ assert.ok(app.nodes('p').includes('Start with: Open statement'));
+ app.clickInPriority(task.text,'Edit');
+ app.setField('start-cue-'+task.id,'');app.submitEntryEdit(task.id);
+ assert.deepEqual(app.stored(),[task]);
+ assert.ok(!app.nodes('p').includes('When to start: After lunch'));
+});
+test('a start cue is visible in the manually picked Today and Tomorrow plans and the Focus view',()=>{
+ const task=row('Pay the bill',{plannedFor:today,extraPlanFor:'2026-12-10',startCue:'After lunch',firstStep:'Open statement'});
+ const app=load([task,row('Unplanned idea',{bucket:'ideas',startCue:'Private idea cue'})]);
+ assert.equal(app.nodes('p').filter(text=>text==='When to start: After lunch').length,2);
+ app.clickInPriority(task.text,'Focus');
+ assert.ok(app.nodes('p').includes('When to start: After lunch'));
+ assert.ok(app.nodes('p').includes('Start with: Open statement'));
+ assert.doesNotMatch(app.nodes('p').join('\n'),/Private idea cue/);
+ app.click('Back to Today');
+ assert.match(openPortableToday(app).value,/When to start: After lunch\n   First step: Open statement/);
+ assert.deepEqual(app.writes,[]);
+});
+test('a start cue survives backups and malformed optional cue data does not hide a task',async()=>{
+ const task=row('Pay the bill',{bucket:'short',startCue:'After lunch'});
+ const legacy=row('Old item',{bucket:'short',startCue:{unknown:true}});
+ const app=load([task,legacy]);app.exportEntries();
+ const restored=load([]);
+ await restored.importRows(JSON.parse(await app.downloads[0].text()));
+ restored.tab('Short-term · 2');
+ assert.ok(restored.cardTitles().includes('Old item'));
+ assert.ok(restored.nodes('p').includes('When to start: After lunch'));
+ assert.deepEqual(restored.stored(),[task,legacy]);
+});
+test('a start cue remains on the next weekly task and an explicit copy of a finished task',()=>{
+ const weekly=row('Weekly checklist',{bucket:'short',weeklyRepeat:true,due:today,startCue:'After sweeping',plannedFor:today});
+ const done=row('Send package',{bucket:'short',done:true,startCue:'After printing the label'});
+ const app=load([weekly,done]);
+ app.clickInPriority(weekly.text,'Mark done');
+ const occurrence=app.stored().find(e=>e.text===weekly.text&&!e.done);
+ assert.equal(occurrence.startCue,'After sweeping');
+ assert.equal(occurrence.plannedFor,undefined);
+ app.tab('Done · 2');
+ const card=app.entryNode('entry-'+done.id);
+ card.childNodes.flatMap(n=>n.childNodes).find(n=>n.textContent==='Copy to Inbox').onclick();
+ const copy=app.stored().find(e=>e.text===done.text&&!e.done);
+ assert.equal(copy.startCue,'After printing the label');
+ assert.equal(copy.due,'');
+});
+test('a failed start cue edit keeps the new text unsaved and preserves the task and plan',()=>{
+ const task=row('Pay the bill',{plannedFor:today,startCue:'After lunch'});
+ const app=load([task],{failPrimary:true});
+ app.clickInPriority(task.text,'Edit');
+ app.setField('start-cue-'+task.id,'After breakfast');app.submitEntryEdit(task.id);
+ assert.deepEqual(app.stored(),[task]);
+ assert.ok(app.nodes('p').includes('Your edits are still here. Try again or copy them before leaving.'));
+ assert.ok(app.nodes('p').includes('When to start: After lunch'));
+});

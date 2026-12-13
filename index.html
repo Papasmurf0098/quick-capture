@@ -40,6 +40,7 @@
 .related-goal{margin-top:7px;min-width:0}
 .related-goal summary{color:var(--blue);font-size:.9rem;cursor:pointer;min-height:44px;padding-block:10px;overflow-wrap:anywhere}
 .related-goal select{width:100%;min-width:0;min-height:44px;font-size:16px}
+.start-cue-line{overflow-wrap:anywhere}
 .goal-history .open-goal-task{min-height:44px;max-width:100%;text-align:start;white-space:normal;overflow-wrap:anywhere}
 #import-preview{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);max-width:36rem}
 #import-preview h3{font-size:1rem;color:var(--blue);margin:0 0 4px}
@@ -247,6 +248,13 @@ function add(text,bucket,due=""){
  const item={id:newId(),text,bucket,done:false,created:Date.now(),due:bucket==="inbox"&&realDate(due)?due:""};
  return save([item,...entries],bucket==="ideas"?"Idea saved.":item.due?"Captured in Inbox. Due "+humanDate(item.due)+".":"Captured in Inbox.",null,"Couldn’t save this capture. Your text is still here; try again or copy it.")?item:null;
 }
+const START_CUE_LIMIT=100;
+const startCueText=e=>typeof e.startCue==="string"&&e.startCue.length<=START_CUE_LIMIT&&
+ (e.bucket==="inbox"||e.bucket==="short")&&!e.kind?e.startCue.trim():"";
+function appendStartCue(host,e){
+ const text=startCueText(e);if(!text)return;
+ const cue=make("p","When to start: "+text);cue.className="meta start-cue-line";host.append(cue);
+}
 const firstStepText=e=>typeof e.firstStep==="string"&&e.firstStep.length<=120?e.firstStep.trim():"";
 function appendFirstStep(card,e){
  const text=firstStepText(e);
@@ -260,12 +268,19 @@ function editButton(e,card,allowFirstStep=false,formHost=card){
   const label=make("label","Edit captured text"), field=make("textarea");
   field.id="edit-"+e.id;label.htmlFor=field.id;field.value=e.text;field.maxLength=4000;field.required=true;field.rows=2;
   const actions=make("div");actions.className="actions";
-  let stepField,stepLabel;
+  let stepField,stepLabel,cueField,cueLabel,cueHint;
   if(allowFirstStep){
    stepLabel=make("label","Start with (optional)");stepField=make("input");
    stepField.id="first-step-"+e.id;stepField.type="text";stepField.className="first-step-field";
    stepLabel.htmlFor=stepField.id;stepField.value=firstStepText(e);stepField.maxLength=120;
    stepField.placeholder="e.g. Open the statement";
+   cueLabel=make("label","When to start (optional)");cueField=make("input");
+   cueField.id="start-cue-"+e.id;cueField.type="text";cueField.className="first-step-field";
+   cueLabel.htmlFor=cueField.id;cueField.value=startCueText(e);cueField.maxLength=START_CUE_LIMIT;
+   cueField.placeholder="e.g. After lunch";
+   cueHint=make("p","A note for yourself, not a deadline or reminder.");cueHint.className="hint";
+   cueHint.id="start-cue-hint-"+e.id;cueField.setAttribute("aria-describedby",cueHint.id);
+
   }
   const saveEdit=make("button","Save edit");saveEdit.className="primary";saveEdit.type="submit";
   const cancel=make("button","Cancel");cancel.type="button";
@@ -277,16 +292,19 @@ function editButton(e,card,allowFirstStep=false,formHost=card){
    const nextStep=stepField?stepField.value.trim():firstStepText(e);
    if(nextStep.length>120){warning.textContent="Keep the first step under 121 characters.";stepField.focus();return}
    const changeStep=Boolean(stepField&&nextStep!==firstStepText(e));
-   if(revised===e.text&&!changeStep){cancel.onclick();return}
-   const patch={text:revised,...(changeStep?{firstStep:nextStep||undefined}:{})};
+   const cue=cueField?cueField.value.trim():startCueText(e);
+   if(cue.length>START_CUE_LIMIT){warning.textContent="Keep the start cue under "+(START_CUE_LIMIT+1)+" characters.";cueField.focus();return}
+   const changeCue=Boolean(cueField&&cue!==startCueText(e));
+   if(revised===e.text&&!changeStep&&!changeCue){cancel.onclick();return}
+   const patch={text:revised,...(changeStep?{firstStep:nextStep||undefined}:{}),...(changeCue?{startCue:cue||undefined}:{})};
    if(update(e.id,patch,"Item updated.",null,"Couldn’t save this edit.")){
     ((card.id?get(card.id):null)??get("heading")).focus();
    }else warning.textContent="Your edits are still here. Try again or copy them before leaving.";
   };
   field.onkeydown=event=>{if(event.key==="Escape"){event.preventDefault();cancel.onclick()}};
-  if(stepField)stepField.onkeydown=field.onkeydown;
+  if(stepField)stepField.onkeydown=cueField.onkeydown=field.onkeydown;
   actions.append(saveEdit,cancel);form.append(label,field);
-  if(stepField)form.append(stepLabel,stepField);
+  if(stepField)form.append(stepLabel,stepField,cueLabel,cueField,cueHint);
   form.append(actions,warning);formHost.append(form);edit.disabled=true;field.focus();
  };
  return edit;
@@ -346,8 +364,8 @@ function nextWeeklyDue(due,today){
 function finishWeeklyTask(e){
  const today=dayKey(),due=nextWeeklyDue(e.due,today);
  if(!realDate(due)){announce("The next weekly date is out of range. Change the deadline or turn off repeat.");return false}
- const cue=firstStepText(e);
- const next={id:newId(),text:e.text,bucket:"short",done:false,created:Date.now(),due,weeklyRepeat:true,...(cue?{firstStep:cue}:{})};
+ const step=firstStepText(e),cue=startCueText(e);
+ const next={id:newId(),text:e.text,bucket:"short",done:false,created:Date.now(),due,weeklyRepeat:true,...(step?{firstStep:step}:{}),...(cue?{startCue:cue}:{})};
  const finished={...e,done:true,completedOn:today,weeklyRepeat:undefined};
  return save([next,...entries.map(item=>item.id===e.id?finished:item)],"Finished. Next due "+humanDate(due)+". Undo is available.",e.id,"Couldn’t finish this weekly task. Nothing changed.",false,next.id);
 }
@@ -608,6 +626,7 @@ function tomorrowPanel(day){
     note.open=false;note.className="tomorrow-full-note";text.className="inbox-note-text";
     note.append(make("summary","Read full note"),text);item.append(note);
    }
+   appendStartCue(item,e);
    const controls=make("div");controls.className="tomorrow-order-actions";
    if(index>0){
     const promote=make("button","Put first");promote.type="button";promote.id="tomorrow-first-"+e.id;
@@ -1075,7 +1094,7 @@ function renderFocusedTask(root,e,today){
  panel.onkeydown=event=>{if(event.key==="Escape"){event.preventDefault();goBack()}};
  const card=make("article");card.className="entry";
  const note=make("p",e.text);note.className="focus-note";
- card.append(note);appendFirstStep(card,e);
+ card.append(note);appendStartCue(card,e);appendFirstStep(card,e);
  if(realDate(e.due)){
   const due=make("p",(e.due<today?"Overdue":e.due===today?"Due today":"Due")+" · "+humanDate(e.due));
   due.className=e.due<today?"overdue":"quiet";card.append(due);
@@ -1114,6 +1133,7 @@ function portableTodayPlan(today,priorities,dated,week,goals){
   const lines=["Plan for "+label,"","My priorities"];
   for(const [i,item] of priorities.entries()){
    lines.push((i+1)+". "+indented(item.text)+(realDate(item.due)?" (due "+humanDate(item.due)+")":""));
+   const cue=startCueText(item);if(cue)lines.push("   When to start: "+indented(cue));
    const step=firstStepText(item);if(step)lines.push("   First step: "+indented(step));
   }
   if(!priorities.length)lines.push("No priorities picked yet.");
@@ -1166,7 +1186,7 @@ function todayView(root){
   if(kind==="inbox"){
    card.id="review-entry-"+e.id;card.tabIndex=-1;
    const note=notePreview(e,line);if(note)card.append(note);
-   appendFirstStep(card,e);
+   appendStartCue(card,e);appendFirstStep(card,e);
    const due=make("div");due.className="meta deadline-meta";due.append(deadlineToggle(e,card,{source:"inbox"}));card.append(due);
   }else if(e.due){
    const due=make("div");
@@ -1226,7 +1246,7 @@ function todayView(root){
   if(kind==="priority"){
    card.id="priority-"+e.id;card.tabIndex=-1;
    if(e.bucket!=="long"){const note=notePreview(e,line,true);if(note)card.append(note)}
-   if(e.bucket!=="long")appendFirstStep(card,e);
+   if(e.bucket!=="long"){appendStartCue(card,e);appendFirstStep(card,e)}
    if(e.bucket==="short"||e.bucket==="inbox")actions.append(todayFocusButton(e,today));
    actions.append(editButton(e,card,e.bucket!=="long"));
    if(!e.due&&(e.bucket==="short"||e.bucket==="inbox"))actions.append(deadlineToggle(e,card,{source:"priority"}));
@@ -1501,12 +1521,12 @@ const canCopyFinished=e=>Boolean(e?.done&&(e.bucket==="inbox"||e.bucket==="short
 function copyFinishedToInbox(id){
  const item=entries.find(e=>e.id===id);
  if(!canCopyFinished(item))return;
- const step=firstStepText(item);
- const match=entries.find(e=>!e.done&&e.bucket==="inbox"&&!e.kind&&!e.goalId&&e.text===item.text&&firstStepText(e)===step);
+ const step=firstStepText(item),cue=startCueText(item);
+ const match=entries.find(e=>!e.done&&e.bucket==="inbox"&&!e.kind&&!e.goalId&&e.text===item.text&&firstStepText(e)===step&&startCueText(e)===cue);
  if(match){
   openSavedItem(match);announce("An open copy is already in Inbox.");return;
  }
- const copy={id:newId(),text:item.text,bucket:"inbox",done:false,created:Date.now(),due:"",...(step?{firstStep:step}:{})};
+ const copy={id:newId(),text:item.text,bucket:"inbox",done:false,created:Date.now(),due:"",...(step?{firstStep:step}:{}),...(cue?{startCue:cue}:{})};
  if(save([copy,...entries],"Copied to Inbox. The original stays in Done.",null,"Couldn’t copy the task. The original is unchanged."))openSavedItem(copy);
 }
 function searchKey(value){return value.normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase()}
@@ -2168,7 +2188,7 @@ function render(openNoteId=null){
  meta.className=late?"meta overdue":"meta";
  if(e.id===searchReturnId)card.append(searchReturnButton());
  const line=make("p",e.text);card.append(line);
- if((view==="inbox"&&!e.done)||shortTask)appendFirstStep(card,e);
+ if((view==="inbox"&&!e.done)||shortTask){appendStartCue(card,e);appendFirstStep(card,e)}
  if(view==="ideas"||shortTask){
   const note=notePreview(e,line,false,e.id===openNoteId);
   if(note)card.append(note);
