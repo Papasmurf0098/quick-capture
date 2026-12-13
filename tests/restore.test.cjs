@@ -3694,3 +3694,19 @@ test('date drafts survive a failed write and Today’s overnight refresh',()=>{
  assert.deepEqual(app.stored(),[existing]);
  assert.deepEqual(app.writes,[]);
 });
+
+test('the weekly deadline list distinguishes a due date from a tomorrow priority',()=>{
+ const next='2026-12-10';
+ const picked=row('Read contract',{id:'pick-week',bucket:'short',due:'2026-12-13',plannedFor:next});
+ const notPicked=row('Call insurer',{id:'due-tomorrow',bucket:'short',due:next});
+ const event=row('Visit dentist',{id:'appt-tomorrow',bucket:'short',kind:'date',due:next});
+ const app=load([picked,notPicked,event]);
+ const cue='In tomorrow’s plan';
+ const hasCue=(item)=>app.entryNode('today-deadline-card-'+item.id).childNodes.some(n=>n.childNodes.some(c=>c.textContent===cue));
+ assert.ok(hasCue(picked));
+ assert.ok(!hasCue(notPicked));
+ assert.equal(app.nodes('span').filter(t=>t===cue).length,1);
+ assert.deepEqual(app.order(),[]);
+ assert.deepEqual(app.stored(),[picked,notPicked,event]);
+ assert.deepEqual(app.writes,[]);
+});

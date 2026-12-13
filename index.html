@@ -930,6 +930,7 @@ function todayView(root){
       due.append(open);
      }else{const badge=make("span","On Today");badge.className="today-tag";due.append(badge)}
     }else{
+     if(isPriorityOn(e,tomorrow)){const badge=make("span","In tomorrow’s plan");badge.className="today-tag";due.append(badge)}
      const note=notePreview(e,line,true,false,"deadline");if(note)card.append(note);
     }
    }else{
