@@ -3546,3 +3546,19 @@ test('goal next step deadlines do not suggest a pick, and disappear for complete
  assert.ok(done.nodes('div').includes('Last step done: Call supplier'));
  assert.ok(!done.nodes('p').some(line=>line?.startsWith('Next step overdue')));
 });
+
+test('a first step stays visible when an Inbox capture is filed as Short-term',()=>{
+ const next='2026-12-10';
+ const task=row('Fix the garden gate',{id:'filing-step',firstStep:'Measure the hinge',due:next,plannedFor:next});
+ const plain=row('Plain short task',{id:'plain-step',bucket:'short'});
+ const app=load([task,plain]);app.reviewMove(task.id,'short');
+ app.click('Open moved item');
+ assert.equal(app.heading(),'Short-term');
+ const cue=()=>app.entryNode('entry-'+task.id).childNodes.filter(n=>n.className?.includes('first-step-line')).map(n=>n.textContent);
+ assert.deepEqual(cue(),['Start with: Measure the hinge']);
+ assert.ok(!app.entryNode('entry-'+plain.id).childNodes.some(n=>n.className?.includes('first-step-line')));
+ app.shortFilter('deadline');
+ assert.deepEqual(cue(),['Start with: Measure the hinge']);
+ assert.deepEqual(app.stored(),[{...task,bucket:'short'},plain]);
+ assert.equal(app.writes.length,1);
+});

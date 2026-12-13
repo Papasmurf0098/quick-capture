@@ -1640,7 +1640,7 @@ function render(openNoteId=null){
  meta.className=late?"meta overdue":"meta";
  if(e.id===searchReturnId)card.append(searchReturnButton());
  const line=make("p",e.text);card.append(line);
- if(view==="inbox"&&!e.done)appendFirstStep(card,e);
+ if((view==="inbox"&&!e.done)||shortTask)appendFirstStep(card,e);
  if(view==="ideas"||shortTask){
   const note=notePreview(e,line,false,e.id===openNoteId);
   if(note)card.append(note);
