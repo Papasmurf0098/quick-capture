@@ -1277,7 +1277,7 @@ function searchResultNotes(records){
  }
  return notes;
 }
-let refreshSearchDay=null;
+let refreshSearchDay=null,refreshLongDay=null;
 function searchView(root){
  const label=make("label","Search saved items");label.className="search-label";label.htmlFor="search-query";
  const input=make("input");input.id="search-query";input.className="search-query";input.type="search";input.placeholder="Find a thought, task, or goal";input.autocomplete="off";input.value=searchQuery;
@@ -1601,7 +1601,7 @@ function goalJump(goals){
  field.append(label,select);form.append(field,go);return form;
 }
 function render(openNoteId=null){
- clearCaptureReceipt();reviewStatusNode=null;reviewFiledButton=null;refreshSearchDay=null;
+ clearCaptureReceipt();reviewStatusNode=null;reviewFiledButton=null;refreshSearchDay=null;refreshLongDay=null;
  get("today-date").hidden=view!=="today";
  const undo=get("undo-completion");undo.hidden=undoDoneId===null;undo.className=view==="short"?"short-undo-sticky":"";
  undo.textContent=entries.some(e=>e.id===undoDoneId&&archiveKind(e))?"Undo archive":"Undo completion";
@@ -1632,6 +1632,14 @@ function render(openNoteId=null){
  const firstGoal=visibleGoals.find(goal=>goal.showGoalFirst===true);
  if(view==="long"&&list.length>=5)get("entries").append(goalJump(list));
  const displayedToday=dayKey(),displayedTomorrow=tomorrowKey(),shortTomorrow=view==="short"?displayedTomorrow:null;
+ let goalActionDay=displayedToday;
+ const goalDayUpdates=[];
+ if(view==="long")refreshLongDay=today=>{
+  if(today===goalActionDay)return;
+  goalActionDay=today;
+  const tomorrow=tomorrowKey();
+  for(const update of goalDayUpdates)update(today,tomorrow);
+ };
  const availableGoals=view==="short"?entries.filter(e=>e.bucket==="long"&&!e.done&&e.id):[];
  const displayedItems=view==="short"&&shortFilter==="event"?groups.keys():list;
  for(const e of displayedItems){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const shortTask=view==="short"&&!e.done&&e.kind!=="date",shortDue=shortTask&&realDate(e.due);
@@ -1673,7 +1681,7 @@ function render(openNoteId=null){
    const date=make("input");date.type="date";date.value=e.due;date.setAttribute("aria-label","Optional due date");date.onchange=()=>{update(e.id,{due:date.value},date.value?"Due date saved.":"Due date cleared.");get("heading").focus()};actions.append(date);
   }
  }
- if(!e.done&&e.bucket!=="ideas"&&e.kind!=="date"){const planned=isPriorityOn(e,displayedToday);const pick=make("button",todayPickLabel(e,planned));if(e.bucket==="long")pick.className="whole-goal-action";pick.onclick=()=>{if(confirmToday(displayedToday,"entry-"+e.id))plan(e.id,displayedToday)};actions.append(pick)}
+ if(!e.done&&e.bucket!=="ideas"&&e.kind!=="date"){const pick=make("button",todayPickLabel(e,isPriorityOn(e,displayedToday)));if(e.bucket==="long"){pick.className="whole-goal-action";goalDayUpdates.push(today=>{pick.textContent=todayPickLabel(e,isPriorityOn(e,today))})}pick.onclick=()=>{const today=view==="long"?goalActionDay:displayedToday;if(confirmToday(today,"entry-"+e.id))plan(e.id,today)};actions.append(pick)}
  if(shortTomorrow&&!e.done&&canPlan(e))actions.append(shortTomorrowButton(e,shortTomorrow));
  if(view==="done"&&canCopyFinished(e)){
   const copy=make("button","Copy to Inbox");copy.type="button";copy.className="copy-finished";
@@ -1734,20 +1742,25 @@ function render(openNoteId=null){
     editor.append(done,replace);
    }
    else{
-    const stepSchedule=goalStepSchedule(step,displayedToday,displayedTomorrow);
-    if(stepSchedule){const state=make("p",stepSchedule);state.className="quiet goal-step-state";editor.append(state)}
-    if(!isPriorityOn(step,displayedToday)){
-     const pick=make("button","Add next step to Today");pick.type="button";pick.className="goal-step-pick";
-     pick.onclick=()=>{
-      if(!confirmToday(displayedToday,"entry-"+e.id))return;
-      if(input.value.trim()!==original){announce("Save the edited next step before adding it to Today.");input.focus();return}
-      pickNextStep(e,"entry-"+e.id);
-     };
-     editor.append(pick);
-    }
+    const state=make("p");state.className="quiet goal-step-state";
+    const pick=make("button","Add next step to Today");pick.type="button";pick.className="goal-step-pick";
+    pick.onclick=()=>{
+     if(!confirmToday(goalActionDay,"entry-"+e.id))return;
+     if(input.value.trim()!==original){announce("Save the edited next step before adding it to Today.");input.focus();return}
+     pickNextStep(e,"entry-"+e.id);
+    };
     const done=make("button","Mark next step done");done.type="button";done.className="goal-step-done";
     done.onclick=()=>{if(input.value.trim()!==original){announce("Save the edited next step before marking it done.");input.focus();return}recordStepDone(e)};
     editor.append(done);
+    const refresh=(today,tomorrow)=>{
+     const schedule=goalStepSchedule(step,today,tomorrow);
+     if(isPriorityOn(step,today)){
+      if(pick.parentNode===editor){if(document.activeElement===pick)input.focus({preventScroll:true});pick.remove()}
+     }else if(pick.parentNode!==editor)editor.insertBefore(pick,done);
+     if(schedule){state.textContent=schedule;if(state.parentNode!==editor)editor.insertBefore(state,pick.parentNode===editor?pick:done)}
+     else if(state.parentNode===editor)state.remove();
+    };
+    goalDayUpdates.push(refresh);refresh(displayedToday,displayedTomorrow);
    }
   }
   card.append(editor,milestoneEditor(e));
@@ -1966,6 +1979,7 @@ function refreshAfterResume(){
  const today=dayKey();
  if(view==="today"&&viewedDay!==today)render();
  else if(view==="search")refreshSearchDay?.(today);
+ else if(view==="long")refreshLongDay?.(today);
 }
 document.addEventListener("visibilitychange",refreshAfterResume);
 globalThis.window?.addEventListener("focus",refreshAfterResume);

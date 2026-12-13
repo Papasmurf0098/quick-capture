@@ -6,12 +6,13 @@ const today='2026-12-09', yesterday='2026-12-08';
 class Node {
  constructor(tag){this.tag=tag;this.childNodes=[]}
  append(...children){for(const child of children)child.parentNode=this;this.childNodes.push(...children)}
+ insertBefore(child,before){const i=this.childNodes.indexOf(before);assert.ok(i>=0);child.parentNode=this;this.childNodes.splice(i,0,child)}
  replaceChildren(){this.childNodes=[]}
  setAttribute(){}
  focus(options){this.focused=true;this.focusOptions=options}
  select(){this.selected=true}
  click(){}
- remove(){if(this.parentNode)this.parentNode.childNodes=this.parentNode.childNodes.filter(n=>n!==this)}
+ remove(){if(this.parentNode)this.parentNode.childNodes=this.parentNode.childNodes.filter(n=>n!==this);this.parentNode=null}
 }
 function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,failPrimary=false,failDraft=()=>false,now=[2026,11,9,12]}={}){
  const ids=new Map(), documentListeners=new Map(), windowListeners=new Map();
@@ -3561,4 +3562,36 @@ test('a first step stays visible when an Inbox capture is filed as Short-term',(
  assert.deepEqual(cue(),['Start with: Measure the hinge']);
  assert.deepEqual(app.stored(),[{...task,bucket:'short'},plain]);
  assert.equal(app.writes.length,1);
+});
+
+test('Long-term refreshes goal plan cues overnight without rebuilding the next-step editor',()=>{
+ const next='2026-12-10',now=[2026,11,9,23,58];
+ const task=row('step',{text:'Call the supplier',bucket:'short',goalId:'g',due:next,plannedFor:next});
+ const goal=row('g',{bucket:'long',nextStep:task.text,nextStepTaskId:task.id});
+ const data=[goal,task];const app=load(data,{now});
+ app.tab('Long-term · 1'); const editor=app.goalStepField(goal.id),card=app.entryNode('entry-g');
+ editor.value='Draft a new opening';editor.oninput();app.setActive(editor);
+ assert.ok(app.nodes('p').includes('Next step is in tomorrow’s plan. Due tomorrow.'));
+ now[2]=10;now[3]=0;
+ app.resume('visibilitychange',true);
+ assert.ok(app.nodes('p').includes('Next step is in tomorrow’s plan. Due tomorrow.'));
+ app.resume('focus');
+ assert.ok(app.nodes('p').includes('Next step is on Today. Due today.'));
+ assert.ok(!app.nodes('button').includes('Add next step to Today'));
+ assert.equal(app.goalStepField(goal.id),editor);
+ assert.equal(app.entryNode('entry-g'),card);
+ assert.equal(editor.value,'Draft a new opening');
+ assert.equal(editor.focused,undefined);
+ assert.deepEqual(app.stored(),data);
+ assert.deepEqual(app.writes,[]);
+ now[2]=11;app.resume('visibilitychange');
+ assert.ok(app.nodes('p').includes('Next step overdue: Thu, Dec 10.'));
+ assert.ok(app.nodes('button').includes('Add next step to Today'));
+ assert.equal(app.goalStepField(goal.id),editor);
+ app.click('Add next step to Today');
+ assert.match(app.status(),/Save the edited next step/);
+ assert.deepEqual(app.writes,[]);
+ app.click('Discard next-step draft');
+ app.click('Add next step to Today');
+ assert.equal(app.stored().find(e=>e.id===task.id).plannedFor,'2026-12-11');
 });
