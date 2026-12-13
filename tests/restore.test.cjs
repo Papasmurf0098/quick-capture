@@ -1893,7 +1893,7 @@ test('a busy Today keeps core priorities, deadlines and goals ahead of planning 
  assert.deepEqual(sections.map(n=>n.childNodes[0].textContent),['My priorities · 3/3','Deadlines & dates','Long-term goals','Plan & review']);
  const summaries=section=>section.childNodes.filter(n=>n.tag==='details').map(n=>n.childNodes[0].textContent);
  assert.deepEqual(summaries(sections[0]),['Review Inbox · 1']);
- assert.deepEqual(summaries(sections[3]),['Plan tomorrow · 1/3','Unfinished priorities · 1','Completed today · 1']);
+ assert.deepEqual(summaries(sections[3]),['Plan tomorrow · 1/3','Unfinished priorities · 1','Completed today · 1','Weekly review']);
  assert.ok(app.nodes('h4').includes('Due today'));
  assert.ok(app.nodes('div').includes('Next: Choose a time'));
  assert.deepEqual(app.writes,[]);
@@ -3842,4 +3842,60 @@ test('saved-today Search refreshes at local midnight without erasing the filter'
  app.setActive(app.entryNode('search-result-Late thought'));now[2]=10;now[3]=0;app.resume('focus');
  assert.deepEqual(app.cardTitles(),[]);assert.equal(pick.value,'today');
  assert.equal(pick.focused,true);
+});
+
+test('Weekly review summarizes real completions, upcoming dates and goals without a step',()=>{
+ const rows=[
+  row('finished',{done:true,completedOn:'2026-12-03'}),
+  row('old-finished',{done:true,completedOn:'2026-12-02'}),
+  row('unknown-finished',{done:true}),
+  row('future-finished',{done:true,completedOn:'2026-12-10'}),
+  row('overdue',{due:'2026-11-09'}),
+  row('last-day',{bucket:'short',due:'2026-12-15',plannedFor:'2026-12-09'}),
+  row('beyond',{due:'2026-12-16',plannedFor:'2026-12-10'}),
+  row('birthday',{bucket:'short',kind:'date',due:'2025-12-12',repeatYearly:true}),
+  row('archive-date',{bucket:'short',kind:'date',due:'2026-12-12',done:true}),
+  row('goal-no-step',{bucket:'long'}),
+  row('goal-with-step',{bucket:'long',nextStep:'Call the office'})
+ ];
+ const app=load(rows),panel=app.entryNode('weekly-review');
+ assert.ok(panel);assert.equal(panel.open,false);
+ assert.equal(app.entryNode('weekly-review-progress'),undefined);
+ panel.open=true;panel.ontoggle();
+ assert.equal(app.entryNode('weekly-review-progress').textContent,'Finished in the past 7 days · 1');
+ assert.equal(app.entryNode('weekly-review-dates').textContent,'Overdue & next 7 days · 3');
+ assert.equal(app.entryNode('weekly-review-goals').textContent,'Goals missing a next step · 1');
+ for(const id of ['progress-finished','dates-overdue','dates-last-day','dates-birthday','goals-goal-no-step']) assert.ok(app.entryNode('weekly-open-'+id),id);
+ for(const id of ['progress-old-finished','progress-unknown-finished','progress-future-finished','dates-beyond','dates-archive-date','goals-goal-with-step']) assert.equal(app.entryNode('weekly-open-'+id),undefined,id);
+ app.entryNode('weekly-open-goals-goal-no-step').onclick();
+ assert.equal(app.heading(),'Long-term');
+ assert.equal(app.focused('entry-goal-no-step'),true);
+ app.tab('Today');
+ assert.equal(app.entryNode('weekly-review').open,true);
+ assert.deepEqual(app.stored(),rows);assert.deepEqual(app.writes,[]);
+});
+
+test('Weekly review shows a small preview and expands to all recent completions on request',()=>{
+ const rows=Array.from({length:5},(_,i)=>row('done-'+i,{done:true,completedOn:'2026-12-0'+(i+3)}));
+ const app=load(rows),panel=app.entryNode('weekly-review');assert.ok(panel);panel.open=true;panel.ontoggle();
+ assert.ok(app.entryNode('weekly-open-progress-done-4'));
+ assert.equal(app.entryNode('weekly-open-progress-done-0'),undefined);
+ const more=app.entryNode('weekly-more-progress');
+ assert.equal(more.childNodes[0].textContent,'Show 2 more');
+ more.open=true;more.ontoggle();
+ assert.ok(app.entryNode('weekly-open-progress-done-0'));
+ assert.deepEqual(app.writes,[]);
+});
+
+test('an open Weekly review moves its local seven-day windows at midnight',()=>{
+ const now=[2026,11,9,23,59];
+ const app=load([row('boundary',{done:true,completedOn:'2026-12-03'}),row('Tomorrow in a week',{due:'2026-12-16'})],{now});
+ const panel=app.entryNode('weekly-review');assert.ok(panel);panel.open=true;panel.ontoggle();
+ assert.ok(app.entryNode('weekly-open-progress-boundary'));
+ assert.equal(app.entryNode('weekly-open-dates-Tomorrow in a week'),undefined);
+ now[2]=10;now[3]=0;app.resume('focus');
+ assert.equal(app.entryNode('weekly-review').open,true);
+ assert.equal(app.entryNode('weekly-open-progress-boundary'),undefined);
+ assert.ok(app.entryNode('weekly-open-dates-Tomorrow in a week'));
+ assert.deepEqual(app.writes,[]);
 });
