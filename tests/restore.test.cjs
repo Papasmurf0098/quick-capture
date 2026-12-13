@@ -281,7 +281,7 @@ test('the deadline list identifies already-picked items without adding a second 
 test('Search finds saved thoughts across all lists, including accents and completed entries, without writes',()=>{
  const data=[row('Café idea',{bucket:'long',nextStep:'Ask the manager',created:4}),row('Cafe follow-up',{done:true,created:3}),row('Book notes',{created:1})];
  const app=load(data);app.tab('Search');
- assert.ok(app.nodes('p').includes('Type a word to find a saved item, or choose a category.'));
+ assert.ok(app.nodes('p').includes('Type a word to find a saved item, or choose a category or saved date.'));
  app.search(' CAFE ');
  assert.deepEqual(app.nodes('p'),['2 matches','Café idea','Cafe follow-up']);
  assert.ok(app.nodes('div').includes('Long-term'));
@@ -298,7 +298,7 @@ test('Open item takes you to the original list and search keeps the query during
  assert.ok(app.nodes('div').some(text=>text?.startsWith('Due · ')));
  app.tab('Search');assert.deepEqual(app.nodes('p'),['1 match','Call landlord']);
  const reopened=load(app.stored());reopened.tab('Search');
- assert.ok(reopened.nodes('p').includes('Type a word to find a saved item, or choose a category.'));
+ assert.ok(reopened.nodes('p').includes('Type a word to find a saved item, or choose a category or saved date.'));
 });
 
 test('saving and reaching a milestone does not change the goal, next step, or chosen priorities',()=>{
@@ -3795,4 +3795,51 @@ test('finishing a different linked task does not say the goal’s next step is c
  assert.doesNotMatch(app.status(),/Next step completed/);
  assert.equal(app.stored()[1].done,false);
  assert.equal(app.stored()[2].done,true);
+});
+
+test('saved-date Search browses recent captures without keywords using local inclusive dates',()=>{
+ const now=[2026,11,9,12];
+ const latest=row('Tomorrow deadline',{created:+new Date(2026,11,9,0,1),due:'2026-12-10'});
+ const boundary=row('Saved at the boundary',{created:+new Date(2026,11,3,0,0)});
+ const tooOld=row('Due today but saved earlier',{created:+new Date(2026,11,2,23,59),due:'2026-12-09'});
+ const legacy=row('Legacy without time');
+ const app=load([latest,boundary,tooOld,legacy],{now});app.tab('Search');
+ const savedWhen=app.entryNode('search-saved-when');assert.ok(savedWhen);
+ savedWhen.value='week';savedWhen.onchange();
+ assert.deepEqual(app.cardTitles(),[latest.text,boundary.text]);
+ assert.ok(app.nodes('div').some(line=>/Saved .*Dec 9/.test(line)));
+ assert.ok(app.nodes('div').some(line=>/Due .*Dec 10/.test(line)));
+ savedWhen.value='month';savedWhen.onchange();
+ assert.deepEqual(app.cardTitles(),[latest.text,boundary.text,tooOld.text]);
+ savedWhen.value='all';savedWhen.onchange();app.search('legacy');
+ assert.deepEqual(app.cardTitles(),[legacy.text]);assert.deepEqual(app.writes,[]);
+});
+
+test('custom saved dates intersect category and keywords and survive opening a result',()=>{
+ const time=+new Date(2026,10,5,23,59);
+ const idea=row('a',{bucket:'ideas',text:'Café garden idea',created:time});
+ const task=row('b',{text:'Café garden task',created:time});
+ const next=row('c',{bucket:'ideas',text:'Café garden later',created:+new Date(2026,10,6,0,0)});
+ const app=load([idea,task,next]);app.tab('Search');app.filterSearch('idea');app.search('garden cafe');
+ const pick=app.entryNode('search-saved-when');assert.ok(pick);pick.value='custom';pick.onchange();
+ const start=app.entryNode('search-saved-from'),end=app.entryNode('search-saved-to');
+ assert.ok(start&&end);start.value='2026-11-05';start.onchange();
+ end.value='2026-11-04';end.onchange();
+ assert.deepEqual(app.cardTitles(),[]);assert.ok(app.nodes('p').includes('The end date must be on or after the start date.'));
+ end.value='2026-11-05';end.onchange();
+ assert.deepEqual(app.cardTitles(),[idea.text]);app.entryNode('search-result-a').onclick();app.click('Back to results');
+ assert.deepEqual(app.cardTitles(),[idea.text]);assert.equal(app.focused('search-result-a'),true);
+ assert.equal(app.entryNode('search-saved-from').value,'2026-11-05');
+ assert.equal(app.entryNode('search-saved-to').value,'2026-11-05');
+ assert.deepEqual(app.stored(),[idea,task,next]);assert.deepEqual(app.writes,[]);
+});
+
+test('saved-today Search refreshes at local midnight without erasing the filter',()=>{
+ const now=[2026,11,9,23,59];
+ const app=load([row('Late thought',{created:+new Date(2026,11,9,23,30)})],{now});app.tab('Search');
+ const pick=app.entryNode('search-saved-when');assert.ok(pick);pick.value='today';pick.onchange();
+ assert.deepEqual(app.cardTitles(),['Late thought']);
+ app.setActive(app.entryNode('search-result-Late thought'));now[2]=10;now[3]=0;app.resume('focus');
+ assert.deepEqual(app.cardTitles(),[]);assert.equal(pick.value,'today');
+ assert.equal(pick.focused,true);
 });

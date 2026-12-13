@@ -45,7 +45,12 @@
 #later-dates-summary,#extra-week-summary,#extra-overdue-summary{min-height:44px;padding-block:10px;overflow-wrap:anywhere}
 .later-next{display:block;margin-inline-start:1.15em;color:var(--sub);font-size:.875rem;font-weight:400}
 #search-filter-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:8px}
-#search-filter{min-height:44px;min-width:0;max-width:100%;font-size:16px}
+#search-filter,#search-saved-when{min-height:44px;min-width:0;max-width:100%;font-size:16px}
+.search-filter-field{display:flex;align-items:center;flex-wrap:wrap;gap:5px 7px;min-width:0}
+#search-saved-range:not([hidden]){display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:8px}
+#search-saved-range label{display:block;margin-bottom:3px}
+#search-saved-range div{flex:1 1 140px;min-width:0}
+#search-saved-range input{box-sizing:border-box;width:100%;min-width:0;min-height:44px;font-size:16px}
 #entries .repeat-date{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--sub);font-size:.9rem}
 #entries .repeat-date input{width:20px;height:20px;min-height:0;flex:none;margin:0;accent-color:var(--blue)}
 #today-undated-summary{min-height:44px;padding-block:10px;overflow-wrap:anywhere}
@@ -1337,6 +1342,15 @@ function searchResultNotes(records){
  }
  return notes;
 }
+const searchSavedOptions={all:"Any time",today:"Today",week:"Past 7 days",month:"Past 30 days",custom:"Custom range"};
+let searchSavedWhen="all",searchSavedFrom="",searchSavedTo="";
+function searchSavedBounds(today){
+ if(searchSavedWhen==="custom")return [searchSavedFrom,searchSavedTo];
+ if(searchSavedWhen==="all"||searchSavedWhen==="today")return [today,today];
+ const start=new Date(today+"T12:00:00");
+ start.setDate(start.getDate()-(searchSavedWhen==="week"?6:29));
+ return [dayKey(start),today];
+}
 let refreshSearchDay=null,refreshLongDay=null;
 function searchView(root){
  const label=make("label","Search saved items");label.className="search-label";label.htmlFor="search-query";
@@ -1347,14 +1361,35 @@ function searchView(root){
  const filterLabel=make("label","Show");filterLabel.htmlFor="search-filter";
  const filter=make("select");filter.id="search-filter";
  for(const [key,value] of Object.entries(searchFilters)){const option=make("option",value);option.value=key;filter.append(option)}
- filter.value=searchFilter;filterBar.append(filterLabel,filter);
- root.append(label,input,filterBar,summary,results);
+ filter.value=searchFilter;
+ const category=make("div");category.className="search-filter-field";category.append(filterLabel,filter);
+ const savedField=make("div");savedField.className="search-filter-field";
+ const savedLabel=make("label","Saved when");savedLabel.htmlFor="search-saved-when";
+ const savedWhen=make("select");savedWhen.id="search-saved-when";savedWhen.setAttribute("aria-controls","search-saved-range");
+ for(const [key,value] of Object.entries(searchSavedOptions)){const option=make("option",value);option.value=key;savedWhen.append(option)}
+ savedWhen.value=searchSavedWhen;savedField.append(savedLabel,savedWhen);
+ filterBar.append(category,savedField);
+ const range=make("div");range.id="search-saved-range";range.hidden=searchSavedWhen!=="custom";
+ const rangeInput=(id,caption,value)=>{
+  const wrap=make("div"),label=make("label",caption),input=make("input");
+  label.htmlFor=id;input.id=id;input.type="date";input.value=value;
+  wrap.append(label,input);range.append(wrap);return input;
+ };
+ const from=rangeInput("search-saved-from","Saved from",searchSavedFrom),to=rangeInput("search-saved-to","Saved through",searchSavedTo);
+ root.append(label,input,filterBar,range,summary,results);
  let resultDay, showDateSensitiveResults=false;
  function refresh(today=dayKey()){
   resultDay=today;showDateSensitiveResults=false;
   results.replaceChildren();
   const query=searchKey(searchQuery).trim().replace(/\s+/g," ");
-  if(!query&&searchFilter==="all"){summary.textContent="Type a word to find a saved item, or choose a category.";return}
+  const filterSaved=searchSavedWhen!=="all";
+  const [savedFrom,savedTo]=searchSavedBounds(today);
+  if(searchSavedWhen==="custom"){
+   if(!savedFrom&&!savedTo){summary.textContent="Choose a start or end date to see items saved in that range.";return}
+   if((savedFrom&&!realDate(savedFrom))||(savedTo&&!realDate(savedTo))){summary.textContent="Choose a valid saved date.";return}
+   if(savedFrom&&savedTo&&savedFrom>savedTo){summary.textContent="The end date must be on or after the start date.";return}
+  }
+  if(!query&&searchFilter==="all"&&!filterSaved){summary.textContent="Type a word to find a saved item, or choose a category or saved date.";return}
   const words=query?query.split(/\s+/):[];
   const browseDates=!query&&searchFilter==="date";
   const matches=[];
@@ -1362,16 +1397,18 @@ function searchView(root){
    if(searchFilter==="inbox"){
     if(e.done||e.bucket!=="inbox")continue;
    }else if(searchFilter!=="all"&&searchType(e)!==searchFilter)continue;
-   if(!query){matches.push({e,rank:0,...(browseDates?{date:shownDate(e,today)}:{})});continue}
+   const savedDay=filterSaved&&e.created>0?dayKey(new Date(e.created)):"";
+   if(filterSaved&&(!realDate(savedDay)||(savedFrom&&savedDay<savedFrom)||(savedTo&&savedDay>savedTo)))continue;
+   if(!query){matches.push({e,rank:0,savedDay,...(browseDates?{date:shownDate(e,today)}:{})});continue}
    const text=searchKey([e.text,goalStepText(e,e.nextStepTaskId?linkedStep(e):null),e.milestone||""].join(" "));
    const firstMove=searchType(e)==="task"||(e.done&&e.bucket!=="ideas"&&e.bucket!=="long"&&e.kind!=="date")?firstStepText(e):"";
    const startsWith=firstMove?searchKey(firstMove):"";
    if(!words.every(word=>text.includes(word)||startsWith.includes(word)))continue;
    const title=searchKey(e.text).trim().replace(/\s+/g," ");
    const rank=title===query?3:title.includes(query)?2:words.every(word=>title.includes(word))?1:0;
-   matches.push({e,rank,matchedFirstMove:words.some(word=>!text.includes(word))?firstMove:""});
+   matches.push({e,rank,savedDay,matchedFirstMove:words.some(word=>!text.includes(word))?firstMove:""});
   }
-  showDateSensitiveResults=matches.length>0&&(browseDates||matches.some(({e})=>e.repeatYearly===true&&!e.done));
+  showDateSensitiveResults=(filterSaved&&searchSavedWhen!=="custom")||matches.length>0&&(browseDates||matches.some(({e})=>e.repeatYearly===true&&!e.done));
   matches.sort((a,b)=>{
    if(browseDates){
     const aPast=a.date<today,bPast=b.date<today;
@@ -1383,15 +1420,16 @@ function searchView(root){
   });
   summary.textContent=matches.length
    ?matches.length+(query?(matches.length===1?" match":" matches"):(matches.length===1?" item":" items"))
+   :filterSaved?"No items match these saved dates"+(searchFilter==="all"?".":" in "+searchFilters[searchFilter]+".")
    :searchFilter==="all"?"No matching items."
    :(query?"No matches in ":"No saved items in ")+searchFilters[searchFilter]+". Try All items.";
   const goals=new Map(entries.filter(e=>e.bucket==="long").map(e=>[e.id,e]));
   const records=matches.map(record=>{
-   const {e,date}=record;
+   const {e,date,savedDay}=record;
    const goal=e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")?goals.get(e.goalId):null;
    const goalCaption=goal?"Goal: "+(compactNote(goal,true)??goal.text):"";
    const meta=archivedYearlyLabel(e)||((e.done&&e.bucket==="ideas"?"Archived idea":labels[group(e)])+(e.due&&e.bucket!=="ideas"?(e.kind==="date"?" · Important date: ":" · Due ")+humanDate(date??shownDate(e,today))+yearlyLabel(e):""));
-   return {...record,preview:searchPreview(e,query,words),meta,goalCaption};
+   return {...record,preview:searchPreview(e,query,words),meta:meta+(savedDay?" · Saved "+humanDate(savedDay):""),goalCaption};
   });
   const notes=searchResultNotes(records);
   let dateGroup="";
@@ -1422,11 +1460,14 @@ function searchView(root){
  }
  input.oninput=()=>{searchQuery=input.value;refresh()};
  filter.onchange=()=>{searchFilter=filter.value;refresh()};
+ savedWhen.onchange=()=>{searchSavedWhen=savedWhen.value;range.hidden=searchSavedWhen!=="custom";refresh()};
+ from.onchange=()=>{searchSavedFrom=from.value;refresh()};
+ to.onchange=()=>{searchSavedTo=to.value;refresh()};
  refreshSearchDay=today=>{
   if(today===resultDay||!showDateSensitiveResults)return;
   const activeId=document.activeElement?.id;
   refresh(today);
-  if(activeId?.startsWith("search-result-"))get(activeId)?.focus({preventScroll:true});
+  if(activeId?.startsWith("search-result-"))(get(activeId)??savedWhen).focus({preventScroll:true});
  };
  refresh();
 }
