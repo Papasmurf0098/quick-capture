@@ -18,7 +18,7 @@ class Node {
 function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,failPrimary=false,failDraft=()=>false,clipboard=null,now=[2026,11,9,12]}={}){
  const ids=new Map(), documentListeners=new Map(), windowListeners=new Map();
  const doc={body:new Node("body"),getElementById:null,createElement:tag=>new Node(tag),hidden:false,activeElement:null,addEventListener(type,fn){documentListeners.set(type,fn)}};
- const get=id=>{if(((id==='short-filter'||id==='search-query'||id.startsWith('search-result-')||id.startsWith('focus-')||id.startsWith('goal-log-summary-')||id==='ideas-topic-filter'||id.startsWith('goal-ideas-summary-'))||id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id==='review-inbox-summary'||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-')||id.startsWith('tomorrow-order-')||id.startsWith('tomorrow-first-')||id.startsWith('today-deadline-card-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
+ const get=id=>{if(((id==='short-filter'||id==='search-query'||id.startsWith('search-result-')||id.startsWith('focus-')||id.startsWith('goal-log-summary-')||id==='ideas-topic-filter'||id.startsWith('goal-ideas-summary-')||id.startsWith('milestone-history-summary-'))||id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id==='review-inbox-summary'||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-')||id.startsWith('tomorrow-order-')||id.startsWith('tomorrow-first-')||id.startsWith('today-deadline-card-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
  const find=(parent,fn)=>parent.childNodes.flatMap(child=>[...(fn(child)?[child]:[]),...find(child,fn)]);
  const primary="quick-capture-v1", recovery=primary+"-recovery";
  const store=sharedStore??new Map([[primary,raw]]), writes=[], downloads=[];if(previousRecovery!==null)store.set(recovery,previousRecovery);
@@ -307,7 +307,7 @@ test('saving and reaching a milestone does not change the goal, next step, or ch
  app.setField('milestone-'+goal.id,'  First bed planted  ');app.click('Save milestone');
  assert.deepEqual(app.stored().at(-1),{...goal,milestone:'First bed planted',milestoneReached:false});
  app.click('Mark milestone reached');
- assert.deepEqual(app.stored().at(-1),{...goal,milestone:'First bed planted',milestoneReached:true});
+ assert.deepEqual(app.stored().at(-1),{...goal,milestone:'First bed planted',milestoneReached:true,milestoneReachedOn:today});
  const reopened=load(app.stored());
  assert.ok(reopened.nodes('div').includes('Milestone reached: First bed planted'));
  assert.equal(reopened.nodes('h3')[0],'My priorities · 1/3');
@@ -4511,4 +4511,57 @@ test('a failed idea reference update keeps the selected idea and the original en
  assert.equal(app.entryNode('goal-ideas-choice-Workshop').value,idea.id);
  assert.deepEqual(app.stored(),[goal,idea]);
  assert.match(app.status(),/Couldn’t save/);
+});
+
+test('a reached milestone is dated and moves to history only when replaced',()=>{
+ const goal=row('Build a workshop',{bucket:'long',milestone:'Frame built',nextStep:'Cut shelf',due:'2026-12-12'});
+ const app=goalLogApp([goal]);app.click('Mark milestone reached');
+ assert.deepEqual(app.stored(),[{...goal,milestoneReached:true,milestoneReachedOn:today}]);
+ app.setField('milestone-'+goal.id,'Install a shelf');
+ app.click('Save milestone');
+ assert.deepEqual(app.stored(),[{...goal,milestone:'Install a shelf',milestoneReached:false,milestoneHistory:[{title:'Frame built',date:today}]}]);
+ assert.ok(app.nodes('summary').includes('Milestone history · 1'));
+ assert.ok(app.nodes('li').includes('Frame built'));
+ app.tab('Today');
+ assert.doesNotMatch(app.nodes('div').join('\n'),/Frame built/);
+ assert.match(app.nodes('div').join('\n'),/Install a shelf/);
+ assert.ok(app.nodes('h3').includes('My priorities · 0/3'));
+});
+test('reopening or clearing a reached milestone does not invent a historical completion',()=>{
+ const goal=row('Build a workshop',{bucket:'long',milestone:'Frame built',milestoneReached:true,milestoneReachedOn:today});
+ const app=goalLogApp([goal]);app.click('Reopen milestone');
+ assert.equal(app.stored()[0].milestoneReachedOn,undefined);
+ assert.equal(app.stored()[0].milestoneHistory,undefined);
+ app.click('Mark milestone reached');
+ app.setField('milestone-'+goal.id,'');app.click('Save milestone');
+ assert.equal(app.stored()[0].milestoneHistory,undefined);
+ assert.equal(app.stored()[0].milestone,'');
+});
+test('legacy reached milestones are retained with no fictional date, and past milestone words are searchable',()=>{
+ const goal=row('Build a workshop',{bucket:'long',milestone:'Old frame',milestoneReached:true});
+ const app=goalLogApp([goal]);app.setField('milestone-'+goal.id,'Install a shelf');app.click('Save milestone');
+ assert.deepEqual(app.stored()[0].milestoneHistory,[{title:'Old frame'}]);
+ assert.ok(app.nodes('small').includes('Reached · date not recorded'));
+ app.tab('Search');app.search('old frame');
+ assert.ok(app.entryNode('search-result-'+goal.id));
+ assert.ok(app.nodes('div').includes('Past milestone: Old frame'));
+});
+test('past milestones remain readable on completed goals after a backup restore',async()=>{
+ const goal=row('Build a workshop',{bucket:'long',done:true,milestoneHistory:[{title:'Frame built',date:yesterday}]});
+ const src=load([goal]);src.exportEntries();
+ const app=load([]);await app.importRows(JSON.parse(await src.downloads[0].text()));
+ app.tab('Done · 1');
+ assert.ok(app.nodes('li').includes('Frame built'));
+ assert.ok(!app.nodes('button').includes('Remove past milestone'));
+ assert.deepEqual(app.stored(),[goal]);
+});
+test('removing a past milestone requires a separate confirmation and leaves the current goal intact',()=>{
+ const goal=row('Build a workshop',{bucket:'long',milestone:'Install a shelf',milestoneHistory:[{title:'Frame built',date:yesterday},{title:'Foundation'}]});
+ const app=goalLogApp([goal]);
+ app.entryNode('remove-milestone-Build a workshop-0').onclick();
+ assert.deepEqual(app.stored(),[goal]);
+ app.click('Keep milestone');assert.deepEqual(app.stored(),[goal]);
+ app.entryNode('remove-milestone-Build a workshop-0').onclick();
+ app.click('Remove this milestone');
+ assert.deepEqual(app.stored(),[{...goal,milestoneHistory:[{title:'Foundation'}]}]);
 });

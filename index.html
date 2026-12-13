@@ -31,6 +31,10 @@
 .goal-history ul{margin:0 0 4px;padding-inline-start:1.25em}
 .goal-history li{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .goal-history small{display:block;color:var(--sub)}
+.milestone-reached-date{display:block;color:var(--sub)}
+.milestone-history button{min-height:44px;max-width:100%;overflow-wrap:anywhere}
+.milestone-history li+li{border-top:1px solid var(--line);padding-top:8px}
+
 .goal-ideas form{display:flex;flex-wrap:wrap;align-items:end;gap:7px;margin:8px 0 3px;padding:0;border:0;background:transparent}
 .goal-ideas label{width:100%;margin:0}
 .goal-ideas select{flex:1 1 185px;min-width:0;max-width:100%;min-height:44px;font-size:16px}
@@ -509,22 +513,90 @@ function recordStepDone(goal){
  const next=linked?entries.map(e=>e===linked?completed:e):[completed,...entries];
  if(save(next,stepDoneMessage,completed.id,"Couldn’t record the completed step. Try again.",!linked))get("undo-completion").focus();
 }
+function readMilestoneHistory(e){
+ if(e.bucket!=="long"||e.milestoneHistory===undefined)return [];
+ const data=e.milestoneHistory;
+ if(!Array.isArray(data)||data.some(m=>!m||typeof m.title!=="string"||!m.title.trim()||m.title.length>160||
+  (m.date!==undefined&&!realDate(m.date))))return null;
+ return data;
+}
+function milestoneHistoryPanel(e){
+ const history=readMilestoneHistory(e);
+ if(history?.length===0)return null;
+ const panel=make("details");panel.className="goal-history milestone-history";
+ const summary=make("summary","Milestone history"+(history?" · "+history.length:""));
+ summary.id="milestone-history-summary-"+e.id;panel.append(summary);
+ if(!history){
+  const notice=make("p","Milestone history couldn’t be read. The original data remains in your backup.");
+  notice.className="quiet";panel.append(notice);return panel;
+ }
+ const list=make("ul");
+ let pending=null;
+ for(const [i,entry] of history.entries()){
+  const item=make("li",entry.title);
+  item.append(make("small",entry.date?"Reached "+humanDate(entry.date):"Reached · date not recorded"));
+  if(!e.done){
+   const prompt=make("div");prompt.className="actions";
+   const remove=make("button","Remove past milestone");remove.type="button";remove.id="remove-milestone-"+e.id+"-"+i;
+   remove.setAttribute("aria-label","Remove past milestone: "+entry.title);
+   const confirm=make("button","Remove this milestone");confirm.type="button";
+   const cancel=make("button","Keep milestone");cancel.type="button";
+   const close=(focus=false)=>{prompt.replaceChildren();pending=null;if(focus)remove.focus()};
+   remove.onclick=()=>{
+    if(pending)pending();
+    pending=()=>close();prompt.append(question,confirm,cancel);cancel.focus();
+   };
+   cancel.onclick=()=>close(true);
+   confirm.onclick=()=>{
+    if(!prompt.childNodes.length||panel.isConnected===false||!entries.some(goal=>goal===e&&!goal.done))return;
+    const next=history.filter((_,index)=>index!==i);
+    if(save(entries.map(goal=>goal===e?{...goal,milestoneHistory:next.length?next:undefined}:goal),
+     "Past milestone removed.",undoDoneId,"Couldn’t remove this milestone. History is unchanged.",undoAddedStep,undoWeeklyId)){
+     const target=get(summary.id);
+     if(target?.parentNode){target.parentNode.open=true;target.focus({preventScroll:true});}
+     else (get("entry-"+e.id)??get("heading")).focus({preventScroll:true});
+    }
+   };
+   const question=make("p","Remove this milestone from history? The current milestone won’t change.");
+   item.append(remove,prompt);
+  }
+  list.append(item);
+ }
+ panel.append(list);return panel;
+}
 function milestoneLabel(e){return (e.milestoneReached?"Milestone reached: ":"Milestone: ")+e.milestone}
 function milestoneLine(e){
- const line=make("div",milestoneLabel(e));line.className="milestone quiet"+(e.milestoneReached?" reached":"");return line;
+ const line=make("div",milestoneLabel(e));line.className="milestone quiet"+(e.milestoneReached?" reached":"");
+ if(e.milestoneReached&&realDate(e.milestoneReachedOn)){
+  const date=make("small","Reached "+humanDate(e.milestoneReachedOn));date.className="milestone-reached-date";line.append(date);
+ }
+ return line;
 }
 function milestoneEditor(e){
  const panel=make("details");panel.className="milestone-editor";
  const summary=make("summary",e.milestone?milestoneLabel(e):"Add a milestone");summary.id="milestone-summary-"+e.id;
  const label=make("label","Milestone");label.htmlFor="milestone-"+e.id;
- const hint=make("div","What would show real progress? Leave blank to remove it.");hint.className="hint";
+ const hint=make("div",e.milestoneReached?"Replacing this milestone saves it in history. Leaving this blank removes the current milestone.":"What would show real progress? Leave blank to remove it.");hint.className="hint";
  const field=make("input");field.id=label.htmlFor;field.maxLength=160;field.placeholder="e.g. First bed planted";field.value=e.milestone||"";
  const row=make("div");row.className="next-editor";
  const button=make("button","Save milestone");button.type="button";
- const change=(fields,message)=>{update(e.id,fields,message);get(summary.id).focus()};
+ const change=(fields,message)=>{
+  if(!entries.some(goal=>goal===e&&!goal.done))return;
+  if(save(entries.map(goal=>goal===e?{...goal,...fields}:goal),message,undoDoneId,
+   "Couldn’t save the milestone. Your changes are still here.",undoAddedStep,undoWeeklyId))
+   (get(summary.id)??get("entry-"+e.id)??get("heading")).focus();
+ };
  const commit=()=>{
   const title=field.value.trim();if(title.length>160)return;
-  change({milestone:title,milestoneReached:Boolean(title&&title===e.milestone&&e.milestoneReached)},title?"Milestone saved.":"Milestone cleared.");
+  const reached=Boolean(title&&title===e.milestone&&e.milestoneReached);
+  const replaceReached=Boolean(title&&title!==e.milestone&&e.milestoneReached&&e.milestone);
+  const history=replaceReached?readMilestoneHistory(e):null;
+  if(replaceReached&&!history){announce("Can’t replace this milestone without overwriting unreadable history. Your changes are still here.");return;}
+  const previousDate=realDate(e.milestoneReachedOn)?e.milestoneReachedOn:undefined;
+  const previous=replaceReached?{title:e.milestone,date:previousDate}:null;
+  change({milestone:title,milestoneReached:reached,milestoneReachedOn:reached?previousDate:undefined,
+   ...(previous?{milestoneHistory:[previous,...history]}:{})},
+   replaceReached?"Milestone saved. The previous milestone is in history.":title?"Milestone saved.":"Milestone cleared.");
  };
  button.onclick=commit;field.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();commit()}};
  row.append(field,button);
@@ -532,7 +604,7 @@ function milestoneEditor(e){
   const toggle=make("button",e.milestoneReached?"Reopen milestone":"Mark milestone reached");toggle.type="button";
   toggle.onclick=()=>{
    if(field.value.trim()!==e.milestone){announce("Save the milestone text before changing its status.");field.focus();return}
-   change({milestoneReached:!e.milestoneReached},e.milestoneReached?"Milestone reopened.":"Milestone reached.");
+   change({milestoneReached:!e.milestoneReached,milestoneReachedOn:e.milestoneReached?undefined:dayKey()},e.milestoneReached?"Milestone reopened.":"Milestone reached.");
   };
   row.append(toggle);
  }
@@ -1719,13 +1791,17 @@ function searchView(root){
    const savedDay=filterSaved&&e.created>0?dayKey(new Date(e.created)):"";
    if(filterSaved&&(!realDate(savedDay)||(savedFrom&&savedDay<savedFrom)||(savedTo&&savedDay>savedTo)))continue;
    if(!query){matches.push({e,rank:0,savedDay,...(browseDates?{date:shownDate(e,today)}:{})});continue}
-   const text=searchKey([e.text,goalStepText(e,e.nextStepTaskId?linkedStep(e):null),e.milestone||"",ideaTopicText(e)].join(" "));
+   const current=searchKey([e.text,goalStepText(e,e.nextStepTaskId?linkedStep(e):null),e.milestone||"",ideaTopicText(e)].join(" "));
+   const past=(readMilestoneHistory(e)??[]).map(m=>m.title);
+   const missed=words.filter(word=>!current.includes(word));
+   const pastMatch=missed.length?past.find(title=>missed.some(word=>searchKey(title).includes(word))):"";
    const firstMove=searchType(e)==="task"||(e.done&&e.bucket!=="ideas"&&e.bucket!=="long"&&e.kind!=="date")?firstStepText(e):"";
    const startsWith=firstMove?searchKey(firstMove):"";
-   if(!words.every(word=>text.includes(word)||startsWith.includes(word)))continue;
+   const historyText=searchKey(past.join(" "));
+   if(!words.every(word=>current.includes(word)||startsWith.includes(word)||historyText.includes(word)))continue;
    const title=searchKey(e.text).trim().replace(/\s+/g," ");
    const rank=title===query?3:title.includes(query)?2:words.every(word=>title.includes(word))?1:0;
-   matches.push({e,rank,savedDay,matchedFirstMove:words.some(word=>!text.includes(word))?firstMove:""});
+   matches.push({e,rank,savedDay,pastMatch,matchedFirstMove:missed.some(word=>startsWith.includes(word))?firstMove:""});
   }
   showDateSensitiveResults=(filterSaved&&searchSavedWhen!=="custom")||matches.length>0&&(browseDates||matches.some(({e})=>e.repeatYearly===true&&!e.done));
   matches.sort((a,b)=>{
@@ -1752,7 +1828,7 @@ function searchView(root){
   });
   const notes=searchResultNotes(records);
   let dateGroup="";
-  for(const {e,matchedFirstMove,date,preview,meta,goalCaption} of records){
+  for(const {e,matchedFirstMove,pastMatch,date,preview,meta,goalCaption} of records){
    if(browseDates){
     const group=date<today?"Past dates":"Today & upcoming";
     if(group!==dateGroup){
@@ -1763,6 +1839,7 @@ function searchView(root){
    const label=make("div",meta);label.className="meta";card.append(label);
    if(e.nextStep){const step=make("div",goalStepCaption(e,e.bucket==="long"?linkedStep(e):null));step.className="quiet goal-next-preview";card.append(step)}
    if(e.milestone)card.append(milestoneLine(e));
+   if(pastMatch){const item=make("div","Past milestone: "+pastMatch);item.className="quiet goal-next-preview";card.append(item)}
    if(matchedFirstMove){const cue=make("div","Start with: "+matchedFirstMove);cue.className="quiet first-step-line";card.append(cue)}
    const actions=make("div");actions.className="actions";
    const open=make("button","Open item");open.type="button";open.setAttribute("aria-label","Open "+preview);
@@ -2479,6 +2556,7 @@ function render(openNoteId=null){
  }
  if(e.bucket==="long"){const progress=goalProgressLog(e);if(progress)card.append(progress)}
  if(e.bucket==="long"){const references=goalIdeaReferences(e,refIndex,refIdeas);if(references)card.append(references)}
+ if(e.bucket==="long"){const history=milestoneHistoryPanel(e);if(history)card.append(history)}
  (groups?.get(e)??get("entries")).append(card)}
 }
 get("undo-completion").onclick=()=>{
