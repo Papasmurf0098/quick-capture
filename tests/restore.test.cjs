@@ -3772,3 +3772,27 @@ test('tomorrow’s picked tasks can reveal the original long or multiline note w
  assert.deepEqual(app.stored(),data);
  assert.deepEqual(app.writes,[]);
 });
+
+test('finishing a goal’s active next step from Today confirms the goal stays open',()=>{
+ const goal=row('goal',{bucket:'long',nextStep:'Measure the hinge',nextStepTaskId:'step'});
+ const task=row('step',{text:goal.nextStep,bucket:'short',goalId:goal.id,plannedFor:today});
+ const app=load([goal,task]);
+ app.clickInPriority(task.text,'Mark done');
+ assert.match(app.status(),/Next step completed\. The goal is still active/);
+ assert.equal(app.stored()[0].done,false);
+ assert.equal(app.stored()[1].done,true);
+ assert.equal(app.undoVisible(),true);
+ app.tab('Long-term · 1');assert.ok(app.completedGoalItems('li').includes(task.text));
+ app.undo();assert.deepEqual(app.stored(),[goal,task].map(e=>JSON.parse(JSON.stringify(e))));
+});
+
+test('finishing a different linked task does not say the goal’s next step is completed',()=>{
+ const goal=row('goal',{bucket:'long',nextStep:'Measure the hinge',nextStepTaskId:'next'});
+ const next=row('next',{text:goal.nextStep,bucket:'short',goalId:goal.id});
+ const other=row('other',{text:'Find screws',bucket:'short',goalId:goal.id,plannedFor:today});
+ const app=load([goal,next,other]);app.clickInPriority(other.text,'Mark done');
+ assert.match(app.status(),/goal’s completed steps/);
+ assert.doesNotMatch(app.status(),/Next step completed/);
+ assert.equal(app.stored()[1].done,false);
+ assert.equal(app.stored()[2].done,true);
+});

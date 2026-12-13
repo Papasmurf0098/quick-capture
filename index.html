@@ -294,9 +294,12 @@ function archiveKind(e){return e.kind==="date"?"date":e.bucket==="ideas"?"idea":
 function todayPickLabel(e,planned){
  return e.bucket==="long"?(planned?"Remove goal from Today":"Add goal to Today"):(planned?"Remove from Today":"Add to Today");
 }
+const stepDoneMessage="Next step completed. The goal is still active. Undo is available.";
 function markDone(e){
  const kind=archiveKind(e);
- const message=kind?(kind==="idea"?"Idea archived. Find it under Done.":"Date archived.")+" Undo is available.":e.bucket==="long"?"Goal completed. Undo completion is available.":"Marked done. Undo completion is available.";
+ const goal=!kind&&e.goalId?entries.find(g=>g.id===e.goalId&&g.bucket==="long"&&!g.done&&goalTask(e,g)):null;
+ const taskMessage=goal?(goal.nextStep&&linkedStep(goal)?.id===e.id?stepDoneMessage:"Marked done. Saved in the goal’s completed steps. Undo is available."):"Marked done. Undo completion is available.";
+ const message=kind?(kind==="idea"?"Idea archived. Find it under Done.":"Date archived.")+" Undo is available.":e.bucket==="long"?"Goal completed. Undo completion is available.":taskMessage;
  const error=kind?"Couldn’t archive this "+kind+". Try again.":e.bucket==="long"?"Couldn’t complete this goal. Try again.":"Couldn’t mark this task done. Try again.";
  if(update(e.id,{done:true,completedOn:kind?undefined:dayKey()},message,e.id,error))get("undo-completion").focus(view==="short"?{preventScroll:true}:undefined);
 }
@@ -364,7 +367,7 @@ function recordStepDone(goal){
  const completed=linked?{...linked,done:true,completedOn:today}:
   {id:newId(),text:step,bucket:"short",done:true,created:Date.now(),due:"",completedOn:today,goalId:goal.id,goalStep:step};
  const next=linked?entries.map(e=>e===linked?completed:e):[completed,...entries];
- if(save(next,"Next step completed. The goal is still active. Undo is available.",completed.id,"Couldn’t record the completed step. Try again.",!linked))get("undo-completion").focus();
+ if(save(next,stepDoneMessage,completed.id,"Couldn’t record the completed step. Try again.",!linked))get("undo-completion").focus();
 }
 function milestoneLabel(e){return (e.milestoneReached?"Milestone reached: ":"Milestone: ")+e.milestone}
 function milestoneLine(e){
