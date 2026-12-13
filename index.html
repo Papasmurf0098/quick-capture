@@ -76,6 +76,14 @@
 #import-preview button,footer .row button{min-height:44px}
 #import-note{color:var(--ink);font-weight:600}
 #later-dates{border-top:1px solid var(--line)}
+[id^="idea-action-"] button,.idea-action-control,.idea-action-links summary{min-height:44px;max-width:100%;overflow-wrap:anywhere}
+.idea-action-form{margin:6px 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.idea-action-form label{display:block;margin-top:4px}
+.idea-action-form textarea,.idea-action-form input{max-width:100%;min-height:44px;font-size:16px}
+.idea-action-form textarea{width:100%}
+.idea-action-links{margin:5px 0}
+.idea-action-links ul{list-style:none;padding:0;margin:0}
+.idea-action-links button{text-align:left}
 #today-density-toggle{min-height:44px;max-width:100%;margin:0 0 6px}
 .today-section .today-compact-card{padding:8px 9px}
 .today-section .today-compact-card p{overflow-wrap:anywhere}
@@ -1922,6 +1930,74 @@ function copyFinishedToInbox(id){
  const copy={id:newId(),text:item.text,bucket:"inbox",done:false,created:Date.now(),due:"",...(step?{firstStep:step}:{}),...(cue?{startCue:cue}:{})};
  if(save([copy,...entries],"Copied to Inbox. The original stays in Done.",null,"Couldn’t copy the task. The original is unchanged."))openSavedItem(copy);
 }
+function isIdeaAction(e,id){
+ return e.sourceIdeaId===id&&e.id!==id&&!e.kind&&(e.bucket==="short"||e.bucket==="inbox");
+}
+function ideaSourceControl(task){
+ if(typeof task.sourceIdeaId!=="string"||!task.sourceIdeaId||task.sourceIdeaId===task.id)return null;
+ const source=entries.find(e=>e.id===task.sourceIdeaId);
+ if(!source){const note=make("p","Source idea isn’t in this copy.");note.className="quiet";return note}
+ const open=make("button","Open source idea");open.type="button";open.id="idea-action-source-"+task.id;open.className="idea-action-control";
+ open.setAttribute("aria-label","Open source idea: "+(compactNote(source)??source.text));
+ open.onclick=()=>{
+  const current=entries.find(e=>e.id===task.sourceIdeaId);
+  if(current)openSavedItem(current);
+ };
+ return open;
+}
+function ideaActionLinks(idea){
+ const tasks=entries.filter(e=>isIdeaAction(e,idea.id)).sort((a,b)=>Number(a.done)-Number(b.done)||b.created-a.created);
+ if(!tasks.length)return null;
+ const list=make("ul"),panel=make("details");panel.id="idea-action-links-"+idea.id;panel.className="idea-action-links";
+ panel.append(make("summary","Tasks from this idea · "+tasks.length),list);
+ for(const task of tasks){
+  const li=make("li"),button=make("button",(task.done?"Done · ":"Open · ")+(compactNote(task)??task.text));
+  button.id="idea-action-open-"+task.id;button.type="button";
+  button.onclick=()=>{const current=entries.find(e=>e.id===task.id);if(current)openSavedItem(current)};
+  li.append(button);list.append(li);
+ }
+ return panel;
+}
+function ideaActionLauncher(idea,card){
+ const launch=make("button","Make a task from this idea");
+ launch.type="button";launch.id="idea-action-start-"+idea.id;launch.className="idea-action-control";
+ launch.setAttribute("aria-expanded","false");let form=null;
+ const close=()=>{form?.remove();form=null;launch.setAttribute("aria-expanded","false");launch.focus()};
+ launch.onclick=()=>{
+  if(form){close();return}
+  form=make("form");form.className="idea-action-form";form.id="idea-action-form-"+idea.id;
+  const actionLabel=make("label","What’s the next action?"),field=make("textarea");
+  field.id="idea-action-text-"+idea.id;actionLabel.htmlFor=field.id;field.rows=2;field.maxLength=CAPTURE_LIMIT;
+  field.placeholder="For example: Measure the balcony rail";
+  const dateLabel=make("label","Optional task deadline"),date=make("input");
+  date.type="date";date.id="idea-action-date-"+idea.id;dateLabel.htmlFor=date.id;
+  const hint=make("p","The task goes to Short-term. Your original idea stays here.");hint.className="quiet";
+  const actions=make("div");actions.className="actions";
+  const apply=make("button","Save linked task");apply.type="submit";apply.className="primary";
+  const cancel=make("button","Cancel");cancel.type="button";cancel.onclick=close;
+  const status=make("p");status.id="idea-action-status-"+idea.id;status.setAttribute("role","status");
+  const openExisting=make("button","Open existing task");openExisting.type="button";openExisting.hidden=true;
+  form.onsubmit=event=>{
+   event.preventDefault();openExisting.hidden=true;
+   if(!entries.some(e=>e.id===idea.id&&e.bucket==="ideas"&&!e.done)){status.textContent="This idea changed. No task was created.";return}
+   const text=(field.value??"").trim(),due=date.value||"";
+   if(!text||text.length>CAPTURE_LIMIT){status.textContent="Write an action of 1 to "+CAPTURE_LIMIT+" characters.";field.focus();return}
+   if(due&&!realDate(due)){status.textContent="Choose a valid deadline or leave it blank.";date.focus();return}
+   const normalize=value=>value.trim().replace(/\s+/g," ").toLocaleLowerCase();
+   const existing=entries.find(e=>isIdeaAction(e,idea.id)&&!e.done&&normalize(e.text)===normalize(text));
+   if(existing){status.textContent="That action is already open for this idea.";openExisting.hidden=false;openExisting.onclick=()=>openSavedItem(existing);return}
+   const task={id:newId(),text,bucket:"short",done:false,created:Date.now(),due,sourceIdeaId:idea.id};
+   if(!save([task,...entries],"Linked task saved to Short-term. The idea is unchanged.",undoDoneId,"Couldn’t save the task. Your draft is still here.",undoAddedStep,undoWeeklyId)){
+    status.textContent=get("status").textContent;return;
+   }
+   openSavedItem(task);
+  };
+  form.onkeydown=event=>{if(event.key==="Escape"&&!event.isComposing){event.preventDefault();close()}};
+  actions.append(apply,cancel,openExisting);form.append(actionLabel,field,dateLabel,date,hint,actions,status);
+  launch.setAttribute("aria-expanded","true");card.append(form);field.focus();
+ };
+ return launch;
+}
 function searchKey(value){return value.normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase()}
 const searchFilters={all:"All items",inbox:"Inbox",task:"Active tasks",idea:"Ideas",goal:"Long-term goals",date:"Important dates",done:"Done & archived"};
 function searchType(e){
@@ -2843,7 +2919,10 @@ function render(openNoteId=null){
   copy.setAttribute("aria-label","Copy to Inbox: "+e.text);
   copy.onclick=()=>copyFinishedToInbox(e.id);actions.append(copy);
  }
+ if(e.bucket==="ideas"&&!e.done)actions.append(ideaActionLauncher(e,card));
+ const ideaSource=ideaSourceControl(e);if(ideaSource)card.append(ideaSource);
  card.append(actions);
+ if(e.bucket==="ideas"){const tasks=ideaActionLinks(e);if(tasks)card.append(tasks)}
  if(shortTask){card.append(shortTaskOptions(e,card));const control=taskGoalControl(e,availableGoals);if(control)card.append(control)}
  if(e.bucket==="long"&&!e.done){
   const preview=make("div");preview.className="actions";preview.append(goalPreviewToggle(e));

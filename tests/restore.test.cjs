@@ -5053,3 +5053,74 @@ test('changing Today density does not discard an already open edit draft',()=>{
  compactToday(app);assert.equal(app.entryNode('edit-Picked'),draft);assert.equal(draft.value,'Still typing');
  compactToday(app);assert.equal(app.entryNode('edit-Picked'),draft);assert.deepEqual(app.writes,[]);
 });
+
+const seedIdea148=()=>row('seed-idea',{text:'A balcony herb wall',bucket:'ideas',ideaTopic:'Garden'});
+function showIdeaAction148(app){
+ app.tab('Inbox · 0');app.click('Ideas · 1');
+ const button=app.entryNode('idea-action-start-seed-idea');assert.ok(button,'Make a task from this idea action');
+ button.onclick();return app.entryNode('idea-action-form-seed-idea');
+}
+function makeIdeaAction148(app,text,due=''){
+ const form=showIdeaAction148(app);
+ app.entryNode('idea-action-text-seed-idea').value=text;
+ app.entryNode('idea-action-date-seed-idea').value=due;
+ form.onsubmit({preventDefault(){}});
+ return app.stored().find(e=>e.sourceIdeaId==='seed-idea');
+}
+test('making a task from an idea preserves the original with its topic and does not plan the task',()=>{
+ const seed=seedIdea148(),app=load([seed]);
+ const task=makeIdeaAction148(app,'  Measure the balcony rail  ','2026-12-11');
+ assert.ok(task);assert.equal(task.text,'Measure the balcony rail');assert.equal(task.due,'2026-12-11');
+ assert.equal(task.bucket,'short');assert.equal(task.plannedFor,undefined);assert.equal(task.done,false);
+ assert.deepEqual(app.stored().find(e=>e.id===seed.id),seed);
+ assert.equal(app.heading(),'Short-term');assert.ok(app.focused('entry-'+task.id));
+});
+test('the idea and derived task link back to each other after reload',()=>{
+ const app=load([seedIdea148()]),task=makeIdeaAction148(app,'Measure the balcony rail');
+ const restored=load(app.stored());restored.tab('Short-term · 1');
+ const origin=restored.entryNode('idea-action-source-'+task.id);assert.ok(origin);origin.onclick();
+ assert.equal(restored.heading(),'Ideas');const links=restored.entryNode('idea-action-links-seed-idea');assert.ok(links);
+ links.open=true;links.ontoggle?.();
+ const target=restored.entryNode('idea-action-open-'+task.id);assert.ok(target);target.onclick();
+ assert.equal(restored.heading(),'Short-term');assert.deepEqual(restored.writes,[]);
+});
+test('an archived source idea stays linked and its finished work can still be opened',()=>{
+ const original=seedIdea148(),app=load([original]);const task=makeIdeaAction148(app,'Measure the balcony rail');
+ const archived=load([{...original,done:true},{...task,done:true,completedOn:today}]);
+ archived.tab('Done · 2');archived.entryNode('idea-action-source-'+task.id).onclick();
+ assert.equal(archived.heading(),'Done');assert.ok(archived.focused('entry-'+original.id));
+ const links=archived.entryNode('idea-action-links-'+original.id);assert.ok(links);
+ links.open=true;links.ontoggle?.();
+ archived.entryNode('idea-action-open-'+task.id).onclick();
+ assert.ok(archived.focused('entry-'+task.id));assert.deepEqual(archived.writes,[]);
+});
+test('the idea action form rejects invalid dates and avoids duplicate active actions without losing text',()=>{
+ const seed=seedIdea148(),task=row('old',{text:'Measure the balcony rail',bucket:'short',sourceIdeaId:seed.id});
+ const app=load([seed,task]);const form=showIdeaAction148(app);
+ const field=app.entryNode('idea-action-text-seed-idea'),date=app.entryNode('idea-action-date-seed-idea');
+ field.value='measure the balcony  rail';date.value='2026-02-31';form.onsubmit({preventDefault(){}});
+ assert.match(app.entryNode('idea-action-status-seed-idea').textContent,/valid deadline/);
+ date.value='';form.onsubmit({preventDefault(){}});
+ assert.match(app.entryNode('idea-action-status-seed-idea').textContent,/already open/);
+ assert.equal(field.value,'measure the balcony  rail');
+ assert.deepEqual(app.stored(),[seed,task]);assert.deepEqual(app.writes,[]);
+});
+test('local backup round-trip keeps idea provenance and tolerates an absent source',async()=>{
+ const app=load([seedIdea148()]);const task=makeIdeaAction148(app,'Measure the balcony rail');
+ app.exportEntries();const data=JSON.parse(await app.downloads.at(-1).text());
+ const imported=load([]);await imported.importRows(data);imported.tab('Short-term · 1');
+ assert.ok(imported.entryNode('idea-action-source-'+task.id));
+ const partial=load([]);await partial.importRows([task]);partial.tab('Short-term · 1');
+ assert.equal(partial.entryNode('idea-action-source-'+task.id),undefined);
+ assert.equal(partial.stored()[0].sourceIdeaId,'seed-idea');
+ assert.ok(partial.nodes('p').includes('Source idea isn’t in this copy.'));
+});
+test('making a task does not lose the source or draft when a newer tab changed storage',()=>{
+ const seed=seedIdea148(),sharedStore=new Map([['quick-capture-v1',JSON.stringify([seed])]]),app=load([seed],{sharedStore});
+ const f=showIdeaAction148(app),field=app.entryNode('idea-action-text-seed-idea');field.value='Measure from the sill';
+ const newer=[{...seed,text:'Updated idea in another tab'}];sharedStore.set('quick-capture-v1',JSON.stringify(newer));
+ f.onsubmit({preventDefault(){}});
+ assert.deepEqual(app.stored(),newer);
+ assert.equal(app.heading(),'Ideas');assert.equal(field.value,'Measure from the sill');
+ assert.match(app.entryNode('idea-action-status-seed-idea').textContent,/load latest/i);
+});
