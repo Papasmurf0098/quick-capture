@@ -218,6 +218,9 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .inbox-batch-row{display:flex;gap:8px;align-items:center;min-height:44px;padding-block:5px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .inbox-batch-row input{flex:none;width:20px;height:20px;min-height:0;margin:0;accent-color:var(--blue)}
 .inbox-batch-row small{display:block;color:var(--sub)}
+.inbox-route-row{display:grid;gap:4px;padding-block:8px}
+.inbox-route-row select{width:min(100%,14rem);font-size:16px}
+#inbox-batch-mode{margin-bottom:8px}
 .focus-task-button,#focus-task-panel button{min-height:44px}
 #focus-task-panel{margin:4px 0 14px;max-width:36rem}
 #focus-task-panel .entry{margin-top:10px;padding:14px}
@@ -3188,37 +3191,64 @@ function goalJump(goals){
 let inboxBatch=null;
 const batchCandidates=()=>entries.filter(e=>!e.done&&e.bucket==="inbox"&&!e.kind&&!reviewWaiting(e));
 const protectsIdea=e=>Boolean(e.due||planDays(e).length||e.goalId||e.goalStep);
+const mixedRoutes=["short","ideas","long"];
+const protectsTask=e=>protectsIdea(e)||Boolean(taskEstimate(e)||startCueText(e)||firstStepText(e));
+const allowsRoute=(e,dest)=>dest==="short"||(["ideas","long"].includes(dest)&&!protectsTask(e));
 function inboxBatchForm(){
- const state=inboxBatch;
+ const state=inboxBatch,mixed=state.mixed;
  const form=make("form");form.id="inbox-batch-form";
  const title=make("h3","File several Inbox items");title.tabIndex=-1;title.id="inbox-batch-heading";
- const hint=make("p","Check the items to move. Unchecked items stay in the Inbox.");hint.className="quiet";
+ const hint=make("p",mixed?"Choose a list for each note you want to move. Leave the rest in Inbox.":"Check the items to move. Unchecked items stay in the Inbox.");hint.className="quiet";
+ const mode=make("button",mixed?"Use one list for all":"Choose a list per note");mode.type="button";mode.id="inbox-batch-mode";
+ mode.onclick=()=>{if(inboxBatch!==state)return;state.mixed=!mixed;render();(get("inbox-batch-mode")??get("heading")).focus()};
  const options=make("div");options.className="inbox-batch-options";
  const label=make("label","Move to");label.htmlFor="inbox-batch-destination";
  const select=make("select");select.id="inbox-batch-destination";
- for(const [value,name] of [["","Choose a list"],["short","Short-term"],["ideas","Ideas"]]){
-  const opt=make("option",name);opt.value=value;select.append(opt);
+ function addOption(field,value,name){const opt=make("option",name);opt.value=value;field.append(opt)}
+ if(!mixed){
+  for(const [value,name] of [["","Choose a list"],["short","Short-term"],["ideas","Ideas"]])addOption(select,value,name);
+  select.value=state.destination;options.append(label,select);
  }
- select.value=state.destination;
- options.append(label,select);
  const readout=make("p");readout.id="inbox-batch-note";readout.className="quiet";readout.setAttribute("role","status");
  const go=make("button","Move selected");go.id="inbox-batch-submit";go.type="submit";
  const cancel=make("button","Cancel");cancel.id="inbox-batch-cancel";cancel.type="button";
  const actions=make("div");actions.className="actions";actions.append(go,cancel);
- const rows=batchCandidates();
  const list=make("div");
- for(const e of rows){
-  const row=make("label");row.className="inbox-batch-row";
-  const box=make("input");box.type="checkbox";box.id="inbox-batch-pick-"+e.id;box.checked=state.ids.has(e.id);
+ for(const e of batchCandidates()){
+  const row=make("label");row.className="inbox-batch-row"+(mixed?" inbox-route-row":"");
   const text=make("span",compactNote(e,true)??e.text);
   const tags=[...(e.due?["Has a due date"]:[]),...(planDays(e).length?["In a plan"]:[]),...(e.goalId||e.goalStep?["Goal-linked"]:[])];
+  if(mixed&&(taskEstimate(e)||startCueText(e)||firstStepText(e)))tags.push("Has task details");
   if(tags.length)text.append(make("small",tags.join(" · ")));
-  box.onchange=()=>{if(box.checked)state.ids.add(e.id);else state.ids.delete(e.id);refresh()};
-  row.append(box,text);list.append(row);
+  if(mixed){
+   const route=make("select");route.id="inbox-route-"+e.id;row.htmlFor=route.id;
+   addOption(route,"","Leave in Inbox");
+   for(const dest of mixedRoutes)if(allowsRoute(e,dest))addOption(route,dest,labels[dest]);
+   route.value=state.routes.get(e.id)??"";
+   route.onchange=()=>{
+    if(route.value&&allowsRoute(e,route.value))state.routes.set(e.id,route.value);
+    else{state.routes.delete(e.id);route.value=""}
+    refresh();
+   };
+   row.append(text,route);
+  }else{
+   const box=make("input");box.type="checkbox";box.id="inbox-batch-pick-"+e.id;box.checked=state.ids.has(e.id);
+   box.onchange=()=>{if(box.checked)state.ids.add(e.id);else state.ids.delete(e.id);refresh()};
+   row.append(box,text);
+  }
+  list.append(row);
  }
- function chosen(){return batchCandidates().filter(e=>state.ids.has(e.id))}
+ const chosen=()=>batchCandidates().filter(e=>mixed?state.routes.has(e.id):state.ids.has(e.id));
  function refresh(){
   const selected=chosen(),n=selected.length,dest=state.destination;
+  if(mixed){
+   const count=bucket=>selected.filter(e=>state.routes.get(e.id)===bucket).length;
+   const parts=mixedRoutes.filter(bucket=>count(bucket)).map(bucket=>count(bucket)+" to "+labels[bucket]);
+   const stays=batchCandidates().length-n;
+   if(stays)parts.push(stays+(stays===1?" stays":" stay")+" in Inbox");
+   readout.textContent=parts.join(" · ")+(parts.length?".":"");go.disabled=!n;
+   go.textContent=n?"Move "+n+(n===1?" note":" notes"):"Move selected";return;
+  }
   const blocked=dest==="ideas"?selected.filter(protectsIdea).length:0;
   readout.textContent=blocked?blocked+" selected "+(blocked===1?"item has":"items have")+" a due date, plan, or goal link. Uncheck them or choose Short-term.":n+" selected.";
   go.disabled=!n||!dest||Boolean(blocked);
@@ -3228,16 +3258,19 @@ function inboxBatchForm(){
  cancel.onclick=()=>{if(inboxBatch!==state)return;inboxBatch=null;render();(get("inbox-batch-start")??get("heading")).focus()};
  form.onsubmit=event=>{
   event.preventDefault();
-  if(view!=="inbox"||inboxBatch!==state)return;
+  if(view!=="inbox"||inboxBatch!==state||state.mixed!==mixed)return;
   const selected=chosen(),dest=state.destination;
-  if(!selected.length||selected.length!==state.ids.size||!["short","ideas"].includes(dest)||(dest==="ideas"&&selected.some(protectsIdea))){refresh();return}
-  const picked=new Set(selected.map(e=>e.id));
+  const valid=mixed?selected.length===state.routes.size&&selected.every(e=>allowsRoute(e,state.routes.get(e.id))):selected.length===state.ids.size&&["short","ideas"].includes(dest)&&!(dest==="ideas"&&selected.some(protectsIdea));
+  if(!selected.length||!valid){refresh();return}
+  const picked=new Map(selected.map(e=>[e.id,mixed?state.routes.get(e.id):dest]));
+  const message=mixed?"Filed "+selected.length+(selected.length===1?" note.":" notes."):"Moved "+selected.length+" to "+labels[dest]+".";
   inboxBatch=null;
-  if(!save(entries.map(e=>picked.has(e.id)?{...e,bucket:dest,reviewOn:undefined}:e),"Moved "+selected.length+" to "+labels[dest]+".",undoDoneId,"Couldn’t save this move. Nothing was moved.",undoAddedStep,undoRepeatId)){inboxBatch=state;return}
+  if(!save(entries.map(e=>picked.has(e.id)?{...e,bucket:picked.get(e.id),reviewOn:undefined}:e),message,undoDoneId,"Couldn’t save this move. Nothing was moved.",undoAddedStep,undoRepeatId)){inboxBatch=state;return}
   (get("inbox-batch-start")??get("heading")).focus();
  };
- form.append(title,hint,options,readout,list,actions);refresh();
- return form;
+ form.append(title,hint,mode);
+ if(!mixed)form.append(options);
+ form.append(list,readout,actions);refresh();return form;
 }
 function render(openNoteId=null){
  if(view!=="today")focusedTask=null;
@@ -3269,7 +3302,7 @@ function render(openNoteId=null){
   if(inboxBatch){get("entries").append(inboxBatchForm());return}
   if(batchCandidates().length>1){
    const batch=make("button","File several");batch.type="button";batch.id="inbox-batch-start";
-   batch.onclick=()=>{inboxBatch={ids:new Set(),destination:""};render();(get("inbox-batch-heading")??get("heading")).focus()};
+   batch.onclick=()=>{inboxBatch={ids:new Set(),destination:"",mixed:false,routes:new Map()};render();(get("inbox-batch-heading")??get("heading")).focus()};
    get("entries").append(batch);
   }
  }

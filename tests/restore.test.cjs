@@ -5613,3 +5613,63 @@ test('the Inbox swap also offers Undo, but a newer successful edit ends the Undo
  assert.deepEqual(app.order(),['priority0','candidate','priority2']);
  assert.equal(app.writes.length,2);assert.ok(app.stored().some(e=>e.text==='Another capture'));
 });
+
+function openMixedInbox(app,count){
+ app.tab('Inbox · '+count);app.entryNode('inbox-batch-start').onclick();
+ app.entryNode('inbox-batch-mode').onclick();
+}
+function routeInbox(app,id,value){
+ const field=app.entryNode('inbox-route-'+id);assert.ok(field);
+ field.value=value;field.onchange();return field;
+}
+function submitInbox(app){
+ app.entryNode('inbox-batch-form').onsubmit({preventDefault(){}});
+}
+test('mixed Inbox filing previews three destinations, leaves undecided notes, and saves once',()=>{
+ const rows=[row('task',{due:'2026-12-10',extraPlanFor:'2026-12-10',extraPlanRank:0,goalId:'existing'}),row('idea'),row('goal'),row('keep'),row('waiting',{reviewOn:'2026-12-11'}),row('existing',{bucket:'long'})];
+ const app=load(rows);openMixedInbox(app,4);
+ assert.equal(app.entryNode('inbox-route-keep').value,'');
+ assert.equal(app.entryNode('inbox-route-waiting'),undefined);
+ assert.equal(app.entryNode('inbox-batch-submit').disabled,true);
+ routeInbox(app,'task','short');routeInbox(app,'idea','ideas');routeInbox(app,'goal','long');routeInbox(app,'keep','short');routeInbox(app,'keep','');
+ assert.match(app.entryNode('inbox-batch-note').textContent,/1 to Short-term.*1 to Ideas.*1 to Long-term.*1 stays in Inbox/);
+ assert.deepEqual(app.writes,[]);
+ submitInbox(app);
+ assert.deepEqual(app.stored(),[{...rows[0],bucket:'short'},{...rows[1],bucket:'ideas'},{...rows[2],bucket:'long'},...rows.slice(3)]);
+ assert.equal(app.writes.length,1);assert.equal(app.heading(),'Inbox');
+});
+test('mixed Inbox offers only safe destinations for dated, planned, goal-linked or time-estimated tasks',()=>{
+ const rows=[row('dated',{due:'2026-12-09'}),row('planned',{plannedFor:'2026-12-09',todayRank:0}),row('linked',{goalId:'g'}),row('timed',{estimateMinutes:20}),row('cue',{startCue:'After breakfast'})];
+ const app=load(rows);openMixedInbox(app,rows.length);
+ for(const e of rows){
+  const field=routeInbox(app,e.id,'ideas');
+  assert.equal(field.value,'');
+  assert.deepEqual(field.childNodes.map(o=>o.value),['','short']);
+  routeInbox(app,e.id,'long');assert.equal(field.value,'');
+ }
+ submitInbox(app);assert.deepEqual(app.writes,[]);
+});
+test('both Inbox filing modes keep their separate drafts without saving and Cancel resets them',()=>{
+ const app=load([row('a'),row('b')]);app.tab('Inbox · 2');app.entryNode('inbox-batch-start').onclick();
+ const pick=app.entryNode('inbox-batch-pick-a');pick.checked=true;pick.onchange();
+ app.entryNode('inbox-batch-mode').onclick();routeInbox(app,'b','ideas');
+ app.entryNode('inbox-batch-mode').onclick();assert.equal(app.entryNode('inbox-batch-pick-a').checked,true);
+ app.entryNode('inbox-batch-mode').onclick();assert.equal(app.entryNode('inbox-route-b').value,'ideas');
+ app.entryNode('inbox-batch-cancel').onclick();
+ app.entryNode('inbox-batch-start').onclick();app.entryNode('inbox-batch-mode').onclick();
+ assert.equal(app.entryNode('inbox-route-b').value,'');assert.deepEqual(app.writes,[]);
+});
+test('mixed Inbox filing cannot partially save and preserves choices for retry after a storage failure',()=>{
+ const rows=[row('a'),row('b')],app=load(rows,{failPrimary:true});openMixedInbox(app,2);
+ routeInbox(app,'a','ideas');routeInbox(app,'b','long');submitInbox(app);
+ assert.deepEqual(app.stored(),rows);assert.deepEqual(app.writes,[]);
+ assert.match(app.status(),/Nothing was moved/);assert.equal(app.entryNode('inbox-route-b').value,'long');
+});
+test('mixed Inbox filing cannot overwrite concurrent changes',()=>{
+ const rows=[row('a'),row('b')],store=new Map([['quick-capture-v1',JSON.stringify(rows)]]);
+ const app=load(rows,{sharedStore:store});openMixedInbox(app,2);routeInbox(app,'a','ideas');routeInbox(app,'b','short');
+ const latest=[{...rows[0],due:'2026-12-11'},rows[1]];store.set('quick-capture-v1',JSON.stringify(latest));
+ submitInbox(app);assert.equal(app.refreshVisible(),true);
+ assert.deepEqual(app.stored(),latest);assert.deepEqual(app.writes,[]);
+ app.refresh();assert.equal(app.entryNode('inbox-batch-form'),undefined);
+});
