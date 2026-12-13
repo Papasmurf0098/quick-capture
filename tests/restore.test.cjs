@@ -5473,3 +5473,69 @@ test('oversized or all-duplicate goal lists never add a partial batch',()=>{
  app.entryNode('related-task-batch-save-g').onclick();
  assert.deepEqual(app.stored(),[g,saved]);assert.deepEqual(app.writes,[]);
 });
+
+function editEstimate(app,item,value){
+ app.clickInPriority(item.text,'Edit');
+ const field=app.entryNode('estimate-minutes-'+item.id);
+ assert.ok(field,'existing edit flow offers optional estimate');
+ field.value=value;
+ app.submitEntryEdit(item.id);
+ return field;
+}
+test('saving an optional task estimate does not alter dates, first steps, or picked priorities',()=>{
+ const a=row('estimate',{text:'Sort kit',bucket:'short',due:today,plannedFor:today,extraPlanFor:'2026-12-10',firstStep:'Open the box'});
+ const app=load([a]);editEstimate(app,a,'35');
+ assert.deepEqual(app.stored(),[{...a,estimateMinutes:35}]);
+ assert.equal(app.entryNode('today-time-estimate').textContent,'Estimated for remaining tasks: 35 min');
+ assert.ok(app.nodes('p').includes('About 35 min'));
+ editEstimate(app,a,'');
+ assert.deepEqual(app.stored(),[a]);assert.equal(app.entryNode('today-time-estimate'),undefined);
+});
+test('Today adds only estimates from open picked tasks and counts any unestimated picks',()=>{
+ const a=row('a',{text:'First',bucket:'short',estimateMinutes:45,plannedFor:today}),b=row('b',{text:'Second',estimateMinutes:30,plannedFor:today});
+ const c=row('c',{text:'Third',plannedFor:today}),finished=row('finished',{done:true,completedOn:today,estimateMinutes:60,plannedFor:today});
+ const notPicked=row('later',{bucket:'short',due:today,estimateMinutes:120});
+ const app=load([a,b,c,finished,notPicked]);
+ assert.equal(app.entryNode('today-time-estimate').textContent,'Estimated for remaining tasks: 1 hr 15 min · 1 task without an estimate');
+ app.clickInPriority(a.text,'Mark done');
+ assert.equal(app.entryNode('today-time-estimate').textContent,'Estimated for remaining tasks: 30 min · 1 task without an estimate');
+ app.undo();
+ assert.equal(app.entryNode('today-time-estimate').textContent,'Estimated for remaining tasks: 1 hr 15 min · 1 task without an estimate');
+ assert.deepEqual(app.stored(),[a,b,c,finished,notPicked]);
+});
+test('Focus and explicit plan preview use the same estimate, with no estimate required for another task',()=>{
+ const a=row('a',{text:'One task',estimateMinutes:25,plannedFor:today}), b=row('b',{text:'Another',plannedFor:today});
+ const app=load([a,b]);app.entryNode('focus-today-a').onclick();
+ assert.ok(app.nodes('p').includes('About 25 min'));
+ app.click('Back to Today');
+ const panel=app.entryNode('today-plan-copy');panel.open=true;panel.ontoggle();
+ const text=app.entryNode('today-plan-text').value;
+ assert.match(text,/Estimated for remaining tasks: 25 min · 1 task without an estimate/);
+ assert.match(text,/Estimate: 25 min/);
+ assert.deepEqual(app.writes,[]);
+});
+test('invalid estimates neither change a deadline nor write storage',()=>{
+ const a=row('a',{text:'Task A',bucket:'short',due:today,plannedFor:today});
+ for(const input of ['0','-4','4.5','1e2','1441','tomorrow']){
+  const app=load([a]);editEstimate(app,a,input);
+  assert.deepEqual(app.stored(),[a]);assert.deepEqual(app.writes,[]);
+  assert.ok(app.nodes('p').some(s=>/whole number of minutes/.test(s)));
+ }
+});
+test('estimate survives backup import, monthly continuation, and Undo without creating a priority',async()=>{
+ const a=row('rent',{text:'Review bills',bucket:'short',due:today,monthlyRepeatDay:9,estimateMinutes:30,plannedFor:today});
+ const app=load([]);await app.importRows([a]);assert.deepEqual(app.stored(),[a]);
+ assert.match(app.entryNode('today-time-estimate').textContent,/30 min/);
+ app.clickInPriority(a.text,'Mark done');
+ const next=app.stored().find(e=>!e.done);
+ assert.equal(next.estimateMinutes,30);assert.equal(next.plannedFor,undefined);
+ assert.equal(app.entryNode('today-time-estimate'),undefined);
+ app.undo();assert.deepEqual(app.stored(),[a]);
+});
+test('whole goals are not included in estimated task time and do not expose a task estimate field',()=>{
+ const goal=row('g',{text:'Learn carpentry',bucket:'long',plannedFor:today});
+ const a=row('a',{text:'Measure room',bucket:'short',plannedFor:today,estimateMinutes:40});
+ const app=load([goal,a]);
+ assert.equal(app.entryNode('today-time-estimate').textContent,'Estimated for remaining tasks: 40 min');
+ app.clickInPriority(goal.text,'Edit');assert.equal(app.entryNode('estimate-minutes-g'),undefined);
+});

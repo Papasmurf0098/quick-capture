@@ -6,6 +6,8 @@
 @media(max-width:430px){main{padding-top:12px}nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 10px}nav button{min-height:44px;padding:4px;font-size:.8125rem;line-height:1.15;overflow-wrap:anywhere}.masthead button{padding-inline:8px}.today-section .actions button{min-height:44px}}
 #review-later-shelf{margin:8px 0 13px;border-top:1px solid var(--line)}
 #review-later-summary{min-height:44px;padding-block:9px;color:var(--blue);font-weight:650;cursor:pointer;overflow-wrap:anywhere}
+.task-estimate-input{display:block;min-height:44px;width:min(100%,12rem);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:16px}
+#today-time-estimate{margin:0 0 6px;color:var(--sub)}
 .review-later-control,#review-later-shelf button,.review-later-form button,.review-later-form input{min-height:44px;max-width:100%;overflow-wrap:anywhere}
 .review-later-form{margin-top:9px;padding:9px 10px}
 .review-later-form input{font-size:16px;width:min(100%,17rem);min-width:0}
@@ -285,7 +287,7 @@ function restoredOccurrence(e){return humanDate(shownDate({...e,done:false}))}
 function archivedYearlyLabel(e){
  return e.kind==="date"&&e.done&&e.repeatYearly?"Archived yearly date · Next if restored: "+restoredOccurrence(e):"";
 }
-function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=CAPTURE_LIMIT&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&(e.kind===undefined||e.kind==="date"&&e.bucket==="short"&&realDate(e.due))&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.repeatYearly===undefined||e.kind==="date"&&e.repeatYearly===true)&&(e.weeklyRepeat===undefined||e.weeklyRepeat===true&&canRepeatTask(e))&&(e.monthlyRepeatDay===undefined||validMonthlyRepeat(e))&&(e.reviewOn===undefined||realDate(e.reviewOn))&&(e.completedOn===undefined||realDate(e.completedOn))&&(e.extraPlanFor===undefined||e.extraPlanFor===""||realDate(e.extraPlanFor))&&(e.extraPlanRank===undefined||Number.isSafeInteger(e.extraPlanRank)&&e.extraPlanRank>=0)&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&(e.nextStepTaskId===undefined||typeof e.nextStepTaskId==="string"&&Boolean(e.nextStepTaskId))&&(e.todayRank===undefined||Number.isSafeInteger(e.todayRank)&&e.todayRank>=0)&&(e.milestone===undefined||typeof e.milestone==="string"&&e.milestone.length<=160)&&(e.milestoneReached===undefined||typeof e.milestoneReached==="boolean")&&(e.goalId===undefined||typeof e.goalId==="string")&&(e.goalStep===undefined||typeof e.goalStep==="string"&&e.goalStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
+function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=CAPTURE_LIMIT&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&(e.kind===undefined||e.kind==="date"&&e.bucket==="short"&&realDate(e.due))&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.repeatYearly===undefined||e.kind==="date"&&e.repeatYearly===true)&&(e.weeklyRepeat===undefined||e.weeklyRepeat===true&&canRepeatTask(e))&&(e.monthlyRepeatDay===undefined||validMonthlyRepeat(e))&&(e.estimateMinutes===undefined||acceptsEstimate(e.estimateMinutes))&&(e.reviewOn===undefined||realDate(e.reviewOn))&&(e.completedOn===undefined||realDate(e.completedOn))&&(e.extraPlanFor===undefined||e.extraPlanFor===""||realDate(e.extraPlanFor))&&(e.extraPlanRank===undefined||Number.isSafeInteger(e.extraPlanRank)&&e.extraPlanRank>=0)&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&(e.nextStepTaskId===undefined||typeof e.nextStepTaskId==="string"&&Boolean(e.nextStepTaskId))&&(e.todayRank===undefined||Number.isSafeInteger(e.todayRank)&&e.todayRank>=0)&&(e.milestone===undefined||typeof e.milestone==="string"&&e.milestone.length<=160)&&(e.milestoneReached===undefined||typeof e.milestoneReached==="boolean")&&(e.goalId===undefined||typeof e.goalId==="string")&&(e.goalStep===undefined||typeof e.goalStep==="string"&&e.goalStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
 const RECOVERY_KEY=KEY+"-recovery";
 let unreadable=null,recoveryCopy=null,loadedRaw=null,readBlocked=false,sessionChanges=false;
 function storageNotice(){
@@ -355,6 +357,24 @@ function add(text,bucket,due=""){
  const item={id:newId(),text,bucket,done:false,created:Date.now(),due:bucket==="inbox"&&realDate(due)?due:""};
  return save([item,...entries],bucket==="ideas"?"Idea saved.":item.due?"Captured in Inbox. Due "+humanDate(item.due)+".":"Captured in Inbox.",null,"Couldn’t save this capture. Your text is still here; try again or copy it.")?item:null;
 }
+function acceptsEstimate(minutes){return Number.isInteger(minutes)&&minutes>=1&&minutes<=1440}
+function taskEstimate(e){
+ return (e.bucket==="inbox"||e.bucket==="short")&&!e.kind&&acceptsEstimate(e.estimateMinutes)?e.estimateMinutes:0;
+}
+function readableMinutes(minutes){
+ const hours=Math.floor(minutes/60),remainder=minutes%60;
+ return hours?hours+" hr"+(remainder?" "+remainder+" min":""):remainder+" min";
+}
+function appendEstimate(host,e){
+ const minutes=taskEstimate(e);if(!minutes)return;
+ const label=make("p","About "+readableMinutes(minutes));label.className="meta task-estimate";host.append(label);
+}
+function timeEstimateSummary(priorities){
+ const tasks=priorities.filter(e=>!e.done&&(e.bucket==="inbox"||e.bucket==="short")&&!e.kind);
+ let total=0,missing=0;
+ for(const task of tasks){const value=taskEstimate(task);total+=value;if(!value)missing++}
+ return total?"Estimated for remaining tasks: "+readableMinutes(total)+(missing?" · "+missing+(missing===1?" task":" tasks")+" without an estimate":""):"";
+}
 const START_CUE_LIMIT=100;
 const startCueText=e=>typeof e.startCue==="string"&&e.startCue.length<=START_CUE_LIMIT&&
  (e.bucket==="inbox"||e.bucket==="short")&&!e.kind?e.startCue.trim():"";
@@ -411,7 +431,14 @@ function editButton(e,card,allowFirstStep=false,formHost=card){
   const label=make("label","Edit captured text"), field=make("textarea");
   field.id="edit-"+e.id;label.htmlFor=field.id;field.value=e.text;field.maxLength=4000;field.required=true;field.rows=2;
   const actions=make("div");actions.className="actions";
-  let stepField,stepLabel,cueField,cueLabel,cueHint,topicLabel,topicField;
+  let stepField,stepLabel,cueField,cueLabel,cueHint,topicLabel,topicField,estimateLabel,estimateField;
+  if(allowFirstStep&&(e.bucket==="inbox"||e.bucket==="short")&&!e.kind&&!e.done){
+   estimateLabel=make("label","Estimated minutes (optional)");estimateField=make("input");
+   estimateField.id="estimate-minutes-"+e.id;estimateLabel.htmlFor=estimateField.id;
+   estimateField.type="text";estimateField.setAttribute("inputmode","numeric");
+   estimateField.className="task-estimate-input";estimateField.value=taskEstimate(e)?String(taskEstimate(e)):"";
+   estimateField.placeholder="e.g. 25";estimateField.maxLength=4;
+  }
   if(e.bucket==="ideas"&&!e.done){
    topicLabel=make("label","Topic (optional)");topicField=make("input");
    topicField.id="idea-topic-"+e.id;topicField.type="text";topicField.className="first-step-field";
@@ -447,8 +474,14 @@ function editButton(e,card,allowFirstStep=false,formHost=card){
    const topic=topicField?normalizeIdeaTopic(topicField.value):ideaTopicText(e);
    if(topic.length>IDEA_TOPIC_LIMIT){warning.textContent="Keep the topic under "+(IDEA_TOPIC_LIMIT+1)+" characters.";topicField.focus();return}
    const changeTopic=Boolean(topicField&&topic!==ideaTopicText(e));
-   if(revised===e.text&&!changeStep&&!changeCue&&!changeTopic){cancel.onclick();return}
-   const patch={text:revised,...(changeStep?{firstStep:nextStep||undefined}:{}),...(changeCue?{startCue:cue||undefined}:{}),...(changeTopic?{ideaTopic:topic||undefined}:{})};
+   const estimateRaw=estimateField?.value.trim()??"";
+   const estimate=estimateRaw?Number(estimateRaw):0;
+   if(estimateRaw&&(!/^\d{1,4}$/.test(estimateRaw)||!acceptsEstimate(estimate))){
+    warning.textContent="Enter a whole number of minutes from 1 to 1,440, or leave it blank.";estimateField.focus();return;
+   }
+   const changeEstimate=Boolean(estimateField&&estimate!==taskEstimate(e));
+   if(revised===e.text&&!changeStep&&!changeCue&&!changeTopic&&!changeEstimate){cancel.onclick();return}
+   const patch={text:revised,...(changeStep?{firstStep:nextStep||undefined}:{}),...(changeCue?{startCue:cue||undefined}:{}),...(changeTopic?{ideaTopic:topic||undefined}:{}),...(changeEstimate?{estimateMinutes:estimate||undefined}:{})};
    const previousFilter=ideasTopicFilter;
    if(changeTopic&&view==="ideas"&&ideasTopicFilter&&ideaTopicValue(topic)!==ideasTopicFilter)ideasTopicFilter="";
    if(update(e.id,patch,"Item updated.",null,"Couldn’t save this edit.")){
@@ -458,9 +491,11 @@ function editButton(e,card,allowFirstStep=false,formHost=card){
   field.onkeydown=event=>{if(event.key==="Escape"){event.preventDefault();cancel.onclick()}};
   if(stepField)stepField.onkeydown=cueField.onkeydown=field.onkeydown;
   if(topicField)topicField.onkeydown=field.onkeydown;
+  if(estimateField)estimateField.onkeydown=field.onkeydown;
   actions.append(saveEdit,cancel);form.append(label,field);
   if(stepField)form.append(stepLabel,stepField,cueLabel,cueField,cueHint);
   if(topicField)form.append(topicLabel,topicField);
+  if(estimateField)form.append(estimateLabel,estimateField);
   form.append(actions,warning);formHost.append(form);edit.disabled=true;field.focus();
  };
  return edit;
@@ -540,9 +575,9 @@ function finishRepeatingTask(e){
  const today=dayKey(),monthly=e.monthlyRepeatDay!==undefined,mode=repeatName(e).toLowerCase();
  const due=monthly?nextMonthlyDue(e.due,today,e.monthlyRepeatDay):nextWeeklyDue(e.due,today);
  if(!realDate(due)){announce("The next "+mode+" date is out of range. Change the deadline or turn off repeat.");return false}
- const step=firstStepText(e),cue=startCueText(e);
+ const step=firstStepText(e),cue=startCueText(e),estimate=taskEstimate(e);
  const repeat=monthly?{monthlyRepeatDay:e.monthlyRepeatDay,...(e.sourceIdeaId?{sourceIdeaId:e.sourceIdeaId}:{})}:{weeklyRepeat:true};
- const next={id:newId(),text:e.text,bucket:"short",done:false,created:Date.now(),due,...repeat,...(step?{firstStep:step}:{}),...(cue?{startCue:cue}:{})};
+ const next={id:newId(),text:e.text,bucket:"short",done:false,created:Date.now(),due,...repeat,...(step?{firstStep:step}:{}),...(cue?{startCue:cue}:{}),...(estimate?{estimateMinutes:estimate}:{})};
  const finished={...e,done:true,completedOn:today,weeklyRepeat:undefined,monthlyRepeatDay:undefined};
  return save([next,...entries.map(item=>item.id===e.id?finished:item)],"Finished. Next due "+humanDate(due)+". Undo is available.",e.id,"Couldn’t finish this "+mode+" task. Nothing changed.",false,next.id);
 }
@@ -1636,7 +1671,7 @@ function renderFocusedTask(root,e,today){
  panel.onkeydown=event=>{if(event.key==="Escape"){event.preventDefault();goBack()}};
  const card=make("article");card.className="entry";
  const note=make("p",e.text);note.className="focus-note";
- card.append(note);appendStartCue(card,e);appendFirstStep(card,e);
+ card.append(note);appendStartCue(card,e);appendFirstStep(card,e);appendEstimate(card,e);
  if(realDate(e.due)){
   const due=make("p",(e.due<today?"Overdue":e.due===today?"Due today":"Due")+" · "+humanDate(e.due));
   due.className=e.due<today?"overdue":"quiet";card.append(due);
@@ -1722,10 +1757,12 @@ function portableTodayPlan(today,priorities,dated,week,goals){
   const localDay=new Date(today+"T12:00:00");
   const label=localDay.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"});
   const lines=["Plan for "+label,"","My priorities"];
+  const timeSummary=timeEstimateSummary(priorities);if(timeSummary)lines.push(timeSummary);
   for(const [i,item] of priorities.entries()){
    lines.push((i+1)+". "+indented(item.text)+(realDate(item.due)?" (due "+humanDate(item.due)+")":""));
    const cue=startCueText(item);if(cue)lines.push("   When to start: "+indented(cue));
    const step=firstStepText(item);if(step)lines.push("   First step: "+indented(step));
+   const estimate=taskEstimate(item);if(estimate)lines.push("   Estimate: "+readableMinutes(estimate));
   }
   if(!priorities.length)lines.push("No priorities picked yet.");
   lines.push("","Deadlines & dates (overdue through the next 7 days)");
@@ -1918,7 +1955,7 @@ function todayView(root){
   if(kind==="priority"){
    card.id="priority-"+e.id;card.tabIndex=-1;
    if(e.bucket!=="long"){const note=notePreview(e,line,true);if(note)card.append(note)}
-   if(e.bucket!=="long"){appendStartCue(card,e);appendFirstStep(card,e)}
+   if(e.bucket!=="long"){appendStartCue(card,e);appendFirstStep(card,e);appendEstimate(card,e)}
    if(e.bucket==="short"||e.bucket==="inbox"){const focus=todayFocusButton(e,today);actions.append(focus);essential.push(focus)}
    actions.append(editButton(e,card,e.bucket!=="long"));
    if(!e.due&&(e.bucket==="short"||e.bucket==="inbox"))actions.append(deadlineToggle(e,card,{source:"priority"}));
@@ -2008,6 +2045,11 @@ function todayView(root){
  const prioritySection=section("My priorities · "+priorities.length+"/"+MAX_PRIORITIES);
  const priorityHeading=prioritySection.childNodes[0];priorityHeading.id="today-priorities-heading";priorityHeading.tabIndex=-1;
  if(active.length)prioritySection.append(density);
+ const timeSummary=timeEstimateSummary(priorities);
+ if(timeSummary){
+  const estimate=make("p",timeSummary);estimate.id="today-time-estimate";estimate.className="quiet";
+  prioritySection.append(estimate);
+ }
  const completed=entries.filter(e=>e.done&&canPlan(e)&&e.completedOn===today);
  const completedPicks=completed.filter(e=>planDays(e).includes(today));
  fill(prioritySection,priorities,"priority",completedPicks.length?"No priorities left on Today.":"Nothing picked yet. Add a priority from the Inbox, a goal, or a deadline below.");
@@ -2215,12 +2257,12 @@ const canCopyFinished=e=>Boolean(e?.done&&(e.bucket==="inbox"||e.bucket==="short
 function copyFinishedToInbox(id){
  const item=entries.find(e=>e.id===id);
  if(!canCopyFinished(item))return;
- const step=firstStepText(item),cue=startCueText(item);
- const match=entries.find(e=>!e.done&&e.bucket==="inbox"&&!e.kind&&!e.goalId&&e.text===item.text&&firstStepText(e)===step&&startCueText(e)===cue);
+ const step=firstStepText(item),cue=startCueText(item),estimate=taskEstimate(item);
+ const match=entries.find(e=>!e.done&&e.bucket==="inbox"&&!e.kind&&!e.goalId&&e.text===item.text&&firstStepText(e)===step&&startCueText(e)===cue&&taskEstimate(e)===estimate);
  if(match){
   openSavedItem(match);announce("An open copy is already in Inbox.");return;
  }
- const copy={id:newId(),text:item.text,bucket:"inbox",done:false,created:Date.now(),due:"",...(step?{firstStep:step}:{}),...(cue?{startCue:cue}:{})};
+ const copy={id:newId(),text:item.text,bucket:"inbox",done:false,created:Date.now(),due:"",...(step?{firstStep:step}:{}),...(cue?{startCue:cue}:{}),...(estimate?{estimateMinutes:estimate}:{})};
  if(save([copy,...entries],"Copied to Inbox. The original stays in Done.",null,"Couldn’t copy the task. The original is unchanged."))openSavedItem(copy);
 }
 function isIdeaAction(e,id){
@@ -3245,7 +3287,7 @@ function render(openNoteId=null){
  }
 
  const line=make("p",e.text);card.append(line);
- if((view==="inbox"&&!e.done)||shortTask){appendStartCue(card,e);appendFirstStep(card,e)}
+ if((view==="inbox"&&!e.done)||shortTask){appendStartCue(card,e);appendFirstStep(card,e);appendEstimate(card,e)}
  if(view==="ideas"||shortTask){
   const note=notePreview(e,line,false,e.id===openNoteId);
   if(note)card.append(note);
