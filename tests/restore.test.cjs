@@ -4693,3 +4693,75 @@ test('a conflicting saved capture plan does not undo the saved task or overwrite
  assert.match(app.status(),/Change not saved/);
  assert.equal(app.captureReceiptVisible(),true);
 });
+
+function weekFixtures(){
+ return [
+  row('today-task',{bucket:'short',due:today,plannedFor:today}),
+  row('tomorrow-task',{due:'2026-12-10'}),
+  row('annual',{bucket:'short',kind:'date',repeatYearly:true,due:'2021-12-10'}),
+  row('edge',{bucket:'long',due:'2026-12-16'}),
+  row('past',{due:yesterday}),row('later',{due:'2026-12-17'}),
+  row('parked',{bucket:'ideas',due:'2026-12-10'}),row('finished',{done:true,due:'2026-12-10'})
+ ];
+}
+function openWeek(app){
+ const panel=app.entryNode('date-week');
+ assert.ok(panel,'optional week overview is available');
+ assert.equal(panel.open,false);
+ panel.open=true;panel.ontoggle();
+ return panel;
+}
+test('date week overview is folded and does not take space in an empty date horizon',()=>{
+ assert.equal(load([row('old',{due:yesterday})]).entryNode('date-week'),undefined);
+ const app=load(weekFixtures());
+ const panel=app.entryNode('date-week');
+ assert.ok(panel,'date week folded summary');
+ assert.equal(panel.open,false);
+ assert.equal(app.entryNode('date-week-day-'+today),undefined);
+ openWeek(app);
+ assert.ok(app.entryNode('date-week-day-'+today));
+ assert.deepEqual(app.writes,[]);
+});
+test('date week enumerates today and the next seven days with separate counts and clear days',()=>{
+ const app=load(weekFixtures());openWeek(app);
+ assert.match(app.entryNode('date-week-count-'+today).textContent,/1 deadline/);
+ assert.match(app.entryNode('date-week-count-2026-12-10').textContent,/1 deadline · 1 important date/);
+ assert.equal(app.entryNode('date-week-count-2026-12-11').textContent,'No dates');
+ assert.match(app.entryNode('date-week-count-2026-12-16').textContent,/1 deadline/);
+ assert.equal(app.entryNode('date-week-day-2026-12-17'),undefined);
+ assert.equal(app.entryNode('date-week-day-'+yesterday),undefined);
+});
+test('date week opens only one selected day and tapping it again collapses the items',()=>{
+ const app=load(weekFixtures());openWeek(app);
+ const first=app.entryNode('date-week-day-'+today), second=app.entryNode('date-week-day-2026-12-10');
+ assert.equal(app.entryNode('date-week-open-today-task'),undefined);
+ first.onclick();assert.ok(app.entryNode('date-week-open-today-task'));
+ second.onclick();assert.equal(app.entryNode('date-week-open-today-task'),undefined);
+ assert.ok(app.entryNode('date-week-open-annual'));
+ assert.equal(app.entryNode('date-week-open-parked'),undefined);
+ assert.equal(app.entryNode('date-week-open-finished'),undefined);
+ second.onclick();assert.equal(app.entryNode('date-week-open-annual'),undefined);
+ assert.deepEqual(app.writes,[]);
+});
+test('date week links to the original yearly date and returns to the expanded selected day via Today',()=>{
+ const data=weekFixtures(),app=load(data);openWeek(app);
+ app.entryNode('date-week-day-2026-12-10').onclick();
+ app.entryNode('date-week-open-annual').onclick();
+ assert.equal(app.heading(),'Short-term');assert.equal(app.shortFilterValue(),'event');
+ assert.ok(app.entryNode('entry-annual'));
+ app.tab('Today');assert.equal(app.entryNode('date-week').open,true);
+ assert.ok(app.entryNode('date-week-open-annual'));
+ assert.deepEqual(app.stored(),data);
+ assert.deepEqual(app.writes,[]);
+});
+test('date week refreshes the local horizon instead of opening a stale day after midnight',()=>{
+ const now=[2026,11,9,23,59],app=load(weekFixtures(),{now});openWeek(app);
+ const first=app.entryNode('date-week-day-'+today);
+ now.splice(0,5,2026,11,10,0,1);first.onclick();
+ assert.equal(app.entryNode('date-week').open,false);
+ assert.equal(app.entryNode('date-week-day-'+today),undefined);
+ openWeek(app);
+ assert.ok(app.entryNode('date-week-day-2026-12-17'));
+ assert.equal(app.entryNode('date-week-day-'+today),undefined);
+ assert.deepEqual(app.writes,[]);
+});

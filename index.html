@@ -76,6 +76,19 @@
 #import-preview button,footer .row button{min-height:44px}
 #import-note{color:var(--ink);font-weight:600}
 #later-dates{border-top:1px solid var(--line)}
+#date-week{margin:6px 0 10px}
+#date-week>summary,.date-week-day,.date-week-item{min-height:44px;max-width:100%;overflow-wrap:anywhere}
+#date-week>summary{padding-block:10px}
+.date-week-list,.date-week-items{list-style:none;padding:0;margin:0}
+.date-week-list>li+li{border-top:1px solid var(--line)}
+.date-week-day,.date-week-clear{width:100%;padding:7px 8px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 8px;text-align:left}
+.date-week-day{border:0;border-radius:6px;background:transparent;color:var(--blue)}
+.date-week-day[aria-expanded="true"]{background:var(--paper)}
+.date-week-clear{min-height:44px;color:var(--sub)}
+.date-week-clear small,.date-week-day small,.date-week-item small{color:var(--sub);font-size:.85rem}
+.date-week-items{padding:2px 0 6px 8px}
+.date-week-item{width:100%;background:transparent;border:0;display:block;text-align:left}
+.date-week-item small{display:block}
 #later-dates-summary,#extra-week-summary,#extra-overdue-summary{min-height:44px;padding-block:10px;overflow-wrap:anywhere}
 .later-next{display:block;margin-inline-start:1.15em;color:var(--sub);font-size:.875rem;font-weight:400}
 #search-filter-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:8px}
@@ -1178,6 +1191,66 @@ function shiftLocalDay(day,offset){
  date.setDate(date.getDate()+offset);
  return dayKey(date);
 }
+let dateWeekOpen=false,dateWeekSelected="";
+function dateWeekOverview(today,week,dated){
+ const dates=new Map();
+ for(let offset=0;offset<=7;offset++)dates.set(shiftLocalDay(today,offset),[]);
+ for(const e of dated){
+  if(realDate(e.due)&&e.due>=today&&e.due<=week)dates.get(e.due)?.push(e);
+ }
+ if(!Array.from(dates.values()).some(items=>items.length)){dateWeekOpen=false;dateWeekSelected="";return null}
+ if(!dates.get(dateWeekSelected)?.length)dateWeekSelected="";
+ const panel=make("details");panel.id="date-week";panel.open=dateWeekOpen;
+ const summary=make("summary","Week at a glance");summary.id="date-week-summary";
+ const body=make("div");panel.append(summary,body);
+ let built=false;const dayControls=new Map();
+ function displaySelected(){
+  for(const [day,{button,items,results}] of dayControls){
+   const selected=dateWeekSelected===day;
+   button.setAttribute("aria-expanded",String(selected));results.hidden=!selected;
+   results.replaceChildren();
+   if(!selected)continue;
+   for(const e of items){
+    const li=make("li"),link=make("button",compactNote(e)??e.text);
+    link.id="date-week-open-"+e.id;link.className="date-week-item";link.type="button";
+    const caption=e.kind==="date"?"Important date":e.bucket==="long"?"Goal deadline":"Task deadline";
+    link.append(make("small",caption));
+    link.onclick=()=>{
+     if(!confirmToday(today,"date-week-summary"))return;
+     const item=entries.find(x=>x.id===e.id&&!x.done&&x.bucket!=="ideas");
+     if(item)openSavedItem(item,false,item.kind==="date"?"event":"all");
+    };
+    li.append(link);results.append(li);
+   }
+  }
+ }
+ function build(){
+  if(built)return;built=true;
+  const guide=make("p","Today and the next 7 days. Tap a day with dates to see what’s on it.");guide.className="quiet";
+  const list=make("ul");list.className="date-week-list";
+  for(const [day,items] of dates){
+   const li=make("li"), label=(day===today?"Today · ":day===shiftLocalDay(today,1)?"Tomorrow · ":"")+humanDate(day);
+   const eventCount=items.filter(e=>e.kind==="date").length,taskCount=items.length-eventCount;
+   const counts=[taskCount?pluralCount(taskCount,"deadline"):"",eventCount?pluralCount(eventCount,"important date"):""].filter(Boolean).join(" · ")||"No dates";
+   const control=make(items.length?"button":"div");control.id="date-week-day-"+day;
+   const count=make("small",counts);count.id="date-week-count-"+day;
+   control.append(make("span",label),count);li.append(control);list.append(li);
+   if(!items.length){control.className="date-week-clear";continue}
+   const results=make("ul");results.className="date-week-items";results.id="date-week-items-"+day;li.append(results);
+   control.className="date-week-day";control.type="button";control.setAttribute("aria-controls",results.id);
+   dayControls.set(day,{button:control,items,results});
+   control.onclick=()=>{
+    if(!confirmToday(today,"date-week-summary"))return;
+    dateWeekSelected=dateWeekSelected===day?"":day;displaySelected();
+   };
+  }
+  body.append(guide,list);displaySelected();
+ }
+ function pluralCount(number,label){return number+" "+label+(number===1?"":"s")}
+ if(panel.open)build();
+ panel.ontoggle=()=>{if(panel.isConnected===false)return;dateWeekOpen=panel.open;if(panel.open)build()};
+ return panel;
+}
 function weeklyReview(today){
  const panel=make("details");panel.id="weekly-review";panel.open=weeklyReviewOpen;
  const body=make("div");
@@ -1326,7 +1399,7 @@ function portableTodayPlan(today,priorities,dated,week,goals){
  return panel;
 }
 function todayView(root){
- const today=dayKey();if(viewedDay!==today){reviewFiled=null;reviewReceipt="";pastPrioritiesOpen=false;inboxReviewLimit=3;extraWeekOpen=false;extraOverdueOpen=false;extraGoalsOpen=false}viewedDay=today;
+ const today=dayKey();if(viewedDay!==today){reviewFiled=null;reviewReceipt="";pastPrioritiesOpen=false;inboxReviewLimit=3;extraWeekOpen=false;extraOverdueOpen=false;extraGoalsOpen=false;dateWeekOpen=false;dateWeekSelected=""}viewedDay=today;
  const tomorrow=tomorrowKey();
  get("today-date").textContent=humanDate(today);
  const active=entries.filter(e=>!e.done&&e.bucket!=="ideas");
@@ -1529,6 +1602,7 @@ function todayView(root){
  const boundary=new Date();boundary.setDate(boundary.getDate()+7);const week=dayKey(boundary);
  const dueSection=section("Deadlines & dates");
  const dueHeading=dueSection.childNodes[0];dueHeading.id="today-deadlines-heading";dueHeading.tabIndex=-1;
+ const weekOverview=dateWeekOverview(today,week,dated);if(weekOverview)dueSection.append(weekOverview);
  function deadlineGroup(title,list,target=dueSection){
   if(!list.length)return;
   const group=make("div");group.className="deadline-group";
