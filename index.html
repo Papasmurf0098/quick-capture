@@ -76,6 +76,10 @@
 #import-preview button,footer .row button{min-height:44px}
 #import-note{color:var(--ink);font-weight:600}
 #later-dates{border-top:1px solid var(--line)}
+#focus-goal-next-receipt{margin:6px 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}
+#focus-goal-next-receipt button,#focus-goal-next-value{min-height:44px;max-width:100%}
+#focus-goal-next-value{display:block;width:100%;font-size:16px}
+#focus-goal-next-form .actions{display:flex;flex-wrap:wrap;gap:4px 8px}
 #overdue-review-toggle,#overdue-review button{min-height:44px;max-width:100%;overflow-wrap:anywhere}
 #overdue-review{margin:6px 0 10px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
 #overdue-review p{overflow-wrap:anywhere}
@@ -1349,6 +1353,55 @@ function todayFocusButton(e,today){
  };
  return button;
 }
+function latestFinishedGoalStep(today){
+ const step=entries.find(e=>e.id===undoDoneId&&e.done&&e.completedOn===today&&e.goalId);
+ if(!step)return null;
+ const goal=entries.find(e=>e.id===step.goalId&&e.bucket==="long"&&!e.done&&Boolean(e.nextStep));
+ return goal&&linkedStep(goal)?.id===step.id?{goal,step}:null;
+}
+function goalNextHandoff(today){
+ const match=latestFinishedGoalStep(today);if(!match)return null;
+ const {goal,step}=match;
+ const wrap=make("div");wrap.id="focus-goal-next-receipt";
+ const context=make("p","Step finished for "+(compactNote(goal)??goal.text)+". The goal is still active.");context.className="quiet";
+ const toggle=make("button","Set the goal’s next step");toggle.id="focus-goal-next-toggle";toggle.type="button";toggle.setAttribute("aria-expanded","false");
+ wrap.append(context,toggle);
+ let form=null;
+ const close=()=>{form?.remove();form=null;toggle.setAttribute("aria-expanded","false");toggle.focus()};
+ toggle.onclick=()=>{
+  if(!confirmToday(today,"today-priorities-heading"))return;
+  if(form){close();return}
+  form=make("form");form.id="focus-goal-next-form";
+  const label=make("label","What’s the next action?");label.htmlFor="focus-goal-next-value";
+  const input=make("input");input.id="focus-goal-next-value";input.maxLength=200;input.placeholder="One concrete next step";
+  const original=goalStepText(goal,step);
+  if(goalNextDraft?.id===goal.id&&goalNextDraft.original===original)input.value=goalNextDraft.value;
+  const help=make("p","This updates the goal. It won’t make a task or change your priorities.");help.className="hint";
+  const actions=make("div");actions.className="actions";
+  const apply=make("button","Save goal next step");apply.className="primary";apply.type="submit";
+  const cancel=make("button","Cancel");cancel.type="button";cancel.id="focus-goal-next-cancel";cancel.onclick=close;
+  const notice=make("p");notice.id="focus-goal-next-notice";notice.setAttribute("role","status");
+  form.onsubmit=event=>{
+   event.preventDefault();
+   if(!confirmToday(today,"today-priorities-heading"))return;
+   const newest=latestFinishedGoalStep(today);
+   if(newest?.goal.id!==goal.id||newest?.step.id!==step.id){notice.textContent="The goal step changed. Nothing was saved.";return}
+   const value=(input.value??"").trim();
+   if(!value||value.length>200){notice.textContent="Write a next step of 1 to 200 characters.";input.focus();return}
+   if(value===original||linkedStep({...goal,nextStep:value,nextStepTaskId:undefined})?.done){notice.textContent="Write a different action. That step is already complete.";input.focus();return}
+   const next=entries.map(e=>e.id===goal.id?{...e,nextStep:value,nextStepTaskId:undefined}:e);
+   if(!save(next,"New next step saved for the goal. The finished step is still in its history.",undoDoneId,"Couldn’t save the next step. Your draft is still here.",undoAddedStep,undoWeeklyId)){
+    notice.textContent=get("status").textContent;return;
+   }
+   if(goalNextDraft?.id===goal.id)goalNextDraft=null;
+   (get("today-priorities-heading")??get("heading")).focus();
+  };
+  form.onkeydown=event=>{if(event.key==="Escape"&&!event.isComposing){event.preventDefault();close()}};
+  actions.append(apply,cancel);form.append(label,input,help,actions,notice);wrap.append(form);
+  toggle.setAttribute("aria-expanded","true");input.focus();
+ };
+ return wrap;
+}
 function portableTodayPlan(today,priorities,dated,week,goals){
  const relevant=dated.filter(e=>realDate(e.due)&&e.due<=week&&(e.kind!=="date"||e.due>=today));
  if(!priorities.length&&!relevant.length&&!goals.length)return null;
@@ -1613,6 +1666,7 @@ function todayView(root){
  const completed=entries.filter(e=>e.done&&canPlan(e)&&e.completedOn===today);
  const completedPicks=completed.filter(e=>planDays(e).includes(today));
  fill(prioritySection,priorities,"priority",completedPicks.length?"No priorities left on Today.":"Nothing picked yet. Add a priority from the Inbox, a goal, or a deadline below.");
+ const handoff=goalNextHandoff(today);if(handoff)prioritySection.append(handoff);
  const inbox=inboxReviewItems(today);
  if(inbox.length){
   const details=make("details");details.open=inboxReviewOpen;

@@ -4854,3 +4854,78 @@ test('overdue review discards a stale date choice at midnight with no storage mu
  assert.deepEqual(app.stored(),rows);
  assert.deepEqual(app.writes,[]);
 });
+
+function finishFocusGoalRows(){
+ return [row('model',{bucket:'long',nextStep:'Cut cardboard',nextStepTaskId:'cut',milestone:'Assemble model',hideGoalPreview:true}),row('cut',{bucket:'short',text:'Cut cardboard',goalId:'model',plannedFor:today}),...active(1)];
+}
+function finishFocusedGoalStep(app){
+ app.entryNode('focus-today-cut').onclick();app.click('Mark done');
+}
+function openFocusHandoff(app){
+ const button=app.entryNode('focus-goal-next-toggle');assert.ok(button,'next-step handoff');
+ button.onclick();
+ return app.entryNode('focus-goal-next-value');
+}
+test('finishing the current goal step in Focus offers an optional next action even for a hidden goal',()=>{
+ const data=finishFocusGoalRows(),app=load(data);finishFocusedGoalStep(app);
+ assert.equal(app.heading(),'Today');
+ assert.ok(app.entryNode('focus-goal-next-toggle'));
+ assert.equal(app.entryNode('focus-goal-next-form'),undefined);
+ assert.deepEqual(app.stored()[0],data[0]);
+ assert.equal(app.stored()[1].done,true);
+ assert.equal(app.undoVisible(),true);
+});
+test('saving the handoff records one new next step, preserves completed history, and makes no task or priority',()=>{
+ const data=finishFocusGoalRows(),app=load(data);finishFocusedGoalStep(app);
+ openFocusHandoff(app).value='  Tape the folds  ';
+ app.entryNode('focus-goal-next-form').onsubmit({preventDefault(){}});
+ const saved=app.stored();
+ assert.deepEqual(saved,[{...data[0],nextStep:'Tape the folds',nextStepTaskId:undefined},{...data[1],done:true,completedOn:today},data[2]].map(e=>JSON.parse(JSON.stringify(e))));
+ assert.equal(app.heading(),'Today');
+ assert.equal(app.entryNode('focus-goal-next-toggle'),undefined);
+ assert.equal(app.undoVisible(),true);
+ app.undo();assert.equal(app.stored()[1].done,false);
+ assert.equal(app.stored()[0].nextStep,'Tape the folds');
+});
+test('undoing completion before saving removes the handoff and keeps the linked step',()=>{
+ const rows=finishFocusGoalRows(),app=load(rows);finishFocusedGoalStep(app);
+ openFocusHandoff(app).value='Tape the folds';
+ app.undo();
+ assert.equal(app.entryNode('focus-goal-next-toggle'),undefined);
+ assert.deepEqual(app.stored()[0],rows[0]);
+ assert.equal(app.stored()[1].done,false);
+});
+test('a completed related task that was not the current goal step does not produce a handoff',()=>{
+ const rows=finishFocusGoalRows();rows[0].nextStep='Different step';delete rows[0].nextStepTaskId;
+ const app=load(rows);finishFocusedGoalStep(app);
+ assert.equal(app.entryNode('focus-goal-next-toggle'),undefined);
+ assert.equal(app.stored()[0].nextStep,'Different step');
+});
+test('the handoff cancels cleanly, rejects blanks, and does not overwrite a cross-tab update',()=>{
+ const rows=finishFocusGoalRows(),sharedStore=new Map([['quick-capture-v1',JSON.stringify(rows)]]),app=load(rows,{sharedStore});
+ finishFocusedGoalStep(app);let draft=openFocusHandoff(app);draft.value='  ';
+ app.entryNode('focus-goal-next-form').onsubmit({preventDefault(){}});
+ assert.match(app.entryNode('focus-goal-next-notice').textContent,/write/i);
+ app.entryNode('focus-goal-next-cancel').onclick();assert.equal(app.entryNode('focus-goal-next-form'),undefined);
+ draft=openFocusHandoff(app);draft.value='Tape the folds';
+ const newer=app.stored();newer[0].nextStep='Glue the folds';sharedStore.set('quick-capture-v1',JSON.stringify(newer));
+ app.entryNode('focus-goal-next-form').onsubmit({preventDefault(){}});
+ assert.equal(app.stored()[0].nextStep,'Glue the folds');
+ assert.equal(app.entryNode('focus-goal-next-value').value,'Tape the folds');
+ assert.match(app.status(),/load latest/i);
+});
+test('a saved handoff expires at midnight rather than overwriting the current goal',()=>{
+ const now=[2026,11,9,23,59],rows=finishFocusGoalRows(),app=load(rows,{now});finishFocusedGoalStep(app);
+ openFocusHandoff(app).value='Tape the folds';
+ const submit=app.entryNode('focus-goal-next-form').onsubmit;
+ now.splice(0,5,2026,11,10,0,1);submit({preventDefault(){}});
+ assert.equal(app.entryNode('focus-goal-next-toggle'),undefined);
+ assert.equal(app.stored()[0].nextStep,'Cut cardboard');
+});
+test('the handoff does not propose the same completed goal action as a fresh next step',()=>{
+ const rows=finishFocusGoalRows(),app=load(rows);finishFocusedGoalStep(app);
+ openFocusHandoff(app).value='Cut cardboard';
+ app.entryNode('focus-goal-next-form').onsubmit({preventDefault(){}});
+ assert.match(app.entryNode('focus-goal-next-notice').textContent,/different/i);
+ assert.deepEqual(app.stored()[0],rows[0]);
+});
