@@ -1126,15 +1126,34 @@ function todayView(root){
  const nonUrgent=upcoming.filter(e=>e.kind!=="date"&&e.due>tomorrow);
  const overflow=nonUrgent.length>5?nonUrgent.slice(3):[];
  const folded=new Set(overflow);
- const nextWeekGroup=deadlineGroup("Next 7 days",upcoming.filter(e=>!folded.has(e)));
  if(overflow.length){
+  const weekGroup=make("div");weekGroup.className="deadline-group";
+  weekGroup.append(make("h4","Next 7 days"));
   const panel=make("details");panel.id="extra-week-deadlines";panel.open=extraWeekOpen;
-  panel.ontoggle=()=>{if(panel.isConnected!==false)extraWeekOpen=panel.open};
-  const summary=make("summary","Show "+overflow.length+" more deadlines this week");summary.id="extra-week-summary";
-  panel.append(summary);
-  for(const e of overflow)panel.append(row(e,"deadline",false,"week"));
-  nextWeekGroup.append(panel);
- }else extraWeekOpen=false;
+  const summary=make("summary");summary.id="extra-week-summary";panel.append(summary);
+  const cards=upcoming.map(e=>({card:row(e,e.kind==="date"?"date":"deadline",false,folded.has(e)?"week":""),folded:folded.has(e)}));
+  for(const item of cards){
+   if(item.folded){if(!panel.parentNode)weekGroup.append(panel);panel.append(item.card)}
+   else weekGroup.append(item.card);
+  }
+  const arrange=()=>{
+   if(panel.open){
+    let following=null;
+    for(let i=cards.length-1;i>=0;i--){
+     const {card,folded}=cards[i];
+     if(folded&&card.parentNode!==weekGroup){
+      if(following)weekGroup.insertBefore(card,following);else weekGroup.append(card);
+     }
+     following=card;
+    }
+   }else for(const {card,folded} of cards){
+    if(folded&&card.parentNode!==panel){if(card.contains(document.activeElement))summary.focus({preventScroll:true});panel.append(card)}
+   }
+   summary.textContent=panel.open?"Show fewer deadlines":"Show "+overflow.length+" more deadlines this week";
+  };
+  panel.ontoggle=()=>{if(panel.isConnected!==false){extraWeekOpen=panel.open;arrange()}};
+  arrange();dueSection.append(weekGroup);
+ }else{extraWeekOpen=false;deadlineGroup("Next 7 days",upcoming)}
  if(!tasks.some(e=>e.due<=week)&&!dates.some(e=>e.due>=today&&e.due<=week))fill(dueSection,[],"deadline","Nothing due in the next seven days.");
  const later=dated.filter(e=>e.due>week);
  if(later.length){

@@ -5,9 +5,10 @@ const script=fs.readFileSync(require('node:path').join(__dirname,'..','index.htm
 const today='2026-12-09', yesterday='2026-12-08';
 class Node {
  constructor(tag){this.tag=tag;this.childNodes=[]}
- append(...children){for(const child of children)child.parentNode=this;this.childNodes.push(...children)}
- insertBefore(child,before){const i=this.childNodes.indexOf(before);assert.ok(i>=0);child.parentNode=this;this.childNodes.splice(i,0,child)}
- replaceChildren(){this.childNodes=[]}
+ append(...children){for(const child of children){child.remove();child.parentNode=this;this.childNodes.push(child)}}
+ insertBefore(child,before){child.remove();const i=this.childNodes.indexOf(before);assert.ok(i>=0);child.parentNode=this;this.childNodes.splice(i,0,child)}
+ contains(node){return this===node||this.childNodes.some(c=>c.contains(node))}
+ replaceChildren(){for(const child of this.childNodes)child.parentNode=null;this.childNodes=[]}
  setAttribute(){}
  focus(options){this.focused=true;this.focusOptions=options}
  select(){this.selected=true}
@@ -3708,5 +3709,29 @@ test('the weekly deadline list distinguishes a due date from a tomorrow priority
  assert.equal(app.nodes('span').filter(t=>t===cue).length,1);
  assert.deepEqual(app.order(),[]);
  assert.deepEqual(app.stored(),[picked,notPicked,event]);
+ assert.deepEqual(app.writes,[]);
+});
+
+test('expanding the weekly deadlines restores date order without replacing visible cards',()=>{
+ const tasks=[11,12,13,14,15,16].map(n=>row('Task '+n,{bucket:'short',due:'2026-12-'+n}));
+ const appointment=row('Appointment',{bucket:'short',kind:'date',due:'2026-12-15'});
+ const data=[appointment,...tasks],app=load(data);
+ const section=app.todaySections().find(n=>n.childNodes[0].textContent==='Deadlines & dates');
+ const group=section.childNodes.find(n=>n.childNodes[0]?.textContent==='Next 7 days');
+ const panel=app.entryNode('extra-week-deadlines');
+ const cards=()=>group.childNodes.filter(n=>n.tag==='article');
+ const titles=()=>cards().map(n=>n.childNodes[0].textContent);
+ const dateCard=cards().at(-1);
+ assert.deepEqual(titles(),['Task 11','Task 12','Task 13','Appointment']);
+ panel.open=true;panel.ontoggle();
+ assert.deepEqual(titles(),['Task 11','Task 12','Task 13','Task 14','Appointment','Task 15','Task 16']);
+ assert.equal(cards().at(-3),dateCard);
+ const taskCard=app.entryNode('today-deadline-card-Task 14');
+ panel.open=false;panel.ontoggle();
+ assert.deepEqual(titles(),['Task 11','Task 12','Task 13','Appointment']);
+ panel.open=true;panel.ontoggle();
+ assert.equal(app.entryNode('today-deadline-card-Task 14'),taskCard);
+ assert.equal(cards().length,7);
+ assert.deepEqual(app.stored(),data);
  assert.deepEqual(app.writes,[]);
 });
