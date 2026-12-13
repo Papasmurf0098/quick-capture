@@ -5673,3 +5673,52 @@ test('mixed Inbox filing cannot overwrite concurrent changes',()=>{
  assert.deepEqual(app.stored(),latest);assert.deepEqual(app.writes,[]);
  app.refresh();assert.equal(app.entryNode('inbox-batch-form'),undefined);
 });
+
+function openWeeklyRow(app,section,id,more=false){
+ const panel=app.entryNode('weekly-review');panel.open=true;panel.ontoggle();
+ if(more){const extra=app.entryNode('weekly-more-'+section);extra.open=true;extra.ontoggle()}
+ app.entryNode('weekly-open-'+section+'-'+id).onclick();
+}
+test('returning from a completion reopens the exact expanded review row without writing',()=>{
+ const rows=Array.from({length:5},(_,i)=>row('done-'+i,{done:true,completedOn:'2026-12-0'+(i+3)}));
+ const app=load(rows);openWeeklyRow(app,'progress','done-0',true);
+ assert.equal(app.heading(),'Done');
+ app.clickInPriority('done-0','Back to weekly review');
+ assert.equal(app.heading(),'Today');
+ assert.equal(app.entryNode('weekly-more-progress').open,true);
+ assert.equal(app.entryNode('weekly-open-progress-done-0').focused,true);
+ assert.deepEqual(app.writes,[]);
+});
+test('saving a goal next step returns to the next unresolved goal in Weekly review',()=>{
+ const goal=row('goal',{bucket:'long',created:2}),other=row('other',{bucket:'long',created:1});
+ const app=load([goal,other]);openWeeklyRow(app,'goals','goal');
+ app.setField('next-goal','Ask for a quote');app.clickInPriority('goal','Save next step');
+ app.clickInPriority('goal','Back to weekly review');
+ assert.equal(app.entryNode('weekly-open-goals-goal'),undefined);
+ assert.equal(app.entryNode('weekly-open-goals-other').focused,true);
+ assert.deepEqual(app.stored(),[{...goal,nextStep:'Ask for a quote'},other]);
+ assert.equal(app.writes.length,1);
+});
+test('a deadline reassigned outside the review window returns to the appropriate empty heading',()=>{
+ const task=row('dated',{bucket:'short',due:'2026-12-10',extraPlanFor:'2026-12-10',extraPlanRank:0});
+ const app=load([task]);openWeeklyRow(app,'dates','dated');
+ app.openShortDeadline('dated');app.setField('short-deadline-day-dated','2026-12-20');app.saveShortDeadline('dated');
+ app.clickInPriority('dated','Back to weekly review');
+ assert.equal(app.entryNode('weekly-open-dates-dated'),undefined);
+ assert.equal(app.entryNode('weekly-review-dates').focused,true);
+ assert.deepEqual(app.stored(),[{...task,due:'2026-12-20'}]);
+});
+test('weekly return remains available if archiving removes the current card',()=>{
+ const task=row('dated',{bucket:'short',due:'2026-12-10'});
+ const app=load([task]);openWeeklyRow(app,'dates','dated');
+ app.clickInPriority('dated','Mark done');app.click('Back to weekly review');
+ assert.equal(app.heading(),'Today');assert.equal(app.entryNode('weekly-review-dates').focused,true);
+ assert.equal(app.undoVisible(),true);
+});
+test('choosing a different tab intentionally clears the weekly return link',()=>{
+ const app=load([row('goal',{bucket:'long'}),row('later')]);
+ openWeeklyRow(app,'goals','goal');assert.equal(app.nodes('button').includes('Back to weekly review'),true);
+ app.tab('Inbox · 1');app.tab('Long-term · 1');
+ assert.equal(app.nodes('button').includes('Back to weekly review'),false);
+ assert.deepEqual(app.writes,[]);
+});

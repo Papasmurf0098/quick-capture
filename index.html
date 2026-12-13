@@ -167,6 +167,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .weekly-block h4,.weekly-block p{margin:4px 0}
 .weekly-list{list-style:none;padding:0;margin:0}
 .weekly-list li{border-bottom:1px solid var(--line)}
+.weekly-back{min-height:44px;max-width:100%;white-space:normal}
 .weekly-open{display:block;width:100%;min-height:44px;text-align:start;background:transparent;border:0;padding:8px 0;white-space:normal;overflow-wrap:anywhere}
 .weekly-open small{display:block;margin-top:2px;color:var(--sub);font-weight:400}
 .search-date-heading{margin:14px 0 5px;font-size:1rem;color:var(--blue)}
@@ -1453,7 +1454,21 @@ function swapTodayPriority(e,card,day,{source="review",inLater=false,overflowGro
  };
  return trigger;
 }
-let weeklyReviewOpen=false;
+let weeklyReviewOpen=false,weeklyReturn=null,weeklyReturnTarget=null,weeklyReturnFocus=null;
+const weeklyExpanded=new Set();
+function weeklyBackButton(){
+ const context=weeklyReturn;
+ const back=make("button","Back to weekly review");
+ back.type="button";back.className="search-return weekly-back";back.id="weekly-review-back";
+ back.onclick=()=>{
+  if(weeklyReturn!==context)return;
+  weeklyReturn=null;weeklyReviewOpen=true;weeklyReturnTarget=context;weeklyReturnFocus=null;
+  focusedTask=null;view="today";render();
+  (weeklyReturnFocus??get("weekly-review-summary")??get("heading")).focus();
+  weeklyReturnTarget=null;weeklyReturnFocus=null;
+ };
+ return back;
+}
 function shiftLocalDay(day,offset){
  const date=new Date(day+"T12:00:00");
  date.setDate(date.getDate()+offset);
@@ -1644,7 +1659,8 @@ function dateMonthBrowser(today,dated,later){
 function weeklyReview(today){
  const panel=make("details");panel.id="weekly-review";panel.open=weeklyReviewOpen;
  const body=make("div");
- panel.append(make("summary","Weekly review"),body);
+ const summary=make("summary","Weekly review");summary.id="weekly-review-summary";
+ panel.append(summary,body);
  let built=false;
  function build(){
   if(built)return;
@@ -1663,26 +1679,39 @@ function weeklyReview(today){
    const step=linkedStep(e);
    return goalNeedsNextStep(e,step);
   }).sort((a,b)=>b.created-a.created).map(e=>({e,caption:"Open goal to choose a next step"}));
-  function list(id,rows){
+  function list(id,rows,firstIndex,focusIndex){
    const ul=make("ul");ul.className="weekly-list";
-   for(const {e,caption} of rows){
+   rows.forEach(({e,caption},offset)=>{
+    const index=firstIndex+offset;
     const li=make("li"),button=make("button",compactNote(e,true)??e.text);
     button.type="button";button.id="weekly-open-"+id+"-"+e.id;button.className="weekly-open";
-    button.append(make("small",caption));button.onclick=()=>openSavedItem(e,false,e.kind==="date"?"event":"all");
+    button.append(make("small",caption));
+    button.onclick=()=>openSavedItem(e,false,e.kind==="date"?"event":"all",null,{section:id,id:e.id,index});
+    if(index===focusIndex)weeklyReturnFocus=button;
     li.append(button);ul.append(li);
-   }
+   });
    return ul;
   }
   function block(id,title,rows,empty){
    const section=make("section");section.className="weekly-block";
-   const heading=make("h4",title+" · "+rows.length);heading.id="weekly-review-"+id;section.append(heading);
+   const heading=make("h4",title+" · "+rows.length);heading.id="weekly-review-"+id;heading.tabIndex=-1;section.append(heading);
+   const target=weeklyReturnTarget?.section===id?weeklyReturnTarget:null;
+   const match=target?rows.findIndex(({e})=>e.id===target.id):-1;
+   if(target)weeklyReturnFocus=heading;
    if(!rows.length){const p=make("p",empty);p.className="quiet";section.append(p)}
    else{
-    section.append(list(id,rows.slice(0,3)));
+    const expanded=weeklyExpanded.has(id)||match>=3;
+    const focusIndex=!target?-1:match>=0?match:Math.min(target.index,rows.length-1,expanded?rows.length-1:2);
+    section.append(list(id,rows.slice(0,3),0,focusIndex));
     if(rows.length>3){
-     const more=make("details");more.id="weekly-more-"+id;more.className="weekly-more";
+     const more=make("details");more.id="weekly-more-"+id;more.className="weekly-more";more.open=expanded;
+     const fillMore=()=>{if(more.childNodes.length===1)more.append(list(id,rows.slice(3),3,focusIndex))};
      more.append(make("summary","Show "+(rows.length-3)+" more"));
-     more.ontoggle=()=>{if(more.open&&more.childNodes.length===1)more.append(list(id,rows.slice(3)))};
+     if(more.open){weeklyExpanded.add(id);fillMore()}
+     more.ontoggle=()=>{
+      if(more.isConnected===false)return;
+      if(more.open){weeklyExpanded.add(id);fillMore()}else weeklyExpanded.delete(id);
+     };
      section.append(more);
     }
    }
@@ -2277,14 +2306,15 @@ function todayView(root){
 }
 function returnToSearch(){
  const id=searchReturnId;
- searchReturnId=null;view="search";render();
+ weeklyReturn=null;searchReturnId=null;view="search";render();
  (id===null?get("search-query"):get("search-result-"+id)??get("search-query")).focus();
 }
 function searchReturnButton(){
  const back=make("button","Back to results");back.type="button";back.className="search-return";
  back.onclick=returnToSearch;return back;
 }
-function openSavedItem(e,fromSearch=false,initialShortFilter="all",referenceGoal=null){
+function openSavedItem(e,fromSearch=false,initialShortFilter="all",referenceGoal=null,reviewSource=null){
+ weeklyReturn=reviewSource;
  goalReferenceReturn=referenceGoal?{goalId:referenceGoal,itemId:e.id}:null;
  searchReturnId=fromSearch?e.id:null;
  view=group(e);if(view==="short")shortFilter=initialShortFilter;
@@ -3286,7 +3316,7 @@ function render(openNoteId=null){
  get("views").replaceChildren();get("entries").replaceChildren();get("heading").textContent=views[view]??labels[view];
  get("capture-label").textContent=view==="ideas"?"What idea do you want to save?":"What do you need to get done?";
  syncCaptureLines();
- for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key&&(key!=="inbox"||!reviewWaiting(e,renderDay))).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}searchReturnId=null;goalReferenceReturn=null;focusedTask=null;goalOverviewOpen=false;goalOverviewSelected=null;view=key;render();get("heading").focus()};get("views").append(b)}
+ for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key&&(key!=="inbox"||!reviewWaiting(e,renderDay))).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}weeklyReturn=null;searchReturnId=null;goalReferenceReturn=null;focusedTask=null;goalOverviewOpen=false;goalOverviewSelected=null;view=key;render();get("heading").focus()};get("views").append(b)}
  if(view==="today"){
   const today=dayKey();
   const task=focusedTask?.day===today?entries.find(e=>e.id===focusedTask.id&&isPriorityOn(e,today)):null;
@@ -3297,7 +3327,7 @@ function render(openNoteId=null){
  const waiting=view==="inbox"?entries.filter(e=>reviewWaiting(e,renderDay)).sort((a,b)=>a.reviewOn.localeCompare(b.reviewOn)||b.created-a.created):[];
  if(view==="inbox"){
   const ideas=make("button","Ideas · "+entries.filter(e=>group(e)==="ideas").length);
-  ideas.type="button";ideas.className="ideas-link";ideas.onclick=()=>{searchReturnId=null;view="ideas";render();get("heading").focus()};
+  ideas.type="button";ideas.className="ideas-link";ideas.onclick=()=>{weeklyReturn=null;searchReturnId=null;view="ideas";render();get("heading").focus()};
   get("entries").append(ideas);
   if(inboxBatch){get("entries").append(inboxBatchForm());return}
   if(batchCandidates().length>1){
@@ -3314,6 +3344,7 @@ function render(openNoteId=null){
  if(view==="inbox"&&all.some(e=>reviewReady(e,renderDay)))all.sort((a,b)=>reviewOrderCompare(a,b,renderDay));
  const list=view==="short"?showShortFilter(all,get("entries")):view==="ideas"?ideaTopicList(all,get("entries")):all;
  if(view==="short"&&shortFilter==="event")get("entries").append(dateForm({focusNewDate:true}));
+ if(weeklyReturn&&!list.some(e=>e.id===weeklyReturn.id))get("entries").append(weeklyBackButton());
  if(searchReturnId!==null&&![...list,...waiting].some(e=>e.id===searchReturnId))get("entries").append(searchReturnButton());
  if(!list.length){const p=make("p",view==="inbox"?(waiting.length?"Nothing waiting for review now.":"Inbox is clear. Tap New capture to add a thought."):view==="short"?shortFilters[shortFilter].empty:"Nothing here yet.");p.className="empty";get("entries").append(p)}
  const groups=view==="done"?groupDone(list,get("entries")):
@@ -3350,6 +3381,7 @@ function render(openNoteId=null){
  const late=shortDue&&e.due<dayKey();
  const meta=make("div",e.kind==="date"?(archivedYearlyLabel(e)||(e.done?"Archived date · ":"Important date · ")+humanDate(shownDate(e))+yearlyLabel(e)):shortDue?(late?"Overdue · ":"Due · ")+humanDate(e.due):"Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due&&e.bucket!=="ideas"&&view!=="short"?" · Due "+e.due:""));
  meta.className=late?"meta overdue":"meta";
+ if(e.id===weeklyReturn?.id)card.append(weeklyBackButton());
  if(e.id===searchReturnId)card.append(searchReturnButton());
  if(e.id===goalReferenceReturn?.itemId){
   const goal=entries.find(g=>g.id===goalReferenceReturn.goalId&&g.bucket==="long");
