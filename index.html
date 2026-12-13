@@ -1071,7 +1071,7 @@ function todayView(root){
   const receipt=make("p",reviewReceipt);receipt.id="review-receipt";receipt.className="review-receipt quiet";
   receipt.tabIndex=-1;receipt.setAttribute("role","status");reviewStatusNode=receipt;
   const open=make("button","Open moved item");open.id="review-open-filed";open.type="button";open.className="review-open-filed";
-  open.onclick=()=>{const item=filedReviewItem();if(item){reviewFiled=null;reviewReceipt="";openSavedItem(item)}};
+  open.onclick=()=>{const item=filedReviewItem();if(item){reviewFiled=null;reviewReceipt="";openSavedItem(item,false,item.kind==="date"?"event":"all")}};
   reviewFiledButton=open;syncFiledReviewButton();prioritySection.append(receipt,open);
  }
  const undated=undatedPicker(today);if(undated)prioritySection.append(undated);
@@ -1189,9 +1189,9 @@ function searchReturnButton(){
  const back=make("button","Back to results");back.type="button";back.className="search-return";
  back.onclick=returnToSearch;return back;
 }
-function openSavedItem(e,fromSearch=false){
+function openSavedItem(e,fromSearch=false,initialShortFilter="all"){
  searchReturnId=fromSearch?e.id:null;
- view=group(e);if(view==="short")shortFilter="all";
+ view=group(e);if(view==="short")shortFilter=initialShortFilter;
  render(view==="ideas"||view==="short"?e.id:null);(get("entry-"+e.id)??get("heading")).focus();
 }
 const canCopyFinished=e=>Boolean(e?.done&&(e.bucket==="inbox"||e.bucket==="short")&&!e.kind&&!e.goalId&&!e.goalStep);

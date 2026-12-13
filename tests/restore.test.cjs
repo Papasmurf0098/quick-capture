@@ -3595,3 +3595,24 @@ test('Long-term refreshes goal plan cues overnight without rebuilding the next-s
  app.click('Add next step to Today');
  assert.equal(app.stored().find(e=>e.id===task.id).plannedFor,'2026-12-11');
 });
+
+test('Review Inbox opens a filed important date in its agenda without changing any picks',()=>{
+ const captured=row('Renew the permit',{id:'permit-date',created:2});
+ const ordinary=row(captured.text,{id:'permit-task',bucket:'short',plannedFor:today});
+ const later=row('Renew the card',{id:'later-date',bucket:'short',kind:'date',due:'2026-12-15'});
+ const app=load([captured,ordinary,later]);
+ app.reviewMove(captured.id,'date');
+ const date='2026-12-11';
+ app.setField('file-date-day-'+captured.id,date);
+ app.entryNode('file-date-form-'+captured.id).onsubmit({preventDefault(){}});
+ assert.equal(app.heading(),'Today');
+ assert.equal(app.entryNode('review-open-filed').hidden,false);
+ app.click('Open moved item');
+ assert.equal(app.heading(),'Short-term');
+ assert.equal(app.shortFilterValue(),'event');
+ assert.ok(app.focused('entry-'+captured.id));
+ assert.deepEqual(app.cardTitles(),[captured.text,later.text]);
+ assert.deepEqual(app.stored(),[{...captured,bucket:'short',kind:'date',due:date},ordinary,later]);
+ assert.equal(app.writes.length,1);
+ app.tab('Today');assert.deepEqual(app.order(),[ordinary.text]);
+});
