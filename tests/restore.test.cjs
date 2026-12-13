@@ -18,7 +18,7 @@ class Node {
 function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,failPrimary=false,failDraft=()=>false,clipboard=null,now=[2026,11,9,12]}={}){
  const ids=new Map(), documentListeners=new Map(), windowListeners=new Map();
  const doc={body:new Node("body"),getElementById:null,createElement:tag=>new Node(tag),hidden:false,activeElement:null,addEventListener(type,fn){documentListeners.set(type,fn)}};
- const get=id=>{if(((id==='short-filter'||id==='search-query'||id.startsWith('search-result-')||id.startsWith('focus-')||id.startsWith('goal-log-summary-'))||id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id==='review-inbox-summary'||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-')||id.startsWith('tomorrow-order-')||id.startsWith('tomorrow-first-')||id.startsWith('today-deadline-card-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
+ const get=id=>{if(((id==='short-filter'||id==='search-query'||id.startsWith('search-result-')||id.startsWith('focus-')||id.startsWith('goal-log-summary-')||id==='ideas-topic-filter')||id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id==='review-inbox-summary'||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-')||id.startsWith('tomorrow-order-')||id.startsWith('tomorrow-first-')||id.startsWith('today-deadline-card-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
  const find=(parent,fn)=>parent.childNodes.flatMap(child=>[...(fn(child)?[child]:[]),...find(child,fn)]);
  const primary="quick-capture-v1", recovery=primary+"-recovery";
  const store=sharedStore??new Map([[primary,raw]]), writes=[], downloads=[];if(previousRecovery!==null)store.set(recovery,previousRecovery);
@@ -4385,4 +4385,71 @@ test('a failed start cue edit keeps the new text unsaved and preserves the task 
  assert.deepEqual(app.stored(),[task]);
  assert.ok(app.nodes('p').includes('Your edits are still here. Try again or copy them before leaving.'));
  assert.ok(app.nodes('p').includes('When to start: After lunch'));
+});
+
+function showIdeas(app,quantity){
+ app.tab('Inbox · 0');app.click('Ideas · '+quantity);
+}
+function filterIdeasTopic(app,value){
+ const picker=app.entryNode('ideas-topic-filter');
+ assert.ok(picker,'Ideas topic filter');
+ picker.value=value;picker.onchange();
+}
+test('idea topics are optional and editable without inventing a date or priority',()=>{
+ const idea=row('Make a sketch',{bucket:'ideas'});
+ const app=load([idea]);showIdeas(app,1);
+ app.click('Edit');app.setField('idea-topic-Make a sketch','  Side   Projects  ');app.submitEntryEdit(idea.id);
+ assert.deepEqual(app.stored(),[{...idea,ideaTopic:'Side Projects'}]);
+ assert.ok(app.nodes('p').includes('Topic: Side Projects'));
+ app.click('Edit');app.setField('idea-topic-Make a sketch','');app.submitEntryEdit(idea.id);
+ assert.deepEqual(app.stored(),[idea]);
+ assert.ok(!app.nodes('p').includes('Topic: Side Projects'));
+});
+test('idea topic filter groups case variants and can show uncategorized ideas without writing to disk',()=>{
+ const app=load([
+  row('Plant a tree',{bucket:'ideas',ideaTopic:'Garden'}),
+  row('Add seating',{bucket:'ideas',ideaTopic:'garden'}),
+  row('Plan a trip',{bucket:'ideas',ideaTopic:'Travel'}),
+  row('Undecided',{bucket:'ideas'})
+ ]);
+ showIdeas(app,4);
+ const values=app.entryNode('ideas-topic-filter')?.childNodes.map(e=>e.value);
+ assert.deepEqual(values,['','t:garden','t:travel','none']);
+ filterIdeasTopic(app,'t:garden');
+ assert.deepEqual(app.cardTitles(),['Plant a tree','Add seating']);
+ filterIdeasTopic(app,'none');
+ assert.deepEqual(app.cardTitles(),['Undecided']);
+ filterIdeasTopic(app,'');
+ assert.equal(app.cardTitles().length,4);
+ assert.deepEqual(app.writes,[]);
+});
+test('a new idea saved while filtered stays untagged and appears immediately',()=>{
+ const app=load([row('Plant a tree',{bucket:'ideas',ideaTopic:'Garden'})]);showIdeas(app,1);
+ filterIdeasTopic(app,'t:garden');app.jumpToCapture();app.capture('A new thought');
+ assert.equal(app.stored().find(e=>e.text==='A new thought').ideaTopic,undefined);
+ assert.ok(app.cardTitles().includes('A new thought'));
+ assert.equal(app.entryNode('ideas-topic-filter').value,'');
+});
+test('search finds topic words and opens the original idea outside the previous topic filter',()=>{
+ const app=load([
+  row('Plant a tree',{bucket:'ideas',ideaTopic:'Garden'}),
+  row('Show an exhibit',{bucket:'ideas',ideaTopic:'Art projects'}),
+  row('Sample archived',{bucket:'ideas',done:true,ideaTopic:'Art projects'})
+ ]);showIdeas(app,2);filterIdeasTopic(app,'t:garden');
+ app.tab('Search');app.search('art projects');
+ assert.ok(app.entryNode('search-result-Show an exhibit'));
+ assert.ok(app.entryNode('search-result-Sample archived'));
+ assert.ok(app.nodes('div').some(n=>n?.includes('Topic: Art projects')));
+ app.entryNode('search-result-Show an exhibit').onclick();
+ assert.ok(app.cardTitles().includes('Show an exhibit'));
+ app.click('Back to results');
+ assert.equal(app.searchQueryValue(),'art projects');
+});
+test('idea topics survive archiving and backup import without appearing in Today',async()=>{
+ const idea=row('Build a sample',{bucket:'ideas',ideaTopic:'Workshop'});
+ const app=load([idea]);showIdeas(app,1);app.click('Archive idea');app.exportEntries();
+ const restore=load([]);await restore.importRows(JSON.parse(await app.downloads[0].text()));restore.tab('Done · 1');
+ assert.ok(restore.nodes('p').includes('Topic: Workshop'));
+ restore.click('Restore');assert.equal(restore.stored()[0].ideaTopic,'Workshop');
+ restore.tab('Today');assert.doesNotMatch(restore.nodes('p').join('\n'),/Workshop/);
 });

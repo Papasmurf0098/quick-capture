@@ -41,6 +41,10 @@
 .related-goal summary{color:var(--blue);font-size:.9rem;cursor:pointer;min-height:44px;padding-block:10px;overflow-wrap:anywhere}
 .related-goal select{width:100%;min-width:0;min-height:44px;font-size:16px}
 .start-cue-line{overflow-wrap:anywhere}
+.ideas-topics{display:flex;align-items:center;flex-wrap:wrap;gap:5px 9px;margin:7px 0 10px}
+.ideas-topics select{min-height:44px;min-width:0;max-width:100%;font-size:16px}
+.idea-topic-line{overflow-wrap:anywhere}
+
 .goal-history .open-goal-task{min-height:44px;max-width:100%;text-align:start;white-space:normal;overflow-wrap:anywhere}
 #import-preview{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);max-width:36rem}
 #import-preview h3{font-size:1rem;color:var(--blue);margin:0 0 4px}
@@ -261,6 +265,42 @@ function appendFirstStep(card,e){
  if(!text||e.kind==="date")return;
  const cue=make("p","Start with: "+text);cue.className="meta first-step-line";card.append(cue);
 }
+const IDEA_TOPIC_LIMIT=40;
+let ideasTopicFilter="";
+function normalizeIdeaTopic(value){
+ return typeof value==="string"?value.normalize("NFC").trim().replace(/\s+/g," "):"";
+}
+function ideaTopicText(e){
+ const value=normalizeIdeaTopic(e.ideaTopic);
+ return e.bucket==="ideas"&&value.length<=IDEA_TOPIC_LIMIT?value:"";
+}
+function ideaTopicValue(topic){return topic?"t:"+topic.toLowerCase():"none";}
+function ideaTopicList(items,root){
+ const counts=new Map();
+ for(const e of items){
+  const label=ideaTopicText(e),key=ideaTopicValue(label);
+  const previous=counts.get(key);
+  if(previous)previous.count++;else counts.set(key,{label:label||"No topic",count:1});
+ }
+ if(ideasTopicFilter&&!counts.has(ideasTopicFilter))ideasTopicFilter="";
+ const keys=[...counts.keys()].filter(key=>key!=="none").sort((a,b)=>counts.get(a).label.localeCompare(counts.get(b).label));
+ if(!keys.length&&!ideasTopicFilter)return items;
+ if(counts.has("none"))keys.push("none");
+ const controls=make("div");controls.className="ideas-topics";
+ const label=make("label","Topic"),picker=make("select");
+ picker.id="ideas-topic-filter";label.htmlFor=picker.id;
+ const option=(key,text)=>{const el=make("option",text);el.value=key;picker.append(el)};
+ option("","All ideas · "+items.length);
+ for(const key of keys){const optionData=counts.get(key);option(key,optionData.label+" · "+optionData.count);}
+ picker.value=ideasTopicFilter;
+ picker.onchange=()=>{
+  if(picker.value&&!counts.has(picker.value))return;
+  ideasTopicFilter=picker.value;render();
+  (get(picker.id)??get("heading")).focus({preventScroll:true});
+ };
+ controls.append(label,picker);root.append(controls);
+ return ideasTopicFilter?items.filter(e=>ideaTopicValue(ideaTopicText(e))===ideasTopicFilter):items;
+}
 function editButton(e,card,allowFirstStep=false,formHost=card){
  const edit=make("button","Edit");edit.type="button";edit.setAttribute("aria-label","Edit "+e.text);
  edit.onclick=()=>{
@@ -268,7 +308,13 @@ function editButton(e,card,allowFirstStep=false,formHost=card){
   const label=make("label","Edit captured text"), field=make("textarea");
   field.id="edit-"+e.id;label.htmlFor=field.id;field.value=e.text;field.maxLength=4000;field.required=true;field.rows=2;
   const actions=make("div");actions.className="actions";
-  let stepField,stepLabel,cueField,cueLabel,cueHint;
+  let stepField,stepLabel,cueField,cueLabel,cueHint,topicLabel,topicField;
+  if(e.bucket==="ideas"&&!e.done){
+   topicLabel=make("label","Topic (optional)");topicField=make("input");
+   topicField.id="idea-topic-"+e.id;topicField.type="text";topicField.className="first-step-field";
+   topicLabel.htmlFor=topicField.id;topicField.value=ideaTopicText(e);topicField.maxLength=IDEA_TOPIC_LIMIT;
+   topicField.placeholder="e.g. Garden";
+  }
   if(allowFirstStep){
    stepLabel=make("label","Start with (optional)");stepField=make("input");
    stepField.id="first-step-"+e.id;stepField.type="text";stepField.className="first-step-field";
@@ -295,16 +341,23 @@ function editButton(e,card,allowFirstStep=false,formHost=card){
    const cue=cueField?cueField.value.trim():startCueText(e);
    if(cue.length>START_CUE_LIMIT){warning.textContent="Keep the start cue under "+(START_CUE_LIMIT+1)+" characters.";cueField.focus();return}
    const changeCue=Boolean(cueField&&cue!==startCueText(e));
-   if(revised===e.text&&!changeStep&&!changeCue){cancel.onclick();return}
-   const patch={text:revised,...(changeStep?{firstStep:nextStep||undefined}:{}),...(changeCue?{startCue:cue||undefined}:{})};
+   const topic=topicField?normalizeIdeaTopic(topicField.value):ideaTopicText(e);
+   if(topic.length>IDEA_TOPIC_LIMIT){warning.textContent="Keep the topic under "+(IDEA_TOPIC_LIMIT+1)+" characters.";topicField.focus();return}
+   const changeTopic=Boolean(topicField&&topic!==ideaTopicText(e));
+   if(revised===e.text&&!changeStep&&!changeCue&&!changeTopic){cancel.onclick();return}
+   const patch={text:revised,...(changeStep?{firstStep:nextStep||undefined}:{}),...(changeCue?{startCue:cue||undefined}:{}),...(changeTopic?{ideaTopic:topic||undefined}:{})};
+   const previousFilter=ideasTopicFilter;
+   if(changeTopic&&view==="ideas"&&ideasTopicFilter&&ideaTopicValue(topic)!==ideasTopicFilter)ideasTopicFilter="";
    if(update(e.id,patch,"Item updated.",null,"Couldn’t save this edit.")){
     ((card.id?get(card.id):null)??get("heading")).focus();
-   }else warning.textContent="Your edits are still here. Try again or copy them before leaving.";
+   }else{ideasTopicFilter=previousFilter;warning.textContent="Your edits are still here. Try again or copy them before leaving.";}
   };
   field.onkeydown=event=>{if(event.key==="Escape"){event.preventDefault();cancel.onclick()}};
   if(stepField)stepField.onkeydown=cueField.onkeydown=field.onkeydown;
+  if(topicField)topicField.onkeydown=field.onkeydown;
   actions.append(saveEdit,cancel);form.append(label,field);
   if(stepField)form.append(stepLabel,stepField,cueLabel,cueField,cueHint);
+  if(topicField)form.append(topicLabel,topicField);
   form.append(actions,warning);formHost.append(form);edit.disabled=true;field.focus();
  };
  return edit;
@@ -1515,6 +1568,7 @@ function searchReturnButton(){
 function openSavedItem(e,fromSearch=false,initialShortFilter="all"){
  searchReturnId=fromSearch?e.id:null;
  view=group(e);if(view==="short")shortFilter=initialShortFilter;
+ if(view==="ideas"&&ideasTopicFilter&&ideaTopicValue(ideaTopicText(e))!==ideasTopicFilter)ideasTopicFilter="";
  render(view==="ideas"||view==="short"?e.id:null);(get("entry-"+e.id)??get("heading")).focus();
 }
 const canCopyFinished=e=>Boolean(e?.done&&(e.bucket==="inbox"||e.bucket==="short")&&!e.kind&&!e.goalId&&!e.goalStep);
@@ -1658,7 +1712,7 @@ function searchView(root){
    const savedDay=filterSaved&&e.created>0?dayKey(new Date(e.created)):"";
    if(filterSaved&&(!realDate(savedDay)||(savedFrom&&savedDay<savedFrom)||(savedTo&&savedDay>savedTo)))continue;
    if(!query){matches.push({e,rank:0,savedDay,...(browseDates?{date:shownDate(e,today)}:{})});continue}
-   const text=searchKey([e.text,goalStepText(e,e.nextStepTaskId?linkedStep(e):null),e.milestone||""].join(" "));
+   const text=searchKey([e.text,goalStepText(e,e.nextStepTaskId?linkedStep(e):null),e.milestone||"",ideaTopicText(e)].join(" "));
    const firstMove=searchType(e)==="task"||(e.done&&e.bucket!=="ideas"&&e.bucket!=="long"&&e.kind!=="date")?firstStepText(e):"";
    const startsWith=firstMove?searchKey(firstMove):"";
    if(!words.every(word=>text.includes(word)||startsWith.includes(word)))continue;
@@ -1687,7 +1741,7 @@ function searchView(root){
    const goal=e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")?goals.get(e.goalId):null;
    const goalCaption=goal?"Goal: "+(compactNote(goal,true)??goal.text):"";
    const meta=archivedYearlyLabel(e)||((e.done&&e.bucket==="ideas"?"Archived idea":labels[group(e)])+(e.due&&e.bucket!=="ideas"?(e.kind==="date"?" · Important date: ":" · Due ")+humanDate(date??shownDate(e,today))+yearlyLabel(e):""));
-   return {...record,preview:searchPreview(e,query,words),meta:meta+(savedDay?" · Saved "+humanDate(savedDay):""),goalCaption};
+   return {...record,preview:searchPreview(e,query,words),meta:meta+(ideaTopicText(e)?" · Topic: "+ideaTopicText(e):"")+(savedDay?" · Saved "+humanDate(savedDay):""),goalCaption};
   });
   const notes=searchResultNotes(records);
   let dateGroup="";
@@ -2160,7 +2214,7 @@ function render(openNoteId=null){
   const note=make("p","Keep ideas here without adding them to Today. Move one to Short-term or Long-term when you’re ready to act on it.");
   note.className="ideas-note quiet";get("entries").append(note);
  }
- const all=entries.filter(e=>group(e)===view), list=view==="short"?showShortFilter(all,get("entries")):all;
+ const all=entries.filter(e=>group(e)===view), list=view==="short"?showShortFilter(all,get("entries")):view==="ideas"?ideaTopicList(all,get("entries")):all;
  if(view==="short"&&shortFilter==="event")get("entries").append(dateForm({focusNewDate:true}));
  if(searchReturnId!==null&&!list.some(e=>e.id===searchReturnId))get("entries").append(searchReturnButton());
  if(!list.length){const p=make("p",view==="inbox"?"Inbox is clear. Tap New capture to add a thought.":view==="short"?shortFilters[shortFilter].empty:"Nothing here yet.");p.className="empty";get("entries").append(p)}
@@ -2194,6 +2248,8 @@ function render(openNoteId=null){
   if(note)card.append(note);
  }
  card.append(meta);
+ const ideaTopic=ideaTopicText(e);
+ if(ideaTopic){const line=make("p","Topic: "+ideaTopic);line.className="quiet idea-topic-line";card.append(line)}
  if(shortDue){meta.textContent=late?"Overdue · ":"Due · ";meta.append(deadlineToggle(e,card,{source:"short"}));if(e.weeklyRepeat===true)meta.append(weeklyRepeatBadge())}
  const actions=make("div");actions.className="actions";{const kind=archiveKind(e);const done=make("button",e.done?"Restore":kind?"Archive "+kind:e.bucket==="long"?"Complete goal":"Mark done");if(kind==="idea")done.className="archive-idea";else if(!e.done&&e.bucket==="long")done.className="whole-goal-action";done.onclick=()=>{if(e.done){restore(e);get("heading").focus()}else markDone(e)};actions.append(done)}if(!shortTask)actions.append(editButton(e,card,!e.done&&e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")));
  if(!e.done&&e.kind==="date"){
@@ -2508,12 +2564,15 @@ function finishCapture(clearWarning){
  showCapture(false);
 }
 function submitCapture(bucket,due=""){
+ const previousFilter=ideasTopicFilter;
+ if(view==="ideas"&&bucket==="ideas")ideasTopicFilter="";
  const item=add(captureInput.value,bucket,due);
  if(item){
   finishCapture("Item saved, but the old draft couldn’t be cleared.");
   captureReceipt.hidden=false;
   captureReceipt.onclick=()=>openSavedItem(item);
  }else{
+  ideasTopicFilter=previousFilter;
   if(captureInput.value)rememberDraft();
   showCapture(true);
  }
