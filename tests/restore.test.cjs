@@ -5539,3 +5539,77 @@ test('whole goals are not included in estimated task time and do not expose a ta
  assert.equal(app.entryNode('today-time-estimate').textContent,'Estimated for remaining tasks: 40 min');
  app.clickInPriority(goal.text,'Edit');assert.equal(app.entryNode('estimate-minutes-g'),undefined);
 });
+
+function pendingDeadlineSwap(app,id){
+ const trigger=app.entryNode('deadline-swap-'+id);
+ assert.ok(trigger,'deadline card offers Swap into Today when full');
+ trigger.onclick();
+ const form=app.entryNode('deadline-swap-form-'+id),pick=app.entryNode('deadline-swap-pick-'+id),confirm=app.entryNode('deadline-swap-confirm-'+id);
+ return {trigger,form,pick,confirm,submit(id){pick.value=id;pick.onchange();form.onsubmit({preventDefault(){}})}};
+}
+test('a deadline swaps into the chosen Today slot and Undo restores both plans byte for byte',()=>{
+ const tm='2026-12-10';
+ const a=row('a',{bucket:'short',plannedFor:today,todayRank:0});
+ const b=row('b',{bucket:'short',due:today,plannedFor:tm,todayRank:0,extraPlanFor:today,extraPlanRank:1});
+ const c=row('c',{plannedFor:today,todayRank:2});
+ const incoming=row('deadline',{bucket:'short',due:yesterday,plannedFor:tm,todayRank:1,estimateMinutes:20});
+ const data=[b,incoming,c,a],app=load(data);
+ const swap=pendingDeadlineSwap(app,incoming.id);
+ assert.equal(swap.pick.value,'');assert.equal(swap.confirm.disabled,true);assert.deepEqual(app.writes,[]);
+ swap.submit(b.id);
+ assert.deepEqual(app.order(),['a','deadline','c']);
+ assert.equal(app.stored().find(e=>e.id===incoming.id).due,yesterday);
+ assert.equal(app.stored().find(e=>e.id===incoming.id).plannedFor,tm);
+ assert.equal(app.stored().find(e=>e.id===b.id).plannedFor,tm);
+ assert.equal(app.stored().find(e=>e.id===b.id).due,today);
+ assert.equal(app.writes.length,1);
+ assert.match(app.entryNode('today-time-estimate').textContent,/20 min/);
+ app.entryNode('today-swap-undo').onclick();
+ assert.deepEqual(app.stored(),data);assert.equal(app.writes.length,2);
+ assert.deepEqual(app.order(),['a','b','c']);assert.equal(app.entryNode('today-swap-undo'),undefined);
+});
+
+test('deadline swaps are offered only for unpicked deadlines when all three slots are filled',()=>{
+ const data=[...active(3),row('task',{bucket:'short',due:today}),row('goal',{bucket:'long',due:'2026-12-18'}),
+  row('event',{bucket:'short',kind:'date',due:today}),row('done',{bucket:'short',done:true,due:today})];
+ const app=load(data);
+ for(const id of ['task','goal'])assert.ok(app.entryNode('deadline-swap-'+id));
+ for(const id of ['event','done'])assert.equal(app.entryNode('deadline-swap-'+id),undefined);
+ const notFull=load(data.slice(1));assert.equal(notFull.entryNode('deadline-swap-task'),undefined);
+ assert.ok(notFull.nodes('button').includes('Add to Today'));
+ const swap=pendingDeadlineSwap(app,'goal');swap.submit('nonexistent');
+ assert.deepEqual(app.stored(),data);assert.deepEqual(app.writes,[]);
+ app.entryNode('deadline-swap-cancel-goal').onclick();
+ assert.equal(swap.trigger.focused,true);
+});
+
+test('a deadline swap and its Undo cannot overwrite newer edits from another tab',()=>{
+ const data=[...active(3),row('candidate',{bucket:'short',due:yesterday})],key='quick-capture-v1';
+ const store=new Map([[key,JSON.stringify(data)]]);
+ const app=load(data,{sharedStore:store});pendingDeadlineSwap(app,'candidate').submit('priority1');
+ const withNewerNote=[...app.stored(),row('newer')];
+ store.set(key,JSON.stringify(withNewerNote));
+ app.entryNode('today-swap-undo').onclick();
+ assert.deepEqual(app.stored(),withNewerNote);assert.equal(app.writes.length,1);
+ assert.equal(app.refreshVisible(),true);
+ assert.match(app.status(),/Load latest entries/);
+});
+
+test('a pending deadline swap after midnight changes neither day',()=>{
+ const now=[2026,11,9,23,59],data=[...active(3),row('candidate',{bucket:'short',due:yesterday})];
+ const app=load(data,{now}),swap=pendingDeadlineSwap(app,'candidate');
+ now.splice(0,5,2026,11,10,0,1);swap.submit('priority0');
+ assert.deepEqual(app.stored(),data);assert.deepEqual(app.writes,[]);
+ assert.deepEqual(app.order(),[]);assert.equal(app.entryNode('today-swap-undo'),undefined);
+});
+
+test('the Inbox swap also offers Undo, but a newer successful edit ends the Undo window',()=>{
+ const data=[...active(3),row('candidate')],app=load(data);
+ openReviewSwap(app,'candidate').submit('priority1');
+ const undo=app.entryNode('today-swap-undo');assert.ok(undo);
+ app.capture('Another capture');
+ assert.equal(app.entryNode('today-swap-undo'),undefined);
+ undo.onclick();
+ assert.deepEqual(app.order(),['priority0','candidate','priority2']);
+ assert.equal(app.writes.length,2);assert.ok(app.stored().some(e=>e.text==='Another capture'));
+});
