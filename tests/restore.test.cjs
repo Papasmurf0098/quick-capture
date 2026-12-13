@@ -4929,3 +4929,61 @@ test('the handoff does not propose the same completed goal action as a fresh nex
  assert.match(app.entryNode('focus-goal-next-notice').textContent,/different/i);
  assert.deepEqual(app.stored()[0],rows[0]);
 });
+
+function goalSearchItems(){
+ const t=(d)=>new Date(2026,11,d,12).getTime();
+ return [
+  row('garden',{text:'Garden project',bucket:'long',referenceIdeaIds:['rain-idea','moved-ref'],created:t(7)}),
+  row('workshop',{text:'Workshop project',bucket:'long',done:true,created:t(7)}),
+  row('garden-active',{text:'Compare options',bucket:'short',goalId:'garden',created:t(9)}),
+  row('garden-old',{text:'Compare options',bucket:'short',goalId:'garden',done:true,created:t(3)}),
+  row('workshop-task',{text:'Compare options',bucket:'short',goalId:'workshop',created:t(7)}),
+  row('other',{text:'Compare options',bucket:'inbox',created:t(10)}),
+  row('rain-idea',{text:'Compare options from the rain note',bucket:'ideas',created:t(7)}),
+  row('moved-ref',{text:'Compare options since moved',bucket:'inbox',created:t(7)})
+ ];
+}
+function setGoalSearch(app,id){
+ const input=app.entryNode('search-goal');assert.ok(input,'Within goal search filter');
+ input.value=id;input.onchange();
+}
+test('search within a goal can browse that project’s goal, active tasks, done tasks and idea references',()=>{
+ const app=load(goalSearchItems());app.tab('Search');setGoalSearch(app,'garden');
+ for(const id of ['garden','garden-active','garden-old','rain-idea'])assert.ok(app.entryNode('search-result-'+id),id);
+ for(const id of ['workshop','workshop-task','other','moved-ref'])assert.equal(app.entryNode('search-result-'+id),undefined,id);
+ assert.deepEqual(app.writes,[]);
+});
+test('a goal search narrows matching words and combines with category and saved dates',()=>{
+ const app=load(goalSearchItems());app.tab('Search');app.search('compare options');setGoalSearch(app,'garden');
+ app.filterSearch('task');
+ assert.ok(app.entryNode('search-result-garden-active'));
+ assert.equal(app.entryNode('search-result-garden-old'),undefined);
+ assert.equal(app.entryNode('search-result-workshop-task'),undefined);
+ let saved=app.entryNode('search-saved-when');saved.value='today';saved.onchange();
+ assert.ok(app.entryNode('search-result-garden-active'));
+ saved.value='custom';saved.onchange();const through=app.entryNode('search-saved-to');through.value='2026-12-08';through.onchange();
+ assert.equal(app.entryNode('search-result-garden-active'),undefined);
+ assert.ok(app.nodes('p').some(s=>s?.includes('No items match')));
+});
+test('search scope supports completed goals and can be cleared without clearing the query',()=>{
+ const app=load(goalSearchItems());app.tab('Search');app.search('compare options');setGoalSearch(app,'workshop');
+ assert.ok(app.entryNode('search-result-workshop-task'));
+ assert.equal(app.entryNode('search-result-garden-active'),undefined);
+ setGoalSearch(app,'');assert.equal(app.searchQueryValue(),'compare options');
+ assert.ok(app.entryNode('search-result-other'));
+ assert.ok(app.entryNode('search-result-garden-active'));
+});
+test('opening scoped search results and going back keeps scope and text without mutating records',()=>{
+ const data=goalSearchItems(),app=load(data);app.tab('Search');app.search('compare');setGoalSearch(app,'garden');
+ app.entryNode('search-result-garden-active').onclick();assert.equal(app.heading(),'Short-term');
+ app.click('Back to results');assert.equal(app.entryNode('search-goal').value,'garden');
+ assert.equal(app.searchQueryValue(),'compare');assert.ok(app.focused('search-result-garden-active'));
+ assert.deepEqual(app.stored(),data);assert.deepEqual(app.writes,[]);
+});
+test('a goal can start a fresh scoped search without carrying unrelated filters',()=>{
+ const app=load(goalSearchItems());app.tab('Search');app.search('not a project word');app.filterSearch('date');
+ app.tab('Long-term · 1');const launch=app.entryNode('search-this-goal-garden');assert.ok(launch,'Search this goal');
+ launch.onclick();assert.equal(app.heading(),'Search');assert.equal(app.searchQueryValue(),'');
+ assert.equal(app.entryNode('search-goal').value,'garden');assert.equal(app.searchFilterValue(),'all');
+ assert.ok(app.entryNode('search-result-garden'));assert.ok(app.focused('search-query'));assert.deepEqual(app.writes,[]);
+});

@@ -101,7 +101,10 @@
 #later-dates-summary,#extra-week-summary,#extra-overdue-summary{min-height:44px;padding-block:10px;overflow-wrap:anywhere}
 .later-next{display:block;margin-inline-start:1.15em;color:var(--sub);font-size:.875rem;font-weight:400}
 #search-filter-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:8px}
-#search-filter,#search-saved-when{min-height:44px;min-width:0;max-width:100%;font-size:16px}
+#search-filter,#search-saved-when,#search-goal{min-height:44px;min-width:0;max-width:100%;font-size:16px}
+#search-goal{width:min(100%,15rem);text-overflow:ellipsis}
+#search-goal-field{width:min(100%,24rem)}
+.goal-search-shortcut{min-height:44px;max-width:100%;overflow-wrap:anywhere}
 .search-filter-field{display:flex;align-items:center;flex-wrap:wrap;gap:5px 7px;min-width:0}
 #search-saved-range:not([hidden]){display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:8px}
 #search-saved-range label{display:block;margin-bottom:3px}
@@ -1948,6 +1951,18 @@ function searchResultNotes(records){
 }
 const searchSavedOptions={all:"Any time",today:"Today",week:"Past 7 days",month:"Past 30 days",custom:"Custom range"};
 let searchSavedWhen="all",searchSavedFrom="",searchSavedTo="";
+let searchWithinGoal="";
+function goalSearchShortcut(goal){
+ const button=make("button","Search this goal");button.type="button";button.id="search-this-goal-"+goal.id;button.className="goal-search-shortcut";
+ button.setAttribute("aria-label","Search this goal: "+goal.text);
+ button.onclick=()=>{
+  searchWithinGoal=goal.id;searchFilter="all";searchQuery="";searchSavedWhen="all";
+  returnToSearch();
+  get("search-query").focus();
+ };
+ return button;
+}
+
 function searchSavedBounds(today){
  if(searchSavedWhen==="custom")return [searchSavedFrom,searchSavedTo];
  if(searchSavedWhen==="all"||searchSavedWhen==="today")return [today,today];
@@ -1973,6 +1988,23 @@ function searchView(root){
  for(const [key,value] of Object.entries(searchSavedOptions)){const option=make("option",value);option.value=key;savedWhen.append(option)}
  savedWhen.value=searchSavedWhen;savedField.append(savedLabel,savedWhen);
  filterBar.append(category,savedField);
+ const goals=new Map(entries.filter(e=>e.bucket==="long").map(e=>[e.id,e]));
+ const scope=make("select");scope.id="search-goal";
+ if(goals.size||searchWithinGoal){
+  const field=make("div"),scopeLabel=make("label","Within goal");
+  field.className="search-filter-field";field.id="search-goal-field";scopeLabel.htmlFor=scope.id;
+  const addScope=(key,caption)=>{const option=make("option",caption);option.value=key;scope.append(option)};
+  addScope("","Any goal");
+  const sorted=Array.from(goals.values()).sort((a,b)=>Number(a.done)-Number(b.done)||a.text.localeCompare(b.text)||a.id.localeCompare(b.id));
+  for(const goal of sorted){
+   const first=goal.text.trim().replace(/\s+/g," "),characters=Array.from(first);
+   const name=characters.length>68?characters.slice(0,67).join("").trimEnd()+"…":first;
+   addScope(goal.id,name+(goal.done?" (completed)":""));
+  }
+  if(searchWithinGoal&&!goals.has(searchWithinGoal))addScope(searchWithinGoal,"Goal no longer available");
+  scope.value=searchWithinGoal;field.append(scopeLabel,scope);filterBar.append(field);
+ }
+
  const range=make("div");range.id="search-saved-range";range.hidden=searchSavedWhen!=="custom";
  const rangeInput=(id,caption,value)=>{
   const wrap=make("div"),label=make("label",caption),input=make("input");
@@ -1993,11 +2025,15 @@ function searchView(root){
    if((savedFrom&&!realDate(savedFrom))||(savedTo&&!realDate(savedTo))){summary.textContent="Choose a valid saved date.";return}
    if(savedFrom&&savedTo&&savedFrom>savedTo){summary.textContent="The end date must be on or after the start date.";return}
   }
-  if(!query&&searchFilter==="all"&&!filterSaved){summary.textContent="Type a word to find a saved item, or choose a category or saved date.";return}
+  const scopedGoal=goals.get(searchWithinGoal);
+  if(searchWithinGoal&&!scopedGoal){summary.textContent="This goal is no longer available. Pick another goal or Any goal.";return}
+  if(!query&&searchFilter==="all"&&!filterSaved&&!scopedGoal){summary.textContent="Type a word to find a saved item, or choose a category or saved date.";return}
+  const references=new Set(scopedGoal?(goalIdeaIds(scopedGoal)??[]):[]);
   const words=query?query.split(/\s+/):[];
   const browseDates=!query&&searchFilter==="date";
   const matches=[];
   for(const e of entries){
+   if(scopedGoal&&e.id!==scopedGoal.id&&!goalTask(e,scopedGoal)&&!(e.bucket==="ideas"&&references.has(e.id)))continue;
    if(searchFilter==="inbox"){
     if(e.done||e.bucket!=="inbox")continue;
    }else if(searchFilter!=="all"&&searchType(e)!==searchFilter)continue;
@@ -2029,9 +2065,9 @@ function searchView(root){
   summary.textContent=matches.length
    ?matches.length+(query?(matches.length===1?" match":" matches"):(matches.length===1?" item":" items"))
    :filterSaved?"No items match these saved dates"+(searchFilter==="all"?".":" in "+searchFilters[searchFilter]+".")
+   :scopedGoal?"No matching items in this goal. Try a different search or choose Any goal."
    :searchFilter==="all"?"No matching items."
    :(query?"No matches in ":"No saved items in ")+searchFilters[searchFilter]+". Try All items.";
-  const goals=new Map(entries.filter(e=>e.bucket==="long").map(e=>[e.id,e]));
   const records=matches.map(record=>{
    const {e,date,savedDay}=record;
    const goal=e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")?goals.get(e.goalId):null;
@@ -2069,6 +2105,7 @@ function searchView(root){
  }
  input.oninput=()=>{searchQuery=input.value;refresh()};
  filter.onchange=()=>{searchFilter=filter.value;refresh()};
+ scope.onchange=()=>{searchWithinGoal=scope.value;refresh()};
  savedWhen.onchange=()=>{searchSavedWhen=savedWhen.value;range.hidden=searchSavedWhen!=="custom";refresh()};
  from.onchange=()=>{searchSavedFrom=from.value;refresh()};
  to.onchange=()=>{searchSavedTo=to.value;refresh()};
@@ -2846,7 +2883,7 @@ function render(openNoteId=null){
   card.append(relatedTaskEditor(e));
   if(linked?.done.length)card.append(goalHistory(linked.done));
  }
- if(e.bucket==="long"){const progress=goalProgressLog(e);if(progress)card.append(progress)}
+ if(e.bucket==="long"){card.append(goalSearchShortcut(e));const progress=goalProgressLog(e);if(progress)card.append(progress)}
  if(e.bucket==="long"){const references=goalIdeaReferences(e,refIndex,refIdeas);if(references)card.append(references)}
  if(e.bucket==="long"){const history=milestoneHistoryPanel(e);if(history)card.append(history)}
  (groups?.get(e)??get("entries")).append(card)}
