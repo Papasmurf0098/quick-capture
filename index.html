@@ -399,8 +399,9 @@ function yearlyControl(id,checked){
  const box=make("input");box.type="checkbox";box.id=id;box.checked=checked;
  label.append(box,make("span","Repeat yearly"));return {label,box};
 }
+let dateDraft=null;
 function dateForm({focusNewDate=false}={}){
- const panel=make("details"),summary=make("summary","Add important date");summary.className="add-date-summary";summary.id="add-date-summary";
+ const panel=make("details"),summary=make("summary",dateDraft?"Resume important date":"Add important date");summary.className="add-date-summary";summary.id="add-date-summary";
  const form=make("form");form.className="date-form";form.id="important-date-form";
  const fields=make("div");fields.className="date-fields";
  function field(name,id,type){
@@ -410,21 +411,39 @@ function dateForm({focusNewDate=false}={}){
  }
  const title=field("What’s happening?","important-date-title","text");title.maxLength=4000;
  const date=field("Date","important-date-day","date");
- const yearly=yearlyControl("important-date-repeat",false);
- const leapHelp=make("p","February 29 repeats only in leap years.");leapHelp.className="quiet";leapHelp.hidden=true;
- date.onchange=yearly.box.onchange=()=>{leapHelp.hidden=!yearly.box.checked||date.value.slice(4)!=="-02-29"};
+ title.value=dateDraft?.title??"";date.value=dateDraft?.day??"";
+ const yearly=yearlyControl("important-date-repeat",dateDraft?.repeat??false);
+ const leapHelp=make("p","February 29 repeats only in leap years.");leapHelp.className="quiet";
  const actions=make("div");actions.className="actions";
  const button=make("button","Save date");button.className="primary";button.type="submit";
+ const discard=make("button","Discard date draft");discard.type="button";
  const error=make("p","");error.setAttribute("role","status");
- actions.append(button);form.append(fields,yearly.label,leapHelp,actions,error);panel.append(summary,form);
+ const refresh=()=>{
+  leapHelp.hidden=!yearly.box.checked||date.value.slice(4)!=="-02-29";
+  discard.hidden=!dateDraft;
+  summary.textContent=dateDraft&&!panel.open?"Resume important date":"Add important date";
+ };
+ const stage=()=>{
+  dateDraft=title.value||date.value||yearly.box.checked?{title:title.value,day:date.value,repeat:yearly.box.checked}:null;
+  refresh();
+ };
+ title.oninput=date.oninput=date.onchange=yearly.box.onchange=stage;
+ panel.ontoggle=refresh;
+ discard.onclick=()=>{
+  title.value="";date.value="";yearly.box.checked=false;error.textContent="";
+  panel.open=false;stage();summary.focus();announce("Date draft discarded.");
+ };
+ refresh();
+ actions.append(button,discard);form.append(fields,yearly.label,leapHelp,actions,error);panel.append(summary,form);
  form.onsubmit=event=>{
   event.preventDefault();const name=title.value.trim();
   if(!name||name.length>4000||!realDate(date.value)){error.textContent="Enter a name and a valid date.";return}
   const item={id:newId(),text:name,bucket:"short",kind:"date",done:false,created:Date.now(),due:date.value,...(yearly.box.checked?{repeatYearly:true}:{})};
+  stage();const draft=dateDraft;dateDraft=null;
   if(save([item,...entries],"Important date saved.",null,"Couldn’t save this date. Your draft is still here.")){
    ((focusNewDate?get("entry-"+item.id):null)??get(summary.id))?.focus();
   }
-  else error.textContent="This date wasn’t saved. Your draft is still here.";
+  else{dateDraft=draft;refresh();error.textContent="This date wasn’t saved. Your draft is still here."}
  };
  return panel;
 }

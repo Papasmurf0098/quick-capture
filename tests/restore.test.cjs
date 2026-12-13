@@ -3642,3 +3642,55 @@ test('Today leaves the agenda shortcut out if only tasks and archived dates exis
  assert.ok(!app.nodes('button').includes('All important dates'));
  assert.ok(app.nodes('summary').includes('Add important date'));
 });
+
+test('a date draft follows you to the agenda and is cleared only after a successful save',()=>{
+ const existing=row('Saved date',{bucket:'short',kind:'date',due:today});
+ const app=load([existing]);
+ const form=id=>app.entryNode('important-date-'+id);
+ form('title').value='Call the optometrist';form('title').oninput?.();
+ form('day').value='2028-02-29';form('day').onchange();
+ form('repeat').checked=true;form('repeat').onchange();
+ app.click('All important dates');
+ assert.ok(app.nodes('summary').includes('Resume important date'));
+ assert.equal(form('title').value,'Call the optometrist');
+ assert.equal(form('day').value,'2028-02-29');
+ assert.equal(form('repeat').checked,true);
+ assert.ok(app.nodes('p').includes('February 29 repeats only in leap years.'));
+ assert.deepEqual(app.stored(),[existing]);
+ assert.deepEqual(app.writes,[]);
+ form('form').onsubmit({preventDefault(){}});
+ assert.equal(app.stored()[0].text,'Call the optometrist');
+ assert.equal(app.stored()[0].repeatYearly,true);
+ assert.equal(form('title').value,'');
+ assert.ok(!app.nodes('summary').includes('Resume important date'));
+ assert.equal(app.writes.length,1);
+});
+
+test('discarding a resumed date draft leaves saved dates unchanged',()=>{
+ const existing=row('Saved date',{bucket:'short',kind:'date',due:today});
+ const app=load([existing]);
+ const title=app.entryNode('important-date-title');
+ title.value='Throwaway draft';title.oninput?.();
+ app.click('All important dates');
+ assert.equal(app.entryNode('important-date-title').value,'Throwaway draft');
+ app.click('Discard date draft');
+ assert.equal(app.entryNode('important-date-title').value,'');
+ assert.ok(app.nodes('summary').includes('Add important date'));
+ assert.deepEqual(app.stored(),[existing]);
+ assert.deepEqual(app.writes,[]);
+});
+
+test('date drafts survive a failed write and Today’s overnight refresh',()=>{
+ const now=[2026,11,9,23,58];const existing=row('Saved date',{bucket:'short',kind:'date',due:today});
+ const app=load([existing],{now,failPrimary:true});
+ const f=id=>app.entryNode('important-date-'+id);
+ f('title').value='A date to save later';f('title').oninput();
+ f('day').value='2026-12-12';f('day').onchange();
+ f('form').onsubmit({preventDefault(){}});
+ assert.match(app.status(),/couldn’t save this date/i);
+ now[2]=10;now[3]=0;app.resume('focus');
+ assert.equal(f('title').value,'A date to save later');
+ assert.equal(f('day').value,'2026-12-12');
+ assert.deepEqual(app.stored(),[existing]);
+ assert.deepEqual(app.writes,[]);
+});
