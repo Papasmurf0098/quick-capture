@@ -4,6 +4,11 @@
 :root{font:16px/1.55 system-ui,sans-serif;color:#172636;background:#eaf2f6;--ink:#172636;--blue:#173f74;--sub:#3b5569;--line:#bed0db;--paper:#fbfdff}*{box-sizing:border-box}body{margin:0}main{max-width:760px;margin:auto;padding:clamp(20px,5vw,54px) clamp(15px,4vw,32px)}header{padding:21px 0 28px;border-top:5px solid var(--blue)}.label{letter-spacing:.14em;text-transform:uppercase;font-weight:750;font-size:.78rem;color:var(--blue)}h1{font:clamp(2.55rem,8vw,4.2rem)/1.08 Georgia,serif;letter-spacing:-.045em;margin:.2em 0 .16em}p{margin:.3em 0;color:var(--sub)}form,.entry{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:16px}form label{display:block;font-weight:750;margin-bottom:8px}textarea{width:100%;resize:vertical;min-height:85px;border:1px solid #7896ab;border-radius:8px;background:#fff;color:var(--ink);padding:10px}textarea,button,select,input{font:inherit}button,select,input[type=date]{min-height:42px;color:var(--blue);border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:5px 10px}button{cursor:pointer;font-weight:650}.primary,button[aria-pressed=true]{color:white;background:var(--blue);border-color:var(--blue)}.row,nav,.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row{justify-content:space-between;margin-top:5px}.hint,.meta,footer{font-size:.87rem;color:var(--sub)}nav{margin:22px 0 14px}h2{font-size:1.22rem;margin:12px 0}.entry{margin:9px 0}.entry p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);margin:0 0 6px}.actions{margin-top:9px}.empty{padding:18px;border:1px dashed #92aab9;border-radius:10px}footer{margin-top:25px;border-top:1px solid var(--line);padding-top:13px}#status{min-height:1.55em;margin:7px 0 0;color:var(--blue)}:focus-visible{outline:3px solid #a35409;outline-offset:2px}@media(max-width:430px){form,.entry{padding:12px}nav button{flex:1 1 42%}}
 .today-section{margin:0 0 20px}.today-section h3{margin:0 0 7px;font-size:1rem;color:var(--blue)}.today-section .entry{margin:6px 0}.empty{margin:0}.next-editor{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.next-editor input{min-height:42px;border-radius:8px;border:1px solid #7896ab;padding:5px 9px;min-width:0;flex:1 1 190px}.quiet{font-size:.9rem}.overdue{color:#8a3514;font-weight:700}.today-section details{margin-top:8px}.today-section summary{cursor:pointer;color:var(--blue);font-weight:650}#review-inbox-summary{min-height:44px;padding-block:11px}.today-section button{font-size:.92rem}.edit-entry{margin-top:10px;padding:0;border:0}.edit-entry textarea{min-height:70px}.edit-entry label{font-size:.9rem}.edit-entry .actions{margin-top:4px}.deadline-group{margin-top:12px}.deadline-group h4{font-size:.93rem;margin:0 0 3px}.deadline-meta{display:flex;flex-wrap:wrap;gap:5px 10px;align-items:center}.today-tag{padding:2px 7px;border:1px solid var(--line);border-radius:999px;color:var(--blue);font-weight:650;white-space:nowrap}.search-label{display:block;margin:8px 0 4px}.search-query{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:inherit;font-size:16px;padding:8px 10px}.search-results .actions button{min-height:44px}.milestone{margin-top:7px;padding:4px 8px;border-inline-start:3px solid #7896ab;background:#edf4fa;color:var(--ink);overflow-wrap:anywhere}.milestone.reached{border-color:#4a795e;background:#edf6ef}.milestone-editor{margin-top:9px}.milestone-editor summary{cursor:pointer;color:var(--blue);font-weight:650;min-height:44px;padding-block:10px;overflow-wrap:anywhere}.milestone-editor label,.milestone-editor .hint{display:block}.milestone-editor button,.milestone-editor input{min-height:44px}.next-editor button{max-width:100%}.goal-step-pick{min-height:44px}.masthead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:13px 0 4px}.masthead h1{font-size:clamp(1.5rem,6vw,3rem);margin:0}.masthead button{min-height:44px;font-size:.875rem;white-space:nowrap}.view-header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;column-gap:12px;padding-block:2px 8px}.view-header h2,.view-header p{margin:0}.view-header p{color:var(--sub)}nav{margin:14px 0 12px}
 @media(max-width:430px){main{padding-top:12px}nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 10px}nav button{min-height:44px;padding:4px;font-size:.8125rem;line-height:1.15;overflow-wrap:anywhere}.masthead button{padding-inline:8px}.today-section .actions button{min-height:44px}}
+#review-later-shelf{margin:8px 0 13px;border-top:1px solid var(--line)}
+#review-later-summary{min-height:44px;padding-block:9px;color:var(--blue);font-weight:650;cursor:pointer;overflow-wrap:anywhere}
+.review-later-control,#review-later-shelf button,.review-later-form button,.review-later-form input{min-height:44px;max-width:100%;overflow-wrap:anywhere}
+.review-later-form{margin-top:9px;padding:9px 10px}
+.review-later-form input{font-size:16px;width:min(100%,17rem);min-width:0}
 .ideas-link{min-height:44px;margin:0 0 5px}.ideas-note{margin:2px 0 9px;color:var(--sub)}.date-form{margin:7px 0}.date-form .date-fields{display:grid;gap:9px;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.date-form input{width:100%;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--paper);color:var(--ink);font-size:16px}.date-form button,.add-date-summary{min-height:44px}.add-date-summary{padding-block:10px}.date-tag{color:var(--blue);font-weight:650}@media(max-width:430px){.date-form .date-fields{grid-template-columns:minmax(0,1fr)}}.tomorrow-summary{min-height:44px;padding-block:10px}.tomorrow-plan{padding:9px 0}.tomorrow-plan label{display:block;margin-bottom:4px}.tomorrow-move{min-height:44px;max-width:100%}.tomorrow-plan select{width:100%;min-width:0;min-height:44px;font-size:16px}.tomorrow-plan ol{margin:0 0 10px;padding-inline-start:1.3em}.tomorrow-plan li{margin:6px 0;overflow-wrap:anywhere}.tomorrow-order-actions{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.tomorrow-order-actions button{min-height:44px;max-width:100%;overflow-wrap:anywhere}.review-sort{min-height:44px;min-width:0;max-width:100%;font-size:16px}.review-receipt:not(:empty){margin:6px 0;color:var(--blue)}.review-receipt:empty{margin:0}.review-open-filed{min-height:44px;margin:0 0 8px}.completed-summary{min-height:44px;padding-block:10px}.completed-list{margin:0 0 8px;padding-inline-start:1.35em;color:var(--sub)}.completed-list li{margin:4px 0;overflow-wrap:anywhere;white-space:pre-wrap}.completed-group{margin:8px 0 4px;font-size:.95rem}.completed-open{min-height:44px}#refresh-panel:not([hidden]){margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
 #refresh-panel p{margin:0 0 8px}
 #refresh-entries{min-height:44px}
@@ -273,7 +278,7 @@ function restoredOccurrence(e){return humanDate(shownDate({...e,done:false}))}
 function archivedYearlyLabel(e){
  return e.kind==="date"&&e.done&&e.repeatYearly?"Archived yearly date · Next if restored: "+restoredOccurrence(e):"";
 }
-function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=CAPTURE_LIMIT&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&(e.kind===undefined||e.kind==="date"&&e.bucket==="short"&&realDate(e.due))&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.repeatYearly===undefined||e.kind==="date"&&e.repeatYearly===true)&&(e.weeklyRepeat===undefined||e.weeklyRepeat===true&&canRepeatTask(e))&&(e.monthlyRepeatDay===undefined||validMonthlyRepeat(e))&&(e.completedOn===undefined||realDate(e.completedOn))&&(e.extraPlanFor===undefined||e.extraPlanFor===""||realDate(e.extraPlanFor))&&(e.extraPlanRank===undefined||Number.isSafeInteger(e.extraPlanRank)&&e.extraPlanRank>=0)&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&(e.nextStepTaskId===undefined||typeof e.nextStepTaskId==="string"&&Boolean(e.nextStepTaskId))&&(e.todayRank===undefined||Number.isSafeInteger(e.todayRank)&&e.todayRank>=0)&&(e.milestone===undefined||typeof e.milestone==="string"&&e.milestone.length<=160)&&(e.milestoneReached===undefined||typeof e.milestoneReached==="boolean")&&(e.goalId===undefined||typeof e.goalId==="string")&&(e.goalStep===undefined||typeof e.goalStep==="string"&&e.goalStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
+function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=CAPTURE_LIMIT&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&(e.kind===undefined||e.kind==="date"&&e.bucket==="short"&&realDate(e.due))&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.repeatYearly===undefined||e.kind==="date"&&e.repeatYearly===true)&&(e.weeklyRepeat===undefined||e.weeklyRepeat===true&&canRepeatTask(e))&&(e.monthlyRepeatDay===undefined||validMonthlyRepeat(e))&&(e.reviewOn===undefined||realDate(e.reviewOn))&&(e.completedOn===undefined||realDate(e.completedOn))&&(e.extraPlanFor===undefined||e.extraPlanFor===""||realDate(e.extraPlanFor))&&(e.extraPlanRank===undefined||Number.isSafeInteger(e.extraPlanRank)&&e.extraPlanRank>=0)&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&(e.nextStepTaskId===undefined||typeof e.nextStepTaskId==="string"&&Boolean(e.nextStepTaskId))&&(e.todayRank===undefined||Number.isSafeInteger(e.todayRank)&&e.todayRank>=0)&&(e.milestone===undefined||typeof e.milestone==="string"&&e.milestone.length<=160)&&(e.milestoneReached===undefined||typeof e.milestoneReached==="boolean")&&(e.goalId===undefined||typeof e.goalId==="string")&&(e.goalStep===undefined||typeof e.goalStep==="string"&&e.goalStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
 const RECOVERY_KEY=KEY+"-recovery";
 let unreadable=null,recoveryCopy=null,loadedRaw=null,readBlocked=false,sessionChanges=false;
 function storageNotice(){
@@ -332,7 +337,10 @@ function save(next,message,undoId=null,diskError="",newStepRecord=false,repeatId
  announce(saved?message:"Changes are only in this session, not saved on this device. Export a backup before closing.");
  return true;
 }
-function update(id,fields,message,undoId=null,diskError=""){return save(entries.map(e=>e.id===id?{...e,...fields}:e),message,undoId,diskError)}
+function update(id,fields,message,undoId=null,diskError=""){
+ const clearsReview=Boolean(fields.due||fields.kind||fields.goalId||fields.bucket&&fields.bucket!=="inbox");
+ return save(entries.map(e=>e.id===id?{...e,...fields,...(clearsReview&&e.reviewOn?{reviewOn:undefined}:{})}:e),message,undoId,diskError);
+}
 const newId=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random();
 function add(text,bucket,due=""){
  text=text.trim();if(!text)return false;
@@ -452,7 +460,7 @@ function editButton(e,card,allowFirstStep=false,formHost=card){
 }
 function group(e){return e.done?"done":e.bucket}
 const MAX_PRIORITIES=3;
-const canPlan=e=>e.bucket!=="ideas"&&e.kind!=="date";
+const canPlan=e=>e.bucket!=="ideas"&&e.kind!=="date"&&!reviewWaiting(e);
 const planDays=e=>[...new Set([e.plannedFor,e.extraPlanFor].filter(Boolean))];
 const isPriorityOn=(e,day)=>Boolean(e&&!e.done&&canPlan(e)&&planDays(e).includes(day));
 const priorityCount=(day,list=entries)=>list.filter(e=>isPriorityOn(e,day)).length;
@@ -976,12 +984,93 @@ function undatedPicker(day){
  };
  field.append(label,picker);form.append(field,add);panel.append(summary,form);return panel;
 }
+let reviewLaterOpen=false,viewedInboxDay=dayKey();
+function reviewEligible(e,today){
+ return Boolean(e&&!e.done&&e.bucket==="inbox"&&!e.kind&&!e.due&&!e.goalId&&!e.goalStep&&
+  !planDays(e).some(day=>day>=today));
+}
+function reviewWaiting(e,today=dayKey()){
+ return realDate(e?.reviewOn)&&e.reviewOn>today&&reviewEligible(e,today);
+}
+function reviewReady(e,today=dayKey()){
+ return realDate(e?.reviewOn)&&e.reviewOn<=today&&reviewEligible(e,today);
+}
+function reviewOrderCompare(a,b,today){
+ const first=reviewReady(a,today),second=reviewReady(b,today);
+ if(first!==second)return first?-1:1;
+ return first?a.reviewOn.localeCompare(b.reviewOn):0;
+}
+function reviewReadyLabel(e,today){
+ if(!reviewReady(e,today))return null;
+ const label=make("span","Back for review");label.className="today-tag";return label;
+}
+function reviewLaterButton(note,card){
+ const button=make("button","Review later");
+ button.type="button";button.id="review-later-open-"+note.id;button.className="review-later-control";
+ button.setAttribute("aria-label","Review later: "+plannerTitle(note));
+ button.onclick=()=>{
+  if(button.disabled||view!=="inbox"||!reviewEligible(entries.find(e=>e===note),dayKey()))return;
+  const form=make("form");form.id="review-later-form-"+note.id;form.className="review-later-form";
+  const label=make("label","Bring this back on");label.htmlFor="review-later-day-"+note.id;
+  const input=make("input");input.type="date";input.id=label.htmlFor;input.required=true;input.min=tomorrowKey();input.value=input.min;
+  const guide=make("p","This puts the note back in Inbox on that day. It isn’t a deadline or a notification.");guide.className="quiet";
+  const status=make("p");status.setAttribute("role","status");status.className="quiet";
+  const actions=make("div");actions.className="actions";
+  const confirm=make("button","Save review date");confirm.type="submit";confirm.className="primary";
+  const cancel=make("button","Cancel");cancel.type="button";
+  cancel.onclick=()=>{form.remove();button.disabled=false;button.focus()};
+  form.onsubmit=event=>{
+   event.preventDefault();
+   if(view!=="inbox"||form.isConnected===false)return;
+   const latest=entries.find(e=>e===note),today=dayKey();
+   if(!reviewEligible(latest,today)){status.textContent="This note can no longer be set aside. Check its deadline or plan.";return}
+   if(!realDate(input.value)||input.value<=today){
+    input.min=tomorrowKey();status.textContent="Choose tomorrow or a later day.";input.focus();return;
+   }
+   if(update(note.id,{reviewOn:input.value},"Set aside until "+humanDate(input.value)+". It hasn’t been given a deadline.",
+    null,"Couldn’t set this note aside. It’s still in the Inbox.")){
+    (get("review-later-summary")??get("heading")).focus();
+   }else status.textContent=get("status").textContent;
+  };
+  actions.append(confirm,cancel);form.append(label,input,guide,actions,status);card.append(form);
+  button.disabled=true;input.focus();
+ };
+ return button;
+}
+function reviewLaterShelf(waiting){
+ const panel=make("details");panel.id="review-later-shelf";panel.open=reviewLaterOpen;
+ const summary=make("summary","Review later · "+waiting.length);summary.id="review-later-summary";
+ panel.append(summary);
+ panel.ontoggle=()=>{if(panel.isConnected!==false)reviewLaterOpen=panel.open};
+ const body=make("div");panel.append(body);
+ const help=make("p","These notes come back on their chosen days. You can bring any of them back early.");help.className="quiet";
+ body.append(help);
+ for(const e of waiting){
+  const card=make("article");card.id="entry-"+e.id;card.tabIndex=-1;card.className="entry";
+  if(e.id===searchReturnId)card.append(searchReturnButton());
+  card.append(make("p",e.text));
+  const date=make("div","Returns "+humanDate(e.reviewOn));date.className="meta";
+  const restore=make("button","Bring back now");restore.type="button";restore.id="review-later-return-"+e.id;
+  restore.setAttribute("aria-label","Bring back now: "+plannerTitle(e));
+  restore.onclick=()=>{
+   const current=entries.find(note=>note===e);
+   if(!current)return;
+   if(!reviewWaiting(current)){render();(get(card.id)??get("heading")).focus();return}
+   if(update(e.id,{reviewOn:undefined},"Back in the Inbox.",null,"Couldn’t bring this note back. It’s still set aside.")){
+    (get(card.id)??get("heading")).focus();
+   }
+  };
+  const actions=make("div");actions.className="actions";actions.append(restore);card.append(date,actions);body.append(card);
+ }
+ return panel;
+}
 function canFileDate(e){
  const today=dayKey();
  return e.bucket==="inbox"&&!e.done&&!e.kind&&!e.goalId&&!planDays(e).some(day=>day>=today);
 }
 function inboxReviewItems(today){
- return entries.filter(e=>!e.done&&e.bucket==="inbox"&&!isPriorityOn(e,today)).sort((a,b)=>reviewOrder==="oldest"?a.created-b.created:b.created-a.created);
+ return entries.filter(e=>!e.done&&e.bucket==="inbox"&&!reviewWaiting(e,today)&&!isPriorityOn(e,today))
+  .sort((a,b)=>reviewOrderCompare(a,b,today)||(reviewOrder==="oldest"?a.created-b.created:b.created-a.created));
 }
 function reviewNextId(id,today=dayKey()){
  const list=inboxReviewItems(today),index=list.findIndex(e=>e.id===id);
@@ -1760,6 +1849,7 @@ function todayView(root){
   const line=make("p",e.text);card.append(line);
   if(kind==="inbox"){
    card.id="review-entry-"+e.id;card.tabIndex=-1;
+   const ready=reviewReadyLabel(e,today);if(ready)card.append(ready);
    const note=notePreview(e,line);if(note)card.append(note);
    appendStartCue(card,e);appendFirstStep(card,e);
    const due=make("div");due.className="meta deadline-meta";due.append(deadlineToggle(e,card,{source:"inbox"}));card.append(due);
@@ -2110,6 +2200,7 @@ function openSavedItem(e,fromSearch=false,initialShortFilter="all",referenceGoal
  goalReferenceReturn=referenceGoal?{goalId:referenceGoal,itemId:e.id}:null;
  searchReturnId=fromSearch?e.id:null;
  view=group(e);if(view==="short")shortFilter=initialShortFilter;
+ if(reviewWaiting(e))reviewLaterOpen=true;
  if(view==="ideas"&&ideasTopicFilter&&ideaTopicValue(ideaTopicText(e))!==ideasTopicFilter)ideasTopicFilter="";
  render(view==="ideas"||view==="short"?e.id:null);(get("entry-"+e.id)??get("heading")).focus();
 }
@@ -2367,7 +2458,7 @@ function searchView(root){
    const rank=title===query?3:title.includes(query)?2:words.every(word=>title.includes(word))?1:0;
    matches.push({e,rank,savedDay,pastMatch,matchedFirstMove:missed.some(word=>startsWith.includes(word))?firstMove:""});
   }
-  showDateSensitiveResults=(filterSaved&&searchSavedWhen!=="custom")||matches.length>0&&(browseDates||matches.some(({e})=>e.repeatYearly===true&&!e.done));
+  showDateSensitiveResults=(filterSaved&&searchSavedWhen!=="custom")||matches.length>0&&(browseDates||matches.some(({e})=>!e.done&&(e.repeatYearly===true||e.reviewOn)));
   matches.sort((a,b)=>{
    if(browseDates){
     const aPast=a.date<today,bPast=b.date<today;
@@ -2388,7 +2479,8 @@ function searchView(root){
    const goal=e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")?goals.get(e.goalId):null;
    const goalCaption=goal?"Goal: "+(compactNote(goal,true)??goal.text):"";
    const meta=archivedYearlyLabel(e)||((e.done&&e.bucket==="ideas"?"Archived idea":labels[group(e)])+(e.due&&e.bucket!=="ideas"?(e.kind==="date"?" · Important date: ":" · Due ")+humanDate(date??shownDate(e,today))+yearlyLabel(e):""));
-   return {...record,preview:searchPreview(e,query,words),meta:meta+(ideaTopicText(e)?" · Topic: "+ideaTopicText(e):"")+(savedDay?" · Saved "+humanDate(savedDay):""),goalCaption};
+   const reviewLabel=reviewWaiting(e,today)?" · Review later: "+humanDate(e.reviewOn):reviewReady(e,today)?" · Back for review":"";
+   return {...record,preview:searchPreview(e,query,words),meta:meta+reviewLabel+(ideaTopicText(e)?" · Topic: "+ideaTopicText(e):"")+(savedDay?" · Saved "+humanDate(savedDay):""),goalCaption};
   });
   const notes=searchResultNotes(records);
   let dateGroup="";
@@ -2941,7 +3033,7 @@ function goalJump(goals){
  field.append(label,select);form.append(field,go);return form;
 }
 let inboxBatch=null;
-const batchCandidates=()=>entries.filter(e=>!e.done&&e.bucket==="inbox"&&!e.kind);
+const batchCandidates=()=>entries.filter(e=>!e.done&&e.bucket==="inbox"&&!e.kind&&!reviewWaiting(e));
 const protectsIdea=e=>Boolean(e.due||planDays(e).length||e.goalId||e.goalStep);
 function inboxBatchForm(){
  const state=inboxBatch;
@@ -2988,7 +3080,7 @@ function inboxBatchForm(){
   if(!selected.length||selected.length!==state.ids.size||!["short","ideas"].includes(dest)||(dest==="ideas"&&selected.some(protectsIdea))){refresh();return}
   const picked=new Set(selected.map(e=>e.id));
   inboxBatch=null;
-  if(!save(entries.map(e=>picked.has(e.id)?{...e,bucket:dest}:e),"Moved "+selected.length+" to "+labels[dest]+".",undoDoneId,"Couldn’t save this move. Nothing was moved.",undoAddedStep,undoRepeatId)){inboxBatch=state;return}
+  if(!save(entries.map(e=>picked.has(e.id)?{...e,bucket:dest,reviewOn:undefined}:e),"Moved "+selected.length+" to "+labels[dest]+".",undoDoneId,"Couldn’t save this move. Nothing was moved.",undoAddedStep,undoRepeatId)){inboxBatch=state;return}
   (get("inbox-batch-start")??get("heading")).focus();
  };
  form.append(title,hint,options,readout,list,actions);refresh();
@@ -3002,10 +3094,12 @@ function render(openNoteId=null){
  get("today-date").hidden=view!=="today";
  const undo=get("undo-completion");undo.hidden=undoDoneId===null;undo.className=view==="short"?"short-undo-sticky":"";
  undo.textContent=entries.some(e=>e.id===undoDoneId&&archiveKind(e))?"Undo archive":"Undo completion";
+ const renderDay=dayKey();
+ if(view==="inbox")viewedInboxDay=renderDay;
  get("views").replaceChildren();get("entries").replaceChildren();get("heading").textContent=views[view]??labels[view];
  get("capture-label").textContent=view==="ideas"?"What idea do you want to save?":"What do you need to get done?";
  syncCaptureLines();
- for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}searchReturnId=null;goalReferenceReturn=null;focusedTask=null;goalOverviewOpen=false;goalOverviewSelected=null;view=key;render();get("heading").focus()};get("views").append(b)}
+ for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key&&(key!=="inbox"||!reviewWaiting(e,renderDay))).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}searchReturnId=null;goalReferenceReturn=null;focusedTask=null;goalOverviewOpen=false;goalOverviewSelected=null;view=key;render();get("heading").focus()};get("views").append(b)}
  if(view==="today"){
   const today=dayKey();
   const task=focusedTask?.day===today?entries.find(e=>e.id===focusedTask.id&&isPriorityOn(e,today)):null;
@@ -3013,6 +3107,7 @@ function render(openNoteId=null){
   focusedTask=null;todayView(get("entries"));return;
  }
  if(view==="search"){searchView(get("entries"));return}
+ const waiting=view==="inbox"?entries.filter(e=>reviewWaiting(e,renderDay)).sort((a,b)=>a.reviewOn.localeCompare(b.reviewOn)||b.created-a.created):[];
  if(view==="inbox"){
   const ideas=make("button","Ideas · "+entries.filter(e=>group(e)==="ideas").length);
   ideas.type="button";ideas.className="ideas-link";ideas.onclick=()=>{searchReturnId=null;view="ideas";render();get("heading").focus()};
@@ -3028,10 +3123,12 @@ function render(openNoteId=null){
   const note=make("p","Keep ideas here without adding them to Today. Move one to Short-term or Long-term when you’re ready to act on it.");
   note.className="ideas-note quiet";get("entries").append(note);
  }
- const all=entries.filter(e=>group(e)===view), list=view==="short"?showShortFilter(all,get("entries")):view==="ideas"?ideaTopicList(all,get("entries")):all;
+ const all=entries.filter(e=>group(e)===view&&(view!=="inbox"||!reviewWaiting(e,renderDay)));
+ if(view==="inbox"&&all.some(e=>reviewReady(e,renderDay)))all.sort((a,b)=>reviewOrderCompare(a,b,renderDay));
+ const list=view==="short"?showShortFilter(all,get("entries")):view==="ideas"?ideaTopicList(all,get("entries")):all;
  if(view==="short"&&shortFilter==="event")get("entries").append(dateForm({focusNewDate:true}));
- if(searchReturnId!==null&&!list.some(e=>e.id===searchReturnId))get("entries").append(searchReturnButton());
- if(!list.length){const p=make("p",view==="inbox"?"Inbox is clear. Tap New capture to add a thought.":view==="short"?shortFilters[shortFilter].empty:"Nothing here yet.");p.className="empty";get("entries").append(p)}
+ if(searchReturnId!==null&&![...list,...waiting].some(e=>e.id===searchReturnId))get("entries").append(searchReturnButton());
+ if(!list.length){const p=make("p",view==="inbox"?(waiting.length?"Nothing waiting for review now.":"Inbox is clear. Tap New capture to add a thought."):view==="short"?shortFilters[shortFilter].empty:"Nothing here yet.");p.className="empty";get("entries").append(p)}
  const groups=view==="done"?groupDone(list,get("entries")):
   view==="short"&&shortFilter==="deadline"?groupShortDeadlines(list,get("entries")):
   view==="short"&&shortFilter==="event"?groupImportantDates(list,get("entries")):null;
@@ -3079,6 +3176,7 @@ function render(openNoteId=null){
   if(note)card.append(note);
  }
  card.append(meta);
+ if(view==="inbox"){const ready=reviewReadyLabel(e,displayedToday);if(ready)card.append(ready);}
  const ideaTopic=ideaTopicText(e);
  if(ideaTopic){const line=make("p","Topic: "+ideaTopic);line.className="quiet idea-topic-line";card.append(line)}
  if(shortDue){meta.textContent=late?"Overdue · ":"Due · ";meta.append(deadlineToggle(e,card,{source:"short"}));if(repeatName(e))meta.append(taskRepeatBadge(e))}
@@ -3109,6 +3207,7 @@ function render(openNoteId=null){
   }
  }
  if(!e.done&&e.bucket!=="ideas"&&e.kind!=="date"){const pick=make("button",todayPickLabel(e,isPriorityOn(e,displayedToday)));if(e.bucket==="long"){pick.className="whole-goal-action";goalDayUpdates.push(today=>{pick.textContent=todayPickLabel(e,isPriorityOn(e,today))})}pick.onclick=()=>{const today=view==="long"?goalActionDay:displayedToday;if(confirmToday(today,"entry-"+e.id))plan(e.id,today)};actions.append(pick)}
+ if(view==="inbox"&&reviewEligible(e,displayedToday))actions.append(reviewLaterButton(e,card));
  if(shortTomorrow&&!e.done&&canPlan(e))actions.append(shortTomorrowButton(e,shortTomorrow));
  if(view==="done"&&canCopyFinished(e)){
   const copy=make("button","Copy to Inbox");copy.type="button";copy.className="copy-finished";
@@ -3206,6 +3305,8 @@ function render(openNoteId=null){
  if(e.bucket==="long"){const references=goalIdeaReferences(e,refIndex,refIdeas);if(references)card.append(references)}
  if(e.bucket==="long"){const history=milestoneHistoryPanel(e);if(history)card.append(history)}
  (groups?.get(e)??get("entries")).append(card)}
+ if(waiting.length)get("entries").append(reviewLaterShelf(waiting));
+ else if(view==="inbox")reviewLaterOpen=false;
 }
 get("undo-completion").onclick=()=>{
  const item=entries.find(e=>e.id===undoDoneId&&e.done);if(!item)return;
@@ -3537,7 +3638,7 @@ function refreshAfterResume(){
  if(document.hidden)return;
  if(syncSharedDraft())showCapture(false,false);
  const today=dayKey();
- if(view==="today"&&viewedDay!==today)render();
+ if(view==="today"&&viewedDay!==today||view==="inbox"&&viewedInboxDay!==today)render();
  else if(view==="search")refreshSearchDay?.(today);
  else if(view==="long")refreshLongDay?.(today);
  if(!captureForm.hidden){refreshCaptureLineDates();syncCaptureDeadline()}

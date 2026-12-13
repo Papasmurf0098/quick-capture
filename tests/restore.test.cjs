@@ -5272,3 +5272,103 @@ test('a full month surfaces focused results with a direct return to the selected
  app.entryNode('date-month-back').onclick();assert.equal(day.focused,true);
  assert.ok(app.entryNode('date-month-open-report'));
 });
+
+function reviewLaterRows(){
+ return [row('delay',{text:'Compare options after the weekend',created:1}),
+  row('deadline',{due:'2026-12-11'}),row('planned',{plannedFor:'2026-12-10'}),
+  row('linked',{goalId:'g'}),row('g',{bucket:'long'})];
+}
+function enterReviewDate(app,id,day){
+ const button=app.entryNode('review-later-open-'+id);assert.ok(button,'Review later available');
+ button.onclick();
+ const date=app.entryNode('review-later-day-'+id);assert.ok(date);date.value=day;
+ const form=app.entryNode('review-later-form-'+id);
+ return {form,submit:()=>form.onsubmit({preventDefault(){}})};
+}
+test('Review later requires explicit confirmation and excludes dated, planned and goal-linked Inbox notes',()=>{
+ const rows=reviewLaterRows(),app=load(rows);app.tab('Inbox · 4');
+ for(const id of ['deadline','planned','linked'])assert.equal(app.entryNode('review-later-open-'+id),undefined);
+ const form=enterReviewDate(app,'delay',today);
+ form.submit();assert.deepEqual(app.writes,[]);
+ app.click('Cancel');
+ assert.deepEqual(app.stored(),rows);assert.equal(app.entryNode('review-later-form-delay'),undefined);
+ enterReviewDate(app,'delay','2026-12-14').submit();
+ assert.deepEqual(app.stored(),[{...rows[0],reviewOn:'2026-12-14'},...rows.slice(1)]);
+ assert.equal(app.entryNode('entry-delay').parentNode.parentNode.id,'review-later-shelf');
+ assert.equal(app.entryNode('review-later-shelf').open,false);
+ assert.ok(app.nodes('button').includes('Ideas · 0'));
+ app.tab('Today');assert.ok(app.nodes('h3').includes('My priorities · 0/3'));
+ assert.equal(app.entryNode('review-entry-delay'),undefined);
+});
+
+test('future review notes remain searchable and can be brought back early without changing words or plans',()=>{
+ const a=row('note',{text:'Find old software notes',reviewOn:'2026-12-15'});
+ const app=load([a]);app.tab('Search');app.search('software');
+ assert.match(app.nodes('div').join(' '),/Review later/);
+ app.entryNode('search-result-note').onclick();
+ assert.equal(app.heading(),'Inbox');assert.equal(app.entryNode('review-later-shelf').open,true);
+ assert.equal(app.entryNode('entry-note').childNodes.some(n=>n.textContent===a.text),true);
+ app.entryNode('review-later-return-note').onclick();
+ const {reviewOn,...original}=a;
+ assert.deepEqual(app.stored(),[original]);
+ assert.equal(app.entryNode('review-later-shelf'),undefined);
+ assert.ok(app.nodes('button').includes('Mark done'));
+ assert.ok(app.nodes('button').includes('Back to results'));
+});
+
+test('a note returns after a skipped review date and stays ahead of fresh captures under either order',()=>{
+ const a=row('note',{text:'Review returning note',created:25,reviewOn:'2026-12-10'}),
+  other=[1,2,3,4,50,60,70,80].map(x=>row('other-'+x,{created:x}));
+ const now=[2026,11,9,23,59],app=load([a,...other],{now});
+ assert.equal(app.entryNode('review-entry-note'),undefined);
+ now.splice(0,5,2026,11,11,7,0);app.resume('focus');
+ assert.equal(app.reviewTitles()[0],a.text);
+ app.reviewOrder('oldest');assert.equal(app.reviewTitles()[0],a.text);
+ assert.deepEqual(app.writes,[]);
+});
+
+test('Inbox and its count refresh on resume after local midnight without writing entries',()=>{
+ const a=row('note',{reviewOn:'2026-12-10'}),now=[2026,11,9,23,59],app=load([a],{now});
+ app.tab('Inbox · 0');assert.ok(app.entryNode('review-later-shelf'));
+ now.splice(0,5,2026,11,10,0,1);app.resume('focus');
+ assert.equal(app.entryNode('review-later-shelf'),undefined);assert.ok(app.entryNode('entry-note'));
+ app.tab('Today');app.tab('Inbox · 1');assert.deepEqual(app.writes,[]);
+});
+
+test('future review items survive backup import but are absent from batch filing and tomorrow’s picker',async()=>{
+ const a=row('note',{reviewOn:'2026-12-15'}),b=row('b'),c=row('c'),app=load([b,c]);
+ await app.importRows([a]);assert.deepEqual(app.stored(),[b,c,a]);
+ assert.equal(app.entryNode('tomorrow-pick')?.childNodes.some(o=>o.value===a.id),false);
+ app.tab('Inbox · 2');app.entryNode('inbox-batch-start').onclick();
+ assert.equal(app.entryNode('inbox-batch-pick-note'),undefined);
+ assert.ok(app.entryNode('inbox-batch-pick-b'));
+});
+
+test('Review later rejects stale-tab saves and leaves an unsaved date available to retry',()=>{
+ const a=row('note'),raw=JSON.stringify([a]),store=new Map([['quick-capture-v1',raw]]);
+ const app=load([a],{sharedStore:store});app.tab('Inbox · 1');
+ const form=enterReviewDate(app,a.id,'2026-12-14');
+ const latest=[{...a,due:'2026-12-11'}];store.set('quick-capture-v1',JSON.stringify(latest));
+ form.submit();
+ assert.equal(app.refreshVisible(),true);assert.deepEqual(app.stored(),latest);assert.deepEqual(app.writes,[]);
+ assert.equal(app.entryNode('review-later-day-note').value,'2026-12-14');
+ app.refresh();assert.equal(app.entryNode('review-later-open-note'),undefined);
+});
+
+test('after a returned item receives a deadline, its review setting no longer changes review order',()=>{
+ const a=row('note',{reviewOn:yesterday}),app=load([a]);app.tab('Inbox · 1');
+ const actions=app.entryNode('entry-note').childNodes.find(n=>n.className==='actions');
+ const date=actions.childNodes.find(n=>n.type==='date');assert.ok(date);
+ date.value='2026-12-20';date.onchange();
+ assert.equal(app.stored()[0].reviewOn,undefined);
+ assert.equal(app.stored()[0].due,'2026-12-20');
+});
+
+test('a device storage failure leaves the note in Inbox with the chosen review date available to retry',()=>{
+ const a=row('note'),app=load([a],{failPrimary:true});app.tab('Inbox · 1');
+ enterReviewDate(app,a.id,'2026-12-15').submit();
+ assert.deepEqual(app.stored(),[a]);assert.deepEqual(app.writes,[]);
+ assert.equal(app.entryNode('review-later-day-note').value,'2026-12-15');
+ assert.equal(app.entryNode('review-later-shelf'),undefined);
+ assert.match(app.status(),/still in the Inbox/);
+});
