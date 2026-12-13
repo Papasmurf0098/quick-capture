@@ -102,6 +102,11 @@
 .inbox-batch-row{display:flex;gap:8px;align-items:center;min-height:44px;padding-block:5px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .inbox-batch-row input{flex:none;width:20px;height:20px;min-height:0;margin:0;accent-color:var(--blue)}
 .inbox-batch-row small{display:block;color:var(--sub)}
+.focus-task-button,#focus-task-panel button{min-height:44px}
+#focus-task-panel{margin:4px 0 14px;max-width:36rem}
+#focus-task-panel .entry{margin-top:10px;padding:14px}
+#focus-task-panel .focus-note{white-space:pre-wrap;overflow-wrap:anywhere;font-size:1.1rem}
+#focus-task-panel button{max-width:100%;overflow-wrap:anywhere}
 .search-return{display:block;min-height:44px;margin:0 0 8px;text-align:left}
 .deadline-priority-link,.copy-finished{min-height:44px}
 .priority-goal-link{display:block;min-height:44px;max-width:100%;padding:2px 0;color:var(--blue);background:transparent;border:0;text-align:start;text-decoration:underline;text-underline-offset:3px;white-space:normal;overflow-wrap:anywhere}
@@ -1042,6 +1047,42 @@ function weeklyReview(today){
  panel.ontoggle=()=>{if(panel.isConnected===false)return;weeklyReviewOpen=panel.open;if(panel.open)build()};
  return panel;
 }
+let focusedTask=null;
+function renderFocusedTask(root,e,today){
+ const panel=make("section");panel.id="focus-task-panel";panel.setAttribute("aria-labelledby","focus-task-heading");
+ const title=make("h3","One task at a time");title.id="focus-task-heading";title.tabIndex=-1;
+ const back=make("button","Back to Today");back.type="button";
+ const goBack=()=>{
+  focusedTask=null;render();
+  (get("focus-today-"+e.id)??get("today-priorities-heading")??get("heading")).focus();
+ };
+ back.onclick=goBack;
+ panel.onkeydown=event=>{if(event.key==="Escape"){event.preventDefault();goBack()}};
+ const card=make("article");card.className="entry";
+ const note=make("p",e.text);note.className="focus-note";
+ card.append(note);appendFirstStep(card,e);
+ if(realDate(e.due)){
+  const due=make("p",(e.due<today?"Overdue":e.due===today?"Due today":"Due")+" · "+humanDate(e.due));
+  due.className=e.due<today?"overdue":"quiet";card.append(due);
+ }
+ const goal=e.goalId&&entries.find(g=>g.id===e.goalId&&g.bucket==="long");
+ if(goal){const context=make("p","Goal: "+goal.text);context.className="quiet";card.append(context)}
+ const done=make("button","Mark done");done.type="button";done.className="primary";
+ done.onclick=()=>{
+  if(dayKey()!==today){focusedTask=null;render();announce("It’s a new day. Your task is still saved.");get("heading").focus();return}
+  if(entries.some(item=>item.id===e.id&&isPriorityOn(item,today)))markDone(e);
+ };
+ card.append(done);panel.append(title,back,card);root.append(panel);
+}
+function todayFocusButton(e,today){
+ const button=make("button","Focus");button.type="button";button.id="focus-today-"+e.id;button.className="focus-task-button";
+ button.setAttribute("aria-label","Focus on "+e.text);
+ button.onclick=()=>{
+  if(view!=="today"||!confirmToday(today,"priority-"+e.id)||!entries.some(item=>item.id===e.id&&isPriorityOn(item,today)))return;
+  focusedTask={id:e.id,day:today};render();(get("focus-task-heading")??get("heading")).focus();
+ };
+ return button;
+}
 function todayView(root){
  const today=dayKey();if(viewedDay!==today){reviewFiled=null;reviewReceipt="";pastPrioritiesOpen=false;inboxReviewLimit=3;extraWeekOpen=false;extraOverdueOpen=false;extraGoalsOpen=false}viewedDay=today;
  const tomorrow=tomorrowKey();
@@ -1116,6 +1157,7 @@ function todayView(root){
    card.id="priority-"+e.id;card.tabIndex=-1;
    if(e.bucket!=="long"){const note=notePreview(e,line,true);if(note)card.append(note)}
    if(e.bucket!=="long")appendFirstStep(card,e);
+   if(e.bucket==="short"||e.bucket==="inbox")actions.append(todayFocusButton(e,today));
    actions.append(editButton(e,card,e.bucket!=="long"));
    if(!e.due&&(e.bucket==="short"||e.bucket==="inbox"))actions.append(deadlineToggle(e,card,{source:"priority"}));
    const done=make("button",e.bucket==="long"?"Complete goal":"Mark done");if(e.bucket==="long")done.className="whole-goal-action";done.onclick=()=>markDone(e);actions.append(done);
@@ -1882,6 +1924,7 @@ function inboxBatchForm(){
  return form;
 }
 function render(openNoteId=null){
+ if(view!=="today")focusedTask=null;
  if(view!=="inbox")inboxBatch=null;
  clearCaptureReceipt();reviewStatusNode=null;reviewFiledButton=null;refreshSearchDay=null;refreshLongDay=null;
  get("today-date").hidden=view!=="today";
@@ -1890,8 +1933,13 @@ function render(openNoteId=null){
  get("views").replaceChildren();get("entries").replaceChildren();get("heading").textContent=views[view]??labels[view];
  get("capture-label").textContent=view==="ideas"?"What idea do you want to save?":"What do you need to get done?";
  syncCaptureLines();
- for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}searchReturnId=null;view=key;render();get("heading").focus()};get("views").append(b)}
- if(view==="today"){todayView(get("entries"));return}
+ for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}searchReturnId=null;focusedTask=null;view=key;render();get("heading").focus()};get("views").append(b)}
+ if(view==="today"){
+  const today=dayKey();
+  const task=focusedTask?.day===today?entries.find(e=>e.id===focusedTask.id&&isPriorityOn(e,today)):null;
+  if(task){renderFocusedTask(get("entries"),task,today);return}
+  focusedTask=null;todayView(get("entries"));return;
+ }
  if(view==="search"){searchView(get("entries"));return}
  if(view==="inbox"){
   const ideas=make("button","Ideas · "+entries.filter(e=>group(e)==="ideas").length);

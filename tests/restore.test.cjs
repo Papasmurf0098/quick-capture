@@ -18,7 +18,7 @@ class Node {
 function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,failPrimary=false,failDraft=()=>false,now=[2026,11,9,12]}={}){
  const ids=new Map(), documentListeners=new Map(), windowListeners=new Map();
  const doc={body:new Node("body"),getElementById:null,createElement:tag=>new Node(tag),hidden:false,activeElement:null,addEventListener(type,fn){documentListeners.set(type,fn)}};
- const get=id=>{if(((id==='short-filter'||id==='search-query'||id.startsWith('search-result-'))||id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id==='review-inbox-summary'||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-')||id.startsWith('tomorrow-order-')||id.startsWith('tomorrow-first-')||id.startsWith('today-deadline-card-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
+ const get=id=>{if(((id==='short-filter'||id==='search-query'||id.startsWith('search-result-')||id.startsWith('focus-'))||id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id==='review-inbox-summary'||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-')||id.startsWith('tomorrow-order-')||id.startsWith('tomorrow-first-')||id.startsWith('today-deadline-card-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
  const find=(parent,fn)=>parent.childNodes.flatMap(child=>[...(fn(child)?[child]:[]),...find(child,fn)]);
  const primary="quick-capture-v1", recovery=primary+"-recovery";
  const store=sharedStore??new Map([[primary,raw]]), writes=[], downloads=[];if(previousRecovery!==null)store.set(recovery,previousRecovery);
@@ -4019,4 +4019,51 @@ test('weekly repeat survives backup import and skips missed dates across dayligh
  app.tab('Short-term · 1');app.click('Mark done');
  assert.equal(app.stored().find(e=>!e.done)?.due,'2026-03-15');
  assert.equal(app.stored().find(e=>e.done)?.completedOn,'2026-03-08');
+});
+
+test('Focus on Today opens only the chosen task with the full note, first step, deadline and goal',()=>{
+ const a=row('a',{text:'Start report\nAdd the final figures.',bucket:'short',due:today,plannedFor:today,firstStep:'Open the spreadsheet',goalId:'g'});
+ const b=row('b',{text:'Other task',plannedFor:today}), g=row('g',{text:'Finish December reporting',bucket:'long'});
+ const app=load([a,b,g]);
+ assert.equal(app.entryNode('focus-task-panel'),undefined);
+ const focus=app.entryNode('focus-today-a');assert.ok(focus);focus.onclick();
+ assert.ok(app.entryNode('focus-task-panel'));
+ assert.deepEqual(app.cardTitles(),[a.text]);
+ assert.ok(app.nodes('p').includes('Start with: Open the spreadsheet'));
+ assert.ok(app.nodes('p').includes('Goal: Finish December reporting'));
+ assert.ok(app.nodes('p').some(line=>/Due today.*Dec 9/.test(line)));
+ app.click('Back to Today');
+ assert.equal(app.entryNode('focus-task-panel'),undefined);
+ assert.equal(app.entryNode('focus-today-a').focused,true);
+ assert.deepEqual(app.order(),[a.text,b.text]);assert.deepEqual(app.writes,[]);
+});
+
+test('marking a focused task done returns to Today and uses normal Undo',()=>{
+ const a=row('a',{bucket:'short',plannedFor:today}),b=row('b',{plannedFor:today});
+ const app=load([a,b]);const focus=app.entryNode('focus-today-a');assert.ok(focus);focus.onclick();
+ app.click('Mark done');
+ assert.equal(app.entryNode('focus-task-panel'),undefined);
+ assert.equal(app.stored()[0].done,true);assert.equal(app.undoVisible(),true);
+ app.undo();
+ assert.deepEqual(app.stored(),[a,b]);assert.deepEqual(app.order(),['a','b']);
+});
+
+test('the one-task view stays open after a failed save and clears at midnight',()=>{
+ const now=[2026,11,9,23,59],a=row('a',{plannedFor:today});
+ const app=load([a],{now,failPrimary:true});const focus=app.entryNode('focus-today-a');assert.ok(focus);focus.onclick();
+ app.click('Mark done');
+ assert.ok(app.entryNode('focus-task-panel'));assert.match(app.status(),/couldn’t mark/i);assert.deepEqual(app.stored(),[a]);
+ now[2]=10;now[3]=0;app.resume('focus');
+ assert.equal(app.entryNode('focus-task-panel'),undefined);assert.equal(app.entryNode('focus-today-a'),undefined);
+ assert.deepEqual(app.writes,[]);
+});
+
+test('Focus Escape and list navigation exit without changing the selected priority',()=>{
+ const a=row('a',{plannedFor:today}),app=load([a]);
+ app.entryNode('focus-today-a').onclick();
+ const focused=app.entryNode('focus-task-panel');let handled=false;
+ focused.onkeydown({key:'Escape',preventDefault(){handled=true}});
+ assert.equal(handled,true);assert.equal(app.entryNode('focus-today-a').focused,true);
+ app.entryNode('focus-today-a').onclick();app.tab('Search');app.tab('Today');
+ assert.equal(app.entryNode('focus-task-panel'),undefined);assert.deepEqual(app.order(),['a']);assert.deepEqual(app.writes,[]);
 });
