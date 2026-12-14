@@ -1,0 +1,456 @@
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+const {load,row,active,today,yesterday}=require("./harness.cjs");
+const key="quick-capture-v1", pref=key+"-support-";
+const task=extra=>row("a",{text:"Write report",plannedFor:today,...extra});
+const store=rows=>new Map([[key,JSON.stringify(rows)]]);
+const tree=node=>[node,...node.childNodes.flatMap(tree)];
+const contents=node=>tree(node).map(n=>n.textContent).filter(Boolean).join(" ");
+const button=(root,label)=>{
+  const choice=tree(root).find(n=>n.tag==="button" && (n.textContent===label || n.childNodes[0]?.textContent===label));
+  assert.ok(choice,"Missing "+label+" in "+contents(root).slice(0,300));
+  assert.ok(!choice.disabled,label+" is disabled");
+  return choice.onclick();
+};
+const fields=(root,label)=>tree(root).filter(n=>n.className==="qc-field" && n.childNodes[0].textContent===label).map(n=>n.childNodes[1]);
+const checks=(root,label)=>tree(root).filter(n=>n.className==="qc-check" && n.childNodes[1].textContent===label).map(n=>n.childNodes[0]);
+function run(rows=[task()],opts={}) {
+  const app=load(rows,opts);
+  const get=name=>app.receiptControl("qc-"+name);
+  const body=get("body"),home=get("home");
+  function set(label,value,index=0){
+    const f=fields(body,label)[index];
+    assert.ok(f,"Missing field "+label);
+    f.value=String(value); f.oninput?.(); f.onchange?.();
+  }
+  function check(label,index=0){
+    const f=checks(body,label)[index];
+    assert.ok(f && !f.disabled,"Unavailable checkbox "+label);
+    f.checked=true;f.onchange?.();
+  }
+  return {app,get,body,home,set,check,
+    press:label=>button(body,label),click:id=>get(id).onclick(),
+    start:()=>app.entryNode("focus-today-a").onclick(),
+    tools:(id="a",place="priority")=>app.entryNode("qc-tools-"+place+"-"+id).onclick(),
+    plan:label=>{get("plan").onclick();return button(body,label)},
+    note:()=>get("message").textContent,
+    item:(id="a")=>app.stored().find(e=>e.id===id)};
+}
+
+test("a paused task reopens at the exact line after a reload, completion and undo",()=>{
+  const saved=store([task({startCue:"After work",firstStep:"Open recording"})]);
+  let ui=run([],{sharedStore:saved});
+  ui.start();
+  assert.equal(ui.get("controls").hidden,true);
+  ui.app.click("Pause");
+  ui.set("Where should you pick this up?","Take B at 02:14");
+  ui.press("Save & pause");
+  assert.equal(ui.get("dialog").open,false);
+  ui=run([],{sharedStore:saved});
+  assert.match(contents(ui.home),/Take B at 02:14/);
+  button(ui.home,"Resume");
+  assert.equal(ui.app.entryNode("focus-task-panel")!==undefined,true);
+  assert.equal(ui.item().startCue,"After work");
+  assert.equal(ui.item().firstStep,"Open recording");
+  ui.app.click("Mark done");
+  assert.equal(ui.home.hidden,true);
+  ui.app.undo();
+  assert.equal(ui.item().checkpoint.note,"Take B at 02:14");
+  button(ui.home,"Edit pause");ui.press("Clear note");ui.press("Clear note");
+  assert.equal(ui.item().checkpoint,undefined);
+});
+
+test("remembering an unexpected close is opt-in, local and forgettable",()=>{
+  const saved=store([task()]);
+  let ui=run([],{sharedStore:saved});
+  ui.start();assert.ok(!saved.has(pref+"last"));
+  ui.app.click("Back to Today");
+  ui.plan("Display & privacy");
+  ui.check("Remember the last task I opened in Focus");
+  ui.press("Save preferences");
+  ui.start();
+  ui=run([],{sharedStore:saved});
+  assert.match(contents(ui.home),/Last opened/);
+  button(ui.home,"Forget");
+  assert.equal(saved.has(pref+"last"),false);
+  assert.equal(ui.item().checkpoint,undefined);
+});
+
+test("yesterday's task opens outside three full slots and can be finished today",()=>{
+  const old=task({plannedFor:yesterday,checkpoint:{note:"Check table",at:+new Date(2026,11,8,23,57)}});
+  const rows=[old,...active(3)];
+  const ui=run(rows);
+  button(ui.home,"Open task");
+  assert.equal(ui.app.heading(),"Inbox");
+  assert.deepEqual(ui.app.stored(),rows);
+  ui.app.tab("Today");
+  button(ui.home,"Finish late shift");ui.press("Mark done today");
+  assert.equal(ui.item().completedOn,today);
+  assert.deepEqual(ui.app.stored().slice(1),rows.slice(1));
+});
+
+test("a sheet opened yesterday cannot complete a stale task at midnight",()=>{
+  const now=[2026,11,9,23,59];
+  const ui=run([task({checkpoint:{note:"later",at:0}})],{now});
+  button(ui.home,"Finish late shift");
+  now.splice(2,3,10,0,1);
+  ui.press("Mark done today");
+  assert.match(ui.note(),/day or list changed/);
+  assert.equal(ui.item().done,false);
+});
+
+test("weekly and monthly repeats keep the series and clear occurrence-specific state",()=>{
+  for(const kind of [{weeklyRepeat:true},{monthlyRepeatDay:9}]) {
+    const original=task({bucket:"short",due:today,checkpoint:{note:"resume",at:0},...kind});
+    const ui=run([original]);
+    ui.start();ui.app.click("Mark done");
+    const next=ui.app.stored().find(e=>!e.done);
+    assert.equal(next.seriesId,"a");
+    assert.equal(next.checkpoint,undefined);
+    assert.equal(next.plannedFor,undefined);
+    ui.app.undo();
+    assert.equal(ui.app.stored().length,1);
+    assert.deepEqual(ui.item().checkpoint,original.checkpoint);
+  }
+});
+
+test("parked thoughts support a separate recoverable draft, review and no duplicate entries",()=>{
+  const saved=store([task()]);
+  let ui=run([],{sharedStore:saved});
+  ui.app.jumpToCapture();ui.app.typeDraft("Main draft");
+  ui.start();ui.app.click("Park a thought");ui.set("What came to mind?","Buy batteries");
+  ui=run([],{sharedStore:saved});
+  assert.equal(ui.app.draft(),"Main draft");
+  button(ui.home,"Paused & parked");ui.press("Resume parked draft");
+  assert.equal(fields(ui.body,"What came to mind?")[0].value,"Buy batteries");
+  ui.press("Park in Ideas");
+  assert.equal(ui.app.draft(),"Main draft");
+  assert.equal(saved.has(pref+"park"),false);
+  assert.equal(ui.app.stored()[0].bucket,"ideas");
+  ui.start();ui.app.click("Park a thought");ui.set("What came to mind?","Return parcel");ui.press("Park in Inbox");
+  assert.ok(ui.app.entryNode("focus-task-panel"));
+  ui.app.click("Review parked");ui.press("Mark all reviewed");
+  assert.equal(ui.app.stored().filter(e=>e.parkReviewed).length,2);
+  assert.equal(ui.app.stored().length,3);
+  assert.equal(ui.item().done,false);
+});
+
+test("failed saves keep the interruption visible without overwriting a task",()=>{
+  const saved=store([task()]);
+  const ui=run([],{sharedStore:saved,failPrimary:true});
+  ui.start();ui.app.click("Park a thought");ui.set("What came to mind?","unsaved");
+  ui.press("Park in Inbox");
+  assert.match(ui.note(),/edits are still here/);
+  assert.equal(ui.get("dialog").open,true);
+  assert.equal(JSON.parse(saved.get(pref+"park")).text,"unsaved");
+  assert.deepEqual(ui.app.stored(),[task()]);
+});
+
+test("an older tab cannot overwrite a newer entry with a pause note",()=>{
+  const saved=store([task()]);
+  const ui=run([],{sharedStore:saved});
+  ui.start();ui.app.click("Pause");ui.set("Where should you pick this up?","Keep me");
+  saved.set(key,JSON.stringify([task({text:"Revised"})]));
+  ui.press("Save & pause");
+  assert.match(ui.note(),/latest entries/);
+  assert.equal(fields(ui.body,"Where should you pick this up?")[0].value,"Keep me");
+  assert.equal(ui.item().text,"Revised");
+});
+
+test("I'm stuck previews a small move before replacing the first step",()=>{
+  const ui=run();
+  ui.start();ui.app.click("I’m stuck");ui.press("It feels too big");ui.press("Try this");
+  assert.equal(ui.item().firstStep,undefined);
+  ui.press("Save first step");
+  assert.match(ui.item().firstStep,/draft/);
+  assert.equal(ui.item().done,false);
+  assert.equal(ui.item().text,"Write report");
+  ui.app.click("Task tools");ui.press("Picture it finished");
+  ui.set("What will you see when this is done?","Email confirmation");ui.press("Save outcome");
+  assert.match(contents(ui.app.entryNode("focus-task-panel")),/Email confirmation/);
+  assert.equal(ui.item().done,false);
+});
+
+test("What fits via Plan my day preserves rank, shows urgent conflicts and leaves plans unchanged",()=>{
+  const rows=[task({estimateMinutes:10,todayRank:1}),row("urgent",{plannedFor:today,due:today,estimateMinutes:18}),
+    row("small",{estimateMinutes:5}),row("unknown",{plannedFor:today})];
+  const ui=run(rows);
+  ui.plan("What fits?");ui.set("Free minutes",18);ui.set("Wrap-up minutes",5);
+  assert.match(contents(ui.body),/13 usable minutes/);
+  assert.match(contents(ui.body),/Try first Write report/);
+  assert.match(contents(ui.body),/Due or overdue outside these matches · 1/);
+  assert.match(contents(ui.body),/1 unestimated/);
+  assert.doesNotMatch(contents(ui.body),/small/);
+  ui.check("Include unplanned tasks");
+  assert.match(contents(ui.body),/Other options small/);
+  ui.press("Write report");
+  assert.ok(ui.app.entryNode("focus-task-panel"));
+  assert.deepEqual(ui.app.stored(),rows);
+});
+
+test("a last opportunity appears on Today while keeping the future deadline",()=>{
+  const ui=run([task({due:"2026-12-13",plannedFor:""})]);
+  ui.app.tab("Inbox · 1");ui.tools("a","list");ui.press("Last chance to act");
+  ui.set("Last available day",today);ui.set("Closes at","17:00");ui.set("Minutes needed",40);
+  ui.press("Save window");ui.app.tab("Today");
+  assert.equal(ui.item().due,"2026-12-13");
+  assert.match(contents(ui.home),/Start by/);
+  button(ui.home,"Write report");ui.press("Clear");assert.equal(ui.item().windowEnd,undefined);
+});
+
+test("important dates offer a departure plan even when preparation crosses midnight",()=>{
+  const date=row("visit",{bucket:"short",kind:"date",due:"2026-12-10"});
+  const ui=run([date]);
+  ui.tools("visit","date");ui.press("Plan my departure");
+  ui.set("Arrive at","00:15");ui.set("Travel minutes",30);ui.set("Getting ready (minutes)",20);
+  ui.press("Save departure");
+  assert.equal(ui.item("visit").departure.travel,30);
+  assert.equal(ui.item("visit").due,date.due);
+  assert.match(contents(ui.home),/Preparation starts today/);
+});
+
+test("cue and fallback offer the same manual action and preserve dates",()=>{
+  const ui=run([task({due:today})]);
+  ui.tools();ui.press("When this happens");
+  ui.set("Event or routine","I clock out");ui.set("Start with","Open file");
+  ui.set("Backup opportunity (optional)","After breakfast");ui.press("Save cue");
+  ui.plan("When this happens");ui.press("After breakfast");ui.press("Write report");
+  assert.equal(ui.item().due,today);
+  assert.match(contents(ui.app.entryNode("focus-task-panel")),/Open file/);
+});
+
+test("follow-ups leave the deadline and priority intact and resolve only on request",()=>{
+  const ui=run([task({due:yesterday,estimateMinutes:5})]);
+  ui.tools();ui.press("Waiting on a reply");
+  ui.set("Waiting for","Feedback");ui.set("Check back on",today);
+  ui.set("When it arrives, start with (optional)","Read comments");
+  assert.match(contents(ui.body),/after the/);
+  ui.press("Save follow-up");
+  ui.click("fit");assert.match(contents(ui.body),/1 waiting or blocked/);ui.click("close");
+  button(ui.home,"Follow up · 1");ui.press("Write report");ui.press("It arrived");
+  assert.equal(ui.item().waiting,undefined);
+  assert.equal(ui.item().firstStep,"Read comments");
+  assert.equal(ui.item().due,yesterday);
+  assert.equal(ui.item().plannedFor,today);
+});
+
+test("the reminder preview stays private on request and never copies automatically",async()=>{
+  const copied=[];
+  const ui=run([task()],{clipboard:{writeText:async text=>copied.push(text)}});
+  ui.tools();ui.press("Make a reminder");
+  ui.set("Day",today);ui.set("Time","11:00");
+  assert.equal(ui.get("copy-reminder").disabled,true);
+  ui.set("Time","19:00");ui.check("Use a private label instead");
+  assert.deepEqual(copied,[]);
+  await ui.press("Copy reminder");
+  assert.deepEqual(copied,["Check Quick Capture\n2026-12-09 19:00 (local)"]);
+  const link=tree(ui.body).find(n=>n.tag==="a");
+  assert.ok(link.href.startsWith("shortcuts://"));
+  assert.equal(link.hidden,false);
+  ui.set("Time","20:00");
+  assert.equal(link.hidden,true);
+  assert.match(ui.note(),/^$/);
+  assert.deepEqual(ui.app.writes,[]);
+});
+
+test("manual reminder fallback keeps text selectable if the clipboard is denied",async()=>{
+  const ui=run([task()],{clipboard:{writeText:async()=>{throw Error("denied")}}});
+  ui.tools();ui.press("Make a reminder");
+  ui.set("Day",today);ui.set("Time","15:00");
+  await ui.press("Copy reminder");
+  assert.match(ui.note(),/manually/);
+  assert.ok(fields(ui.body,"Text to copy")[0].selected);
+  assert.ok(tree(ui.body).find(n=>n.tag==="a").hidden);
+});
+
+test("Fresh start opens a real overdue entry without reorganizing the backlog",()=>{
+  const rows=[task(),row("Older",{due:yesterday}),row("Today",{due:today}),row("Idea",{bucket:"ideas"})];
+  const ui=run(rows);
+  ui.plan("Fresh start");
+  assert.match(contents(ui.body),/Due or overdue · 2/);
+  ui.press("Older");
+  assert.equal(ui.app.heading(),"Inbox");
+  assert.deepEqual(ui.app.stored(),rows);
+});
+
+test("the clock survives a reload and time away without completing the task",()=>{
+  const saved=store([task()]);
+  const now=[2026,11,9,12,0];
+  let ui=run([],{sharedStore:saved,now});
+  ui.start();ui.app.click("Focus timer");ui.set("Focus minutes",10);ui.press("Start timer");
+  assert.match(contents(ui.app.entryNode("qc-clock")),/Focusing/);
+  now[4]=8;
+  ui=run([],{sharedStore:saved,now});
+  assert.match(contents(ui.home),/Wrap up/);
+  now[4]=20;ui.app.resume("focus");
+  assert.match(contents(ui.home),/Time to stop/);
+  assert.equal(ui.item().done,false);
+  button(ui.home,"5 min break");
+  assert.match(contents(ui.home),/Break/);
+  button(ui.home,"End timer");
+  assert.equal(saved.has(pref+"timer"),false);
+});
+
+test("confirmed durations on Done can suggest a new estimate without applying it silently",()=>{
+  const rows=[task({bucket:"short",seriesId:"first",weeklyRepeat:true,due:today}),
+    ...["first","second","third"].map((id,i)=>row(id,{done:true,bucket:"short",seriesId:"first",actualMinutes:[10,15,undefined][i]}))];
+  const ui=run(rows);
+  ui.app.tab("Done · 3");
+  ui.app.entryNode("qc-duration-third").onclick();ui.set("Actual minutes worked",80);ui.press("Save time");
+  ui.app.tab("Today");
+  ui.tools();ui.press("My usual time");
+  assert.match(contents(ui.body),/Usually 15 min/);
+  assert.equal(ui.item().estimateMinutes,undefined);
+  ui.press("Use 15 minutes");
+  assert.equal(ui.item().estimateMinutes,15);
+});
+
+test("blocked goal steps stay available manually and circular links cannot be saved",()=>{
+  const rows=[task({goalId:"g",bucket:"short"}),row("b",{goalId:"g",bucket:"short",plannedFor:today}),row("g",{bucket:"long"})];
+  const ui=run(rows);
+  ui.tools("b");ui.press("Prerequisite");ui.set("Which step must happen first?","a");ui.press("Save prerequisite");
+  ui.tools();ui.press("Prerequisite");ui.set("Which step must happen first?","b");ui.press("Save prerequisite");
+  assert.match(ui.note(),/circular/);
+  ui.click("close");
+  ui.plan("What unlocks the most?");
+  assert.match(contents(ui.body),/Write report Unlocks 1/);
+  ui.click("close");ui.start();ui.app.click("Mark done");
+  ui.plan("What unlocks the most?");
+  assert.doesNotMatch(contents(ui.body),/Unlocks 1/);
+  assert.equal(ui.item("b").done,false);
+});
+
+test("an optional weekly experiment counts skips separately and can be erased",()=>{
+  const saved=store([]);
+  const ui=run([],{sharedStore:saved});
+  ui.plan("Weekly experiment");ui.press("Start experiment");ui.press("Yes");ui.press("Skipped");
+  assert.match(contents(ui.body),/After breakfast · 1 yes out of 1 tries · 0 skipped/);
+  assert.match(contents(ui.body),/After work · 0 yes out of 0 tries · 1 skipped/);
+  ui.press("Undo last entry");ui.press("Delete this experiment");
+  assert.equal(saved.has(pref+"trial"),false);
+  assert.deepEqual(ui.app.stored(),[]);
+});
+
+test("saved voice notes stay intact, suggestions start unchecked, duplicates are recognized",()=>{
+  const ui=run([]);
+  const raw="Maybe try another voice. Call Sam Friday. Don’t order a mic. Pay bill due tomorrow.";
+  ui.app.capture(raw);
+  ui.click("review-saved");
+  const boxes=checks(ui.body,"Save this part");
+  assert.equal(boxes.length,4);
+  assert.ok(boxes.every(box=>!box.checked));
+  assert.equal(boxes[2].disabled,true);
+  assert.deepEqual(fields(ui.body,"Date (optional deadline for Inbox)").map(f=>f.value),["","","","2026-12-10"]);
+  ui.press("Save checked parts");
+  assert.equal(ui.app.stored().length,1);
+  ui.check("Save this part",0);ui.check("Save this part",1);
+  ui.set("Wording","Call Sam",1);ui.press("Save checked parts");
+  const [idea,action,source]=ui.app.stored();
+  assert.equal(idea.bucket,"ideas");
+  assert.equal(action.sourceCapture,source.id);
+  assert.equal(action.sourceQuote,"Call Sam Friday");
+  assert.equal(action.text,"Call Sam");
+  assert.equal(action.due,"");
+  assert.equal(source.text,raw);
+  ui.app.tab("Inbox · 2");ui.tools(source.id,"list");ui.press("Review this note");
+  assert.match(contents(ui.body),/Already saved from this note/);
+  assert.equal(checks(ui.body,"Save this part").length,2);
+});
+
+test("model paste must match the selected text and the original before explicit confirmation",()=>{
+  const ui=run([task({text:"Call Sam. Meeting Friday."})]);
+  ui.tools();ui.press("Review this note");
+  ui.set("Source to copy or shorten","Meeting Friday.");
+  ui.set("Paste JSON suggestions",'[{"quote":"Call Sam","kind":"inbox"}]');
+  ui.press("Review suggestions");assert.match(ui.note(),/exact quotes/);
+  ui.set("Paste JSON suggestions",'[{"quote":"Meeting Friday","kind":"date","due":"2026-01-01"}]');
+  ui.press("Review suggestions");
+  assert.equal(ui.app.stored().length,1);
+  ui.check("Save this part");ui.press("Save checked parts");
+  assert.match(ui.note(),/valid date/);
+  ui.set("Date (optional deadline for Inbox)","2026-12-11");ui.press("Save checked parts");
+  assert.equal(ui.app.stored()[0].kind,"date");
+  assert.equal(ui.app.stored()[0].due,"2026-12-11");
+});
+
+test("a related idea can be explicitly linked and dismissed inside Focus",()=>{
+  const idea=row("idea",{text:"Reference number 2026",bucket:"ideas"});
+  const ui=run([task(),idea]);
+  ui.tools();ui.press("Related note");ui.set("Always show a specific idea","idea");ui.press("Save link");
+  ui.start();assert.match(contents(ui.app.entryNode("focus-task-panel")),/Reference number 2026/);
+  ui.app.click("Dismiss");
+  assert.doesNotMatch(contents(ui.app.entryNode("focus-task-panel")),/Reference number 2026/);
+  assert.deepEqual(ui.item("idea"),idea);
+});
+
+test("backup preview identifies pause notes and export excludes device-only data",async()=>{
+  const saved=store([row("legacy")]);
+  const ui=run([],{sharedStore:saved});
+  const paused=task({checkpoint:{note:"Read from page 7",at:0}});
+  await ui.app.previewRows([paused,row("legacy",{text:"changed"})]);
+  assert.match(ui.get("restore").textContent,/1 open pause note · Write report/);
+  ui.app.confirmImport();
+  assert.match(contents(ui.home),/Read from page 7/);
+  ui.click("quiet");ui.app.exportEntries();
+  const exported=JSON.parse(await ui.app.downloads[0].text());
+  assert.deepEqual(exported,[row("legacy"),paused]);
+  assert.match(ui.get("backup").textContent,/Last export requested/);
+  assert.equal(saved.get(pref+"quiet"),"true");
+});
+
+test("a malformed optional value cannot hide an otherwise valid entry",()=>{
+  const ui=run([task({checkpoint:{at:"yesterday",note:true},waiting:{on:{},day:{}},
+    due:today,windowEnd:{day:{toString:false},time:"15:00",cost:35,due:today},needs:"missing"})]);
+  ui.start();
+  assert.match(contents(ui.app.entryNode("focus-task-panel")),/Write report/);
+  ui.app.click("Mark done");
+  assert.ok(ui.item().done);
+});
+
+test("Compact Today and Quiet view survive reload without reopening old options",()=>{
+  const saved=store([task()]);
+  let ui=run([],{sharedStore:saved});
+  ui.app.entryNode("today-density-toggle").onclick();
+  ui=run([],{sharedStore:saved});
+  assert.ok(ui.app.entryNode("today-compact-actions-priority-a"));
+  assert.ok(!ui.app.entryNode("today-compact-actions-priority-a").open);
+  ui.click("quiet");
+  ui=run([],{sharedStore:saved});
+  assert.equal(ui.get("quiet").textContent,"Show counts");
+  ui.app.tab("Inbox");
+  assert.equal(ui.app.heading(),"Inbox");
+  assert.deepEqual(ui.app.stored(),[task()]);
+});
+
+test("extending adds time to an active clock and a late shift can end without an earlier pause",()=>{
+  const saved=store([task()]);
+  const now=[2026,11,9,23,55];
+  const ui=run([],{sharedStore:saved,now});
+  ui.start();ui.app.click("Focus timer");ui.set("Focus minutes",15);ui.press("Start timer");
+  const end=JSON.parse(saved.get(pref+"timer")).end;
+  ui.app.click("5 more minutes");
+  assert.equal(JSON.parse(saved.get(pref+"timer")).end,end+300000);
+  now.splice(2,3,10,0,1);
+  ui.app.resume("focus");
+  button(ui.home,"Finish late shift");
+  ui.press("Mark done today");
+  assert.equal(ui.item().completedOn,"2026-12-10");
+  assert.equal(saved.has(pref+"timer"),false);
+});
+
+test("a reminder during a break leaves an open task, and saving a place ends the clock",()=>{
+  const saved=store([task()]);
+  const ui=run([],{sharedStore:saved});
+  ui.start();ui.app.click("Focus timer");ui.press("Start timer");
+  ui.app.click("5 min break");ui.app.click("Back to Today");
+  button(ui.home,"Save my place");ui.set("Where should you pick this up?","Check comments");ui.press("Save & pause");
+  assert.equal(ui.item().checkpoint.note,"Check comments");
+  assert.equal(ui.item().done,false);
+  assert.equal(saved.has(pref+"timer"),false);
+});
+
+test("repeated phrases within a single review are offered once",()=>{
+  const ui=run([task({text:"Call Sam. Call Sam."})]);
+  ui.tools();ui.press("Review this note");
+  assert.equal(checks(ui.body,"Save this part").length,1);
+});
