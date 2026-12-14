@@ -796,14 +796,28 @@ function createSupport(P) {
   }
   function reminder(e) {
     sheet("Make a reminder",label(e),taskMenu(e));
-    const when=e.kind==="date" ? P.trip(shownDate(e),e.departure)?.prepare : P.opportunity(e)?.start;
+    const trip=e.kind==="date" && P.trip(shownDate(e),e.departure);
+    const window=P.opportunity(e),waiting=P.waiting(e);
+    const steps=trip?[["Get ready",trip.prepare],["Leave by",trip.leave],["Arrive",trip.arrive]]:
+      window?[["Start by",window.start],["Closes",window.end]]:[];
+    const future=steps.filter(([,at])=>at>new Date());
+    const when=future[0]?.[1];
+    const presets=actions(body);
     const date=field(body,"Day","date",when?dayKey(when):shownDate(e)||dayKey());
     const time=field(body,"Time","time",when?clockOf(when):"");
+    for (const [caption,at] of future) button(presets,caption+" · "+clockOf(at),()=>{
+      date.value=dayKey(at);time.value=clockOf(at);refresh();
+    },"qc-link");
+    if (waiting) button(presets,"Use check-in day",()=>{
+      date.value=waiting.day;time.value="";refresh();time.focus();
+    },"qc-link");
+    presets.hidden=!presets.childNodes.length;
     const name=field(body,"Reminder label","text",label(e),120);
     const secret=check(body,"Use a private label instead",false);
     const preview=field(body,"Text to copy","textarea","");
     preview.readOnly=true;
     const row=actions(body);
+    const approvedLabel=()=>secret.checked?"Check Quick Capture":name.value.trim();
     const copyBtn=main(row,"Copy reminder",async()=>{
       if (!fresh() || !refresh()) return;
       const value=preview.value, page=currentPage;
@@ -812,6 +826,22 @@ function createSupport(P) {
       message(copied?"Copied. Paste into Reminders and verify the date and time.":"Select and copy the preview manually.");
       if (copied) launch.hidden=false;
     },"copy-reminder");
+    // No task ID or link in the file. Repeated clicks on the same preview reuse its UID.
+    let exportedValue, exportId;
+    const calendar=button(row,"Download calendar file",()=>{
+      if (!fresh() || !refresh()) return;
+      const when=P.local(date.value,time.value);
+      if (preview.value!==exportedValue) {exportedValue=preview.value;exportId=newId();}
+      try {
+        const file=P.calendarEvent(approvedLabel(),when,new Date(),exportId);
+        if (!file) return message("Check the label and choose a future time.");
+        download(file,"text/calendar;charset=utf-8","quick-capture-reminder.ics");
+        message("Download requested. Import the file once, then verify the alert in your calendar.");
+      } catch {
+        message("Couldn’t create the calendar file. You can still copy the reminder.");
+      }
+    },"","calendar");
+    hint(body,"The .ics file requests one five-minute event marked free, with an alert at its start. Open the file in your calendar and confirm the alert. Calendar settings may change or omit it.");
     const more=add(body,"details","qc-remember");
     add(more,"summary","","Use Apple Shortcuts");
     hint(more,"Create a shortcut called Quick Capture Reminder that accepts clipboard text, asks you to confirm the alert date and adds a reminder. Copy the preview first. Only run a shortcut you trust.");
@@ -822,10 +852,10 @@ function createSupport(P) {
     function refresh() {
       launch.hidden=true;
       const d=P.local(date.value,time.value);
-      const nameText=secret.checked?"Check Quick Capture":name.value.trim();
+      const nameText=approvedLabel();
       const ok=d && d>new Date() && nameText;
       preview.value=ok?nameText+"\n"+date.value+" "+time.value+" (local)":"";
-      name.disabled=secret.checked;copyBtn.disabled=!ok;
+      name.disabled=secret.checked;copyBtn.disabled=calendar.disabled=!ok;
       notice.textContent=ok?"":"Choose a future time and a label.";
       return !!ok;
     }

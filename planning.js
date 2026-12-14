@@ -128,6 +128,33 @@ const Planning = (() => {
       !left ? "Time to stop" : left<=timer.wrap*60 ? "Wrap up" : "Focusing";
     return {left,phase};
   }
+  // A single RFC 5545 event. The only user text is the approved reminder label.
+  // Use the chosen instant in UTC so an importing calendar can display it locally.
+  function calendarEvent(label,when,created,uid) {
+    const title=text(label,120);
+    const validTime=d=>d instanceof Date && d.getUTCFullYear()>=1 && d.getUTCFullYear()<=9999;
+    if (!title || !validTime(when) || !validTime(created) || when<=created ||
+      typeof uid!=="string" || !/^[a-z0-9.-]{1,100}$/i.test(uid)) return null;
+    const utc=d=>d.toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
+    const safe=title.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g," ")
+      .replace(/([\\;,])/g,"\\$1").replace(/\r\n?|\n/g,"\\n");
+    const encoder=new TextEncoder();
+    function fold(line) {
+      let result="",bytes=0;
+      for (const char of line) {
+        const length=encoder.encode(char).length;
+        if (bytes+length>75) {result+="\r\n ";bytes=1;}
+        result+=char;
+        bytes+=length;
+      }
+      return result;
+    }
+    return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Quick Capture//Reminder//EN","CALSCALE:GREGORIAN",
+      "BEGIN:VEVENT","UID:"+uid+"@quick-capture.local","DTSTAMP:"+utc(created),"DTSTART:"+utc(when),
+      "DURATION:PT5M","TRANSP:TRANSPARENT","CLASS:PRIVATE","SUMMARY:"+safe,
+      "BEGIN:VALARM","ACTION:DISPLAY","TRIGGER:PT0S","DESCRIPTION:"+safe,"END:VALARM",
+      "END:VEVENT","END:VCALENDAR",""].map(fold).join("\r\n");
+  }
   function trialLog(trial) {
     if (!text(trial?.question,120) || !text(trial.a,80) || !text(trial.b,80) || !Array.isArray(trial.log)) return null;
     const log=trial.log.filter(x=>x && (x.side==="a" || x.side==="b") &&
@@ -191,6 +218,6 @@ const Planning = (() => {
     return best;
   }
   return {text,task,open,minutes,local,checkpoint,paused,waiting,opportunity,trip,nextTransition,
-    freeMinutes,departures,allowance,gap,graph,series,history,interval,trialLog,segments,fromModel,memory};
+    freeMinutes,departures,allowance,gap,graph,series,history,interval,calendarEvent,trialLog,segments,fromModel,memory};
 })();
 if (typeof module!=="undefined") module.exports=Planning;

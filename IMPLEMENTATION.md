@@ -8,7 +8,7 @@ Each checked item below is included in the same commit as its code and tests. Th
 
 - [x] Recover unfinished pause notes on Today and in Paused & parked. Keep drafts separate by task and check for competing edits. Five additional tests cover reload, export, multiple tasks, concurrent editors, completion and failed saves.
 - [x] Use an upcoming departure or an explicit stop time in What fits? Account for getting ready and closing windows. Seven additional tests cover full minutes, events, midnight, wake-up, manual overrides and missed closing times.
-- [ ] Add a single-event calendar file option for a confirmed reminder. Keep the private label and the existing manual paths.
+- [x] Download a single calendar event from a confirmed reminder or use the clipboard or Shortcut. Seven additional tests cover event structure, escaping, date validation, privacy and time selection.
 - [ ] Verify the full suite in New York time and UTC and check the changed files against GitHub before merging.
 
 ## How to resume

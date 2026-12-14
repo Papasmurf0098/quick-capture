@@ -579,3 +579,55 @@ test("a closing window with a longer cost explains the actual allowance in match
   ui.press("20 min");
   assert.match(contents(ui.body),/15 min including the closing window allowance/);
 });
+
+test("a private calendar reminder only exports the chosen time and a generic label",async()=>{
+  const rows=[task({text:"Private task title",firstStep:"Private first step",checkpoint:{note:"Private checkpoint",at:0}})];
+  const ui=run(rows);
+  ui.tools();ui.press("Make a reminder");
+  assert.ok(ui.get("calendar").disabled);
+  ui.set("Day",today);ui.set("Time","15:05");ui.check("Use a private label instead");
+  assert.equal(ui.app.downloads.length,0);
+  ui.press("Download calendar file");
+  assert.equal(ui.app.downloads.length,1);
+  assert.match(ui.app.downloads[0].type,/^text\/calendar/);
+  const data=await ui.app.downloads[0].text();
+  assert.match(data,/SUMMARY:Check Quick Capture\r\n/);
+  assert.doesNotMatch(data,/Private (task|first|checkpoint)/);
+  const expected=new Date(2026,11,9,15,5).toISOString().replace(/[-:]/g,"").replace(".000","");
+  assert.ok(data.includes("DTSTART:"+expected));
+  assert.match(ui.note(),/verify the alert/);
+  assert.equal(ui.app.writes.length,0);
+  assert.deepEqual(ui.app.stored(),rows);
+});
+
+test("a calendar export rechecks the clock before creating a file",()=>{
+  const now=[2026,11,9,12,0],ui=run([task()],{now});
+  ui.tools();ui.press("Make a reminder");
+  ui.set("Day",today);ui.set("Time","12:05");
+  now[4]=10;ui.press("Download calendar file");
+  assert.equal(ui.app.downloads.length,0);
+  assert.match(ui.note(),/future/);
+});
+
+test("a departure reminder can use a later milestone without changing the appointment",async()=>{
+  const date=row("shift",{bucket:"short",kind:"date",due:today,departure:{at:"16:00",prep:20,travel:25,buffer:10}});
+  const ui=run([date]);
+  ui.tools("shift","date");ui.press("Make a reminder");
+  assert.equal(fields(ui.body,"Time")[0].value,"15:05");
+  ui.press("Leave by · 15:25");
+  assert.equal(fields(ui.body,"Time")[0].value,"15:25");
+  ui.set("Reminder label","Leave for work");
+  ui.press("Download calendar file");
+  const event=await ui.app.downloads[0].text();
+  assert.match(event,/SUMMARY:Leave for work/);
+  assert.deepEqual(ui.item("shift"),date);
+});
+
+test("a follow-up day can be selected without inventing an alert time or moving the deadline",()=>{
+  const e=task({due:"2026-12-15",waiting:{on:"Approval",day:"2026-12-11"}});
+  const ui=run([e]);ui.tools();ui.press("Make a reminder");ui.press("Use check-in day");
+  assert.equal(fields(ui.body,"Day")[0].value,"2026-12-11");
+  assert.equal(fields(ui.body,"Time")[0].value,"");
+  assert.ok(ui.get("calendar").disabled);
+  assert.deepEqual(ui.item(),e);
+});

@@ -174,3 +174,37 @@ test("What fits excludes a missed window and allows the full confirmed cost befo
   assert.deepEqual(at("16:00",60).fits,[]);
   assert.equal(e.due,nextDay);
 });
+
+test("calendar export creates a single free event and one display alert at the chosen instant",()=>{
+  const start=new Date("2026-12-10T04:15:00Z"),created=new Date("2026-12-09T15:10:12Z");
+  const data=P.calendarEvent("Call back",start,created,"123-TEST");
+  assert.ok(data.startsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"));
+  assert.ok(data.endsWith("END:VCALENDAR\r\n"));
+  assert.equal(data.match(/BEGIN:VEVENT/g).length,1);
+  assert.equal(data.match(/BEGIN:VALARM/g).length,1);
+  for(const line of ["UID:123-TEST@quick-capture.local","DTSTAMP:20261209T151012Z","DTSTART:20261210T041500Z",
+    "DURATION:PT5M","SUMMARY:Call back","CLASS:PRIVATE","TRANSP:TRANSPARENT","TRIGGER:PT0S","ACTION:DISPLAY","DESCRIPTION:Call back"]) {
+    assert.ok(data.split("\r\n").includes(line),line);
+  }
+  assert.doesNotMatch(data,/ATTENDEE|ORGANIZER|URL:|METHOD:|RRULE/);
+});
+
+test("calendar fields are escaped and folded by UTF-8 length without breaking characters",()=>{
+  const title="Été; 🎧, check \\ mix\r\nATTENDEE:fake\rEND:VEVENT\n"+"🎧".repeat(30);
+  const data=P.calendarEvent(title,P.local(nextDay),P.local(day),"test");
+  const lines=data.split("\r\n");
+  assert.ok(lines.some(s=>s.startsWith(" ")));
+  assert.ok(lines.every(s=>Buffer.byteLength(s,"utf8")<=75 && !/[\n\r]/.test(s)));
+  const unfolded=data.replace(/\r\n /g,"");
+  assert.ok(unfolded.includes("SUMMARY:Été\\; 🎧\\, check \\\\ mix\\nATTENDEE:fake\\nEND:VEVENT\\n"+"🎧".repeat(30)));
+  assert.equal(lines.filter(s=>s==="END:VEVENT").length,1);
+  assert.doesNotMatch(data,/\r\nATTENDEE:|\uFFFD/);
+});
+
+test("calendar export rejects invalid times, empty text and unsafe identifiers",()=>{
+  const when=P.local(nextDay),now=P.local(day);
+  for(const a of [["",when,now,"id"],["x",now,now,"id"],["x",new Date(NaN),now,"id"],
+    ["x",when,now,"bad\nPROP:1"],["x",when,now,""],["x".repeat(121),when,now,"id"]]) {
+    assert.equal(P.calendarEvent(...a),null);
+  }
+});
