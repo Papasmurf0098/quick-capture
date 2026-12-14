@@ -50,3 +50,26 @@ test("a server error on another path, or a non-GET, does not get a cached shell"
  assert.equal(resolve(base,"POST"),undefined);
  assert.deepEqual(reads,[]);
 });
+
+test("the Pages subdirectory installs all local scripts and styles with the current cache version",async()=>{
+ const listeners={};
+ let version,assets,installed;
+ vm.runInNewContext(script,{
+  URL,
+  self:{registration:{scope:base},addEventListener(type,fn){listeners[type]=fn},async skipWaiting(){}},
+  caches:{async open(key){version=key;return {async addAll(list){assets=Array.from(list)}}}}
+ });
+ listeners.install({waitUntil(promise){installed=promise}});
+ await installed;
+ const html=fs.readFileSync(require("node:path").join(__dirname,"..","index.html"),"utf8");
+ const dependencies=[...html.matchAll(/(?:src|href)="\.\/([^"]+\.(?:js|css)\?v=(\d+))"/g)];
+ assert.deepEqual(dependencies.map(m=>m[1].split("?")[0]).sort(),["planning.js","support.css","support.js"]);
+ for(const [,path,v] of dependencies){
+  assert.equal(version,"quick-capture:"+base+":v"+v);
+  assert.ok(assets.includes(new URL(path,base).href));
+  assert.ok(fs.existsSync(require("node:path").join(__dirname,"..",path.split("?")[0])));
+  const cache={body:path,status:200};
+  const offline=worker({fetch:async()=>{throw Error("network offline")},cached:cache});
+  assert.equal(await offline.resolve(new URL(path,base).href,"GET","cors"),cache);
+ }
+});

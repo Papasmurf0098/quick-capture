@@ -8,6 +8,61 @@ An iPhone-first inbox for to-dos and ideas. Type or use the keyboard microphone,
 - Export a backup before clearing browser data, removing the Home Screen app, or changing phones.
 - Dates are recorded in the app, not sent as notifications. There is no server or push service.
 
+## Pick up where you stopped
+
+[Open Quick Capture](https://papasmurf0098.github.io/quick-capture/). The first save still needs just one thought. Everything below is optional.
+
+For example, save “Return the headphones” in Inbox. Add it to Today, estimate ten minutes for the call and set Friday as its deadline. Before leaving for work, open **What fits?**. With 18 minutes free and five minutes to wrap up, the call fits. Choose the task to open Focus. If another idea comes up, **Park a thought** saves it separately. If nobody answers, use **Task tools → Waiting on a reply** to check back tomorrow. Tap **Pause** and write “Ask for the return number.” That line will be waiting on Today when you come back.
+
+### While you work
+
+Open **Focus** on an Inbox or Short-term priority. **Mark done** stays a separate choice.
+
+- **Pause → Save & pause** keeps a line on the current task. **Resume** on Today goes back to it. If the task is no longer a priority, **Open task** shows the original without changing the three picks. See all pauses under **Plan my day → Paused & parked**. Clear a note in Focus or edit it from the task.
+- **Park a thought** uses its own draft. Save to Inbox or Ideas and return to the same task. Reviewing parked thoughts leaves the original entries in place.
+- **I’m stuck** offers a smaller action, a visible result, a missing dependency or a shorter time window. Try a first step or save it. For a short, vague Inbox entry, **Clarify** goes straight to the first step.
+- **Focus timer** reserves the last part of a session for wrapping up. Add five minutes, take a movement break, end the timer or save your place. The clock uses a stored end time and checks it when the app returns. The on-screen signal cannot wake a locked phone. Only one timer runs per app instance.
+- **Finish late shift** appears for an earlier pause or a session that spans midnight. Open the original, save progress or explicitly finish it on the current day. New-day priorities stay intact.
+- **Related note** can surface an idea you linked, the source idea, a goal reference or an idea sharing two significant words. Expand it to see why it matched. Dismiss it or choose a specific idea in Task tools.
+
+### Plan around real time
+
+**Today → Plan my day** gathers planning and recovery tools. **Task tools** appears on active tasks, under **Task options** in Short-term or inside the extra actions in Compact Today.
+
+- **What fits?** subtracts a wrap-up allowance and keeps your priority order. Missing estimates, long tasks, blocked steps and items awaiting replies appear separately in the counts. Check urgent conflicts, or include other tasks if you want more choices. Opening one never fills a priority slot.
+- **Last chance to act** on a dated task accepts an earlier closing day, a local closing time and the minutes needed. A closing window can appear on Today before the deadline. Confirm business hours, holidays and processing time yourself. Recheck the window after changing the deadline.
+- **Date tools → Plan my departure** on an important date works backwards from arrival through travel, spare minutes and getting ready. Check the preview for the previous evening. The app has no live traffic feed.
+- **When this happens** pairs a start cue with a first step and an optional backup cue. Pick a cue under Plan my day to see the linked actions. You trigger the cue yourself.
+- **Waiting on a reply** sets a check-in and an optional next action. **Waiting & follow-ups** lists open replies. **It arrived** can replace the first step with that action. Check-ins leave priority slots and deadlines alone.
+- **Fresh start** shows a due item and a way back to recent work. Use **All dates** to see the full list. Deferring an Inbox review still works independently of a reply or deadline.
+- **Prerequisite** links two tasks on the same active goal. **What unlocks the most?** ranks ready tasks by direct dependents. You can still act manually. Completion and Undo update the links.
+- **Picture it finished** in Task tools or **Plan tomorrow** adds an optional sentence about the result. Focus shows it next to your first step.
+
+### Reminders, review and learning
+
+- **Make a reminder** previews one label and a future local time. A private label is available. **Copy reminder** and paste into Reminders, set the alert and check it. If clipboard access is denied, select the preview manually. A copied reminder is independent and may sync through iCloud. Check for duplicates.
+- **Optional iPhone Shortcut.** Create a shortcut named **Quick Capture Reminder** that accepts text, shows the input, asks for an alert date and time and adds a reminder after confirmation. Use the first line as the title. After copying the preview, expand **Use Apple Shortcuts**. The link passes the current clipboard to your installed shortcut. Verify the label and time before accepting. Quick Capture cannot verify delivery, change the resulting reminder or run a background alarm.
+- **Review this note** after saving to Inbox, or in Task tools, shows the exact phrases behind suggestions. Nothing starts checked. Adjust text and destination, verify any deadline, enter dates for events and save only selected parts. The original remains intact. The local splitter is a set of rules and can misunderstand speech. For optional model assistance, shorten the source, copy the prompt into a trusted local model, then paste its JSON for review. The app checks exact quotes and ignores model-supplied dates. No model service is connected.
+- **My usual time** works on weekly and monthly repeats. In **Done**, use **Log time** for actual work minutes excluding interruptions. After three recorded occurrences in a series, review the median, range and count. Choose whether to apply the estimate. New repeats get a fresh pause state. Identically named tasks and copies have separate histories.
+- **Weekly review → Weekly experiment** lets you compare two ways of starting. Confirm which approach you tried, then choose Yes, No or Skipped. Totals cover the last seven days. You can undo or delete the experiment. Small samples are personal observations and cannot establish cause.
+
+### Display, privacy and backups
+
+Use **Compact Today** to fold secondary actions. **Quiet view** also hides list counts. Both preferences survive reloading. **Plan my day → Display & privacy** can hide the timer countdown or opt in to remembering the last Focus task after an unexpected close. A saved pause has priority over a remembered task.
+
+**Export backup** includes saved entries and their optional fields, including pause notes, parked entries, follow-ups, linked ideas, original quotes and recorded times. Keep the JSON private. Drafts, preferences, the last opened task, timer and experiment log stay on the device. The footer shows when a download was requested. Check for the actual file. The import preview identifies open pause notes on new entries and preserves existing IDs. Older backups remain readable.
+
+### Development and release checks
+
+Deploy the repository root unchanged. No build, account, server or API key is required. The app uses relative paths under the project URL. Keep the asset versions in `index.html` and `sw.js` in sync when changing the offline shell. Reopen the updated app online before testing offline.
+
+```sh
+node --test tests/*.test.cjs
+```
+
+The tests exercise local calendar rules, browser-like interactions, storage failures and the offline shell. For an iPhone release, also check Safari and the Home Screen installation with VoiceOver, larger text, reduced motion, dictation and the software keyboard. Test a cold offline launch, returning from lock, midnight, an interrupted draft, manual copying and cancelling the optional Shortcut. Use disposable test entries for restore checks.
+
+
 ## Today
 
 Choose up to three priorities. Deadlines surface automatically and never become priorities on their own. Unfinished priorities stay accessible under Previously planned. Long-term goals can each carry a concrete next step. Existing local entries and backups remain compatible.
