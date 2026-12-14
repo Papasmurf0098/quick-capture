@@ -24,6 +24,7 @@ function createSupport(P) {
   let timerTimeout, lastPhase, localTimer=read("timer"), quickDraft=read("park");
   let remembered=read("last"), trial=read("trial");
   let revision=entries, currentPage=0, parkedDraftDirty=false;
+  let draftBar, refreshDrafts=false;
   const create = (tag,cls,content) => {
     const el=make(tag,content);
     el.className=cls;
@@ -93,6 +94,7 @@ function createSupport(P) {
     body.replaceChildren();
     notice.textContent="";
     currentPage++;
+    if (refreshDrafts && view==="today" && !focusedTask) showDrafts(get("qc-home"));
     if (returnFocus) {
       const target=focus?.isConnected ? focus : (focus?.id && get(focus.id)) || get("focus-task-heading") || get("heading");
       const collapsed=target?.closest?.("details:not([open])");
@@ -170,6 +172,7 @@ function createSupport(P) {
     }
     const root=get("qc-home");
     root.replaceChildren();
+    draftBar=null;
     root.hidden=true;
     get("qc-controls").hidden=view!=="today";
     get("qc-quiet").textContent=quiet()?"Show counts":"Quiet view";
@@ -278,7 +281,7 @@ function createSupport(P) {
       .map(x=>[x,P.trip(shownDate(x,today),x.departure)])
       .filter(([,trip])=>trip && dayKey(trip.prepare)<=today);
     for (const [event] of upcoming) menu(root,label(event),"Preparation starts today or earlier · View departure",()=>departure(event));
-    root.hidden=!root.childNodes.length;
+    showDrafts(root);
   }
   function restart() {
     sheet("Fresh start","Pick one thing. Everything else stays where you left it.",hub);
@@ -334,25 +337,91 @@ function createSupport(P) {
   }
   function removeCheckpoint(e) {
     sheet("Clear pause note?",P.checkpoint(e)?.note);
+    if (draftFor(e)) hint(body,"This clears the saved pause. Your unfinished draft will still be available.");
     main(actions(body),"Clear note",()=>patch(e,{checkpoint:undefined},"Pause note cleared."));
   }
+  // A draft belongs to a specific creation of a task. Keep edits to separate
+  // tasks independent and never put unfinished text in the exported array.
+  function draftList() {
+    const data=read("pauses");
+    return Array.isArray(data)?data.filter(d=>typeof d?.id==="string" &&
+      Number.isFinite(d.created) && Number.isSafeInteger(d.at) && P.text(d.note)):[];
+  }
+  function draftFor(e,list=draftList()) {
+    return list.find(d=>d.id===e.id && d.created===e.created);
+  }
+  function draftItems() {
+    const byId=new Map(entries.map(e=>[e.id,e]));
+    return draftList().sort((a,b)=>b.at-a.at).flatMap(d=>{
+      const item=byId.get(d.id);
+      return item && item.created===d.created ? [item]:[];
+    });
+  }
+  function showDrafts(root) {
+    refreshDrafts=false;
+    draftBar?.remove();
+    const drafts=draftItems().filter(P.open);
+    if (drafts.length) {
+      draftBar=actions(root);
+      if (drafts.length===1) {
+        button(draftBar,"Resume pause draft",()=>pause(drafts[0],false),"qc-link","resume-draft");
+        hint(draftBar,label(drafts[0]));
+      } else button(draftBar,"Pause drafts · "+drafts.length,returns,"qc-link","resume-draft");
+    }
+    root.hidden=!root.childNodes.length;
+  }
   function pause(e,leave) {
-    sheet("Save my place",label(e));
+    const editable=P.open(e);
+    sheet(editable?"Save my place":"Pause draft",label(e));
     const saved=P.checkpoint(e);
-    const fieldNote=field(body,"Where should you pick this up?","textarea",saved?.note||firstStepText(e));
+    const initial=saved?.note||firstStepText(e);
+    let previous=draftFor(e);
+    const fieldNote=field(body,editable?"Where should you pick this up?":"Unfinished pause note","textarea",previous?.note||initial);
+    fieldNote.readOnly=!editable;
     fieldNote.placeholder="Compare take B at 02:14";
-    hint(body,"This note stays separate from your original first step.");
+    const guidance=hint(body,editable?"Unfinished edits stay on this device until you save or discard them.":
+      "This task is no longer open. Copy any text you want to keep before discarding the draft.");
+    if (saved && previous) callout(body,"Last saved · "+saved.note);
     const row=actions(body);
-    main(row,leave?"Save & pause":"Save pause note",()=>{
+    const changed="Another tab changed this draft. Copy your text and reopen the note.";
+    const differs=list=>JSON.stringify(draftFor(e,list))!==JSON.stringify(previous);
+    function persist(note) {
+      const list=draftList();
+      if (differs(list)) return message(changed);
+      if (!previous && !note) return true;
+      const rest=list.filter(d=>d.id!==e.id || d.created!==e.created);
+      const next=note?{id:e.id,created:e.created,note,at:Date.now()}:null;
+      if (next) rest.push(next);
+      if (!write("pauses",rest.length?rest:null))
+        return message("Draft could not be saved on this device. Copy your text before closing.");
+      previous=next||undefined;
+      refreshDrafts=true;
+      return true;
+    }
+    if (editable) main(row,leave?"Save & pause":"Save pause note",()=>{
       const note=P.text(fieldNote.value);
       if (!note) return message("Write one short line for when you return.",fieldNote);
-      const after=leave?()=>{
-        clearTimer(e);focusedTask=null;render();
-        (get("qc-resume")||get("heading")).focus();
-      }:null;
-      patch(e,{checkpoint:{note,at:Date.now()}},"Your place is saved.",after);
+      if (differs(draftList())) return message(changed);
+      patch(e,{checkpoint:{note,at:Date.now()}},"Your place is saved.",()=>{
+        const cleared=persist(null);
+        if (leave) {clearTimer(e);focusedTask=null;}
+        render();
+        if (!cleared) announce("Pause saved. Check Paused & parked for a remaining draft.");
+        (get("focus-task-heading")||get("qc-resume")||get("heading")).focus();
+      });
     },"pause-save");
-    if (saved) button(row,"Clear note",()=>removeCheckpoint(e));
+    const discard=button(row,"Discard draft",()=>{
+      if (persist(null)) {close();announce("Draft discarded. No task changed.");}
+    });
+    discard.hidden=!previous;
+    if (editable) fieldNote.oninput=()=>{
+      const note=fieldNote.value;
+      if (!persist(P.text(note) && note!==initial?note:null)) return;
+      discard.hidden=!previous;
+      notice.textContent="";
+      guidance.textContent=previous?"Draft saved on this device. Confirm to update your pause note.":"Your saved task is unchanged.";
+    };
+    if (saved && editable) button(row,"Clear note",()=>removeCheckpoint(e));
     fieldNote.focus();
   }
   function late(e) {
@@ -411,6 +480,9 @@ function createSupport(P) {
   function returns() {
     sheet("Paused & parked","Review only what you want. Each thought is already saved.",hub);
     if (quickDraft?.text) button(body,"Resume parked draft",()=>park(find(quickDraft.id)));
+    const drafts=draftItems();
+    if (drafts.length) section(body,"Unfinished pause notes");
+    for (const e of drafts) menu(body,label(e)+" · Draft",P.open(e)?"Finish editing":"Copy or discard",()=>pause(e,false));
     section(body,"Paused work");
     const paused=P.paused(entries);
     if (!paused.length) hint(body,"No saved pause notes.");

@@ -19,6 +19,7 @@ For example, save “Return the headphones” in Inbox. Add it to Today, estimat
 Open **Focus** on an Inbox or Short-term priority. **Mark done** stays a separate choice.
 
 - **Pause → Save & pause** keeps a line on the current task. **Resume** on Today goes back to it. If the task is no longer a priority, **Open task** shows the original without changing the three picks. See all pauses under **Plan my day → Paused & parked**. Clear a note in Focus or edit it from the task.
+- **Resume pause draft** recovers an unfinished edit after closing the app. Each task keeps a separate local draft. The previous confirmed note stays in place until you save. **Discard draft** leaves the task unchanged. If the task is already done, **Paused & parked** lets you copy the text. These drafts stay out of backups.
 - **Park a thought** uses its own draft. Save to Inbox or Ideas and return to the same task. Reviewing parked thoughts leaves the original entries in place.
 - **I’m stuck** offers a smaller action, a visible result, a missing dependency or a shorter time window. Try a first step or save it. For a short, vague Inbox entry, **Clarify** goes straight to the first step.
 - **Focus timer** reserves the last part of a session for wrapping up. Add five minutes, take a movement break, end the timer or save your place. The clock uses a stored end time and checks it when the app returns. The on-screen signal cannot wake a locked phone. Only one timer runs per app instance.

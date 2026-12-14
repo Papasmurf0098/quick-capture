@@ -454,3 +454,77 @@ test("repeated phrases within a single review are offered once",()=>{
   ui.tools();ui.press("Review this note");
   assert.equal(checks(ui.body,"Save this part").length,1);
 });
+
+test("an interrupted pause recovers on Today without changing the confirmed note or Inbox draft",async()=>{
+  const original=task({checkpoint:{note:"Original line",at:15}});
+  const saved=store([original]);
+  let ui=run([],{sharedStore:saved});
+  ui.app.jumpToCapture();ui.app.typeDraft("Remember the groceries");
+  ui.start();ui.app.click("Pause");ui.set("Where should you pick this up?","Look at line 23");
+  assert.deepEqual(ui.item(),original);
+  ui=run([],{sharedStore:saved});
+  assert.match(contents(ui.home),/Original line/);
+  button(ui.home,"Resume pause draft");
+  assert.equal(fields(ui.body,"Where should you pick this up?")[0].value,"Look at line 23");
+  ui.click("close");ui.app.exportEntries();
+  assert.deepEqual(JSON.parse(await ui.app.downloads[0].text()),[original]);
+  ui.plan("Paused & parked");ui.press("Write report · Draft");
+  ui.press("Save pause note");
+  assert.equal(ui.item().checkpoint.note,"Look at line 23");
+  assert.equal(ui.app.draft(),"Remember the groceries");
+  assert.doesNotMatch(contents(ui.home),/Resume pause draft/);
+});
+
+test("discarding one pause draft does not clear another or change either task",()=>{
+  const rows=[task(),row("b",{text:"Make lunch",plannedFor:today})];
+  const saved=store(rows);
+  let ui=run([],{sharedStore:saved});
+  for(const e of rows){
+    ui.app.entryNode("focus-today-"+e.id).onclick();
+    ui.app.click("Pause");ui.set("Where should you pick this up?",e.id+" note");
+    ui.click("close");ui.app.click("Back to Today");
+  }
+  ui=run([],{sharedStore:saved});
+  button(ui.home,"Pause drafts · 2");ui.press("Make lunch · Draft");ui.press("Discard draft");
+  button(ui.home,"Resume pause draft");
+  assert.equal(fields(ui.body,"Where should you pick this up?")[0].value,"a note");
+  assert.deepEqual(ui.app.stored(),rows);
+});
+
+test("a second pause editor cannot silently replace the newer draft",()=>{
+  const saved=store([task()]);
+  const one=run([],{sharedStore:saved}),two=run([],{sharedStore:saved});
+  for(const ui of [one,two]) {ui.start();ui.app.click("Pause");}
+  one.set("Where should you pick this up?","Newer draft");
+  two.set("Where should you pick this up?","Other tab");two.press("Save & pause");
+  assert.match(two.note(),/another tab/i);
+  assert.equal(fields(two.body,"Where should you pick this up?")[0].value,"Other tab");
+  const reopened=run([],{sharedStore:saved});
+  button(reopened.home,"Resume pause draft");
+  assert.equal(fields(reopened.body,"Where should you pick this up?")[0].value,"Newer draft");
+  assert.equal(reopened.item().checkpoint,undefined);
+});
+
+test("an interrupted note on a completed task stays available for copying without reopening it",()=>{
+  const saved=store([task()]);
+  let ui=run([],{sharedStore:saved});
+  ui.start();ui.app.click("Pause");ui.set("Where should you pick this up?","Almost there");
+  ui.click("close");ui.app.click("Mark done");
+  ui=run([],{sharedStore:saved});
+  ui.plan("Paused & parked");ui.press("Write report · Draft");
+  assert.equal(fields(ui.body,"Unfinished pause note")[0].value,"Almost there");
+  assert.equal(fields(ui.body,"Unfinished pause note")[0].readOnly,true);
+  ui.press("Discard draft");
+  assert.equal(ui.item().done,true);
+  assert.equal(ui.item().checkpoint,undefined);
+});
+
+test("a failed pause save preserves the draft through a reload",()=>{
+  const saved=store([task()]);
+  let ui=run([],{sharedStore:saved,failPrimary:true});
+  ui.start();ui.app.click("Pause");ui.set("Where should you pick this up?","Read the last paragraph");ui.press("Save & pause");
+  assert.match(ui.note(),/edits are still here/);
+  ui=run([],{sharedStore:saved});
+  button(ui.home,"Resume pause draft");ui.press("Save pause note");
+  assert.equal(ui.item().checkpoint.note,"Read the last paragraph");
+});

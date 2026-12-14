@@ -6,7 +6,7 @@ The [first release](https://github.com/Papasmurf0098/quick-capture/pull/1) inclu
 
 Each checked item below is included in the same commit as its code and tests. The commit history records each version. During development, use the latest commit on `codex/quick-capture-continuity`. After merge, use `main`.
 
-- [ ] Recover an unfinished pause note after closing the app, with a clear distinction between a draft and the last confirmed checkpoint. Protect edits made in another tab.
+- [x] Recover unfinished pause notes on Today and in Paused & parked. Keep drafts separate by task and check for competing edits. Five additional tests cover reload, export, multiple tasks, concurrent editors, completion and failed saves.
 - [ ] Use an upcoming departure or an explicit stop time to calculate a realistic work window. Keep missed closing times visible and out of recommendations.
 - [ ] Add a single-event calendar file option for a confirmed reminder. Keep the private label and the existing manual paths.
 - [ ] Verify the full suite in New York time and UTC and check the changed files against GitHub before merging.
