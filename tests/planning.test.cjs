@@ -142,3 +142,35 @@ test("Focus shows one linked or strong idea without changing the source",()=>{
   assert.equal(P.memory(query,[{...chance,done:true}],[]),null);
   assert.equal(chance.bucket,"ideas");
 });
+
+test("a stop time counts complete minutes only, across midnight, with a 24-hour cap",()=>{
+  const now=P.local(day,"23:50");
+  assert.equal(P.freeMinutes(P.local(nextDay,"00:05"),now),15);
+  assert.equal(P.freeMinutes(P.local(nextDay,"00:05"),new Date(+now+1000)),14);
+  assert.equal(P.freeMinutes(P.local(day,"23:40"),now),0);
+  assert.equal(P.freeMinutes(P.local("2026-12-11","10:00"),now),null);
+  assert.equal(P.freeMinutes(null,now),null);
+});
+
+test("the next departure deducts preparation, travel and spare time in order",()=>{
+  const event=(id,at,patch={})=>({id,kind:"date",due:day,departure:{at,prep:20,travel:25,buffer:10},...patch});
+  const list=[event("B","18:00"),event("A","16:00"),event("old","10:00"),event("done","13:00",{done:true}),
+    event("later","18:00",{due:nextDay}),event("bad","29:00"),task("other")];
+  const plans=P.departures(list,P.local(day,"12:00"),e=>e.due);
+  assert.deepEqual(plans.map(x=>x.event.id),["A","B"]);
+  assert.deepEqual(plans[0].times.prepare,P.local(day,"15:05"));
+  assert.deepEqual(plans[0].times.leave,P.local(day,"15:25"));
+  assert.equal(P.departures(list,P.local(day,"15:10"),e=>e.due)[0].event.id,"A");
+});
+
+test("What fits excludes a missed window and allows the full confirmed cost before closing",()=>{
+  const e=task("Desk",{due:nextDay,estimateMinutes:5,windowEnd:{day,time:"16:00",cost:30,due:nextDay}});
+  const long=task("Long",{...e,id:"Long",estimateMinutes:45});
+  const at=(time,free)=>P.gap([e,long],free,0,()=>false,P.local(day,time));
+  assert.deepEqual(at("15:00",25).tooLong,[e,long]);
+  assert.deepEqual(at("15:30",30).fits,[e]);
+  assert.deepEqual(at("15:30",60).conflicts,[long]);
+  assert.deepEqual(at("15:31",60).conflicts,[e,long]);
+  assert.deepEqual(at("16:00",60).fits,[]);
+  assert.equal(e.due,nextDay);
+});

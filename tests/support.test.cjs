@@ -528,3 +528,54 @@ test("a failed pause save preserves the draft through a reload",()=>{
   button(ui.home,"Resume pause draft");ui.press("Save pause note");
   assert.equal(ui.item().checkpoint.note,"Read the last paragraph");
 });
+
+test("the next saved appointment uses prep time, updates on return and cannot force a priority",()=>{
+  const now=[2026,11,9,14,47];
+  const date=row("shift",{bucket:"short",kind:"date",due:today,departure:{at:"16:00",travel:25,buffer:10,prep:20}});
+  const rows=[task({estimateMinutes:10}),date];
+  const ui=run(rows,{now});
+  ui.click("fit");
+  assert.match(contents(ui.body),/Before shift/);
+  ui.set("Time available","event-0");ui.set("Wrap-up minutes",5);
+  assert.match(contents(ui.body),/18 min free − 5 min to finish = 13 usable minutes/);
+  assert.match(contents(ui.body),/Try first Write report/);
+  now[4]=55;ui.app.resume("focus");
+  assert.match(contents(ui.body),/5 usable minutes/);
+  assert.doesNotMatch(contents(ui.body),/Try first/);
+  now[3]=15;now[4]=6;ui.app.resume("focus");
+  assert.match(contents(ui.body),/time to get ready/i);
+  assert.doesNotMatch(contents(ui.body),/Try first/);
+  assert.deepEqual(ui.app.stored(),rows);
+});
+
+test("a manual stop time permits tomorrow and offers a minutes override",()=>{
+  const ui=run([task({estimateMinutes:5})],{now:[2026,11,9,23,55]});
+  ui.plan("What fits?");ui.set("Time available","until");
+  ui.set("Stop at","00:08");
+  assert.match(contents(ui.body),/stop time has passed/i);
+  ui.set("Stop day","2026-12-10");
+  assert.match(contents(ui.body),/13 min free/);
+  ui.press("20 min");
+  assert.equal(fields(ui.body,"Time available")[0].value,"minutes");
+  assert.match(contents(ui.body),/20 min free/);
+});
+
+test("a closed office is a review link, never a recommendation even with a later deadline",()=>{
+  const e=task({estimateMinutes:5,due:"2026-12-13",windowEnd:{day:today,time:"11:00",cost:15,due:"2026-12-13"}});
+  const ui=run([e]);
+  ui.click("fit");
+  assert.match(contents(ui.body),/Window closed/);
+  assert.doesNotMatch(contents(ui.body),/Try first/);
+  ui.press("Review window · Write report");
+  assert.equal(ui.get("title").textContent,"Last chance to act");
+  assert.deepEqual(ui.item(),e);
+});
+
+test("a closing window with a longer cost explains the actual allowance in matches",()=>{
+  const e=task({estimateMinutes:5,due:today,windowEnd:{day:today,time:"18:00",cost:15,due:today}});
+  const ui=run([e]);
+  ui.click("fit");
+  assert.match(contents(ui.body),/1 too long/);
+  ui.press("20 min");
+  assert.match(contents(ui.body),/15 min including the closing window allowance/);
+});

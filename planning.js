@@ -48,16 +48,36 @@ const Planning = (() => {
     if (now < times.arrive) return ["Arrive by",times.arrive];
     return ["Scheduled arrival",times.arrive];
   }
-  function gap(items, available, buffer, blocked) {
+  function freeMinutes(stop,now) {
+    if (!(stop instanceof Date) || !(now instanceof Date)) return null;
+    const delta=stop-now;
+    return Number.isFinite(delta) && delta<=86400000 ? Math.max(0,Math.floor(delta/60000)) : null;
+  }
+  function departures(entries,now,dayFor) {
+    const plans=[];
+    for (const event of entries) {
+      if (event.kind!=="date" || event.done || !event.departure) continue;
+      const times=trip(dayFor(event),event.departure);
+      if (times && times.arrive>now && freeMinutes(times.prepare,now)!==null) plans.push({event,times});
+    }
+    return plans.sort((a,b)=>a.times.prepare-b.times.prepare);
+  }
+  function allowance(e) {
+    if (!minutes(e.estimateMinutes,1)) return null;
+    return opportunity(e) ? Math.max(e.estimateMinutes,e.windowEnd.cost) : e.estimateMinutes;
+  }
+  function gap(items, available, buffer, blocked, now=new Date()) {
     if (!minutes(available,1) || !minutes(buffer) || buffer > available) return null;
-    const room = available-buffer, fits=[], unknown=[], tooLong=[], held=[];
+    const room = available-buffer, fits=[], unknown=[], tooLong=[], held=[], conflicts=[];
     for (const e of items.filter(open)) {
-      if (waiting(e) || blocked(e)) held.push(e);
-      else if (!minutes(e.estimateMinutes,1)) unknown.push(e);
-      else if (e.estimateMinutes>room) tooLong.push(e);
+      const window=opportunity(e), cost=allowance(e);
+      if (e.due && e.windowEnd && (!window || now>window.start || window.end-now<cost*60000)) conflicts.push(e);
+      else if (waiting(e) || blocked(e)) held.push(e);
+      else if (!cost) unknown.push(e);
+      else if (cost>room) tooLong.push(e);
       else fits.push(e);
     }
-    return {room,fits,unknown,tooLong,held};
+    return {room,fits,unknown,tooLong,held,conflicts};
   }
   function graph(entries) {
     const index = new Map(entries.map(e=>[e.id,e]));
@@ -171,6 +191,6 @@ const Planning = (() => {
     return best;
   }
   return {text,task,open,minutes,local,checkpoint,paused,waiting,opportunity,trip,nextTransition,
-    gap,graph,series,history,interval,trialLog,segments,fromModel,memory};
+    freeMinutes,departures,allowance,gap,graph,series,history,interval,trialLog,segments,fromModel,memory};
 })();
 if (typeof module!=="undefined") module.exports=Planning;

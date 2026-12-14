@@ -24,7 +24,7 @@ function createSupport(P) {
   let timerTimeout, lastPhase, localTimer=read("timer"), quickDraft=read("park");
   let remembered=read("last"), trial=read("trial");
   let revision=entries, currentPage=0, parkedDraftDirty=false;
-  let draftBar, refreshDrafts=false;
+  let draftBar, refreshDrafts=false, refreshFit=null;
   const create = (tag,cls,content) => {
     const el=make(tag,content);
     el.className=cls;
@@ -89,6 +89,7 @@ function createSupport(P) {
     return false;
   }
   function close(returnFocus=true) {
+    refreshFit=null;
     const focus=origin;
     if (box.open) box.close();
     body.replaceChildren();
@@ -103,6 +104,7 @@ function createSupport(P) {
     }
   }
   function sheet(name,info,back) {
+    refreshFit=null;
     currentPage++;
     if (!box.open) {
       origin=document.activeElement;
@@ -597,6 +599,15 @@ function createSupport(P) {
 
   function fit(single) {
     sheet("What fits?","Choose a window. Tasks stay in your chosen order.",single?()=>stuck(single):hub);
+    const plans=P.departures(entries,new Date(),e=>shownDate(e));
+    const mode=select(body,"Time available",[
+      ["minutes","Enter minutes"],["until","Stop at a specific time"],
+      ...plans.map(({event,times},i)=>["event-"+i,"Before "+label(event)+" · "+fmt(times.prepare)])
+    ],"minutes");
+    const deadline=add(body,"div","qc-pair");
+    const day=field(deadline,"Stop day","date",dayKey());
+    const time=field(deadline,"Stop at","time","");
+    const reason=hint(body,"");
     const grid=add(body,"div","qc-pair");
     const available=field(grid,"Free minutes","number",15,1440);
     const buffer=field(grid,"Wrap-up minutes","number",2,1440);
@@ -604,13 +615,36 @@ function createSupport(P) {
     const results=add(body,"div","qc-results");
     results.setAttribute("aria-live","polite");
     const choices=actions(body);
+    const clockMatters=()=>mode.value!=="minutes" || entries.some(e=>P.open(e) && e.windowEnd);
+    let previousMinute;
     const show=()=>{
+      if (!box.open) return;
+      const now=new Date();
+      notice.textContent="";
+      // The remaining whole-minute count changes immediately after a wall minute.
+      previousMinute=Math.floor((+now-1)/60000);
       results.replaceChildren();
+      const manual=mode.value==="minutes",stopAt=mode.value==="until";
+      const plan=plans.find((_,i)=>mode.value==="event-"+i);
+      deadline.hidden=!stopAt;
+      available.disabled=!manual;
+      reason.hidden=manual;
+      if (!manual) {
+        const stop=plan?.times.prepare || P.local(day.value,time.value);
+        const count=P.freeMinutes(stop,now);
+        available.value=count===null?"":String(count);
+        reason.textContent=plan?"Get ready · "+fmt(stop)+" · Leave · "+fmt(plan.times.leave)+" · Arrive · "+fmt(plan.times.arrive):
+          "Choose a stop time within the next 24 hours. Only whole minutes count.";
+        if (count===null) return hint(results,"Choose a valid date and time within the next 24 hours.");
+        if (!count) return hint(results,stop>now?"Less than one full minute remains.":plan?
+          "It’s time to get ready or check your departure plan.":"This stop time has passed. Choose a later time.");
+        if (numeric(buffer)>=count) return hint(results,"The remaining "+count+" min are reserved for wrapping up.");
+      }
       const items=single?[single]:prioritiesOn(dayKey());
       if (also.checked) for (const e of entries) {
         if (P.open(e) && !reviewWaiting(e) && !items.includes(e) && !isPriorityOn(e,dayKey())) items.push(e);
       }
-      const r=P.gap(items,Number(available.value),buffer.value===""?-1:Number(buffer.value),e=>!!links.state(e));
+      const r=P.gap(items,numeric(available),numeric(buffer),e=>!!links.state(e),now);
       if (!r) return hint(results,"Use whole minutes. Your buffer cannot exceed the available time.");
       callout(results,available.value+" min free − "+buffer.value+" min to finish = "+r.room+" usable minutes");
       const counts=r.unknown.length+" unestimated · "+r.tooLong.length+" too long · "+r.held.length+" waiting or blocked";
@@ -620,11 +654,24 @@ function createSupport(P) {
         for (const e of urgent) itemButton(body,e,humanDate(e.due));
       });
       hint(results,counts);
+      for (const e of r.conflicts) {
+        const window=P.opportunity(e);
+        const why=window && now<=window.start?"The estimate exceeds the time before closing.":timeText(e);
+        menu(results,"Review window · "+label(e),why,()=>opportunity(e));
+      }
       if (r.fits.length) {
         section(results,"Try first");
         for (const [i,e] of r.fits.entries()) {
           if (i===1) section(results,"Other options");
-          itemButton(results,e,readableMinutes(e.estimateMinutes)+(isPriorityOn(e,dayKey())?" · On Today":" · Open original"));
+          const cost=P.allowance(e);
+          const duration=readableMinutes(cost)+(cost>e.estimateMinutes?" including the closing window allowance":"");
+          menu(results,label(e),duration+(isPriorityOn(e,dayKey())?" · On Today":" · Open original"),()=>{
+            if (!fresh()) return;
+            if (clockMatters() && previousMinute!==Math.floor((Date.now()-1)/60000)) {
+              show();return message("Time changed. Check the updated matches.");
+            }
+            openItem(e);
+          });
         }
       } else {
         hint(results,"Nothing fits yet. Leave this time free, adjust the minutes or try one small step.");
@@ -632,9 +679,23 @@ function createSupport(P) {
         if (e) menu(results,"Start smaller",label(e),()=>tiny(e));
       }
     };
-    for (const n of [5,10,20,30]) button(choices,n+" min",()=>{available.value=String(n);show();});
-    available.oninput=buffer.oninput=also.onchange=show;
+    for (const n of [5,10,20,30]) button(choices,n+" min",()=>{mode.value="minutes";available.value=String(n);show();});
+    mode.onchange=()=>{
+      if (mode.value==="minutes") available.value="15";
+      show();
+    };
+    available.oninput=buffer.oninput=day.oninput=time.oninput=also.onchange=show;
+    refreshFit=()=>{
+      if (openedDay!==dayKey() || revision!==entries) {
+        results.replaceChildren();
+        hint(results,"The day or list changed. Reopen What fits? to update your options.");
+        refreshFit=null;
+        return;
+      }
+      if (previousMinute!==Math.floor((Date.now()-1)/60000) && clockMatters()) show();
+    };
     show();
+    tick();
   }
   const numeric = input => input.value===""?NaN:Number(input.value);
   function opportunity(e) {
@@ -816,6 +877,7 @@ function createSupport(P) {
   function tick() {
     if (timerTimeout) clearTimeout(timerTimeout);
     if (document.hidden) return;
+    refreshFit?.();
     for (const [node,e] of stamps) {
       const now=timeText(e);
       if (node.textContent!==now) node.textContent=now;
@@ -835,7 +897,7 @@ function createSupport(P) {
       }
       timerPanel.remaining.textContent=pref("noClock")?"":" · "+Math.floor(state.left/60)+":"+String(state.left%60).padStart(2,"0");
     }
-    if (state?.left || stamps.length) timerTimeout=setTimeout(tick,state?.left?1000:30000);
+    if (state?.left || stamps.length || refreshFit) timerTimeout=setTimeout(tick,state?.left?1000:refreshFit?5000:30000);
   }
 
   function stats(e) {
