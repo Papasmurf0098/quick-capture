@@ -24,6 +24,7 @@ function createSupport(P) {
   let timerTimeout, lastPhase, localTimer=read("timer"), quickDraft=read("park");
   let remembered=read("last"), trial=read("trial");
   let revision=entries, currentPage=0, parkedDraftDirty=false;
+  let draftBar, refreshDrafts=false, refreshFit=null;
   const create = (tag,cls,content) => {
     const el=make(tag,content);
     el.className=cls;
@@ -88,11 +89,13 @@ function createSupport(P) {
     return false;
   }
   function close(returnFocus=true) {
+    refreshFit=null;
     const focus=origin;
     if (box.open) box.close();
     body.replaceChildren();
     notice.textContent="";
     currentPage++;
+    if (refreshDrafts && view==="today" && !focusedTask) showDrafts(get("qc-home"));
     if (returnFocus) {
       const target=focus?.isConnected ? focus : (focus?.id && get(focus.id)) || get("focus-task-heading") || get("heading");
       const collapsed=target?.closest?.("details:not([open])");
@@ -101,6 +104,7 @@ function createSupport(P) {
     }
   }
   function sheet(name,info,back) {
+    refreshFit=null;
     currentPage++;
     if (!box.open) {
       origin=document.activeElement;
@@ -170,6 +174,7 @@ function createSupport(P) {
     }
     const root=get("qc-home");
     root.replaceChildren();
+    draftBar=null;
     root.hidden=true;
     get("qc-controls").hidden=view!=="today";
     get("qc-quiet").textContent=quiet()?"Show counts":"Quiet view";
@@ -278,7 +283,7 @@ function createSupport(P) {
       .map(x=>[x,P.trip(shownDate(x,today),x.departure)])
       .filter(([,trip])=>trip && dayKey(trip.prepare)<=today);
     for (const [event] of upcoming) menu(root,label(event),"Preparation starts today or earlier · View departure",()=>departure(event));
-    root.hidden=!root.childNodes.length;
+    showDrafts(root);
   }
   function restart() {
     sheet("Fresh start","Pick one thing. Everything else stays where you left it.",hub);
@@ -334,25 +339,91 @@ function createSupport(P) {
   }
   function removeCheckpoint(e) {
     sheet("Clear pause note?",P.checkpoint(e)?.note);
+    if (draftFor(e)) hint(body,"This clears the saved pause. Your unfinished draft will still be available.");
     main(actions(body),"Clear note",()=>patch(e,{checkpoint:undefined},"Pause note cleared."));
   }
+  // A draft belongs to a specific creation of a task. Keep edits to separate
+  // tasks independent and never put unfinished text in the exported array.
+  function draftList() {
+    const data=read("pauses");
+    return Array.isArray(data)?data.filter(d=>typeof d?.id==="string" &&
+      Number.isFinite(d.created) && Number.isSafeInteger(d.at) && P.text(d.note)):[];
+  }
+  function draftFor(e,list=draftList()) {
+    return list.find(d=>d.id===e.id && d.created===e.created);
+  }
+  function draftItems() {
+    const byId=new Map(entries.map(e=>[e.id,e]));
+    return draftList().sort((a,b)=>b.at-a.at).flatMap(d=>{
+      const item=byId.get(d.id);
+      return item && item.created===d.created ? [item]:[];
+    });
+  }
+  function showDrafts(root) {
+    refreshDrafts=false;
+    draftBar?.remove();
+    const drafts=draftItems().filter(P.open);
+    if (drafts.length) {
+      draftBar=actions(root);
+      if (drafts.length===1) {
+        button(draftBar,"Resume pause draft",()=>pause(drafts[0],false),"qc-link","resume-draft");
+        hint(draftBar,label(drafts[0]));
+      } else button(draftBar,"Pause drafts · "+drafts.length,returns,"qc-link","resume-draft");
+    }
+    root.hidden=!root.childNodes.length;
+  }
   function pause(e,leave) {
-    sheet("Save my place",label(e));
+    const editable=P.open(e);
+    sheet(editable?"Save my place":"Pause draft",label(e));
     const saved=P.checkpoint(e);
-    const fieldNote=field(body,"Where should you pick this up?","textarea",saved?.note||firstStepText(e));
+    const initial=saved?.note||firstStepText(e);
+    let previous=draftFor(e);
+    const fieldNote=field(body,editable?"Where should you pick this up?":"Unfinished pause note","textarea",previous?.note||initial);
+    fieldNote.readOnly=!editable;
     fieldNote.placeholder="Compare take B at 02:14";
-    hint(body,"This note stays separate from your original first step.");
+    const guidance=hint(body,editable?"Unfinished edits stay on this device until you save or discard them.":
+      "This task is no longer open. Copy any text you want to keep before discarding the draft.");
+    if (saved && previous) callout(body,"Last saved · "+saved.note);
     const row=actions(body);
-    main(row,leave?"Save & pause":"Save pause note",()=>{
+    const changed="Another tab changed this draft. Copy your text and reopen the note.";
+    const differs=list=>JSON.stringify(draftFor(e,list))!==JSON.stringify(previous);
+    function persist(note) {
+      const list=draftList();
+      if (differs(list)) return message(changed);
+      if (!previous && !note) return true;
+      const rest=list.filter(d=>d.id!==e.id || d.created!==e.created);
+      const next=note?{id:e.id,created:e.created,note,at:Date.now()}:null;
+      if (next) rest.push(next);
+      if (!write("pauses",rest.length?rest:null))
+        return message("Draft could not be saved on this device. Copy your text before closing.");
+      previous=next||undefined;
+      refreshDrafts=true;
+      return true;
+    }
+    if (editable) main(row,leave?"Save & pause":"Save pause note",()=>{
       const note=P.text(fieldNote.value);
       if (!note) return message("Write one short line for when you return.",fieldNote);
-      const after=leave?()=>{
-        clearTimer(e);focusedTask=null;render();
-        (get("qc-resume")||get("heading")).focus();
-      }:null;
-      patch(e,{checkpoint:{note,at:Date.now()}},"Your place is saved.",after);
+      if (differs(draftList())) return message(changed);
+      patch(e,{checkpoint:{note,at:Date.now()}},"Your place is saved.",()=>{
+        const cleared=persist(null);
+        if (leave) {clearTimer(e);focusedTask=null;}
+        render();
+        if (!cleared) announce("Pause saved. Check Paused & parked for a remaining draft.");
+        (get("focus-task-heading")||get("qc-resume")||get("heading")).focus();
+      });
     },"pause-save");
-    if (saved) button(row,"Clear note",()=>removeCheckpoint(e));
+    const discard=button(row,"Discard draft",()=>{
+      if (persist(null)) {close();announce("Draft discarded. No task changed.");}
+    });
+    discard.hidden=!previous;
+    if (editable) fieldNote.oninput=()=>{
+      const note=fieldNote.value;
+      if (!persist(P.text(note) && note!==initial?note:null)) return;
+      discard.hidden=!previous;
+      notice.textContent="";
+      guidance.textContent=previous?"Draft saved on this device. Confirm to update your pause note.":"Your saved task is unchanged.";
+    };
+    if (saved && editable) button(row,"Clear note",()=>removeCheckpoint(e));
     fieldNote.focus();
   }
   function late(e) {
@@ -411,6 +482,9 @@ function createSupport(P) {
   function returns() {
     sheet("Paused & parked","Review only what you want. Each thought is already saved.",hub);
     if (quickDraft?.text) button(body,"Resume parked draft",()=>park(find(quickDraft.id)));
+    const drafts=draftItems();
+    if (drafts.length) section(body,"Unfinished pause notes");
+    for (const e of drafts) menu(body,label(e)+" · Draft",P.open(e)?"Finish editing":"Copy or discard",()=>pause(e,false));
     section(body,"Paused work");
     const paused=P.paused(entries);
     if (!paused.length) hint(body,"No saved pause notes.");
@@ -525,6 +599,15 @@ function createSupport(P) {
 
   function fit(single) {
     sheet("What fits?","Choose a window. Tasks stay in your chosen order.",single?()=>stuck(single):hub);
+    const plans=P.departures(entries,new Date(),e=>shownDate(e));
+    const mode=select(body,"Time available",[
+      ["minutes","Enter minutes"],["until","Stop at a specific time"],
+      ...plans.map(({event,times},i)=>["event-"+i,"Before "+label(event)+" · "+fmt(times.prepare)])
+    ],"minutes");
+    const deadline=add(body,"div","qc-pair");
+    const day=field(deadline,"Stop day","date",dayKey());
+    const time=field(deadline,"Stop at","time","");
+    const reason=hint(body,"");
     const grid=add(body,"div","qc-pair");
     const available=field(grid,"Free minutes","number",15,1440);
     const buffer=field(grid,"Wrap-up minutes","number",2,1440);
@@ -532,13 +615,36 @@ function createSupport(P) {
     const results=add(body,"div","qc-results");
     results.setAttribute("aria-live","polite");
     const choices=actions(body);
+    const clockMatters=()=>mode.value!=="minutes" || entries.some(e=>P.open(e) && e.windowEnd);
+    let previousMinute;
     const show=()=>{
+      if (!box.open) return;
+      const now=new Date();
+      notice.textContent="";
+      // The remaining whole-minute count changes immediately after a wall minute.
+      previousMinute=Math.floor((+now-1)/60000);
       results.replaceChildren();
+      const manual=mode.value==="minutes",stopAt=mode.value==="until";
+      const plan=plans.find((_,i)=>mode.value==="event-"+i);
+      deadline.hidden=!stopAt;
+      available.disabled=!manual;
+      reason.hidden=manual;
+      if (!manual) {
+        const stop=plan?.times.prepare || P.local(day.value,time.value);
+        const count=P.freeMinutes(stop,now);
+        available.value=count===null?"":String(count);
+        reason.textContent=plan?"Get ready · "+fmt(stop)+" · Leave · "+fmt(plan.times.leave)+" · Arrive · "+fmt(plan.times.arrive):
+          "Choose a stop time within the next 24 hours. Only whole minutes count.";
+        if (count===null) return hint(results,"Choose a valid date and time within the next 24 hours.");
+        if (!count) return hint(results,stop>now?"Less than one full minute remains.":plan?
+          "It’s time to get ready or check your departure plan.":"This stop time has passed. Choose a later time.");
+        if (numeric(buffer)>=count) return hint(results,"The remaining "+count+" min are reserved for wrapping up.");
+      }
       const items=single?[single]:prioritiesOn(dayKey());
       if (also.checked) for (const e of entries) {
         if (P.open(e) && !reviewWaiting(e) && !items.includes(e) && !isPriorityOn(e,dayKey())) items.push(e);
       }
-      const r=P.gap(items,Number(available.value),buffer.value===""?-1:Number(buffer.value),e=>!!links.state(e));
+      const r=P.gap(items,numeric(available),numeric(buffer),e=>!!links.state(e),now);
       if (!r) return hint(results,"Use whole minutes. Your buffer cannot exceed the available time.");
       callout(results,available.value+" min free − "+buffer.value+" min to finish = "+r.room+" usable minutes");
       const counts=r.unknown.length+" unestimated · "+r.tooLong.length+" too long · "+r.held.length+" waiting or blocked";
@@ -548,11 +654,24 @@ function createSupport(P) {
         for (const e of urgent) itemButton(body,e,humanDate(e.due));
       });
       hint(results,counts);
+      for (const e of r.conflicts) {
+        const window=P.opportunity(e);
+        const why=window && now<=window.start?"The estimate exceeds the time before closing.":timeText(e);
+        menu(results,"Review window · "+label(e),why,()=>opportunity(e));
+      }
       if (r.fits.length) {
         section(results,"Try first");
         for (const [i,e] of r.fits.entries()) {
           if (i===1) section(results,"Other options");
-          itemButton(results,e,readableMinutes(e.estimateMinutes)+(isPriorityOn(e,dayKey())?" · On Today":" · Open original"));
+          const cost=P.allowance(e);
+          const duration=readableMinutes(cost)+(cost>e.estimateMinutes?" including the closing window allowance":"");
+          menu(results,label(e),duration+(isPriorityOn(e,dayKey())?" · On Today":" · Open original"),()=>{
+            if (!fresh()) return;
+            if (clockMatters() && previousMinute!==Math.floor((Date.now()-1)/60000)) {
+              show();return message("Time changed. Check the updated matches.");
+            }
+            openItem(e);
+          });
         }
       } else {
         hint(results,"Nothing fits yet. Leave this time free, adjust the minutes or try one small step.");
@@ -560,9 +679,23 @@ function createSupport(P) {
         if (e) menu(results,"Start smaller",label(e),()=>tiny(e));
       }
     };
-    for (const n of [5,10,20,30]) button(choices,n+" min",()=>{available.value=String(n);show();});
-    available.oninput=buffer.oninput=also.onchange=show;
+    for (const n of [5,10,20,30]) button(choices,n+" min",()=>{mode.value="minutes";available.value=String(n);show();});
+    mode.onchange=()=>{
+      if (mode.value==="minutes") available.value="15";
+      show();
+    };
+    available.oninput=buffer.oninput=day.oninput=time.oninput=also.onchange=show;
+    refreshFit=()=>{
+      if (openedDay!==dayKey() || revision!==entries) {
+        results.replaceChildren();
+        hint(results,"The day or list changed. Reopen What fits? to update your options.");
+        refreshFit=null;
+        return;
+      }
+      if (previousMinute!==Math.floor((Date.now()-1)/60000) && clockMatters()) show();
+    };
     show();
+    tick();
   }
   const numeric = input => input.value===""?NaN:Number(input.value);
   function opportunity(e) {
@@ -663,14 +796,28 @@ function createSupport(P) {
   }
   function reminder(e) {
     sheet("Make a reminder",label(e),taskMenu(e));
-    const when=e.kind==="date" ? P.trip(shownDate(e),e.departure)?.prepare : P.opportunity(e)?.start;
+    const trip=e.kind==="date" && P.trip(shownDate(e),e.departure);
+    const window=P.opportunity(e),waiting=P.waiting(e);
+    const steps=trip?[["Get ready",trip.prepare],["Leave by",trip.leave],["Arrive",trip.arrive]]:
+      window?[["Start by",window.start],["Closes",window.end]]:[];
+    const future=steps.filter(([,at])=>at>new Date());
+    const when=future[0]?.[1];
+    const presets=actions(body);
     const date=field(body,"Day","date",when?dayKey(when):shownDate(e)||dayKey());
     const time=field(body,"Time","time",when?clockOf(when):"");
+    for (const [caption,at] of future) button(presets,caption+" · "+clockOf(at),()=>{
+      date.value=dayKey(at);time.value=clockOf(at);refresh();
+    },"qc-link");
+    if (waiting) button(presets,"Use check-in day",()=>{
+      date.value=waiting.day;time.value="";refresh();time.focus();
+    },"qc-link");
+    presets.hidden=!presets.childNodes.length;
     const name=field(body,"Reminder label","text",label(e),120);
     const secret=check(body,"Use a private label instead",false);
     const preview=field(body,"Text to copy","textarea","");
     preview.readOnly=true;
     const row=actions(body);
+    const approvedLabel=()=>secret.checked?"Check Quick Capture":name.value.trim();
     const copyBtn=main(row,"Copy reminder",async()=>{
       if (!fresh() || !refresh()) return;
       const value=preview.value, page=currentPage;
@@ -679,6 +826,22 @@ function createSupport(P) {
       message(copied?"Copied. Paste into Reminders and verify the date and time.":"Select and copy the preview manually.");
       if (copied) launch.hidden=false;
     },"copy-reminder");
+    // No task ID or link in the file. Repeated clicks on the same preview reuse its UID.
+    let exportedValue, exportId;
+    const calendar=button(row,"Download calendar file",()=>{
+      if (!fresh() || !refresh()) return;
+      const when=P.local(date.value,time.value);
+      if (preview.value!==exportedValue) {exportedValue=preview.value;exportId=newId();}
+      try {
+        const file=P.calendarEvent(approvedLabel(),when,new Date(),exportId);
+        if (!file) return message("Check the label and choose a future time.");
+        download(file,"text/calendar;charset=utf-8","quick-capture-reminder.ics");
+        message("Download requested. Import the file once, then verify the alert in your calendar.");
+      } catch {
+        message("Couldn’t create the calendar file. You can still copy the reminder.");
+      }
+    },"","calendar");
+    hint(body,"The .ics file requests one five-minute event marked free, with an alert at its start. Open the file in your calendar and confirm the alert. Calendar settings may change or omit it.");
     const more=add(body,"details","qc-remember");
     add(more,"summary","","Use Apple Shortcuts");
     hint(more,"Create a shortcut called Quick Capture Reminder that accepts clipboard text, asks you to confirm the alert date and adds a reminder. Copy the preview first. Only run a shortcut you trust.");
@@ -689,10 +852,10 @@ function createSupport(P) {
     function refresh() {
       launch.hidden=true;
       const d=P.local(date.value,time.value);
-      const nameText=secret.checked?"Check Quick Capture":name.value.trim();
+      const nameText=approvedLabel();
       const ok=d && d>new Date() && nameText;
       preview.value=ok?nameText+"\n"+date.value+" "+time.value+" (local)":"";
-      name.disabled=secret.checked;copyBtn.disabled=!ok;
+      name.disabled=secret.checked;copyBtn.disabled=calendar.disabled=!ok;
       notice.textContent=ok?"":"Choose a future time and a label.";
       return !!ok;
     }
@@ -744,6 +907,7 @@ function createSupport(P) {
   function tick() {
     if (timerTimeout) clearTimeout(timerTimeout);
     if (document.hidden) return;
+    refreshFit?.();
     for (const [node,e] of stamps) {
       const now=timeText(e);
       if (node.textContent!==now) node.textContent=now;
@@ -763,7 +927,7 @@ function createSupport(P) {
       }
       timerPanel.remaining.textContent=pref("noClock")?"":" · "+Math.floor(state.left/60)+":"+String(state.left%60).padStart(2,"0");
     }
-    if (state?.left || stamps.length) timerTimeout=setTimeout(tick,state?.left?1000:30000);
+    if (state?.left || stamps.length || refreshFit) timerTimeout=setTimeout(tick,state?.left?1000:refreshFit?5000:30000);
   }
 
   function stats(e) {

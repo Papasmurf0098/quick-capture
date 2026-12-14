@@ -454,3 +454,180 @@ test("repeated phrases within a single review are offered once",()=>{
   ui.tools();ui.press("Review this note");
   assert.equal(checks(ui.body,"Save this part").length,1);
 });
+
+test("an interrupted pause recovers on Today without changing the confirmed note or Inbox draft",async()=>{
+  const original=task({checkpoint:{note:"Original line",at:15}});
+  const saved=store([original]);
+  let ui=run([],{sharedStore:saved});
+  ui.app.jumpToCapture();ui.app.typeDraft("Remember the groceries");
+  ui.start();ui.app.click("Pause");ui.set("Where should you pick this up?","Look at line 23");
+  assert.deepEqual(ui.item(),original);
+  ui=run([],{sharedStore:saved});
+  assert.match(contents(ui.home),/Original line/);
+  button(ui.home,"Resume pause draft");
+  assert.equal(fields(ui.body,"Where should you pick this up?")[0].value,"Look at line 23");
+  ui.click("close");ui.app.exportEntries();
+  assert.deepEqual(JSON.parse(await ui.app.downloads[0].text()),[original]);
+  ui.plan("Paused & parked");ui.press("Write report · Draft");
+  ui.press("Save pause note");
+  assert.equal(ui.item().checkpoint.note,"Look at line 23");
+  assert.equal(ui.app.draft(),"Remember the groceries");
+  assert.doesNotMatch(contents(ui.home),/Resume pause draft/);
+});
+
+test("discarding one pause draft does not clear another or change either task",()=>{
+  const rows=[task(),row("b",{text:"Make lunch",plannedFor:today})];
+  const saved=store(rows);
+  let ui=run([],{sharedStore:saved});
+  for(const e of rows){
+    ui.app.entryNode("focus-today-"+e.id).onclick();
+    ui.app.click("Pause");ui.set("Where should you pick this up?",e.id+" note");
+    ui.click("close");ui.app.click("Back to Today");
+  }
+  ui=run([],{sharedStore:saved});
+  button(ui.home,"Pause drafts · 2");ui.press("Make lunch · Draft");ui.press("Discard draft");
+  button(ui.home,"Resume pause draft");
+  assert.equal(fields(ui.body,"Where should you pick this up?")[0].value,"a note");
+  assert.deepEqual(ui.app.stored(),rows);
+});
+
+test("a second pause editor cannot silently replace the newer draft",()=>{
+  const saved=store([task()]);
+  const one=run([],{sharedStore:saved}),two=run([],{sharedStore:saved});
+  for(const ui of [one,two]) {ui.start();ui.app.click("Pause");}
+  one.set("Where should you pick this up?","Newer draft");
+  two.set("Where should you pick this up?","Other tab");two.press("Save & pause");
+  assert.match(two.note(),/another tab/i);
+  assert.equal(fields(two.body,"Where should you pick this up?")[0].value,"Other tab");
+  const reopened=run([],{sharedStore:saved});
+  button(reopened.home,"Resume pause draft");
+  assert.equal(fields(reopened.body,"Where should you pick this up?")[0].value,"Newer draft");
+  assert.equal(reopened.item().checkpoint,undefined);
+});
+
+test("an interrupted note on a completed task stays available for copying without reopening it",()=>{
+  const saved=store([task()]);
+  let ui=run([],{sharedStore:saved});
+  ui.start();ui.app.click("Pause");ui.set("Where should you pick this up?","Almost there");
+  ui.click("close");ui.app.click("Mark done");
+  ui=run([],{sharedStore:saved});
+  ui.plan("Paused & parked");ui.press("Write report · Draft");
+  assert.equal(fields(ui.body,"Unfinished pause note")[0].value,"Almost there");
+  assert.equal(fields(ui.body,"Unfinished pause note")[0].readOnly,true);
+  ui.press("Discard draft");
+  assert.equal(ui.item().done,true);
+  assert.equal(ui.item().checkpoint,undefined);
+});
+
+test("a failed pause save preserves the draft through a reload",()=>{
+  const saved=store([task()]);
+  let ui=run([],{sharedStore:saved,failPrimary:true});
+  ui.start();ui.app.click("Pause");ui.set("Where should you pick this up?","Read the last paragraph");ui.press("Save & pause");
+  assert.match(ui.note(),/edits are still here/);
+  ui=run([],{sharedStore:saved});
+  button(ui.home,"Resume pause draft");ui.press("Save pause note");
+  assert.equal(ui.item().checkpoint.note,"Read the last paragraph");
+});
+
+test("the next saved appointment uses prep time, updates on return and cannot force a priority",()=>{
+  const now=[2026,11,9,14,47];
+  const date=row("shift",{bucket:"short",kind:"date",due:today,departure:{at:"16:00",travel:25,buffer:10,prep:20}});
+  const rows=[task({estimateMinutes:10}),date];
+  const ui=run(rows,{now});
+  ui.click("fit");
+  assert.match(contents(ui.body),/Before shift/);
+  ui.set("Time available","event-0");ui.set("Wrap-up minutes",5);
+  assert.match(contents(ui.body),/18 min free − 5 min to finish = 13 usable minutes/);
+  assert.match(contents(ui.body),/Try first Write report/);
+  now[4]=55;ui.app.resume("focus");
+  assert.match(contents(ui.body),/5 usable minutes/);
+  assert.doesNotMatch(contents(ui.body),/Try first/);
+  now[3]=15;now[4]=6;ui.app.resume("focus");
+  assert.match(contents(ui.body),/time to get ready/i);
+  assert.doesNotMatch(contents(ui.body),/Try first/);
+  assert.deepEqual(ui.app.stored(),rows);
+});
+
+test("a manual stop time permits tomorrow and offers a minutes override",()=>{
+  const ui=run([task({estimateMinutes:5})],{now:[2026,11,9,23,55]});
+  ui.plan("What fits?");ui.set("Time available","until");
+  ui.set("Stop at","00:08");
+  assert.match(contents(ui.body),/stop time has passed/i);
+  ui.set("Stop day","2026-12-10");
+  assert.match(contents(ui.body),/13 min free/);
+  ui.press("20 min");
+  assert.equal(fields(ui.body,"Time available")[0].value,"minutes");
+  assert.match(contents(ui.body),/20 min free/);
+});
+
+test("a closed office is a review link, never a recommendation even with a later deadline",()=>{
+  const e=task({estimateMinutes:5,due:"2026-12-13",windowEnd:{day:today,time:"11:00",cost:15,due:"2026-12-13"}});
+  const ui=run([e]);
+  ui.click("fit");
+  assert.match(contents(ui.body),/Window closed/);
+  assert.doesNotMatch(contents(ui.body),/Try first/);
+  ui.press("Review window · Write report");
+  assert.equal(ui.get("title").textContent,"Last chance to act");
+  assert.deepEqual(ui.item(),e);
+});
+
+test("a closing window with a longer cost explains the actual allowance in matches",()=>{
+  const e=task({estimateMinutes:5,due:today,windowEnd:{day:today,time:"18:00",cost:15,due:today}});
+  const ui=run([e]);
+  ui.click("fit");
+  assert.match(contents(ui.body),/1 too long/);
+  ui.press("20 min");
+  assert.match(contents(ui.body),/15 min including the closing window allowance/);
+});
+
+test("a private calendar reminder only exports the chosen time and a generic label",async()=>{
+  const rows=[task({text:"Private task title",firstStep:"Private first step",checkpoint:{note:"Private checkpoint",at:0}})];
+  const ui=run(rows);
+  ui.tools();ui.press("Make a reminder");
+  assert.ok(ui.get("calendar").disabled);
+  ui.set("Day",today);ui.set("Time","15:05");ui.check("Use a private label instead");
+  assert.equal(ui.app.downloads.length,0);
+  ui.press("Download calendar file");
+  assert.equal(ui.app.downloads.length,1);
+  assert.match(ui.app.downloads[0].type,/^text\/calendar/);
+  const data=await ui.app.downloads[0].text();
+  assert.match(data,/SUMMARY:Check Quick Capture\r\n/);
+  assert.doesNotMatch(data,/Private (task|first|checkpoint)/);
+  const expected=new Date(2026,11,9,15,5).toISOString().replace(/[-:]/g,"").replace(".000","");
+  assert.ok(data.includes("DTSTART:"+expected));
+  assert.match(ui.note(),/verify the alert/);
+  assert.equal(ui.app.writes.length,0);
+  assert.deepEqual(ui.app.stored(),rows);
+});
+
+test("a calendar export rechecks the clock before creating a file",()=>{
+  const now=[2026,11,9,12,0],ui=run([task()],{now});
+  ui.tools();ui.press("Make a reminder");
+  ui.set("Day",today);ui.set("Time","12:05");
+  now[4]=10;ui.press("Download calendar file");
+  assert.equal(ui.app.downloads.length,0);
+  assert.match(ui.note(),/future/);
+});
+
+test("a departure reminder can use a later milestone without changing the appointment",async()=>{
+  const date=row("shift",{bucket:"short",kind:"date",due:today,departure:{at:"16:00",prep:20,travel:25,buffer:10}});
+  const ui=run([date]);
+  ui.tools("shift","date");ui.press("Make a reminder");
+  assert.equal(fields(ui.body,"Time")[0].value,"15:05");
+  ui.press("Leave by · 15:25");
+  assert.equal(fields(ui.body,"Time")[0].value,"15:25");
+  ui.set("Reminder label","Leave for work");
+  ui.press("Download calendar file");
+  const event=await ui.app.downloads[0].text();
+  assert.match(event,/SUMMARY:Leave for work/);
+  assert.deepEqual(ui.item("shift"),date);
+});
+
+test("a follow-up day can be selected without inventing an alert time or moving the deadline",()=>{
+  const e=task({due:"2026-12-15",waiting:{on:"Approval",day:"2026-12-11"}});
+  const ui=run([e]);ui.tools();ui.press("Make a reminder");ui.press("Use check-in day");
+  assert.equal(fields(ui.body,"Day")[0].value,"2026-12-11");
+  assert.equal(fields(ui.body,"Time")[0].value,"");
+  assert.ok(ui.get("calendar").disabled);
+  assert.deepEqual(ui.item(),e);
+});

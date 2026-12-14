@@ -48,16 +48,36 @@ const Planning = (() => {
     if (now < times.arrive) return ["Arrive by",times.arrive];
     return ["Scheduled arrival",times.arrive];
   }
-  function gap(items, available, buffer, blocked) {
+  function freeMinutes(stop,now) {
+    if (!(stop instanceof Date) || !(now instanceof Date)) return null;
+    const delta=stop-now;
+    return Number.isFinite(delta) && delta<=86400000 ? Math.max(0,Math.floor(delta/60000)) : null;
+  }
+  function departures(entries,now,dayFor) {
+    const plans=[];
+    for (const event of entries) {
+      if (event.kind!=="date" || event.done || !event.departure) continue;
+      const times=trip(dayFor(event),event.departure);
+      if (times && times.arrive>now && freeMinutes(times.prepare,now)!==null) plans.push({event,times});
+    }
+    return plans.sort((a,b)=>a.times.prepare-b.times.prepare);
+  }
+  function allowance(e) {
+    if (!minutes(e.estimateMinutes,1)) return null;
+    return opportunity(e) ? Math.max(e.estimateMinutes,e.windowEnd.cost) : e.estimateMinutes;
+  }
+  function gap(items, available, buffer, blocked, now=new Date()) {
     if (!minutes(available,1) || !minutes(buffer) || buffer > available) return null;
-    const room = available-buffer, fits=[], unknown=[], tooLong=[], held=[];
+    const room = available-buffer, fits=[], unknown=[], tooLong=[], held=[], conflicts=[];
     for (const e of items.filter(open)) {
-      if (waiting(e) || blocked(e)) held.push(e);
-      else if (!minutes(e.estimateMinutes,1)) unknown.push(e);
-      else if (e.estimateMinutes>room) tooLong.push(e);
+      const window=opportunity(e), cost=allowance(e);
+      if (e.due && e.windowEnd && (!window || now>window.start || window.end-now<cost*60000)) conflicts.push(e);
+      else if (waiting(e) || blocked(e)) held.push(e);
+      else if (!cost) unknown.push(e);
+      else if (cost>room) tooLong.push(e);
       else fits.push(e);
     }
-    return {room,fits,unknown,tooLong,held};
+    return {room,fits,unknown,tooLong,held,conflicts};
   }
   function graph(entries) {
     const index = new Map(entries.map(e=>[e.id,e]));
@@ -107,6 +127,33 @@ const Planning = (() => {
     const phase=timer.mode==="break" ? left ? "Break" : "Ready to return" :
       !left ? "Time to stop" : left<=timer.wrap*60 ? "Wrap up" : "Focusing";
     return {left,phase};
+  }
+  // A single RFC 5545 event. The only user text is the approved reminder label.
+  // Use the chosen instant in UTC so an importing calendar can display it locally.
+  function calendarEvent(label,when,created,uid) {
+    const title=text(label,120);
+    const validTime=d=>d instanceof Date && d.getUTCFullYear()>=1 && d.getUTCFullYear()<=9999;
+    if (!title || !validTime(when) || !validTime(created) || when<=created ||
+      typeof uid!=="string" || !/^[a-z0-9.-]{1,100}$/i.test(uid)) return null;
+    const utc=d=>d.toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
+    const safe=title.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g," ")
+      .replace(/([\\;,])/g,"\\$1").replace(/\r\n?|\n/g,"\\n");
+    const encoder=new TextEncoder();
+    function fold(line) {
+      let result="",bytes=0;
+      for (const char of line) {
+        const length=encoder.encode(char).length;
+        if (bytes+length>75) {result+="\r\n ";bytes=1;}
+        result+=char;
+        bytes+=length;
+      }
+      return result;
+    }
+    return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Quick Capture//Reminder//EN","CALSCALE:GREGORIAN",
+      "BEGIN:VEVENT","UID:"+uid+"@quick-capture.local","DTSTAMP:"+utc(created),"DTSTART:"+utc(when),
+      "DURATION:PT5M","TRANSP:TRANSPARENT","CLASS:PRIVATE","SUMMARY:"+safe,
+      "BEGIN:VALARM","ACTION:DISPLAY","TRIGGER:PT0S","DESCRIPTION:"+safe,"END:VALARM",
+      "END:VEVENT","END:VCALENDAR",""].map(fold).join("\r\n");
   }
   function trialLog(trial) {
     if (!text(trial?.question,120) || !text(trial.a,80) || !text(trial.b,80) || !Array.isArray(trial.log)) return null;
@@ -171,6 +218,6 @@ const Planning = (() => {
     return best;
   }
   return {text,task,open,minutes,local,checkpoint,paused,waiting,opportunity,trip,nextTransition,
-    gap,graph,series,history,interval,trialLog,segments,fromModel,memory};
+    freeMinutes,departures,allowance,gap,graph,series,history,interval,calendarEvent,trialLog,segments,fromModel,memory};
 })();
 if (typeof module!=="undefined") module.exports=Planning;

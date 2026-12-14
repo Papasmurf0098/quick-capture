@@ -142,3 +142,69 @@ test("Focus shows one linked or strong idea without changing the source",()=>{
   assert.equal(P.memory(query,[{...chance,done:true}],[]),null);
   assert.equal(chance.bucket,"ideas");
 });
+
+test("a stop time counts complete minutes only, across midnight, with a 24-hour cap",()=>{
+  const now=P.local(day,"23:50");
+  assert.equal(P.freeMinutes(P.local(nextDay,"00:05"),now),15);
+  assert.equal(P.freeMinutes(P.local(nextDay,"00:05"),new Date(+now+1000)),14);
+  assert.equal(P.freeMinutes(P.local(day,"23:40"),now),0);
+  assert.equal(P.freeMinutes(P.local("2026-12-11","10:00"),now),null);
+  assert.equal(P.freeMinutes(null,now),null);
+});
+
+test("the next departure deducts preparation, travel and spare time in order",()=>{
+  const event=(id,at,patch={})=>({id,kind:"date",due:day,departure:{at,prep:20,travel:25,buffer:10},...patch});
+  const list=[event("B","18:00"),event("A","16:00"),event("old","10:00"),event("done","13:00",{done:true}),
+    event("later","18:00",{due:nextDay}),event("bad","29:00"),task("other")];
+  const plans=P.departures(list,P.local(day,"12:00"),e=>e.due);
+  assert.deepEqual(plans.map(x=>x.event.id),["A","B"]);
+  assert.deepEqual(plans[0].times.prepare,P.local(day,"15:05"));
+  assert.deepEqual(plans[0].times.leave,P.local(day,"15:25"));
+  assert.equal(P.departures(list,P.local(day,"15:10"),e=>e.due)[0].event.id,"A");
+});
+
+test("What fits excludes a missed window and allows the full confirmed cost before closing",()=>{
+  const e=task("Desk",{due:nextDay,estimateMinutes:5,windowEnd:{day,time:"16:00",cost:30,due:nextDay}});
+  const long=task("Long",{...e,id:"Long",estimateMinutes:45});
+  const at=(time,free)=>P.gap([e,long],free,0,()=>false,P.local(day,time));
+  assert.deepEqual(at("15:00",25).tooLong,[e,long]);
+  assert.deepEqual(at("15:30",30).fits,[e]);
+  assert.deepEqual(at("15:30",60).conflicts,[long]);
+  assert.deepEqual(at("15:31",60).conflicts,[e,long]);
+  assert.deepEqual(at("16:00",60).fits,[]);
+  assert.equal(e.due,nextDay);
+});
+
+test("calendar export creates a single free event and one display alert at the chosen instant",()=>{
+  const start=new Date("2026-12-10T04:15:00Z"),created=new Date("2026-12-09T15:10:12Z");
+  const data=P.calendarEvent("Call back",start,created,"123-TEST");
+  assert.ok(data.startsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"));
+  assert.ok(data.endsWith("END:VCALENDAR\r\n"));
+  assert.equal(data.match(/BEGIN:VEVENT/g).length,1);
+  assert.equal(data.match(/BEGIN:VALARM/g).length,1);
+  for(const line of ["UID:123-TEST@quick-capture.local","DTSTAMP:20261209T151012Z","DTSTART:20261210T041500Z",
+    "DURATION:PT5M","SUMMARY:Call back","CLASS:PRIVATE","TRANSP:TRANSPARENT","TRIGGER:PT0S","ACTION:DISPLAY","DESCRIPTION:Call back"]) {
+    assert.ok(data.split("\r\n").includes(line),line);
+  }
+  assert.doesNotMatch(data,/ATTENDEE|ORGANIZER|URL:|METHOD:|RRULE/);
+});
+
+test("calendar fields are escaped and folded by UTF-8 length without breaking characters",()=>{
+  const title="Été; 🎧, check \\ mix\r\nATTENDEE:fake\rEND:VEVENT\n"+"🎧".repeat(30);
+  const data=P.calendarEvent(title,P.local(nextDay),P.local(day),"test");
+  const lines=data.split("\r\n");
+  assert.ok(lines.some(s=>s.startsWith(" ")));
+  assert.ok(lines.every(s=>Buffer.byteLength(s,"utf8")<=75 && !/[\n\r]/.test(s)));
+  const unfolded=data.replace(/\r\n /g,"");
+  assert.ok(unfolded.includes("SUMMARY:Été\\; 🎧\\, check \\\\ mix\\nATTENDEE:fake\\nEND:VEVENT\\n"+"🎧".repeat(30)));
+  assert.equal(lines.filter(s=>s==="END:VEVENT").length,1);
+  assert.doesNotMatch(data,/\r\nATTENDEE:|\uFFFD/);
+});
+
+test("calendar export rejects invalid times, empty text and unsafe identifiers",()=>{
+  const when=P.local(nextDay),now=P.local(day);
+  for(const a of [["",when,now,"id"],["x",now,now,"id"],["x",new Date(NaN),now,"id"],
+    ["x",when,now,"bad\nPROP:1"],["x",when,now,""],["x".repeat(121),when,now,"id"]]) {
+    assert.equal(P.calendarEvent(...a),null);
+  }
+});
