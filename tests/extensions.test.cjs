@@ -121,3 +121,58 @@ test("QC-21 another tab cannot silently overwrite a newer run",()=>{
   b.plan("Routines");b.press("Door");a.press("Start routine");b.press("Start routine");
   assert.match(b.note(),/another window/);
 });
+
+const {latestStarts}=require("../extensions.js");
+const more=(ui,tool)=>{ui.tools();ui.press("Work on this task");ui.press(tool);};
+const event=()=>row("shift",{bucket:"short",kind:"date",due:today,departure:{at:"13:00",travel:10,buffer:5,prep:5}});
+test("QC-22 moving an event previews lost tasks and only changes the selected departure",()=>{
+  const rows=[task({estimateMinutes:30,due:next}),event()];
+  const ui=run(rows);
+  ui.tools("shift","date");ui.press("What if my shift moves?");ui.set("New travel minutes",30);
+  assert.match(contents(ui.body),/Loses a slot · Write report/);
+  ui.press("Cancel");assert.deepEqual(ui.app.stored(),rows);
+  ui.tools("shift","date");ui.press("What if my shift moves?");ui.set("New arrival","12:40");ui.press("Apply to this event");
+  assert.deepEqual(ui.item(),rows[0]);assert.deepEqual(ui.item("shift").departure,{...event().departure,at:"12:40"});
+});
+test("QC-22 conflicting saves do not overwrite another event change",()=>{
+  const saved=store([event()]),ui=run([],{sharedStore:saved});
+  ui.tools("shift","date");ui.press("What if my shift moves?");ui.set("New arrival","14:00");
+  saved.set(key,JSON.stringify([{...event(),text:"Changed"}]));ui.press("Apply to this event");
+  assert.equal(ui.item("shift").text,"Changed");assert.match(ui.note(),/latest/);
+});
+const chain=()=>[task({goalId:"goal",needs:"b",estimateMinutes:45}),row("b",{goalId:"goal",estimateMinutes:60}),row("goal",{bucket:"long"})];
+test("QC-23 latest starts use continuous intervals and earlier closing windows",()=>{
+  const rows=chain(),t=time=>P.local(today,time);
+  const times=[[t("12:00"),t("14:00")],[t("14:30"),t("16:00")]];
+  rows[0].due=today;rows[0].windowEnd={day:today,due:today,time:"15:30",cost:45};
+  const r=latestStarts(P,rows,rows[0],t("16:00"),times,t("12:00"));
+  assert.equal(+r.rows[0].start,+t("13:00"));assert.equal(+r.rows[1].start,+t("14:45"));assert.equal(r.free,105);
+  const ui=run(rows);more(ui,"Work backward");ui.press("Find latest starts");
+  assert.match(contents(ui.body),/min unused/);assert.deepEqual(ui.app.stored(),rows);
+});
+test("QC-23 impossible, unknown and cyclic schedules have specific explanations",()=>{
+  const rows=chain(),t=time=>P.local(today,time);
+  const runPlan=windows=>latestStarts(P,rows,rows[0],t("16:00"),windows||[[t("13:00"),t("14:00")]],t("12:00"));
+  assert.equal(runPlan().item.id,"b");
+  assert.match(runPlan([[t("13:00"),t("14:00")],[t("13:15"),t("14:15")]]).error,/overlap/);
+  delete rows[1].estimateMinutes;assert.match(runPlan().error,/estimate/);
+  rows[1].needs="a";assert.match(runPlan().error,/circular/);
+});
+test("QC-24 only explicitly interruptible work fits, with a separate calendar handoff",()=>{
+  const rows=[task(),row("Yes",{estimateMinutes:10,interruptible:true}),row("Nope",{estimateMinutes:5}),row("Long",{estimateMinutes:14,interruptible:true})];
+  const ui=run(rows);more(ui,"While I wait");ui.set("What should you check?","Laundry");ui.press("Set return time");
+  assert.match(contents(ui.body),/Yes/);assert.doesNotMatch(contents(ui.body),/Nope|Long/);
+  ui.press("Make a return reminder");assert.equal(fields(ui.body,"Time")[0].value,"12:15");
+  assert.deepEqual(ui.app.stored(),rows);
+});
+test("QC-24 returning late prioritizes the original, no implicit completion or timer change",()=>{
+  const now=[2026,11,9,12],rows=[task(),row("Other",{estimateMinutes:1,interruptible:true})],saved=store(rows);
+  const ui=run([],{now,sharedStore:saved});
+  ui.start();ui.app.click("Focus timer");ui.press("Start timer");const timer=saved.get(pref+"timer");
+  ui.app.click("Task tools");ui.press("Work on this task");ui.press("While I wait");ui.press("Set return time");
+  now[4]=20;ui.app.resume("focus");
+  assert.doesNotMatch(contents(ui.body),/Other/);assert.match(contents(ui.body),/Return to the original/);
+  assert.equal(saved.get(pref+"timer"),timer);
+  const again=run([],{now,sharedStore:saved});assert.match(contents(again.home),/Time to check/);
+  assert.deepEqual(again.app.stored(),rows);
+});

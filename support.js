@@ -211,10 +211,12 @@ function createSupport(P) {
     sheet(e.kind==="date"?"Date tools":"Task tools",label(e));
     if (e.kind==="date") {
       menu(body,"Plan my departure","Arrival, travel, buffer and getting ready",()=>departure(e));
+      if (P.trip(shownDate(e),e.departure)) menu(body,"What if my shift moves?","Compare before changing this date",()=>extra.shift(e));
     } else if (e.done) {
       return actual(e);
     } else {
       menu(body,"I’m stuck","Find a small move, clarify the result or name a blocker",()=>stuck(e));
+      menu(body,"Work on this task","Work backward or set a return time",()=>extra.more(e));
       menu(body,"When this happens",P.text(e.startCue,100)||"Pair a real event with an action",()=>cueEditor(e));
       menu(body,"Picture it finished",P.text(e.outcome)||"What will be different when it’s done?",()=>outcome(e));
       menu(body,"Waiting on a reply",P.waiting(e)?.on||"Track a follow-up separately from the deadline",()=>waitEditor(e));
@@ -803,14 +805,14 @@ function createSupport(P) {
       return false;
     }
   }
-  function reminder(e) {
+  function reminder(e,returnAt) {
     sheet("Make a reminder",label(e),taskMenu(e));
     const trip=e.kind==="date" && P.trip(shownDate(e),e.departure);
     const window=P.opportunity(e),waiting=P.waiting(e);
     const steps=trip?[["Get ready",trip.prepare],["Leave by",trip.leave],["Arrive",trip.arrive]]:
       window?[["Start by",window.start],["Closes",window.end]]:[];
     const future=steps.filter(([,at])=>at>new Date());
-    const when=future[0]?.[1];
+    const when=returnAt||future[0]?.[1];
     const presets=actions(body);
     const date=field(body,"Day","date",when?dayKey(when):shownDate(e)||dayKey());
     const time=field(body,"Time","time",when?clockOf(when):"");
@@ -939,7 +941,7 @@ function createSupport(P) {
       }
       timerPanel.remaining.textContent=pref("noClock")?"":" · "+Math.floor(state.left/60)+":"+String(state.left%60).padStart(2,"0");
     }
-    if (state?.left || stamps.length || refreshFit) timerTimeout=setTimeout(tick,state?.left?1000:refreshFit?5000:30000);
+    if (extra.updateWait() || state?.left || stamps.length || refreshFit) timerTimeout=setTimeout(tick,state?.left?1000:refreshFit?5000:30000);
   }
 
   function stats(e) {

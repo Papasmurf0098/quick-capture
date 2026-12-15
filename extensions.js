@@ -27,6 +27,45 @@ function priorityOptions(P,list,all,room,gap,now) {
   return {full,matches,unusable,ready};
 }
 
+// Schedule one prerequisite chain as late as possible. Each step must fit a single free interval.
+function latestStarts(P,all,goal,deadline,intervals,now) {
+  if (!deadline || !(deadline>now)) return {error:"Choose a future finish time."};
+  const graph=P.graph(all), rows=[], windows=[], seen=new Set();
+  if (!intervals.length || intervals.length>32) return {error:"Use 1 to 32 work periods."};
+  for (const [start,end] of intervals) {
+    if (!start || !end || !(end>start)) return {error:"Check each day and start and end time."};
+    const a=Math.max(+start,Math.ceil(+now/60000)*60000), b=Math.min(+end,+deadline);
+    if (b>a) windows.push([a,b]);
+  }
+  windows.sort((a,b)=>b[0]-a[0]);
+  if (windows.some((w,i)=>i && w[1]>windows[i-1][0])) return {error:"Work periods overlap. Combine or separate them."};
+  let free=windows.reduce((n,[a,b])=>n+(b-a)/60000,0), before=+deadline;
+  for (let e=goal;e;) {
+    const fail=error=>({item:e,error});
+    if (!P.open(e) || seen.has(e.id)) return fail("Review the prerequisite chain.");
+    seen.add(e.id);
+    const state=graph.state(e), window=P.opportunity(e);
+    if (state?.warning) return fail(state.warning);
+    if (P.waiting(e)) return fail("Waiting for a reply.");
+    const minutes=P.allowance(e);
+    if (!minutes) return fail("Add a time estimate.");
+    if (e.windowEnd && !window) return fail("Check the closing time.");
+    if (window) before=Math.min(before,+window.end);
+    if (e.due) {
+      const last=P.local(e.due,"23:59");
+      if (!last) return fail("Check the deadline.");
+      before=Math.min(before,+last+60000);
+    }
+    const block=windows.find(([start,end])=>Math.min(before,end)-start>=minutes*60000);
+    if (!block) return fail("No remaining period fits "+minutes+" uninterrupted minutes.");
+    const end=Math.min(before,block[1]);
+    before=end-minutes*60000;free-=minutes;
+    rows.unshift({item:e,start:new Date(before),end:new Date(end)});
+    e=state?.previous;
+  }
+  return {rows,free};
+}
+
 function createExtensions(P,ui) {
   const {body,sheet,add,button,main,menu,field,select,check,hint,callout,section,actions,
     message,close,fresh,commit,patch,openItem,itemButton,read,write,find,label,fmt,clockOf,numeric,hub,tools,
@@ -206,14 +245,169 @@ function createExtensions(P,ui) {
     button(row,"Export routine",()=>download(JSON.stringify({type:"quick-capture-routine",version:1,name:t.name,steps:t.steps.map(s=>s.text)},null,2),"application/json","quick-capture-routine.json"));
   }
 
+  function more(e) {
+    sheet("Work on this task",label(e),taskMenu(e));
+    menu(body,"Work backward","Find the latest start for each linked step",()=>backward(e));
+    menu(body,"While I wait","Set a return time or allow interruptions",()=>waiting(e));
+  }
+  function shift(e) {
+    const day=shownDate(e), d=e.departure, prior=P.trip(day,d);
+    if (!prior) return departure(e);
+    sheet("What if my shift moves?",label(e)+" · "+humanDate(day)+". Preview changes before applying them.",taskMenu(e));
+    const a=add(body,"div","qc-pair"), b=add(body,"div","qc-pair");
+    const at=field(a,"New arrival","time",d.at);
+    const travel=field(a,"New travel minutes","number",d.travel,1440);
+    const prep=field(b,"Getting ready","number",d.prep,1440);
+    const buffer=field(b,"Spare minutes","number",d.buffer,1440);
+    const gap=field(body,"Minutes between tasks","number",3,1440);
+    const preview=add(body,"div","qc-results");preview.setAttribute("aria-live","polite");
+    const readPlan=()=>({at:at.value,travel:numeric(travel),prep:numeric(prep),buffer:numeric(buffer)});
+    let reviewed="";
+    function draw() {
+      preview.replaceChildren();
+      const candidate=P.trip(day,readPlan()), now=new Date();
+      if (!candidate || !P.minutes(numeric(gap))) return hint(preview,"Check your time and minutes.");
+      const sets=[];
+      for (const [name,trip] of [["Saved",prior],["Proposed",candidate]]) {
+        section(preview,name);
+        hint(preview,"Get ready "+fmt(trip.prepare)+"\nLeave "+fmt(trip.leave)+"\nArrive "+fmt(trip.arrive));
+        const room=P.freeMinutes(trip.prepare,now);
+        if (room===null) {hint(preview,"Check Today’s tasks within 24 hours of preparation.");sets.push(null);continue;}
+        const result=priorityOptions(P,priorities(),entries,room,numeric(gap),now);
+        const chosen=result.matches[0]?.items||[];
+        sets.push(chosen);
+        callout(preview,room+" min before prep · "+(chosen.length?join(chosen):"No complete priority fits"));
+        for (const {item,reason} of result.unusable) hint(preview,label(item)+" · "+reason);
+      }
+      if (sets.every(Boolean)) {
+        const lost=sets[0].filter(x=>!sets[1].includes(x)), gained=sets[1].filter(x=>!sets[0].includes(x));
+        if (lost.length) callout(preview,"Loses a slot · "+join(lost));
+        if (gained.length) hint(preview,"Gains a slot · "+join(gained));
+        if (!lost.length && !gained.length) hint(preview,"Same tasks in both previews.");
+      }
+      reviewed=fingerprint([readPlan(),gap.value,Math.floor((+now-1)/60000)]);
+      return true;
+    }
+    for (const f of [at,travel,prep,buffer,gap]) f.oninput=draw;
+    draw();
+    hint(body,"Uses Today’s order with the most tasks that fit before this event. Check other commitments yourself. Calendar copies and deadlines stay unchanged."+(e.repeatYearly?" Applies to future years too.":""));
+    const row=actions(body);
+    main(row,"Apply to this event",()=>{
+      const previous=reviewed;
+      if (!draw() || previous!==reviewed) return message("Check the refreshed comparison before applying.");
+      patch(e,{departure:readPlan()},"Departure changed. Update any calendar copies separately.");
+    });
+    button(row,"Cancel",()=>close());
+  }
+  function backward(e) {
+    sheet("Work backward",label(e)+" · Follow one prerequisite chain. Estimates include any larger closing allowance.",()=>more(e));
+    const due=add(body,"div","qc-pair");
+    const day=field(due,"Finish by","date",e.due||tomorrowKey());
+    const at=field(due,"Finish time","time","17:00");
+    const periods=add(body,"div",""), windows=[];
+    const out=add(body,"div","qc-results");out.setAttribute("aria-live","polite");
+    const clear=()=>out.replaceChildren();
+    day.oninput=at.oninput=clear;
+    function period(value) {
+      if (windows.length>=32) return message("Use up to 32 periods.");
+      const wrap=add(periods,"div","qc-part");
+      const date=field(wrap,"Work day","date",value);
+      const pair=add(wrap,"div","qc-pair");
+      const start=field(pair,"Available from","time","09:00"), end=field(pair,"Until","time","17:00");
+      start.oninput=end.oninput=date.oninput=clear;
+      const item={date,start,end};windows.push(item);
+      button(wrap,"Remove period",()=>{windows.splice(windows.indexOf(item),1);wrap.remove();clear();},"qc-link");
+      clear();
+    }
+    period(day.value);
+    const row=actions(body);
+    button(row,"Add a period",()=>period(windows.at(-1)?.date.value||day.value));
+    main(row,"Find latest starts",()=>{
+      clear();if (!fresh()) return;
+      const result=latestStarts(P,entries,e,P.local(day.value,at.value),
+        windows.map(w=>[P.local(w.date.value,w.start.value),P.local(w.date.value,w.end.value)]),new Date());
+      if (result.error) return callout(out,(result.item?label(result.item)+" · ":"")+result.error);
+      for (const r of result.rows) callout(out,label(r.item)+"\n"+fmt(r.start)+" → "+fmt(r.end));
+      hint(out,result.free+" min unused within these periods. No breaks added. Deadlines and priorities unchanged.");
+    });
+    body.append(out);
+    hint(body,"Each step needs a continuous block. Enter separate local periods for different days. Past time is excluded.");
+  }
+  function returnJob(raw) {
+    return raw && Number.isSafeInteger(raw.end) && Math.abs(raw.end)<=8640000000000000 && P.minutes(raw.reserve)
+      ?resolve(raw):null;
+  }
+  let waitBanner;
+  function banner(root) {
+    waitBanner=null;
+    const raw=read("machine"), e=returnJob(raw);
+    if (!e) return;
+    const panel=add(root,"div","qc-resume"), title=add(panel,"div","qc-label");
+    title.setAttribute("role","status");
+    menu(panel,label(e),P.text(raw.note)||"Check the result yourself",()=>checkWait(raw,e));
+    waitBanner={title,end:raw.end};updateWait();
+  }
+  function updateWait() {
+    if (!waitBanner) return false;
+    const {title,end}=waitBanner, now=Date.now();
+    const s=(now>=end?"Time to check · ":"Return by ")+fmt(new Date(end));
+    if (s!==title.textContent) title.textContent=s;
+    return end>now;
+  }
+  function waiting(e) {
+    const raw=read("machine"), prior=returnJob(raw);
+    sheet("While I wait",label(e)+" · A return time is independent of the Focus timer. No background alarm.",()=>more(e));
+    if (prior) menu(body,"Current return",label(prior)+" · "+fmt(new Date(raw.end)),()=>checkWait(raw,prior));
+    const row=add(body,"div","qc-pair"), later=new Date(Date.now()+15*60000);
+    const date=field(row,"Return day","date",dayKey(later)), time=field(row,"Return time","time",clockOf(later));
+    const reserve=field(body,"Reserve minutes to return","number",2,1440);
+    const note=field(body,"What should you check?");
+    const replace=prior && check(body,"Replace the current return time",false);
+    main(actions(body),"Set return time",()=>{
+      const when=P.local(date.value,time.value), count=P.freeMinutes(when,new Date());
+      if (!when || !count || !P.minutes(numeric(reserve)) || numeric(reserve)>count)
+        return message("Choose a time in the next 24 hours and a reserve that fits.");
+      if (replace && !replace.checked) return message("Confirm replacement first.",replace);
+      const value={...ref(e),end:+when,reserve:numeric(reserve),note:note.value.trim()};
+      if (store("machine",raw,value)) {render();checkWait(value,e);}
+    });
+    section(body,"Can this task fill someone else’s wait?");
+    hint(body,"Only allow work you can safely stop at any moment.");
+    button(body,e.interruptible===true?"Stop suggesting this task":"Allow interruptions",()=>
+      patch(e,{interruptible:e.interruptible===true?undefined:true},"Wait suggestions updated."));
+  }
+  function checkWait(raw,e) {
+    sheet("Check back",fmt(new Date(raw.end))+" · "+(P.text(raw.note)||"Check the result yourself."),()=>waiting(e));
+    menu(body,"Open original",label(e),()=>openItem(e));
+    const result=add(body,"div","qc-results");
+    let last;
+    function draw() {
+      result.replaceChildren();last=P.freeMinutes(new Date(raw.end),new Date());
+      if (fingerprint(raw)!==fingerprint(read("machine")) || !fresh()) return hint(result,"Reopen to see the current wait.");
+      if (!last || last<=raw.reserve) return callout(result,"Return to the original job. Nothing has been marked done.");
+      const graph=P.graph(entries), gap=P.gap(entries.filter(x=>x!==e && x.interruptible===true && !reviewWaiting(x)),
+        last,raw.reserve,x=>graph.state(x));
+      hint(result,gap.room+" min free · Leave the break free or choose work you can interrupt.");
+      for (const x of gap.fits) menu(result,label(x),P.allowance(x)+" min",()=>{
+        if (P.freeMinutes(new Date(raw.end),new Date())!==last || !fresh()) return draw();
+        focusTask(x);
+      });
+      button(result,"Make a return reminder",()=>reminder(e,new Date(raw.end)));
+    }
+    draw();refresh(()=>{if (last!==P.freeMinutes(new Date(raw.end),new Date())) draw();});
+    button(actions(body),"Clear return time",()=>{if (store("machine",raw,null)) {close();render();}});
+  }
+
   function home(root) {
+    banner(root);
     const raw=read("trail");
     if (raw) menu(root,"Return from a detour",resolve(raw.current)?label(resolve(raw.current)):"Check your return path",returnPath);
   }
   function focus(card,e) {
+    banner(card);
     if (focusedTask?.line) callout(card,"Return here · "+focusedTask.line);
     if (read("trail")) button(actions(card),"Return from a detour",returnPath,"qc-link");
   }
-  return {routines,detour,home,focus,together};
+  return {routines,detour,home,focus,together,more,shift,updateWait};
 }
-if (typeof module!=="undefined") module.exports={priorityOptions};
+if (typeof module!=="undefined") module.exports={priorityOptions,latestStarts};
