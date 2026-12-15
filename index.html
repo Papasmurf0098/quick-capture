@@ -241,7 +241,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=167">
+<link rel="stylesheet" href="./support.css?v=168">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -270,8 +270,9 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=167"></script>
-<script src="./support.js?v=167"></script>
+<script src="./planning.js?v=168"></script>
+<script src="./extensions.js?v=168"></script>
+<script src="./support.js?v=168"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -1754,6 +1755,9 @@ function weeklyReview(today){
  return panel;
 }
 let focusedTask=null;
+function isCurrentDetour(e,today){
+ return focusedTask?.day===today && focusedTask.id===e.id && focusedTask.detour===e.created && Planning.open(e);
+}
 function renderFocusedTask(root,e,today){
  const panel=make("section");panel.id="focus-task-panel";panel.setAttribute("aria-labelledby","focus-task-heading");
  const title=make("h3","One task at a time");title.id="focus-task-heading";title.tabIndex=-1;
@@ -1776,7 +1780,7 @@ function renderFocusedTask(root,e,today){
  const done=make("button","Mark done");done.type="button";done.className="primary";
  done.onclick=()=>{
   if(dayKey()!==today){focusedTask=null;render();announce("It’s a new day. Your task is still saved.");get("heading").focus();return}
-  if(entries.some(item=>item.id===e.id&&isPriorityOn(item,today)))markDone(e);
+  if(entries.includes(e) && (isPriorityOn(e,today) || isCurrentDetour(e,today)))markDone(e);
  };
  if(support) support.focus(card,e,done);
  else card.append(done);
@@ -3356,7 +3360,7 @@ function renderLists(openNoteId){
  for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"||support?.quiet()?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key&&(key!=="inbox"||!reviewWaiting(e,renderDay))).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}weeklyReturn=null;searchReturnId=null;goalReferenceReturn=null;focusedTask=null;goalOverviewOpen=false;goalOverviewSelected=null;view=key;render();get("heading").focus()};get("views").append(b)}
  if(view==="today"){
   const today=dayKey();
-  const task=focusedTask?.day===today?entries.find(e=>e.id===focusedTask.id&&isPriorityOn(e,today)):null;
+  const task=focusedTask?.day===today?entries.find(e=>e.id===focusedTask.id&&(isPriorityOn(e,today)||isCurrentDetour(e,today))):null;
   if(task){renderFocusedTask(get("entries"),task,today);return}
   focusedTask=null;support?.home(today);todayView(get("entries"));return;
  }

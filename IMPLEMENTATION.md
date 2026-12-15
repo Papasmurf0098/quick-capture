@@ -27,9 +27,9 @@ For release verification, check the Pages workflow for the merge commit. Physica
 
 Work continues on `codex/quick-capture-next-18` until merged. Each checked item has code and tests in the repository. Run `TZ=America/New_York node --test tests/*.test.cjs` and repeat with `TZ=UTC`. Use the next unchecked item when resuming.
 
-- [ ] QC-19 · **Can all three fit?** An unknown estimate stays unknown. Previewing a combination leaves all three picks intact.
-- [ ] QC-20 · **Take a detour** After two switches and a reload, return in reverse order. Skip finished tasks and keep Today’s three slots intact.
-- [ ] QC-21 · **Reusable routines** Reopening continues the same run. Starting a new run resets the checks and creates no Inbox clutter.
+- [x] QC-19 · **Can all three fit?** An unknown estimate stays unknown. Previewing a combination leaves all three picks intact.
+- [x] QC-20 · **Take a detour** After two switches and a reload, return in reverse order. Skip finished tasks and keep Today’s three slots intact.
+- [x] QC-21 · **Reusable routines** Reopening continues the same run. Starting a new run resets the checks and creates no Inbox clutter.
 - [ ] QC-22 · **What if my shift moves?** Cancel leaves the plan untouched. Confirming changes only the selected event. Task deadlines stay fixed.
 - [ ] QC-23 · **Work backward from Friday** Missing durations, a cycle or an impossible schedule produce an explanation. Suggested starts stay separate from deadlines.
 - [ ] QC-24 · **While I wait** On a late return, show the original job first. Never infer the export succeeded or mark either task done.

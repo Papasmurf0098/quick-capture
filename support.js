@@ -231,6 +231,7 @@ function createSupport(P) {
   function hub() {
     sheet("Plan my day","Choose what would help right now.");
     menu(body,"What fits?","Choose a task for the time you have",fit);
+    menu(body,"Routines","Run a checklist one step at a time",extra.routines);
     menu(body,"Fresh start","One deadline, one way back into your work",restart);
     menu(body,"When this happens","Find an action by its start cue",triggers);
     menu(body,"Waiting & follow-ups","Check open replies and resolve them",waitingList);
@@ -242,6 +243,7 @@ function createSupport(P) {
   function home(today) {
     const root=get("qc-home");
     root.hidden=false;
+    extra.home(root);
     const paused=P.paused(entries);
     const last=pref("remember") && remembered ? find(remembered) : null;
     const clockTask=localTimer && find(localTimer.id);
@@ -312,6 +314,7 @@ function createSupport(P) {
       callout(row,saved.note);
       button(row,"Clear pause note",()=>removeCheckpoint(e),"qc-link","clear-pause");
     }
+    extra.focus(card,e);
     if (P.text(e.outcome)) callout(card,"When finished · "+e.outcome);
     details(card,e);
     const match=memoryFor(e);
@@ -329,6 +332,7 @@ function createSupport(P) {
     button(more,"I’m stuck",()=>stuck(e),"qc-link","stuck");
     if (localTimer?.id===e.id) timerView(card,e);
     else button(more,"Focus timer",()=>timer(e),"qc-link","timer");
+    button(more,"Take a detour",()=>extra.detour(e),"qc-link");
     button(more,"Task tools",()=>tools(e),"qc-link","focus-tools");
     if (unreviewed().length) button(more,"Review parked",returns,"qc-link","review-parked");
   }
@@ -647,6 +651,11 @@ function createSupport(P) {
       const r=P.gap(items,numeric(available),numeric(buffer),e=>!!links.state(e),now);
       if (!r) return hint(results,"Use whole minutes. Your buffer cannot exceed the available time.");
       callout(results,available.value+" min free − "+buffer.value+" min to finish = "+r.room+" usable minutes");
+      if (!single && prioritiesOn(dayKey()).length) {
+        const until=manual?null:plan?.times.prepare||P.local(day.value,time.value);
+        menu(results,"Can all three fit?","Check Today together, including time between tasks",
+          ()=>extra.together(numeric(available),numeric(buffer),until));
+      }
       const counts=r.unknown.length+" unestimated · "+r.tooLong.length+" too long · "+r.held.length+" waiting or blocked";
       const urgent=entries.filter(e=>P.open(e) && e.due && e.due<=dayKey() && !r.fits.includes(e));
       if (urgent.length) menu(results,"Due or overdue outside these matches · "+urgent.length,"Review before choosing",()=>{
@@ -863,13 +872,16 @@ function createSupport(P) {
   }
   function timer(e) {
     sheet("Focus timer",label(e));
-    if (localTimer && localTimer.id!==e.id) {
+    const replacing=localTimer && localTimer.id!==e.id;
+    if (replacing) {
       hint(body,"Starting will replace the current clock. Saved pause notes stay intact.");
     }
     const total=field(body,"Focus minutes","number",Math.min(taskEstimate(e)||15,1440),1440);
     const reserve=field(body,"Reserve the last minutes for wrapping up","number",Math.min(2,numeric(total)-1),1440);
     hint(body,"Runs from the clock, even if this view closes. Signals appear in the app. No alarm will sound when the phone is locked.");
+    const replace=replacing && check(body,"Replace the running timer",false);
     main(actions(body),"Start timer",()=>{
+      if (replace && !replace.checked) return message("Confirm before replacing the running timer.",replace);
       const t=numeric(total), r=numeric(reserve);
       if (!P.minutes(t,1) || !P.minutes(r) || r>=t) return message("Use whole minutes with a reserve shorter than the session.");
       if (fresh()) setTimer(e,t,r,"work");
@@ -1159,6 +1171,10 @@ function createSupport(P) {
   function afterRender() {
     tick();
   }
+  const extra=createExtensions(P,{body,sheet,add,button,main,menu,field,select,check,hint,callout,section,actions,
+    message,close,fresh,commit,patch,openItem,itemButton,read,write,find,label,fmt,clockOf,numeric,hub,tools,
+    fit,reminder,copy,stuck,tiny,waitEditor,opportunity,departure,taskMenu,
+    refresh:fn=>{refreshFit=fn;tick();},timer:()=>localTimer,page:()=>currentPage});
   return {beforeRender,afterRender,home,focus,cardTools,quiet,remember,saveCompact,compact:()=>pref("compact"),
     tomorrow,exported,previewImport,setup,tick,
     weekly:panel=>button(panel,"Weekly experiment",experiment,"qc-link","week"),
