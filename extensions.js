@@ -79,6 +79,25 @@ function unitValue(p) {
     p.count>=0 && p.count<=p.total ? {name:p.name.trim(),count:p.count,total:p.total}:null;
 }
 
+// One-task transfer has its own narrow schema, independent of full backups.
+const taskFields={text:"Task",firstStep:"First step",pause:"Saved pause",line:"Where to start",
+  link:"Working link",units:"Progress",reference:"Reference text"};
+function validTransfer(file) {
+  const object=x=>x!==null && typeof x==="object" && !Array.isArray(x);
+  const only=(obj,keys)=>object(obj) && Object.keys(obj).every(k=>Object.hasOwn(keys,k));
+  const string=(x,n)=>typeof x==="string" && x.length<=n && !!x.trim();
+  if (!only(file,{type:1,version:1,id:1,fields:1}) || file.type!=="quick-capture-task" || file.version!==1 ||
+      typeof file.id!=="string" || !/^[0-9a-f]{32}$/.test(file.id) || !only(file.fields,taskFields)) return false;
+  const f=file.fields;
+  if (!string(f.text,4000)) return false;
+  for (const [name,n] of [["firstStep",120],["pause",240],["reference",4000],["line",240]]) {
+    if (Object.hasOwn(f,name) && !string(f[name],n)) return false;
+  }
+  if (Object.hasOwn(f,"units") && (!only(f.units,{name:1,count:1,total:1}) || !unitValue(f.units))) return false;
+  if (Object.hasOwn(f,"link") && !safeLink(f.link)) return false;
+  return true;
+}
+
 function createExtensions(P,ui) {
   const {body,sheet,add,button,main,menu,field,select,check,hint,callout,section,actions,
     message,close,fresh,commit,patch,openItem,itemButton,read,write,find,label,fmt,clockOf,numeric,hub,tools,
@@ -264,6 +283,7 @@ function createExtensions(P,ui) {
     menu(body,"Open my workspace","Link, starting point and a reference",()=>workspace(e));
     menu(body,"Progress by units","Count pages, sections or other units",()=>units(e));
     menu(body,"Next time we talk","Link this task to a conversation",()=>person(e));
+    menu(body,"Transfer one task","Review a file to continue on another device",()=>transfer(e));
     menu(body,"Work backward","Find the latest start for each linked step",()=>backward(e));
     menu(body,"While I wait","Set a return time or allow interruptions",()=>waiting(e));
   }
@@ -493,6 +513,7 @@ function createExtensions(P,ui) {
 
   function utilities() {
     sheet("More tools","Use one tool at a time. Everything here works locally.",hub);
+    menu(body,"Import one task","Review a file from another device",receive);
     menu(body,"Choose between two","Narrow up to four next actions",choose);
     menu(body,"I already wrote this","Compare captures before linking",duplicates);
     menu(body,"What keeps getting in the way?","Optional deferral review",setbacks);
@@ -850,6 +871,96 @@ function createExtensions(P,ui) {
     verificationLink(body,e);
   }
 
+  function portable(e) {
+    const w=e.workspace;
+    return {text:e.text,firstStep:firstStepText(e),pause:P.checkpoint(e)?.note,line:P.text(w?.line),
+      link:safeLink(w?.link)?.href,units:unitValue(e.units),reference:P.text(e.handoffNote,4000)};
+  }
+  const formatted=(k,v)=>!v?"Empty":k==="units"?v.count+" of "+v.total+" · "+v.name:v;
+  function transfer(e) {
+    sheet("Transfer one task","Send this task manually as a plain JSON file. Review each part before saving. Only the task text and a random transfer ID are required.",()=>more(e));
+    const values=portable(e), w=e.workspace;
+    const source=[w?.noteId,e.noteId,e.sourceIdeaId].filter(Boolean);
+    const notes=entries.filter(x=>!x.done && x.bucket==="ideas" && source.includes(x.id));
+    section(body,"Task");add(body,"p","qc-quote",e.text);
+    const picks=[];
+    for (const [k,v] of Object.entries(values)) {
+      if (!v || k==="text" || k==="reference") continue;
+      const include=check(body,"Include "+taskFields[k].toLowerCase(),k==="firstStep"||k==="units");
+      picks.push({include,k,v});hint(body,formatted(k,v));
+    }
+    const refs=[...new Set([values.reference,...notes.map(x=>x.text)].filter(Boolean))];
+    if (refs.length) section(body,"Optional reference");
+    const selected=refs.length && select(body,"Send a copy of",[["","None"],...refs.map((s,i)=>[String(i),s.slice(0,64)])],"");
+    if (selected) {
+      const preview=add(body,"p","qc-quote","");
+      selected.onchange=()=>{preview.textContent=refs[selected.value]||"";};
+    }
+    hint(body,"No schedule, drafts, timer, confirmation, contact or other records. File copies are readable by anyone with the file. Import from Plan my day → More tools on your other device.");
+    main(actions(body),"Download task file",()=>{
+      if (!fresh() || !entries.includes(e)) return;
+      const id=typeof e.transferId==="string" && /^[0-9a-f]{32}$/.test(e.transferId)?e.transferId:token()+token();
+      if (entries.some(x=>x!==e && x.transferId===id)) return message("This transfer ID already belongs to another entry.");
+      const parts={text:e.text};
+      for (const {include,k,v} of picks) if (include.checked) parts[k]=v;
+      if (selected && selected.value!=="") parts.reference=refs[selected.value];
+      const data={type:"quick-capture-task",version:1,id,fields:parts};
+      const content=JSON.stringify(data,null,2);
+      if (!validTransfer(data)||new TextEncoder().encode(content).length>65536) return message("Shorten this file or check the selected fields.");
+      // Persist the pairing before sending the file so it can be reconciled on return.
+      if (e.transferId!==id && !patch(e,{transferId:id},"Transfer ID saved.",null,true)) return;
+      download(content,"application/json","quick-capture-task.json");
+      if (e.transferId===id) close();
+      announce("Task file prepared. Transfer and import it manually.");
+    });
+  }
+  function receive() {
+    sheet("Import one task","Choose a Quick Capture task file you trust. Review the differences before saving. No automatic sync.",utilities);
+    importFile("Choose a task file",data=>{
+      if (!validTransfer(data)) throw Error();
+      const matches=entries.filter(e=>e.transferId===data.id);
+      if (matches.length>1 || matches.length && !P.open(matches[0]))
+        return message("A closed or ambiguous entry already has this ID. Resolve it first.");
+      const e=matches[0], before=e?portable(e):{}, fields=data.fields;
+      sheet(e?"Compare changes":"Review new task",e?
+        "A task here has the same transfer ID. Changes can exist on both devices. Check each incoming value you want to use. Everything else stays as it is.":
+        "This adds one task to Inbox. All dates, goals and priorities stay unchanged.",receive);
+      const options=[];
+      for (const k of Object.keys(taskFields)) {
+        if (!Object.hasOwn(fields,k)) continue;
+        const v=fields[k], same=fingerprint(before[k])===fingerprint(v);
+        section(body,taskFields[k]);
+        if (same) {hint(body,"Unchanged · "+formatted(k,v));continue;}
+        if (e) {hint(body,"On this device");add(body,"p","qc-quote",formatted(k,before[k]));}
+        hint(body,"From file");add(body,"p","qc-quote",formatted(k,v));
+        const use=e?check(body,"Use incoming "+taskFields[k].toLowerCase(),false):null;
+        options.push({k,v,use});
+      }
+      if (!options.length) return callout(body,"Already up to date. No duplicate created.");
+      hint(body,"Links only open on tap. Check the destination before using them. A transferred reference is a separate copy.");
+      main(actions(body),e?"Apply selected changes":"Add to Inbox",()=>{
+        if (!fresh()) return;
+        const chosen=options.filter(x=>!x.use || x.use.checked);
+        if (!chosen.length) return message("Select at least one incoming change or cancel.");
+        const changes={};
+        for (const {k,v} of chosen) {
+          if (k==="line" || k==="link") {
+            changes.workspace ||= {...e?.workspace};
+            changes.workspace[k]=k==="link"?safeLink(v).href:v;
+          } else if (k==="pause") changes.checkpoint={note:v,at:Date.now()};
+          else if (k==="reference") changes.handoffNote=v;
+          else if (k==="units") changes.units=unitValue(v);
+          else if (k==="text" || k==="firstStep") changes[k]=v;
+        }
+        if (e) return patch(e,changes,"Selected changes saved. Other fields kept.");
+        const task={...changes,id:newId(),transferId:data.id,bucket:"inbox",created:Date.now(),done:false,due:""};
+        if (!valid(task) || entries.some(x=>x.transferId===data.id)) return message("Check the file and reopen the import.");
+        commit([task,...entries],"One task added to Inbox.");
+      });
+      button(body,"Cancel",()=>close(),"qc-link");
+    });
+  }
+
   function home(root) {
     banner(root);
     const raw=read("trail");
@@ -858,9 +969,17 @@ function createExtensions(P,ui) {
   function focus(card,e) {
     banner(card);
     showWorkspace(card,e);progress(card,e);
+    if (P.text(e.handoffNote,4000)) {
+      const note=add(card,"details","qc-remember");
+      add(note,"summary","","Transferred reference");
+      add(note,"p","qc-quote",e.handoffNote);
+      button(note,"Remove reference copy",()=>{
+        if (entries.includes(e)) update(e.id,{handoffNote:undefined},"Reference copy removed.",null,"Couldn’t remove the reference.");
+      },"qc-link");
+    }
     if (focusedTask?.line) callout(card,"Return here · "+focusedTask.line);
     if (read("trail")) button(actions(card),"Return from a detour",returnPath,"qc-link");
   }
   return {routines,detour,home,focus,together,more,shift,updateWait,utilities,setup,searchLocations,deferred,setbacks,doneCard,source,completionNote};
 }
-if (typeof module!=="undefined") module.exports={priorityOptions,latestStarts,unitValue,safeLink};
+if (typeof module!=="undefined") module.exports={priorityOptions,latestStarts,unitValue,safeLink,validTransfer};

@@ -44,4 +44,4 @@ Work continues on `codex/quick-capture-next-18` until merged. Each checked item 
 - [x] QC-33 · **What keeps getting in the way?** Only deliberate deferrals count. Midnight, ignored prompts and app absences never count. Dismissal silences that item.
 - [x] QC-34 · **Did I already do it?** Done remains one tap. A new repeat never inherits an old confirmation. Separate user-reported evidence from verified outcomes.
 - [x] QC-35 · **Check the result later** Double taps create one follow-up. Undo never silently deletes an edited follow-up. A check date stays separate from the original deadline.
-- [ ] QC-36 · **Continue on my Mac** An unrelated note never appears in the file. A changed original shows a conflict preview. A repeated import creates no duplicates.
+- [x] QC-36 · **Continue on my Mac** An unrelated note never appears in the file. A changed original shows a conflict preview. A repeated import creates no duplicates.

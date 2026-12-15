@@ -377,3 +377,70 @@ test("QC-35 an existing check can be unlinked without deleting either record",()
   ui.app.tab("Done · 1");ui.app.click("Completion details");ui.press("Unlink check from this task");
   assert.equal(ui.item("b").verifyOf,undefined);assert.equal(ui.item("b").text,"Edited check");assert.equal(ui.item().done,true);
 });
+
+const {validTransfer}=require("../extensions.js");
+async function receive(ui,data,size) {
+  utilities(ui,"Import one task");await file(ui,"Choose a task file",data,size);
+}
+const transferFile=fields=>({type:"quick-capture-task",version:1,id:"a".repeat(32),fields});
+test("QC-36 a reviewed task file uses a narrow allowlist and only the selected reference",async()=>{
+  const ui=run([task({firstStep:"Open chapter",workspace:{line:"Clip 8",link:"https://example.test",noteId:"ref"},
+    talk:{name:"SECRET",role:"Ask"},checkpoint:{note:"SECRET",at:1},due:next,units:{name:"clip",count:7,total:12,previous:{name:"SECRET"}}}),
+    row("ref",{bucket:"ideas",text:"The chosen excerpt"}),row("SECRET",{text:"Unrelated note"})]);
+  more(ui,"Transfer one task");ui.check("Include where to start");ui.set("Send a copy of","0");
+  ui.press("Download task file");const raw=await ui.app.downloads[0].text(),data=JSON.parse(raw);
+  assert.doesNotMatch(raw,/SECRET|Unrelated|https:|2026-|plannedFor|noteId|previous/);
+  assert.equal(validTransfer(data),true);
+  assert.deepEqual(data.fields,{text:"Write report",firstStep:"Open chapter",line:"Clip 8",units:{name:"clip",count:7,total:12},reference:"The chosen excerpt"});
+  assert.equal(ui.item().transferId,data.id);
+  const target=run([]);await receive(target,data);assert.deepEqual(target.app.stored(),[]);
+  target.press("Add to Inbox");assert.equal(target.app.stored().length,1);
+  const received=target.app.stored()[0];assert.equal(received.handoffNote,"The chosen excerpt");
+  assert.equal(received.bucket,"inbox");assert.equal(received.plannedFor,undefined);assert.equal(received.due,"");
+  await receive(target,data);assert.match(contents(target.body),/Already up to date/);
+  assert.equal(target.app.stored().length,1);
+});
+test("QC-36 edits on two devices require a field-by-field decision on the return trip",async()=>{
+  const phone=store([task({firstStep:"Original",due:next})]);
+  let ui=run([],{sharedStore:phone});more(ui,"Transfer one task");ui.press("Download task file");
+  const first=JSON.parse(await ui.app.downloads[0].text());
+  const mac=run([]);await receive(mac,first);mac.press("Add to Inbox");
+  const remote=mac.app.stored()[0];
+  const second=run([{...remote,plannedFor:today,text:"Mac edit",firstStep:"Clip eight, take B"}]);
+  second.tools(remote.id);second.press("Work on this task");second.press("Transfer one task");second.press("Download task file");
+  const returned=JSON.parse(await second.app.downloads[0].text());
+  assert.equal(first.id,returned.id);
+  phone.set(key,JSON.stringify([{...ui.item(),text:"Changed on phone",firstStep:"Local step"}]));
+  ui=run([],{sharedStore:phone});await receive(ui,returned);
+  assert.match(contents(ui.body),/Changed on phone.*Mac edit.*Local step.*Clip eight/);
+  ui.press("Apply selected changes");assert.match(ui.note(),/Select at least/);
+  ui.check("Use incoming first step");ui.press("Apply selected changes");
+  assert.equal(ui.item().text,"Changed on phone");assert.equal(ui.item().firstStep,"Clip eight, take B");
+  assert.equal(ui.item().due,next);assert.equal(ui.item().plannedFor,today);
+  await receive(ui,returned);ui.press("Cancel");assert.equal(ui.app.stored().length,1);
+});
+test("QC-36 untrusted or oversized input is rejected before preview or storage",async()=>{
+  const ui=run([]),data=transferFile({text:"Try"});
+  for(const invalid of [{...data,version:2},{...data,extra:"drop"},{...data,id:"short"},
+    ...[{link:"javascript:alert(123)"},{due:next},{text:" "},{pause:[]},{units:{count:-1,name:"a",total:1}},
+      {units:{count:0,name:"a",total:1,previous:"hidden"}},JSON.parse('{"__proto__":{"bad":true}}')].map(x=>transferFile({text:"Try",...x}))]) {
+    assert.equal(validTransfer(invalid),false);
+    await receive(ui,invalid);assert.match(ui.note(),/format/);
+  }
+  await receive(ui,data,65537);assert.match(ui.note(),/64 KB/);
+  assert.deepEqual(ui.app.stored(),[]);
+});
+test("QC-36 imports respect closed tasks, storage failures, stale tabs and repeated actions",async()=>{
+  const data=transferFile({text:"Try",link:"https://example.test/ok",pause:"Start"}),closed=run([task({transferId:data.id,done:true})]);
+  await receive(closed,data);assert.match(closed.note(),/closed/);assert.equal(closed.app.stored().length,1);
+  const ui=run([],{failPrimary:true});await receive(ui,data);ui.press("Add to Inbox");assert.deepEqual(ui.app.stored(),[]);
+  const shared=store([]),other=run([],{sharedStore:shared});await receive(other,data);shared.set(key,JSON.stringify([row("new")]));
+  other.press("Add to Inbox");assert.deepEqual(other.app.stored(),[row("new")]);
+  const target=run([]);await receive(target,data);const press=tree(target.body).find(x=>x.textContent==="Add to Inbox").onclick;
+  press();press();assert.equal(target.app.stored().length,1);
+  assert.equal(target.app.stored()[0].workspace.link,data.fields.link);
+});
+test("QC-36 a failed first export cannot strand an unmatched copy on another device",()=>{
+  const ui=run([task()],{failPrimary:true});more(ui,"Transfer one task");ui.press("Download task file");
+  assert.equal(ui.app.downloads.length,0);assert.equal(ui.item().transferId,undefined);
+});
