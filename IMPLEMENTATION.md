@@ -22,3 +22,26 @@ The checkpoint commits keep code, tests and instructions together. During develo
 Read this file and the latest commit, then run `node --test tests/*.test.cjs`. The implementation checklist above is complete. Keep each change deployable from the repository root. Update the version of changed cached files in both `index.html` and `sw.js`. Keep task and draft content on the user's device. Use synthetic test fixtures only.
 
 For release verification, check the Pages workflow for the merge commit. Physical iPhone testing is separate from the simulated browser tests. Check Home Screen offline launch, VoiceOver, the software keyboard, calendar import and notification behavior on hardware when available.
+
+## Second roadmap · QC-19 through QC-36
+
+Work continues on `codex/quick-capture-next-18` until merged. Each checked item has code and tests in the repository. Run `TZ=America/New_York node --test tests/*.test.cjs` and repeat with `TZ=UTC`. Use the next unchecked item when resuming.
+
+- [ ] QC-19 · **Can all three fit?** An unknown estimate stays unknown. Previewing a combination leaves all three picks intact.
+- [ ] QC-20 · **Take a detour** After two switches and a reload, return in reverse order. Skip finished tasks and keep Today’s three slots intact.
+- [ ] QC-21 · **Reusable routines** Reopening continues the same run. Starting a new run resets the checks and creates no Inbox clutter.
+- [ ] QC-22 · **What if my shift moves?** Cancel leaves the plan untouched. Confirming changes only the selected event. Task deadlines stay fixed.
+- [ ] QC-23 · **Work backward from Friday** Missing durations, a cycle or an impossible schedule produce an explanation. Suggested starts stay separate from deadlines.
+- [ ] QC-24 · **While I wait** On a late return, show the original job first. Never infer the export succeeded or mark either task done.
+- [ ] QC-25 · **Open my workspace** Without a connection, the saved instructions remain readable. You can start or finish even with a missing link.
+- [ ] QC-26 · **Progress by units** Undo can correct a mistaken count. Reaching twelve offers Mark done and waits for confirmation. A new repeat begins at zero.
+- [ ] QC-27 · **Still on this?** Off by default. One check per session, no recurring prompts after dismissal and no delayed pile of alerts after unlocking.
+- [ ] QC-28 · **Scan a place** An unknown code opens a neutral chooser. Scanning never checks off a step or reveals someone else’s checklist.
+- [ ] QC-29 · **Next time we talk** Marking a topic discussed leaves the underlying promise open. No contacts are imported and nothing is sent automatically.
+- [ ] QC-30 · **Where I left it** Show “last recorded” and the date. Changing a location supports Undo. Similar item names stay separate unless explicitly joined.
+- [ ] QC-31 · **Choose between two** Use at most three comparisons. Show deadlines and blockers. A full Today list still requires a deliberate swap.
+- [ ] QC-32 · **I already wrote this** Distinct dates, separate occurrences and conflicting goals remain visible. Grouping is reversible and never marks either task done.
+- [ ] QC-33 · **What keeps getting in the way?** Only deliberate deferrals count. Midnight, ignored prompts and app absences never count. Dismissal silences that item.
+- [ ] QC-34 · **Did I already do it?** Done remains one tap. A new repeat never inherits an old confirmation. Separate user-reported evidence from verified outcomes.
+- [ ] QC-35 · **Check the result later** Double taps create one follow-up. Undo never silently deletes an edited follow-up. A check date stays separate from the original deadline.
+- [ ] QC-36 · **Continue on my Mac** An unrelated note never appears in the file. A changed original shows a conflict preview. A repeated import creates no duplicates.
