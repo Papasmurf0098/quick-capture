@@ -282,3 +282,59 @@ test("QC-30 similarly named objects stay distinct, undo restores a location and 
   ui.app.tab("Today");utilities(ui,"Where I left it");ui.press("Keys");ui.press("Clear record");ui.press("Confirm removal");
   assert.doesNotMatch(contents(ui.body),/Door/);assert.match(contents(ui.body),/Drawer/);
 });
+
+test("QC-31 shortlisting, comparison and confirmation are separate from the three-slot swap",()=>{
+  const rows=[...active(3),row("new"),row("other"),row("held",{needs:"gone"})],ui=run(rows);
+  utilities(ui,"Choose between two");assert.match(contents(ui.body),/missing or unlinked/);
+  ui.check("new");ui.check("other");ui.press("Compare choices");ui.press("new");
+  ui.press("Confirm swap");assert.match(ui.note(),/Choose what/);assert.deepEqual(ui.app.stored(),rows);
+  ui.set("Remove from Today","priority1");ui.press("Confirm swap");assert.equal(ui.item("new").plannedFor,today);
+  assert.equal(ui.item("priority1").plannedFor,"");assert.equal(ui.app.stored().filter(x=>x.plannedFor===today).length,3);
+});
+test("QC-31 at most three comparisons, overdue visibility, stop and skip leave rank alone",()=>{
+  const rows=["a","b","c","d"].map(id=>row(id)).concat(row("urgent",{due:yesterday})),ui=run(rows);
+  utilities(ui,"Choose between two");for (const id of "abcd") ui.check(id);
+  ui.press("Compare choices");ui.press("a");ui.press("c");assert.match(contents(ui.body),/Overdue · urgent.*Comparison 3/);
+  ui.press("Skip both");assert.match(contents(ui.body),/No choice made/);
+  ui.press("Stop comparing");assert.deepEqual(ui.app.stored(),rows);
+});
+test("QC-32 aliases explain matches, linking preserves separate dates and originals through Undo",()=>{
+  const rows=[row("aa",{text:"Call garage",due:today}),row("bb",{text:"Call shop",due:next})];
+  const saved=store(rows);let ui=run([],{sharedStore:saved});utilities(ui,"I already wrote this");
+  assert.match(contents(ui.body),/No suggestions/);ui.set("Words that mean the same (optional)","garage, shop");
+  ui.press("Call garage / Call shop");assert.match(contents(ui.body),/Using your aliases/);
+  assert.match(contents(ui.body),/Call garage.*Due.*Call shop.*Due/);
+  ui.set("Group heading","Car");ui.press("Link under heading");assert.deepEqual(ui.app.stored(),rows);
+  ui=run([],{sharedStore:saved});utilities(ui,"I already wrote this");ui.press("Car");ui.press("Undo decision");
+  assert.doesNotMatch(contents(ui.body),/Linked pairs/);assert.deepEqual(ui.app.stored(),rows);
+  ui.press("Compare manually");ui.press("Keep both separate");assert.match(contents(ui.body),/Kept separate/);
+});
+function postpone(ui,date) {
+  ui.app.tab("Inbox · 1");ui.app.entryNode("review-later-open-a").onclick();
+  ui.app.entryNode("review-later-day-a").value=date;
+  ui.app.entryNode("review-later-form-a").onsubmit({preventDefault(){}});
+}
+test("QC-33 only successful explicit deferrals count, once per item, across reloads and days",()=>{
+  const saved=store([row("a")]);
+  const on=day=>run([],{sharedStore:saved,now:[2026,11,day,12]});
+  let ui=on(9);utilities(ui,"What keeps getting in the way?");ui.check("Notice repeated deferrals");
+  ui.press("Save preference");ui.click("close");postpone(ui,next);
+  assert.equal(JSON.parse(saved.get(pref+"deferrals")).events.length,1);
+  ui=on(10);ui.app.resume("focus");ui.app.resume("focus");
+  assert.equal(JSON.parse(saved.get(pref+"deferrals")).events.length,1);
+  postpone(ui,"2026-12-11");ui=on(11);postpone(ui,"2026-12-12");
+  assert.match(contents(ui.body),/Missing information/);ui.press("Dismiss");
+  ui=on(12);postpone(ui,"2026-12-13");assert.ok(!ui.get("dialog").open);
+  assert.equal(JSON.parse(saved.get(pref+"deferrals")).events.length,3);
+  ui.app.tab("Today");utilities(ui,"What keeps getting in the way?");ui.press("Erase deferral history");
+  assert.equal(JSON.parse(saved.get(pref+"deferrals")).events.length,0);
+  assert.deepEqual(ui.app.stored(),[row("a",{reviewOn:"2026-12-13"})]);
+});
+test("QC-33 tracking defaults off, expired events and a failed save cannot trigger the prompt",()=>{
+  const rows=[row("a")],saved=store(rows);postpone(run([],{sharedStore:saved}),next);
+  assert.equal(saved.has(pref+"deferrals"),false);
+  saved.set(key,JSON.stringify(rows));saved.set(pref+"deferrals",JSON.stringify({enabled:true,limit:2,events:[{id:"a",created:0,day:"2026-10-15"}]}));
+  postpone(run([],{sharedStore:saved,failPrimary:true}),next);assert.equal(JSON.parse(saved.get(pref+"deferrals")).events[0].day,"2026-10-15");
+  const ui=run([],{sharedStore:saved});postpone(ui,next);assert.ok(!ui.get("dialog").open);
+  assert.equal(JSON.parse(saved.get(pref+"deferrals")).events[0].day,today);
+});

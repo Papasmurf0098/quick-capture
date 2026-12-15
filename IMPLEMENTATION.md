@@ -39,9 +39,9 @@ Work continues on `codex/quick-capture-next-18` until merged. Each checked item 
 - [x] QC-28 · **Scan a place** An unknown code opens a neutral chooser. Scanning never checks off a step or reveals someone else’s checklist.
 - [x] QC-29 · **Next time we talk** Marking a topic discussed leaves the underlying promise open. No contacts are imported and nothing is sent automatically.
 - [x] QC-30 · **Where I left it** Show “last recorded” and the date. Changing a location supports Undo. Similar item names stay separate unless explicitly joined.
-- [ ] QC-31 · **Choose between two** Use at most three comparisons. Show deadlines and blockers. A full Today list still requires a deliberate swap.
-- [ ] QC-32 · **I already wrote this** Distinct dates, separate occurrences and conflicting goals remain visible. Grouping is reversible and never marks either task done.
-- [ ] QC-33 · **What keeps getting in the way?** Only deliberate deferrals count. Midnight, ignored prompts and app absences never count. Dismissal silences that item.
+- [x] QC-31 · **Choose between two** Use at most three comparisons. Show deadlines and blockers. A full Today list still requires a deliberate swap.
+- [x] QC-32 · **I already wrote this** Distinct dates, separate occurrences and conflicting goals remain visible. Grouping is reversible and never marks either task done.
+- [x] QC-33 · **What keeps getting in the way?** Only deliberate deferrals count. Midnight, ignored prompts and app absences never count. Dismissal silences that item.
 - [ ] QC-34 · **Did I already do it?** Done remains one tap. A new repeat never inherits an old confirmation. Separate user-reported evidence from verified outcomes.
 - [ ] QC-35 · **Check the result later** Double taps create one follow-up. Undo never silently deletes an edited follow-up. A check date stays separate from the original deadline.
 - [ ] QC-36 · **Continue on my Mac** An unrelated note never appears in the file. A changed original shows a conflict preview. A repeated import creates no duplicates.

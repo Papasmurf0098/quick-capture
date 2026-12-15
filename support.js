@@ -1203,7 +1203,10 @@ function createSupport(P) {
     fit,reminder,copy,stuck,tiny,waitEditor,opportunity,departure,taskMenu,
     refresh:fn=>{refreshFit=fn;tick();},timer:()=>localTimer,page:()=>currentPage});
   return {beforeRender,afterRender,home,focus,cardTools,quiet,remember,saveCompact,compact:()=>pref("compact"),
-    tomorrow,exported,previewImport,setup,tick,searchLocations:extra.searchLocations,
-    weekly:panel=>button(panel,"Weekly experiment",experiment,"qc-link","week"),
+    tomorrow,exported,previewImport,setup,tick,searchLocations:extra.searchLocations,deferred:extra.deferred,
+    weekly:panel=>{
+      button(panel,"Weekly experiment",experiment,"qc-link","week");
+      button(panel,"Review deferrals",extra.setbacks,"qc-link");
+    },
     saved:(host,e)=>button(host,"Review this note",()=>review(e),"qc-link","review-saved")};
 }

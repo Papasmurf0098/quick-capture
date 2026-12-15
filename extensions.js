@@ -493,6 +493,9 @@ function createExtensions(P,ui) {
 
   function utilities() {
     sheet("More tools","Use one tool at a time. Everything here works locally.",hub);
+    menu(body,"Choose between two","Narrow up to four next actions",choose);
+    menu(body,"I already wrote this","Compare captures before linking",duplicates);
+    menu(body,"What keeps getting in the way?","Optional deferral review",setbacks);
     menu(body,"Next time we talk","Group topics by the name you choose",people);
     menu(body,"Where I left it","Record or find an object",locations);
   }
@@ -623,6 +626,176 @@ function createExtensions(P,ui) {
     },"qc-link");
   }
 
+  function choose() {
+    sheet("Choose between two","Select two to four options. Up to three comparisons. Plans change only when you confirm.",utilities);
+    const graph=P.graph(entries), held=[], choices=[];
+    const candidates=entries.filter(P.open).sort((a,b)=>(a.due||"z").localeCompare(b.due||"z"));
+    const overdue=candidates.filter(e=>e.due && e.due<dayKey());
+    const details=e=>[e.due?(e.due<dayKey()?"Overdue ":"Due ")+humanDate(e.due):"",
+      P.allowance(e)?P.allowance(e)+" min":"",P.opportunity(e)?"Closes "+fmt(P.opportunity(e).end):"",
+      isPriorityOn(e,dayKey())?"On Today":""].filter(Boolean).join(" · ");
+    for (const e of candidates) {
+      const block=graph.state(e);
+      const reason=reviewWaiting(e)?"Set aside":P.waiting(e)?"Waiting":block?block.warning||"Needs "+label(block.previous):
+        e.windowEnd && (!P.opportunity(e) || +P.opportunity(e).end<Date.now()+P.allowance(e)*60000)?"Review closing time":"";
+      if (reason) held.push([e,reason]);
+      else choices.push([e,check(body,[label(e),details(e)].filter(Boolean).join(" · "),false)]);
+    }
+    main(actions(body),"Compare choices",()=>{
+      const selected=choices.filter(([,f])=>f.checked).map(([e])=>e);
+      if (selected.length<2 || selected.length>4) return message("Choose two, three or four tasks.");
+      if (fresh()) compare(selected,1);
+    });
+    if (held.length) section(body,"Waiting or blocked");
+    for (const [e,reason] of held) itemButton(body,e,reason+" · "+details(e));
+    function compare(pool,round) {
+      if (!fresh()) return;
+      sheet(pool.length>=2?"Which comes first?":"Your choice","You can stop here and keep your plan.",choose);
+      if (overdue.length) hint(body,"Overdue · "+overdue.map(label).join(" · "));
+      if (pool.length>=2) {
+        section(body,"Comparison "+round+" of up to 3");
+        for (const e of pool.slice(0,2)) menu(body,label(e),[firstStepText(e),details(e)].filter(Boolean).join(" · "),()=>compare([e,...pool.slice(2)],round+1));
+        button(actions(body),"Skip both",()=>compare(pool.slice(2),round+1));
+      } else if (pool.length) {
+        const e=pool[0], today=dayKey(), active=prioritiesOn(today), full=todayIsFull(today);
+        itemButton(body,e,details(e));
+        if (!isPriorityOn(e,today)) {
+          const replacement=full && select(body,"Remove from Today",[["","Choose a priority"],...active.map(x=>[x.id,label(x)])],"");
+          main(actions(body),full?"Confirm swap":"Add to Today",()=>{
+            if (!fresh()) return;
+            const remove=full && active.find(x=>x.id===replacement.value);
+            if (full && !remove) return message("Choose what to remove first.",replacement);
+            const changes=addPlan(e,today,today);
+            if (!changes) return message("Two dates are already planned. Review the original task.");
+            if (remove) Object.assign(changes,rankPatch({...e,...changes},today,rankOn(remove,today)));
+            const next=entries.map(x=>x===e?{...x,...changes}:x===remove?{...x,...removePlan(x,today)}:x);
+            if (priorityCount(today,next)>MAX_PRIORITIES) return message("Review the full Today list first.");
+            commit(next,full?"Swapped priorities. Both tasks are saved.":"Added to Today.");
+          });
+        }
+      } else hint(body,"No choice made.");
+      button(actions(body),"See all choices",choose);
+      button(actions(body),"Stop comparing",()=>close(),"qc-link");
+    }
+  }
+
+  const keyFor=(a,b)=>fingerprint([fingerprint(ref(a)),fingerprint(ref(b))].sort());
+  function duplicates() {
+    const raw=read("pairs"), items=entries.filter(P.open).sort((a,b)=>b.created-a.created);
+    const pairs=list(raw).filter(r=>resolve(r?.a) && resolve(r?.b));
+    const decided=new Set(pairs.map(p=>keyFor(resolve(p.a),resolve(p.b))));
+    sheet("I already wrote this","Compare open captures. Grouping keeps both originals, deadlines and goals. These links stay on this device.",utilities);
+    if (items.length<2) return hint(body,"Save at least two open tasks to compare.");
+    const pick=items.map(e=>[e.id,label(e)+(e.due?" · "+humanDate(e.due):"")]);
+    const left=select(body,"First capture",pick), right=select(body,"Other capture",pick,items[1].id);
+    button(actions(body),"Compare manually",()=>{
+      const a=find(left.value), b=find(right.value);
+      if (!a || !b || a===b) return message("Choose two different entries.");
+      const pair=pairs.find(p=>keyFor(resolve(p.a),resolve(p.b))===keyFor(a,b));
+      inspect(a,b,"Selected by you",pair);
+    });
+    for (const [status,title] of [["linked","Linked pairs"],["apart","Kept separate"]]) {
+      const matches=pairs.filter(p=>p.status===status);
+      if (matches.length) section(body,title);
+      for (const p of matches) {
+        const a=resolve(p.a), b=resolve(p.b);
+        menu(body,P.text(p.heading,120)||label(a),label(a)+" · "+label(b),()=>inspect(a,b,"Reviewed by you",p));
+      }
+    }
+    section(body,"Possible repeats");
+    const alias=field(body,"Words that mean the same (optional)","text","",120);
+    alias.placeholder="garage, shop";
+    const results=add(body,"div","qc-results");
+    const recent=items.slice(0,80);
+    function draw() {
+      results.replaceChildren();
+      const aliases=alias.value.split(",").map(s=>searchKey(s.trim())).filter(Boolean);
+      const words=recent.map(e=>{
+        let text=searchKey(e.text);
+        if (aliases.length>1) for (const a of aliases) text=text.split(a).join(aliases[0]);
+        return new Set(text.match(/[\p{L}\p{N}]+/gu)||[]);
+      });
+      let count=0;
+      for (let i=0;i<recent.length && count<12;i++) for (let j=i+1;j<recent.length && count<12;j++) {
+        const a=recent[i],b=recent[j];
+        if (decided.has(keyFor(a,b))) continue;
+        const shared=[...words[i]].filter(w=>words[j].has(w));
+        if (!shared.length || shared.length/Math.max(words[i].size,words[j].size)<0.6) continue;
+        const why="Shared words · "+shared.slice(0,4).join(", ")+(aliases.length>1?" · Using your aliases":"");
+        menu(results,label(a)+" / "+label(b),why,()=>inspect(a,b,why));
+        count++;
+      }
+      hint(results,count?"Up to 12 suggestions from the 80 most recent tasks.":"No suggestions from the last 80 tasks. Try comparing manually.");
+    }
+    alias.oninput=draw;draw();
+    function inspect(a,b,reason,pair) {
+      sheet("Compare captures",reason,duplicates);
+      const grid=add(body,"div","qc-pair qc-compare");
+      for (const e of [a,b]) {
+        const card=add(grid,"div","qc-resume");
+        add(card,"p","qc-quote",e.text);
+        hint(card,"Saved "+fmt(new Date(e.created)));
+        hint(card,e.due?"Due "+humanDate(e.due):"No deadline");
+        if (e.goalId) hint(card,"Goal · "+(find(e.goalId)?label(find(e.goalId)):"Missing goal"));
+        if (repeatName(e)||e.seriesId) hint(card,"Separate occurrence · "+(repeatName(e)||"Series"));
+        button(card,"Open original",()=>openItem(e),"qc-link");
+      }
+      const heading=field(body,"Group heading","text",P.text(pair?.heading,120)||label(a),120);
+      const row=actions(body);
+      function apply(status) {
+        const rest=list(raw).filter(p=>p!==pair);
+        if (status==="linked" && !P.text(heading.value,120)) return message("Enter a heading.",heading);
+        if (status) rest.unshift({a:ref(a),b:ref(b),status,heading:status==="linked"?heading.value.trim():""});
+        if (store("pairs",raw,rest)) duplicates();
+      }
+      main(row,"Link under heading",()=>apply("linked"));
+      button(row,"Keep both separate",()=>apply("apart"));
+      if (pair) button(row,"Undo decision",()=>apply(null));
+    }
+  }
+
+  const validLimit=n=>Number.isInteger(n) && n>=2 && n<=10;
+  function deferrals(raw) {
+    const since=shiftLocalDay(dayKey(),-13);
+    return list(raw?.events).filter(x=>resolve(x) && P.local(x.day) && x.day>=since && x.day<=dayKey());
+  }
+  function setbacks() {
+    const raw=read("deferrals"), events=deferrals(raw), enabled=raw?.enabled===true;
+    sheet("What keeps getting in the way?","Optional. Only saved Review later choices count. History stays on this device and outside backups.",utilities);
+    const opt=check(body,"Notice repeated deferrals",enabled);
+    const limit=field(body,"Deferrals in 14 days before asking","number",validLimit(raw?.limit)?raw.limit:3,10);limit.min=2;
+    main(actions(body),"Save preference",()=>{
+      if (!validLimit(numeric(limit))) return message("Choose a number from 2 to 10.",limit);
+      if (store("deferrals",raw,{enabled:opt.checked,limit:numeric(limit),events,quiet:list(raw?.quiet)})) setbacks();
+    });
+    if (raw) button(body,"Erase deferral history",()=>{
+      if (store("deferrals",raw,{enabled,limit:raw.limit,events:[],quiet:[]})) setbacks();
+    },"qc-link");
+    if (events.length) section(body,"Last 14 days");
+    for (const e of new Set(events.map(resolve))) {
+      const days=events.filter(x=>resolve(x)===e).map(x=>humanDate(x.day));
+      menu(body,label(e),days.length+" · "+days.join(", "),()=>obstacle(e));
+    }
+  }
+  function deferred(e) {
+    const raw=read("deferrals");
+    if (!raw?.enabled || !P.open(e) || list(raw.quiet).some(x=>resolve(x)===e)) return;
+    const events=[...deferrals(raw),{...ref(e),day:dayKey()}];
+    const show=events.filter(x=>resolve(x)===e).length>=(validLimit(raw.limit)?raw.limit:3);
+    const quiet=list(raw.quiet).filter(resolve);
+    if (show) quiet.push(ref(e));
+    if (!write("deferrals",{...raw,events,quiet})) return announce("Review date saved. Couldn’t record this deferral.");
+    if (show) obstacle(e);
+  }
+  function obstacle(e) {
+    sheet("What’s getting in the way?",label(e)+" · The review date is saved. This prompt won’t repeat for this item.",setbacks);
+    menu(body,"Too big","Write one smaller step",()=>tiny(e));
+    menu(body,"Missing information","Name what you need",()=>waitEditor(e));
+    menu(body,"Bad timing","Find a smaller window",()=>fit(e));
+    menu(body,"No longer relevant","Review the original before deciding",()=>openItem(e));
+    button(actions(body),"Dismiss",()=>close());
+  }
+
   function home(root) {
     banner(root);
     const raw=read("trail");
@@ -634,6 +807,6 @@ function createExtensions(P,ui) {
     if (focusedTask?.line) callout(card,"Return here · "+focusedTask.line);
     if (read("trail")) button(actions(card),"Return from a detour",returnPath,"qc-link");
   }
-  return {routines,detour,home,focus,together,more,shift,updateWait,utilities,setup,searchLocations};
+  return {routines,detour,home,focus,together,more,shift,updateWait,utilities,setup,searchLocations,deferred,setbacks};
 }
 if (typeof module!=="undefined") module.exports={priorityOptions,latestStarts,unitValue,safeLink};
