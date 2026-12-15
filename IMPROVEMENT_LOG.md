@@ -15,3 +15,7 @@ The new worker used to delete all previous caches on activation. Simulated an ol
 ## December 15, 2026 · Cycle 3: Recover unsaved capture text after interruptions
 
 When shared draft storage is newer or temporarily unavailable, keep the exact multiline text in the current tab’s session storage if possible. A reload restores it separately; explicitly saving or discarding it never replaces the other tab’s capture. An explicit Copy draft action appears only on the exceptional path, and selects the original text for manual copy when clipboard access fails. Finishing a normal capture is unchanged. Five focused tests cover reload, isolation after clearing the field, discard, temporary storage recovery and clipboard-denial handling. Tab closure or eviction is not recoverable; save the note or copy it explicitly first.
+
+## December 15, 2026 · Cycle 4: Keep broad Search results manageable
+
+Synthetic broad search mounted 2,000 result cards at once. Render 30 at first; Show more appends the next group and moves keyboard focus to its first result. Show all preserves access to the whole ordered list. Opening a card and returning restores its place in the same expanded result set; changing the query or filters returns to the first window. Ranking, full result count, disambiguating notes, and preparation of all matches are unchanged. Three regression tests cover large collections, return focus and filter resets.

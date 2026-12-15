@@ -26,3 +26,9 @@ For the next audit, measure cold and warm loads, keyboard obscuration, results l
 - Conflicting multiline draft survived same-tab reload: no → yes with session storage; no changes to the other tab’s text.
 - Explicit extraction of a blocked draft: no dedicated action → one optional Copy draft action (select and manually copy if clipboard denied).
 - Normal capture gets zero new decisions or controls. Full two-zone suite: 565 / 565. Native iOS background eviction and clipboard behavior not tested here.
+
+## Cycle 4 search simulation
+
+- Initial cards mounted for a broad query across 2,000 synthetic matches: 2,000 → 30 (98.5% fewer cards in the harness). Total matches stays 2,000 and Show all is still available.
+- Opening a result in the second group and returning: one return action before and after; the expanded list and focus are preserved in the new behavior.
+- Browser latency was not benchmarked; matching and ordering still process the full dataset. Full two-zone suite: 568 / 568.

@@ -145,7 +145,7 @@ On Today, open **Review Inbox** beneath My priorities. It shows up to three unpi
 
 On Today, deadlines are grouped into **Due today**, **Overdue**, and **Next 7 days**. **Later dates** stays collapsed, shows the next date at a glance, and groups dates beyond the next seven days by month when opened. An **On Today** label identifies dates you’ve already selected as priorities.
 
-Use **Search** to find text and next steps across all four lists, including Done. Results show the list and due date, and **Open item** takes you to the original. Search only uses entries on this device; the query is not saved.
+Use **Search** to find text and next steps across all four lists, including Done. For a long result list, Search shows the total and starts with 30 saved entries. Show more or Show all, and Back to results returns to the expanded list. Results show the list and due date, and **Open item** takes you to the original. Search only uses entries on this device; the query is not saved.
 
 On a long-term goal, open **Add a milestone** to name one outcome that would show progress, separate from the next action. Today shows it only when set. Mark it reached or reopen it from the goal without completing the goal or changing your Today picks.
 

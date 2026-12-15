@@ -244,7 +244,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=178">
+<link rel="stylesheet" href="./support.css?v=179">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -273,10 +273,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=178"></script>
-<script src="./routine-qr.js?v=178"></script>
-<script src="./extensions.js?v=178"></script>
-<script src="./support.js?v=178"></script>
+<script src="./planning.js?v=179"></script>
+<script src="./routine-qr.js?v=179"></script>
+<script src="./extensions.js?v=179"></script>
+<script src="./support.js?v=179"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -2522,7 +2522,7 @@ function goalSearchShortcut(goal){
  const button=make("button","Search this goal");button.type="button";button.id="search-this-goal-"+goal.id;button.className="goal-search-shortcut";
  button.setAttribute("aria-label","Search this goal: "+goal.text);
  button.onclick=()=>{
-  searchWithinGoal=goal.id;searchFilter="all";searchQuery="";searchSavedWhen="all";
+  searchWithinGoal=goal.id;searchFilter="all";searchQuery="";searchSavedWhen="all";visibleSearchResults=SEARCH_PAGE;
   returnToSearch();
   get("search-query").focus();
  };
@@ -2536,12 +2536,14 @@ function searchSavedBounds(today){
  start.setDate(start.getDate()-(searchSavedWhen==="week"?6:29));
  return [dayKey(start),today];
 }
+const SEARCH_PAGE=30;
+let visibleSearchResults=SEARCH_PAGE;
 let refreshSearchDay=null,refreshLongDay=null;
 function searchView(root){
  const label=make("label","Search saved items");label.className="search-label";label.htmlFor="search-query";
  const input=make("input");input.id="search-query";input.className="search-query";input.type="search";input.placeholder="Find a thought, task, or goal";input.autocomplete="off";input.value=searchQuery;
  const results=make("div");results.className="search-results";
- const summary=make("p","");summary.className="quiet";summary.setAttribute("role","status");
+ const summary=make("p","");summary.id="search-match-count";summary.className="quiet";summary.setAttribute("role","status");
  const filterBar=make("div");filterBar.id="search-filter-bar";
  const filterLabel=make("label","Show");filterLabel.htmlFor="search-filter";
  const filter=make("select");filter.id="search-filter";
@@ -2643,44 +2645,73 @@ function searchView(root){
    return {...record,preview:searchPreview(e,query,words),meta:meta+reviewLabel+(ideaTopicText(e)?" · Topic: "+ideaTopicText(e):"")+(savedDay?" · Saved "+humanDate(savedDay):""),goalCaption};
   });
   const notes=searchResultNotes(records);
-  let dateGroup="";
-  for(const {e,matchedFirstMove,pastMatch,date,preview,meta,goalCaption} of records){
-   if(browseDates){
-    const group=date<today?"Past dates":"Today & upcoming";
-    if(group!==dateGroup){
-     const heading=make("h3",group);heading.className="search-date-heading";results.append(heading);dateGroup=group;
+  const saved=make("div"),cards=make("div");cards.id="search-saved-results";saved.append(cards);results.append(saved);
+  let dateGroup="",shown=0;
+  function appendResults(limit){
+   for(const {e,matchedFirstMove,pastMatch,date,preview,meta,goalCaption} of records.slice(shown,limit)){
+    if(browseDates){
+     const group=date<today?"Past dates":"Today & upcoming";
+     if(group!==dateGroup){
+      const heading=make("h3",group);heading.className="search-date-heading";cards.append(heading);dateGroup=group;
+     }
     }
+    const card=make("article");card.className="entry";card.append(make("p",preview));
+    const label=make("div",meta);label.className="meta";card.append(label);
+    if(e.nextStep){const step=make("div",goalStepCaption(e,e.bucket==="long"?linkedStep(e):null));step.className="quiet goal-next-preview";card.append(step)}
+    if(e.milestone)card.append(milestoneLine(e));
+    if(pastMatch){const item=make("div","Past milestone: "+pastMatch);item.className="quiet goal-next-preview";card.append(item)}
+    if(support?.completionNote(e)){const proof=make("div","Your note · "+support.completionNote(e));proof.className="quiet";card.append(proof)}
+    if(matchedFirstMove){const cue=make("div","Start with: "+matchedFirstMove);cue.className="quiet first-step-line";card.append(cue)}
+    const actions=make("div");actions.className="actions";
+    const open=make("button","Open item");open.type="button";open.setAttribute("aria-label","Open "+preview);
+    const contextIds=[];
+    for(const [prefix,caption] of [["search-context-",notes.get(e.id)],["search-goal-context-",goalCaption]]){
+     if(!caption)continue;
+     const context=make("p",caption);context.className="quiet goal-next-preview";
+     context.id=prefix+e.id;card.append(context);contextIds.push(context.id);
+    }
+    if(contextIds.length)open.setAttribute("aria-describedby",contextIds.join(" "));
+    open.id="search-result-"+e.id;open.onclick=()=>openSavedItem(e,true);
+    actions.append(open);card.append(actions);cards.append(card);
    }
-   const card=make("article");card.className="entry";card.append(make("p",preview));
-   const label=make("div",meta);label.className="meta";card.append(label);
-   if(e.nextStep){const step=make("div",goalStepCaption(e,e.bucket==="long"?linkedStep(e):null));step.className="quiet goal-next-preview";card.append(step)}
-   if(e.milestone)card.append(milestoneLine(e));
-   if(pastMatch){const item=make("div","Past milestone: "+pastMatch);item.className="quiet goal-next-preview";card.append(item)}
-   if(support?.completionNote(e)){const proof=make("div","Your note · "+support.completionNote(e));proof.className="quiet";card.append(proof)}
-   if(matchedFirstMove){const cue=make("div","Start with: "+matchedFirstMove);cue.className="quiet first-step-line";card.append(cue)}
-   const actions=make("div");actions.className="actions";
-   const open=make("button","Open item");open.type="button";open.setAttribute("aria-label","Open "+preview);
-   const contextIds=[];
-   for(const [prefix,caption] of [["search-context-",notes.get(e.id)],["search-goal-context-",goalCaption]]){
-    if(!caption)continue;
-    const context=make("p",caption);context.className="quiet goal-next-preview";
-    context.id=prefix+e.id;card.append(context);contextIds.push(context.id);
-   }
-   if(contextIds.length)open.setAttribute("aria-describedby",contextIds.join(" "));
-   open.id="search-result-"+e.id;open.onclick=()=>openSavedItem(e,true);
-   actions.append(open);card.append(actions);results.append(card);
+   shown=limit;
   }
+  appendResults(Math.min(visibleSearchResults,records.length));
   if(query&&searchFilter==="all"&&!filterSaved&&!scopedGoal){
    const objects=support?.searchLocations(results,words);
    if(objects)summary.textContent=matches.length+" saved items · "+objects+" object records";
   }
+  if(shown<records.length){
+   const description=summary.textContent;
+   const controls=make("div");controls.className="actions";
+   const more=make("button"),all=make("button","Show all saved results");
+   more.id="search-more";all.id="search-all";
+   more.type=all.type="button";
+   for(const button of [more,all])button.setAttribute("aria-controls",cards.id);
+   function showProgress(){
+    if(shown===records.length){summary.textContent=description;controls.remove();return}
+    more.textContent="Show "+Math.min(SEARCH_PAGE,records.length-shown)+" more";
+    summary.textContent=description+" · Showing the first "+shown+" saved results.";
+   }
+   function reveal(allAtOnce){
+    if(!results.contains(controls))return;
+    const focusId=records[shown]?.e.id;
+    visibleSearchResults=allAtOnce?records.length:Math.min(shown+SEARCH_PAGE,records.length);
+    appendResults(visibleSearchResults);showProgress();
+    if(focusId)(get("search-result-"+focusId)??input).focus();
+   }
+   more.onclick=()=>reveal(false);all.onclick=()=>reveal(true);
+   controls.append(more,all);saved.append(controls);
+   showProgress();
+  }
  }
- input.oninput=()=>{searchQuery=input.value;refresh()};
- filter.onchange=()=>{searchFilter=filter.value;refresh()};
- scope.onchange=()=>{searchWithinGoal=scope.value;refresh()};
- savedWhen.onchange=()=>{searchSavedWhen=savedWhen.value;range.hidden=searchSavedWhen!=="custom";refresh()};
- from.onchange=()=>{searchSavedFrom=from.value;refresh()};
- to.onchange=()=>{searchSavedTo=to.value;refresh()};
+ const freshSearch=()=>{visibleSearchResults=SEARCH_PAGE;refresh()};
+ input.oninput=()=>{searchQuery=input.value;freshSearch()};
+ filter.onchange=()=>{searchFilter=filter.value;freshSearch()};
+ scope.onchange=()=>{searchWithinGoal=scope.value;freshSearch()};
+ savedWhen.onchange=()=>{searchSavedWhen=savedWhen.value;range.hidden=searchSavedWhen!=="custom";freshSearch()};
+ from.onchange=()=>{searchSavedFrom=from.value;freshSearch()};
+ to.onchange=()=>{searchSavedTo=to.value;freshSearch()};
  refreshSearchDay=today=>{
   if(today===resultDay||!showDateSensitiveResults)return;
   const activeId=document.activeElement?.id;
