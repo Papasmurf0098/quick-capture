@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
-const scripts=['planning.js','extensions.js','support.js'].map(file=>fs.readFileSync(require('node:path').join(__dirname,'..',file),'utf8')).concat(fs.readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1]);
+const scripts=['planning.js','routine-qr.js','extensions.js','support.js'].map(file=>fs.readFileSync(require('node:path').join(__dirname,'..',file),'utf8')).concat(fs.readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1]);
 const today='2026-12-09', yesterday='2026-12-08';
 class Node {
  constructor(tag){this.tag=tag;this.childNodes=[]}
@@ -17,7 +17,7 @@ class Node {
  click(){}
  remove(){if(this.parentNode)this.parentNode.childNodes=this.parentNode.childNodes.filter(n=>n!==this);this.parentNode=null}
 }
-function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,failPrimary=false,failDraft=()=>false,clipboard=null,now=[2026,11,9,12]}={}){
+function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,failPrimary=false,failDraft=()=>false,clipboard=null,hash="",now=[2026,11,9,12]}={}){
  const ids=new Map(), documentListeners=new Map(), windowListeners=new Map();
  const doc={body:new Node("body"),getElementById:null,createElement:tag=>new Node(tag),hidden:false,activeElement:null,addEventListener(type,fn){documentListeners.set(type,fn)}};
  const get=id=>{
@@ -32,7 +32,7 @@ function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery
  get("thought").value="";
  doc.getElementById=get;
  const date=class extends Date {constructor(...xs){super(...(xs.length?xs:now))} static now(){return +new date()}};
- const context=vm.createContext({Date:date,Blob,TextEncoder,crypto:require("node:crypto").webcrypto,navigator:clipboard?{clipboard}:undefined,setTimeout(){},clearTimeout(){},URL:class extends URL {static createObjectURL(blob){downloads.push(blob);return "blob:test"}},document:doc,window:{addEventListener(type,fn){windowListeners.set(type,fn)}},localStorage:{getItem(k){return store.get(k)??null},setItem(k,v){if(k===primary&&failPrimary||k===recovery&&failRecovery||k===primary+"-draft"&&failDraft())throw Error('Storage full');writes.push(k);store.set(k,v)},removeItem(k){store.delete(k)}}});
+ const context=vm.createContext({Date:date,Blob,TextEncoder,crypto:require("node:crypto").webcrypto,navigator:clipboard?{clipboard}:undefined,setTimeout(){},clearTimeout(){},URL:class extends URL {static createObjectURL(blob){downloads.push(blob);return "blob:test"}},document:doc,window:{location:{hash,href:"https://papasmurf0098.github.io/quick-capture/"+hash},addEventListener(type,fn){windowListeners.set(type,fn)}},localStorage:{getItem(k){return store.get(k)??null},setItem(k,v){if(k===primary&&failPrimary||k===recovery&&failRecovery||k===primary+"-draft"&&failDraft())throw Error('Storage full');writes.push(k);store.set(k,v)},removeItem(k){store.delete(k)}}});
  for (const script of scripts) vm.runInContext(script,context);
  const preview=rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}});
  function button(id, name){const matches=find(get(id),n=>n.tag==='button'&&n.textContent===name);assert.equal(matches.length,1,name);matches[0].onclick()}

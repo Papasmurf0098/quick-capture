@@ -234,6 +234,7 @@ function createSupport(P) {
     sheet("Plan my day","Choose what would help right now.");
     menu(body,"What fits?","Choose a task for the time you have",fit);
     menu(body,"Routines","Run a checklist one step at a time",extra.routines);
+    menu(body,"More tools","People, places and decisions",extra.utilities);
     menu(body,"Fresh start","One deadline, one way back into your work",restart);
     menu(body,"When this happens","Find an action by its start cue",triggers);
     menu(body,"Waiting & follow-ups","Check open replies and resolve them",waitingList);
@@ -1184,6 +1185,7 @@ function createSupport(P) {
   }
   function setup() {
     get("qc-close").onclick=()=>close();
+    extra.setup();
     box.oncancel=event=>{event.preventDefault();close();};
     get("qc-plan").onclick=hub;
     get("qc-fit").onclick=()=>fit();
@@ -1201,7 +1203,7 @@ function createSupport(P) {
     fit,reminder,copy,stuck,tiny,waitEditor,opportunity,departure,taskMenu,
     refresh:fn=>{refreshFit=fn;tick();},timer:()=>localTimer,page:()=>currentPage});
   return {beforeRender,afterRender,home,focus,cardTools,quiet,remember,saveCompact,compact:()=>pref("compact"),
-    tomorrow,exported,previewImport,setup,tick,
+    tomorrow,exported,previewImport,setup,tick,searchLocations:extra.searchLocations,
     weekly:panel=>button(panel,"Weekly experiment",experiment,"qc-link","week"),
     saved:(host,e)=>button(host,"Review this note",()=>review(e),"qc-link","review-saved")};
 }

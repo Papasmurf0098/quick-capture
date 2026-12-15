@@ -36,9 +36,9 @@ Work continues on `codex/quick-capture-next-18` until merged. Each checked item 
 - [x] QC-25 · **Open my workspace** Without a connection, the saved instructions remain readable. You can start or finish even with a missing link.
 - [x] QC-26 · **Progress by units** Undo can correct a mistaken count. Reaching twelve offers Mark done and waits for confirmation. A new repeat begins at zero.
 - [x] QC-27 · **Still on this?** Off by default. One check per session, no recurring prompts after dismissal and no delayed pile of alerts after unlocking.
-- [ ] QC-28 · **Scan a place** An unknown code opens a neutral chooser. Scanning never checks off a step or reveals someone else’s checklist.
-- [ ] QC-29 · **Next time we talk** Marking a topic discussed leaves the underlying promise open. No contacts are imported and nothing is sent automatically.
-- [ ] QC-30 · **Where I left it** Show “last recorded” and the date. Changing a location supports Undo. Similar item names stay separate unless explicitly joined.
+- [x] QC-28 · **Scan a place** An unknown code opens a neutral chooser. Scanning never checks off a step or reveals someone else’s checklist.
+- [x] QC-29 · **Next time we talk** Marking a topic discussed leaves the underlying promise open. No contacts are imported and nothing is sent automatically.
+- [x] QC-30 · **Where I left it** Show “last recorded” and the date. Changing a location supports Undo. Similar item names stay separate unless explicitly joined.
 - [ ] QC-31 · **Choose between two** Use at most three comparisons. Show deadlines and blockers. A full Today list still requires a deliberate swap.
 - [ ] QC-32 · **I already wrote this** Distinct dates, separate occurrences and conflicting goals remain visible. Grouping is reversible and never marks either task done.
 - [ ] QC-33 · **What keeps getting in the way?** Only deliberate deferrals count. Midnight, ignored prompts and app absences never count. Dismissal silences that item.

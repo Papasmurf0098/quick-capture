@@ -254,6 +254,7 @@ function createExtensions(P,ui) {
       if (step) button(body,"End run early",()=>{if (confirm("End this run and clear its progress?")) change(null);},"qc-link");
     }
     const row=actions(body);
+    button(row,"Scan a place",()=>placeCode(raw,t));
     button(row,"Edit routine",()=>editRoutine(raw,t));
     button(row,"Export routine",()=>download(JSON.stringify({type:"quick-capture-routine",version:1,name:t.name,steps:t.steps.map(s=>s.text)},null,2),"application/json","quick-capture-routine.json"));
   }
@@ -262,6 +263,7 @@ function createExtensions(P,ui) {
     sheet("Work on this task",label(e),taskMenu(e));
     menu(body,"Open my workspace","Link, starting point and a reference",()=>workspace(e));
     menu(body,"Progress by units","Count pages, sections or other units",()=>units(e));
+    menu(body,"Next time we talk","Link this task to a conversation",()=>person(e));
     menu(body,"Work backward","Find the latest start for each linked step",()=>backward(e));
     menu(body,"While I wait","Set a return time or allow interruptions",()=>waiting(e));
   }
@@ -489,6 +491,138 @@ function createExtensions(P,ui) {
     button(row,"Edit total",()=>units(e),"qc-link");
   }
 
+  function utilities() {
+    sheet("More tools","Use one tool at a time. Everything here works locally.",hub);
+    menu(body,"Next time we talk","Group topics by the name you choose",people);
+    menu(body,"Where I left it","Record or find an object",locations);
+  }
+  function placeCode(raw,t) {
+    sheet("Scan a place",t.name+" · Save the image to print a label. Scanning opens this routine only when this browser knows it.",()=>routine(raw,t));
+    const base=new URL("./",window.location.href);
+    base.hash="routine-"+t.code;
+    const svg=routineSVG(base.href);
+    if (svg && base.protocol==="https:") {
+      const image=add(body,"img","qc-code");
+      image.alt="Routine QR code for "+t.name;
+      image.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+      main(actions(body),"Save printable QR",()=>download(svg,"image/svg+xml","quick-capture-routine.svg"));
+    } else hint(body,"Use the named routine in the app. This address cannot be printed as a short secure code.");
+    const address=field(body,"Routine address","text",base.href,2048);address.readOnly=true;
+    hint(body,"The address contains a random code. If Safari and your Home Screen app use different storage, choose Routines in the app that has your list. A new import has its own code.");
+  }
+  function scan() {
+    const hash=window.location?.hash||"";
+    if (!hash.startsWith("#routine-") || get("qc-dialog").open) return;
+    const raw=read("routines"), t=templates(raw).find(x=>hash==="#routine-"+x.code);
+    if (t) routine(raw,t);
+    else {routines();message("This browser doesn’t recognize that code. Choose a local routine.");}
+  }
+  function setup() {
+    window.addEventListener("hashchange",scan);
+    scan();
+  }
+
+  const normalize=s=>s.trim().replace(/\s+/g," ").normalize("NFC").toLocaleLowerCase();
+  const roles=["Ask","I promised","Waiting"];
+  const topic=e=>P.open(e) && P.text(e.talk?.name,60) && roles.includes(e.talk.role)?e.talk:null;
+  function person(e) {
+    const t=topic(e);
+    sheet("Next time we talk",label(e)+" · Choose a name or nickname. This label will be included in task backups. No contacts are accessed.",()=>more(e));
+    const name=field(body,"Name or nickname","text",t?.name||"",60);
+    const role=select(body,"Topic",roles.map(r=>[r,r]),t?.role);
+    const matches=hint(body,"");
+    name.oninput=()=>{
+      const count=entries.filter(x=>x!==e && topic(x) && normalize(topic(x).name)===normalize(name.value)).length;
+      matches.textContent=count?"Saving will group this with "+count+" other topic"+(count===1?".":"s."):"";
+    };
+    name.oninput();
+    main(actions(body),"Save topic",()=>{
+      const alias=P.text(name.value,60);
+      if (!alias) return message("Enter a name you will recognize.",name);
+      const discussed=!!t && normalize(t.name)===normalize(alias) && t.role===role.value && t.discussed===true;
+      patch(e,{talk:{name:alias,role:role.value,discussed}},"Topic saved.",()=>conversation(alias));
+    });
+    if (t) button(body,"Remove topic",()=>patch(e,{talk:undefined},"Topic removed. Task kept."),"qc-link");
+  }
+  function people() {
+    sheet("Next time we talk","Use Task tools → Work on this task to add a topic. Discussing a topic leaves the task open.",utilities);
+    const groups=new Map();
+    for (const e of entries.filter(topic)) {
+      const key=normalize(e.talk.name);
+      if (!groups.has(key)) groups.set(key,[]);
+      groups.get(key).push(e);
+    }
+    if (!groups.size) hint(body,"No conversations yet.");
+    for (const items of groups.values()) {
+      const name=items[0].talk.name;
+      menu(body,name,items.filter(e=>e.talk.discussed!==true).length+" to discuss",()=>conversation(name));
+    }
+  }
+  function conversation(name) {
+    sheet(name,"These topics stay on this device unless exported. Open a task to finish it.",people);
+    for (const role of roles) {
+      const items=entries.filter(e=>topic(e)?.role===role && normalize(e.talk.name)===normalize(name));
+      if (!items.length) continue;
+      section(body,role);
+      for (const e of items) {
+        const done=e.talk.discussed===true;
+        itemButton(body,e,[done?"Discussed":"To discuss",e.due?"Due "+humanDate(e.due):""].filter(Boolean).join(" · "));
+        button(body,done?"Discuss again":"Mark discussed",()=>patch(e,{talk:{...e.talk,discussed:!done}},
+          "Conversation updated. Task kept open.",()=>conversation(name)),"qc-link");
+      }
+    }
+  }
+
+  const knownObjects=raw=>list(raw).filter(o=>P.text(o?.name,80) && P.text(o.place) &&
+    Number.isSafeInteger(o.at) && Math.abs(o.at)<=8640000000000000);
+  const matchesObject=(o,words)=>{
+    const s=searchKey([o.name,P.text(o.alias,120),o.place].join(" "));
+    return words.every(w=>s.includes(w));
+  };
+  function objectList(host,raw,words) {
+    const items=knownObjects(raw).filter(x=>matchesObject(x,words)).sort((a,b)=>b.at-a.at);
+    if (items.length) section(host,"Last recorded");
+    for (const o of items) menu(host,o.name,o.place+" · "+fmt(new Date(o.at)),()=>editObject(raw,o));
+    return items.length;
+  }
+  function searchLocations(host,words) {return objectList(host,read("objects"),words);}
+  function locations() {
+    const raw=read("objects");
+    sheet("Where I left it","Save the last place you remember. These entries stay on this device, outside task backups.",utilities);
+    main(actions(body),"Record an object",()=>editObject(raw));
+    const query=field(body,"Find an object","search");
+    const results=add(body,"div","qc-results");
+    query.oninput=()=>{
+      results.replaceChildren();
+      if (!objectList(results,raw,searchKey(query.value).trim().split(/\s+/))) hint(results,"No matching records.");
+    };
+    query.oninput();
+  }
+  function editObject(raw,o) {
+    sheet(o?.name||"Record an object","Similar names stay separate. To update an object, open its existing record.",locations);
+    if (o) callout(body,"Last recorded · "+fmt(new Date(o.at))+"\n"+o.place);
+    const name=field(body,"Object","text",o?.name||"",80), place=field(body,"Last location","text",o?.place||"");
+    const alias=field(body,"Other names (optional)","text",P.text(o?.alias,120),120);
+    const source=read("routines"), options=templates(source), selected=options.find(t=>t.code===o?.routine);
+    const related=select(body,"Linked routine",[["","None"],...options.map(t=>[t.code,t.name])],selected?.code||"");
+    if (selected) button(body,"Open "+selected.name,()=>routine(source,selected),"qc-link");
+    function saveObjects(next) {
+      if (store("objects",raw,next)) {render();locations();}
+    }
+    const row=actions(body);
+    main(row,"Save location",()=>{
+      if (!name.value.trim() || !place.value.trim()) return message("Enter both object and location.");
+      const value={name:name.value.trim(),place:place.value.trim(),alias:alias.value.trim(),at:Date.now(),routine:related.value};
+      if (o) value.previous={...o,previous:undefined};
+      saveObjects(o?raw.map(x=>x===o?value:x):[value,...list(raw)]);
+    });
+    if (o && knownObjects([o.previous]).length) button(row,"Undo location",()=>saveObjects(raw.map(x=>x===o?o.previous:x)));
+    if (o) button(body,"Clear record",()=>{
+      const confirm=actions(body);
+      main(confirm,"Confirm removal",()=>saveObjects(raw.filter(x=>x!==o)));
+    },"qc-link");
+  }
+
   function home(root) {
     banner(root);
     const raw=read("trail");
@@ -500,6 +634,6 @@ function createExtensions(P,ui) {
     if (focusedTask?.line) callout(card,"Return here · "+focusedTask.line);
     if (read("trail")) button(actions(card),"Return from a detour",returnPath,"qc-link");
   }
-  return {routines,detour,home,focus,together,more,shift,updateWait};
+  return {routines,detour,home,focus,together,more,shift,updateWait,utilities,setup,searchLocations};
 }
 if (typeof module!=="undefined") module.exports={priorityOptions,latestStarts,unitValue,safeLink};

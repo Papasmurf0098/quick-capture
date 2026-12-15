@@ -231,3 +231,54 @@ test("QC-27 no default prompt, none after a long lock or when extending a finish
   now[4]=25;ui.app.resume("focus");assert.equal(nudge(ui).hidden,true);
   ui.app.click("5 more minutes");assert.equal(nudge(ui),undefined);
 });
+
+const {routineMatrix,routineSVG}=require("../routine-qr.js");
+const utilities=(ui,tool)=>{ui.plan("More tools");ui.press(tool);};
+test("QC-28 QR matrices match independent version 4-L byte mode fixtures, including capacity",()=>{
+  // Values cross-checked with ReportLab QR8bitByte, version 4, level L, mask 0.
+  for (const [url,digest] of [
+    ["https://papasmurf0098.github.io/quick-capture/#routine-0123456789abcdef","a13771004dd6816c1f24a0a1fe138755f1711ceac4a1d1541c2862b924f90722"],
+    ["a".repeat(78),"a905889c3609b702491e3190ef9c776adf2852cd346d0ba709bff4c31d49d71f"],
+    ["x","c3322e93ee5729053d68dc0a5e6cfb17c94bfa5f439fbf862d73ff33bab196dd"]]) {
+    const data=routineMatrix(url).flat().map(Number).join("");
+    assert.equal(require("node:crypto").createHash("sha256").update(data).digest("hex"),digest);
+  }
+  assert.equal(routineSVG("a".repeat(79)),null);
+});
+test("QC-28 a local label contains no routine text, known and unknown scans never start steps",async()=>{
+  const saved=store([]),ui=run([],{sharedStore:saved});newRoutine(ui);ui.press("Scan a place");
+  const address=fields(ui.body,"Routine address")[0].value;
+  assert.match(address,/^https:\/\/papasmurf0098.github.io\/quick-capture\/#routine-[a-f0-9]{16}$/);
+  ui.press("Save printable QR");
+  assert.doesNotMatch(await ui.app.downloads[0].text(),/Door|Keys|Wallet|script|href/);
+  const original=saved.get(pref+"routines"),hash=new URL(address).hash;
+  const known=run([],{sharedStore:saved,hash});
+  assert.match(contents(known.body),/Keys/);assert.equal(saved.get(pref+"routines"),original);
+  const unknown=run([],{hash});assert.doesNotMatch(contents(unknown.body),/Door|Keys|Wallet/);
+  assert.match(unknown.note(),/recognize/);
+});
+test("QC-29 nicknames group only confirmed topics and discussing a promise leaves it open",()=>{
+  const rows=[task(),row("b",{text:"Confirm pickup",talk:{name:"alex",role:"Ask"}}),row("c",{text:"Text Alex"})];
+  const ui=run(rows);more(ui,"Next time we talk");ui.set("Name or nickname"," Alex ");ui.set("Topic","I promised");
+  assert.match(contents(ui.body),/1 other topic/);ui.press("Save topic");
+  assert.match(contents(ui.body),/Ask.*Confirm pickup.*I promised.*Write report/);assert.doesNotMatch(contents(ui.body),/Text Alex/);
+  button(tree(ui.body).filter(n=>n.tag==="button" && n.textContent==="Mark discussed").at(-1),"Mark discussed");
+  assert.equal(ui.item().talk.discussed,true);assert.equal(ui.item().done,false);
+  ui.press("Discuss again");assert.equal(ui.item().talk.discussed,false);
+});
+test("QC-30 similarly named objects stay distinct, undo restores a location and Search recognizes aliases",async()=>{
+  const ui=run([]);utilities(ui,"Where I left it");
+  for (const [name,place] of [["Keys","Door"],["Spare keys","Drawer"]]) {
+    ui.press("Record an object");ui.set("Object",name);ui.set("Last location",place);
+    if (name==="Keys") ui.set("Other names (optional)","Keyring");
+    ui.press("Save location");
+  }
+  ui.press("Keys");ui.set("Last location","Bag");ui.press("Save location");
+  assert.match(contents(ui.body),/Bag/);assert.match(contents(ui.body),/Drawer/);
+  ui.press("Keys");ui.press("Undo location");assert.match(contents(ui.body),/Door/);
+  ui.click("close");ui.app.tab("Search");ui.app.search("keyring");
+  assert.ok(ui.app.nodes("small").some(s=>s.includes("Door")));
+  ui.app.exportEntries();assert.equal(await ui.app.downloads[0].text(),"[]");
+  ui.app.tab("Today");utilities(ui,"Where I left it");ui.press("Keys");ui.press("Clear record");ui.press("Confirm removal");
+  assert.doesNotMatch(contents(ui.body),/Door/);assert.match(contents(ui.body),/Drawer/);
+});

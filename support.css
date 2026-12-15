@@ -193,3 +193,4 @@ body:has(#qc-dialog[open]) {overflow:hidden}
 .qc-results .qc-hint {white-space:pre-line}
 .qc-field input[type=file] {padding:9px 6px}
 .qc-field input[type=file]::file-selector-button {min-height:36px}
+.qc-code {display:block;margin:1rem auto;width:min(100%,287px);height:auto;border:1px solid var(--rule);border-radius:8px}
