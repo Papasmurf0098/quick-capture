@@ -165,7 +165,7 @@ function createSupport(P) {
     timerPanel=null;
     if (timerTimeout) clearTimeout(timerTimeout);
     if (localTimer && (!P.open(find(localTimer.id)) || !P.interval(localTimer,Date.now()))) {
-      if (read("timer")?.end===localTimer.end) write("timer",null);
+      if (JSON.stringify(read("timer"))===JSON.stringify(localTimer)) write("timer",null);
       localTimer=null;
     }
     if (remembered && !P.open(find(remembered))) {
@@ -204,17 +204,20 @@ function createSupport(P) {
       close();render();
     });
     section(body,"Device data");
-    hint(body,"Backups include saved tasks, dates, pause notes, parked thoughts and recorded times. Drafts, layout, the running clock and personal experiments are device-only.");
+    hint(body,"Backups include saved tasks, dates, pause notes, parked thoughts and recorded times. Backups also include workspaces, references, conversation names, confirmations and transfer IDs. Drafts, layout, clocks, detours, location records, duplicate links, deferral history and experiments stay here. Export routines separately.");
     if (remembered) button(body,"Forget last task",()=>{if (write("last",null)) {remembered=null;render();close();}});
   }
   function tools(e) {
     sheet(e.kind==="date"?"Date tools":"Task tools",label(e));
     if (e.kind==="date") {
       menu(body,"Plan my departure","Arrival, travel, buffer and getting ready",()=>departure(e));
+      if (P.trip(shownDate(e),e.departure)) menu(body,"What if my shift moves?","Compare before changing this date",()=>extra.shift(e));
     } else if (e.done) {
       return actual(e);
     } else {
+      if (e.verifyOf) menu(body,"Linked check","Original task and confirmation",()=>extra.source(e));
       menu(body,"I’m stuck","Find a small move, clarify the result or name a blocker",()=>stuck(e));
+      menu(body,"Work on this task","Workspace, progress, timing and more",()=>extra.more(e));
       menu(body,"When this happens",P.text(e.startCue,100)||"Pair a real event with an action",()=>cueEditor(e));
       menu(body,"Picture it finished",P.text(e.outcome)||"What will be different when it’s done?",()=>outcome(e));
       menu(body,"Waiting on a reply",P.waiting(e)?.on||"Track a follow-up separately from the deadline",()=>waitEditor(e));
@@ -231,6 +234,8 @@ function createSupport(P) {
   function hub() {
     sheet("Plan my day","Choose what would help right now.");
     menu(body,"What fits?","Choose a task for the time you have",fit);
+    menu(body,"Routines","Run a checklist one step at a time",extra.routines);
+    menu(body,"More tools","Choose, find, review or import a task",extra.utilities);
     menu(body,"Fresh start","One deadline, one way back into your work",restart);
     menu(body,"When this happens","Find an action by its start cue",triggers);
     menu(body,"Waiting & follow-ups","Check open replies and resolve them",waitingList);
@@ -242,6 +247,7 @@ function createSupport(P) {
   function home(today) {
     const root=get("qc-home");
     root.hidden=false;
+    extra.home(root);
     const paused=P.paused(entries);
     const last=pref("remember") && remembered ? find(remembered) : null;
     const clockTask=localTimer && find(localTimer.id);
@@ -312,6 +318,7 @@ function createSupport(P) {
       callout(row,saved.note);
       button(row,"Clear pause note",()=>removeCheckpoint(e),"qc-link","clear-pause");
     }
+    extra.focus(card,e);
     if (P.text(e.outcome)) callout(card,"When finished · "+e.outcome);
     details(card,e);
     const match=memoryFor(e);
@@ -329,12 +336,13 @@ function createSupport(P) {
     button(more,"I’m stuck",()=>stuck(e),"qc-link","stuck");
     if (localTimer?.id===e.id) timerView(card,e);
     else button(more,"Focus timer",()=>timer(e),"qc-link","timer");
+    button(more,"Take a detour",()=>extra.detour(e),"qc-link");
     button(more,"Task tools",()=>tools(e),"qc-link","focus-tools");
     if (unreviewed().length) button(more,"Review parked",returns,"qc-link","review-parked");
   }
   function clearTimer(e) {
     if (localTimer?.id!==e.id) return;
-    if (read("timer")?.end===localTimer.end) write("timer",null);
+    if (JSON.stringify(read("timer"))===JSON.stringify(localTimer)) write("timer",null);
     localTimer=null;
   }
   function removeCheckpoint(e) {
@@ -647,6 +655,11 @@ function createSupport(P) {
       const r=P.gap(items,numeric(available),numeric(buffer),e=>!!links.state(e),now);
       if (!r) return hint(results,"Use whole minutes. Your buffer cannot exceed the available time.");
       callout(results,available.value+" min free − "+buffer.value+" min to finish = "+r.room+" usable minutes");
+      if (!single && prioritiesOn(dayKey()).length) {
+        const until=manual?null:plan?.times.prepare||P.local(day.value,time.value);
+        menu(results,"Can all three fit?","Check Today together, including time between tasks",
+          ()=>extra.together(numeric(available),numeric(buffer),until));
+      }
       const counts=r.unknown.length+" unestimated · "+r.tooLong.length+" too long · "+r.held.length+" waiting or blocked";
       const urgent=entries.filter(e=>P.open(e) && e.due && e.due<=dayKey() && !r.fits.includes(e));
       if (urgent.length) menu(results,"Due or overdue outside these matches · "+urgent.length,"Review before choosing",()=>{
@@ -774,6 +787,7 @@ function createSupport(P) {
   }
   function cardTools(card,row,e,location) {
     if (e.done && P.task(e)) {
+      extra.doneCard(card,row,e);
       button(row,P.minutes(e.actualMinutes,1)?e.actualMinutes+" min worked":"Log time",()=>actual(e),"qc-link","duration-"+e.id);
       return;
     }
@@ -794,14 +808,14 @@ function createSupport(P) {
       return false;
     }
   }
-  function reminder(e) {
+  function reminder(e,returnAt) {
     sheet("Make a reminder",label(e),taskMenu(e));
     const trip=e.kind==="date" && P.trip(shownDate(e),e.departure);
     const window=P.opportunity(e),waiting=P.waiting(e);
     const steps=trip?[["Get ready",trip.prepare],["Leave by",trip.leave],["Arrive",trip.arrive]]:
       window?[["Start by",window.start],["Closes",window.end]]:[];
     const future=steps.filter(([,at])=>at>new Date());
-    const when=future[0]?.[1];
+    const when=returnAt||future[0]?.[1];
     const presets=actions(body);
     const date=field(body,"Day","date",when?dayKey(when):shownDate(e)||dayKey());
     const time=field(body,"Time","time",when?clockOf(when):"");
@@ -863,24 +877,37 @@ function createSupport(P) {
   }
   function timer(e) {
     sheet("Focus timer",label(e));
-    if (localTimer && localTimer.id!==e.id) {
+    const replacing=localTimer && localTimer.id!==e.id;
+    if (replacing) {
       hint(body,"Starting will replace the current clock. Saved pause notes stay intact.");
     }
     const total=field(body,"Focus minutes","number",Math.min(taskEstimate(e)||15,1440),1440);
     const reserve=field(body,"Reserve the last minutes for wrapping up","number",Math.min(2,numeric(total)-1),1440);
     hint(body,"Runs from the clock, even if this view closes. Signals appear in the app. No alarm will sound when the phone is locked.");
+    const nudge=field(body,"One check-in after this many minutes (optional)","number","",1439);
+    hint(body,"Leave blank to skip it. A check-in appears only here in Focus.");
+    const replace=replacing && check(body,"Replace the running timer",false);
     main(actions(body),"Start timer",()=>{
+      if (replace && !replace.checked) return message("Confirm before replacing the running timer.",replace);
       const t=numeric(total), r=numeric(reserve);
       if (!P.minutes(t,1) || !P.minutes(r) || r>=t) return message("Use whole minutes with a reserve shorter than the session.");
-      if (fresh()) setTimer(e,t,r,"work");
+      const after=nudge.value===""?0:numeric(nudge);
+      if (nudge.value!=="" && (!P.minutes(after,1) || after>=t-r)) return message("Choose a check-in before wrap-up.",nudge);
+      if (fresh()) setTimer(e,t,r,"work",after);
     });
   }
-  function setTimer(e,duration,wrap,mode) {
+  function setTimer(e,duration,wrap,mode,after=0) {
     const now=Date.now(), active=localTimer?.id===e.id ? localTimer : null;
     const extending=active && !box.open && mode==="work" && active.mode==="work";
     const end=(extending?Math.max(now,active.end):now)+duration*60000;
     const started=active && !box.open && Number.isSafeInteger(active.started) ? active.started : now;
     const next={id:e.id,mode,wrap:extending?active.wrap:wrap,started,end};
+    if (JSON.stringify(read("timer"))!==JSON.stringify(localTimer)) {
+      const warning="The timer changed in another window. Reopen the app to review it.";
+      return box.open?message(warning):announce(warning);
+    }
+    if (after) next.checkAt=now+after*60000;
+    else if (extending && active.checkAt && now<active.end-active.wrap*60000) next.checkAt=active.checkAt;
     if (!write("timer",next)) {
       if (box.open) message("Couldn’t store this timer. Check device storage.");
       else announce("Couldn’t store this timer.");
@@ -901,12 +928,27 @@ function createSupport(P) {
     button(row,"5 min break",()=>setTimer(e,5,0,"break"),"qc-link");
     button(row,localTimer.mode==="break"?"Focus for 5 minutes":"5 more minutes",()=>setTimer(e,5,1,"work"),"qc-link");
     button(row,"End timer",()=>{clearTimer(e);render();(get("focus-task-heading")||get("heading")).focus();},"qc-link");
-    timerPanel={phase,remaining,prompt};lastPhase="";
+    const nudge=add(card,"div","qc-resume");nudge.hidden=true;
+    if (focusedTask?.id===e.id && localTimer.checkAt) {
+      add(nudge,"div","qc-label","Still on this?").setAttribute("role","status");
+      callout(nudge,focusedTask.line||P.checkpoint(e)?.note||firstStepText(e)||label(e));
+      const buttons=actions(nudge);
+      function dismiss(next) {
+        if (localTimer?.id!==e.id || JSON.stringify(read("timer"))!==JSON.stringify(localTimer)) return announce("The timer changed. Reload before continuing.");
+        const updated={...localTimer,checkAt:undefined};
+        if (!write("timer",updated)) return announce("Couldn’t save this choice.");
+        localTimer=updated;nudge.hidden=true;next();
+      }
+      button(buttons,"Keep going",()=>dismiss(()=>card.focus()));
+      button(buttons,"Return to the step",()=>dismiss(()=>get("focus-task-heading").focus()));
+      button(buttons,"Save a detour",()=>dismiss(()=>extra.detour(e)));
+    }
+    timerPanel={phase,remaining,prompt,nudge};lastPhase="";
     tick();
   }
   function tick() {
     if (timerTimeout) clearTimeout(timerTimeout);
-    if (document.hidden) return;
+    if (document.hidden) {if (timerPanel) timerPanel.nudge.hidden=true;return;}
     refreshFit?.();
     for (const [node,e] of stamps) {
       const now=timeText(e);
@@ -914,6 +956,8 @@ function createSupport(P) {
     }
     const state=timerPanel && P.interval(localTimer,Date.now());
     if (state) {
+      timerPanel.nudge.hidden=!(focusedTask?.id===localTimer.id && !box.open && state.phase==="Focusing" &&
+        Number.isSafeInteger(localTimer.checkAt) && localTimer.checkAt<=Date.now());
       if (lastPhase!==state.phase) {
         timerPanel.phase.textContent=state.phase;
         timerPanel.prompt.textContent=({
@@ -927,7 +971,7 @@ function createSupport(P) {
       }
       timerPanel.remaining.textContent=pref("noClock")?"":" · "+Math.floor(state.left/60)+":"+String(state.left%60).padStart(2,"0");
     }
-    if (state?.left || stamps.length || refreshFit) timerTimeout=setTimeout(tick,state?.left?1000:refreshFit?5000:30000);
+    if (extra.updateWait() || state?.left || stamps.length || refreshFit) timerTimeout=setTimeout(tick,state?.left?1000:refreshFit?5000:30000);
   }
 
   function stats(e) {
@@ -1132,7 +1176,7 @@ function createSupport(P) {
   function refreshExport() {
     const last=read("export");
     get("qc-backup").textContent=(Number.isSafeInteger(last)&&last>0?"Last export requested "+fmt(new Date(last))+". ":"No export recorded on this device. ")+
-      "Includes saved notes, pause points and task times. Excludes drafts, clock, display settings and experiments. Check that your file downloaded.";
+      "Includes saved notes, pause points and task times. Includes workspaces, references, conversation names, confirmations and transfer IDs. Excludes drafts, clock, display settings and experiments. Local tool history stays here. Export routines separately. Check that your file downloaded.";
   }
   function exported() {write("export",Date.now());refreshExport();}
   function previewImport(plan) {
@@ -1147,6 +1191,7 @@ function createSupport(P) {
   }
   function setup() {
     get("qc-close").onclick=()=>close();
+    extra.setup();
     box.oncancel=event=>{event.preventDefault();close();};
     get("qc-plan").onclick=hub;
     get("qc-fit").onclick=()=>fit();
@@ -1159,8 +1204,15 @@ function createSupport(P) {
   function afterRender() {
     tick();
   }
+  const extra=createExtensions(P,{body,sheet,add,button,main,menu,field,select,check,hint,callout,section,actions,
+    message,close,fresh,commit,patch,openItem,itemButton,read,write,find,label,fmt,clockOf,numeric,hub,tools,
+    fit,reminder,copy,stuck,tiny,waitEditor,opportunity,departure,taskMenu,
+    refresh:fn=>{refreshFit=fn;tick();},timer:()=>localTimer,page:()=>currentPage});
   return {beforeRender,afterRender,home,focus,cardTools,quiet,remember,saveCompact,compact:()=>pref("compact"),
-    tomorrow,exported,previewImport,setup,tick,
-    weekly:panel=>button(panel,"Weekly experiment",experiment,"qc-link","week"),
+    tomorrow,exported,previewImport,setup,tick,searchLocations:extra.searchLocations,completionNote:extra.completionNote,deferred:extra.deferred,
+    weekly:panel=>{
+      button(panel,"Weekly experiment",experiment,"qc-link","week");
+      button(panel,"Review deferrals",extra.setbacks,"qc-link");
+    },
     saved:(host,e)=>button(host,"Review this note",()=>review(e),"qc-link","review-saved")};
 }

@@ -63,7 +63,7 @@ test("the Pages subdirectory installs all local scripts and styles with the curr
  await installed;
  const html=fs.readFileSync(require("node:path").join(__dirname,"..","index.html"),"utf8");
  const dependencies=[...html.matchAll(/(?:src|href)="\.\/([^"]+\.(?:js|css)\?v=(\d+))"/g)];
- assert.deepEqual(dependencies.map(m=>m[1].split("?")[0]).sort(),["planning.js","support.css","support.js"]);
+ assert.deepEqual(dependencies.map(m=>m[1].split("?")[0]).sort(),["extensions.js","planning.js","routine-qr.js","support.css","support.js"]);
  for(const [,path,v] of dependencies){
   assert.equal(version,"quick-capture:"+base+":v"+v);
   assert.ok(assets.includes(new URL(path,base).href));

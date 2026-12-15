@@ -8,6 +8,60 @@ An iPhone-first inbox for to-dos and ideas. Type or use the keyboard microphone,
 - Export a backup before clearing browser data, removing the Home Screen app, or changing phones.
 - Dates are recorded in the app, not sent as notifications. There is no server or push service.
 
+## What’s new in Quick Capture
+
+[Open the app](https://papasmurf0098.github.io/quick-capture/) while online once after an update. If an older installed copy is open, close and reopen it. Keep your browser data. **Export backup** before changing browsers or removing an installed copy.
+
+For a first try, pick three tasks for Today and estimate 10, 15 and 20 minutes. In **What fits?**, enter 40 free minutes and zero wrap-up minutes. Open **Can all three fit?** With three minutes between tasks, the full plan needs 51 minutes. The last two fit in 38. Previewing leaves all three in place.
+
+### Plan around interruptions
+
+| Open | What you can do |
+| --- | --- |
+| What fits? → Can all three fit? | Compare combinations in Today’s order. Set time for switching tasks. Ready tasks, missing estimates, waiting, prerequisites and closing conflicts are shown separately. |
+| Focus → Take a detour | Choose an existing task and leave a return line. Use **Return from a detour** in Focus or Today to retrace nested interruptions after reopening. Returning skips finished items. A temporary task uses no priority slot. Your timer keeps running until you end or explicitly replace it. |
+| Plan my day → Routines | Create a checklist with one step per line. A run saves each check or skip. Go back a step or end early. Editing changes the next run. Export a template separately to reuse it elsewhere. |
+| Date tools → What if my shift moves? | First save a departure. Compare time before preparation for that event and see which priorities gain or lose a slot. Only **Apply to this event** changes the departure. Check other commitments and update any exported reminders separately. |
+| Focus → Focus timer | Optionally set a single check-in before wrap-up. Keep going, return to your intended step or save a detour. Leave the field blank to skip it. The prompt appears in Focus while the app is open. |
+
+### Use Task tools → Work on this task
+
+| Choose | What you can do |
+| --- | --- |
+| Work backward | Enter a finish time and free periods for one prerequisite chain. Steps must fit in continuous blocks. The preview respects estimates, closing windows and deadlines. It omits breaks and never assigns a date. |
+| While I wait | Set one return time for an in-progress job, reserve a few minutes and leave a check instruction. Mark other tasks with **Allow interruptions** before they can be suggested. Use a calendar reminder if you need an external alert. |
+| Open my workspace | Save an optional HTTPS link, exact location and a reference from Ideas. Focus lets you copy the location or deliberately open the displayed host. Your saved instructions work offline. |
+| Progress by units | Set a unit and total. In Focus, count one more, undo a count or revise the total. You still choose **Mark done**. A new repeat starts at zero. |
+| Next time we talk | Attach a name or nickname and choose Ask, I promised or Waiting. Open **Plan my day → More tools → Next time we talk** for the conversation. Discussing a topic leaves the underlying task open. |
+| Transfer one task | Review what leaves this device. See the transfer instructions below. |
+
+### Find, compare and remember
+
+- **Routines → select a routine → Scan a place** creates a printable QR image locally. Its address includes a random fragment. A scan opens a local checklist without advancing it. Other browsers may have different storage. If the code is unknown, choose a routine manually in the browser that holds it. Imported templates receive new codes.
+- **Plan my day → More tools → Where I left it** records an object, optional aliases and its last location. Search by alias in Search or the tool. Update an existing record to keep one previous location for Undo. No GPS is used.
+- **Choose between two** in More tools compares two to four candidates in up to three rounds. Pick one, skip both or stop. If Today is full, only an explicit swap changes the three priorities.
+- **I already wrote this** in More tools compares the 80 most recent open tasks and shows up to 12 suggestions. Enter aliases or compare two entries manually. Link a pair under a heading, keep both separate or undo the decision. Nothing merges or completes automatically.
+- **What keeps getting in the way?** in More tools or **Review deferrals** in Weekly review lets you opt in. The default asks once after three saved **Review later** choices for the same item in 14 days. Adjust the threshold or erase the history. Skipped days and ignored prompts never count.
+- **Done → Completion details** shows when you marked a task done. Add, edit, search or clear your own confirmation. Earlier date-only records stay date-only. Avoid sensitive numbers or credentials.
+- **Check the result later** in Completion details adds one separate Inbox check for a future day. You can open or unlink it from the finished item. Undoing completion keeps the check. A check is independent of the original deadline.
+
+### Continue on another device
+
+1. On the first device choose **Task tools → Work on this task → Transfer one task**. Review the task text and selected fields, then download the file. A working link, saved pause and reference text are optional. A reference is a plain copy.
+2. Move the JSON file yourself, for example with AirDrop. On the other device open the same app and choose **Plan my day → More tools → Import one task**. Preview it and add it to Inbox. Use this task for the return trip.
+3. Export it again after editing. When importing back, the transfer ID identifies the original. Read both versions and select the fields to apply. Unselected fields and local schedules stay intact. An unchanged file creates no duplicate.
+
+### What stays on this device
+
+GitHub Pages hosts the app code. Entries live in browser storage. No account, remote database, push service, background tracking or automatic synchronization is used. The app cannot notify a locked phone. Check calendar alerts after import.
+
+- Task backups include task metadata such as workspace addresses, conversation names, counts, confirmations, follow-up links, transfer IDs and transferred references. Keep files private. Task and routine downloads are plain JSON.
+- Export each routine separately. Current runs, detours, machine waits, stored object locations, duplicate decisions and deferral history are local only. Clearing browser storage can erase them.
+- A single-task transfer is separate from backup restore. It leaves unrelated records, unsaved drafts, schedules, contact labels, timers, personal experiments and confirmation notes behind. Only open links and files you trust.
+
+[Implementation checkpoints and tests](IMPLEMENTATION.md)
+
+
 ## Pick up where you stopped
 
 [Open Quick Capture](https://papasmurf0098.github.io/quick-capture/). The first save still needs just one thought. Everything below is optional.

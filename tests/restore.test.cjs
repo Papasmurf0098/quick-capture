@@ -1418,7 +1418,7 @@ test('an already-handled urgent task can be completed with all three priorities 
  const tomorrow=row('Tomorrow call',{bucket:'inbox',plannedFor:'2026-12-10'});
  const app=load([...prior,task,tomorrow]);
  app.clickDeadlineDone(task.text);
- assert.deepEqual(app.stored(),[...prior,{...task,done:true,completedOn:today},tomorrow]);
+ assert.deepEqual(app.stored(),[...prior,{...task,done:true,completedOn:today,completedAt:+new Date(2026,11,9,12)},tomorrow]);
  assert.equal(app.nodes('h3')[0],'My priorities · 3/3');
  assert.ok(!app.cardTitles().includes(task.text));
  assert.ok(app.nodes('summary').includes('Completed today · 1'));
@@ -1750,7 +1750,7 @@ test('finishing a next step uses the existing linked task and protects unsaved e
  app.setField('next-'+goal.id,'Check soil');app.click('Mark next step done');
  assert.deepEqual(app.stored(),[goal,task]);assert.match(app.status(),/Save the edited next step/i);
  app.setField('next-'+goal.id,goal.nextStep);app.click('Mark next step done');
- assert.deepEqual(app.stored(),[goal,{...task,done:true,completedOn:today}]);
+ assert.deepEqual(app.stored(),[goal,{...task,done:true,completedOn:today,completedAt:+new Date(2026,11,9,12)}]);
  app.undo();assert.deepEqual(app.stored(),[goal,task]);
  const blocked=load([goal],{failPrimary:true});blocked.tab('Long-term · 1');blocked.click('Mark next step done');
  assert.deepEqual(blocked.stored(),[goal]);assert.equal(blocked.undoVisible(),false);
@@ -2417,7 +2417,7 @@ test('an already finished capture can be checked off in morning review without u
  const app=load([chosen,item]);const review=app.review();review.open=true;review.ontoggle();
  app.clickReviewButton('Mark done');
  assert.equal(app.heading(),'Today');assert.deepEqual(app.order(),[chosen.text]);
- assert.deepEqual(app.stored(),[chosen,{...item,done:true,completedOn:today}]);
+ assert.deepEqual(app.stored(),[chosen,{...item,done:true,completedOn:today,completedAt:+new Date(2026,11,9,12)}]);
  assert.ok(app.nodes('summary').includes('Completed today · 1'));assert.equal(app.undoVisible(),true);
  app.undo();
  assert.deepEqual(app.stored(),[chosen,item]);assert.equal(app.review().open,true);assert.deepEqual(app.reviewTitles(),[item.text]);
@@ -4850,7 +4850,7 @@ test('saving the handoff records one new next step, preserves completed history,
  openFocusHandoff(app).value='  Tape the folds  ';
  app.entryNode('focus-goal-next-form').onsubmit({preventDefault(){}});
  const saved=app.stored();
- assert.deepEqual(saved,[{...data[0],nextStep:'Tape the folds',nextStepTaskId:undefined},{...data[1],done:true,completedOn:today},data[2]].map(e=>JSON.parse(JSON.stringify(e))));
+ assert.deepEqual(saved,[{...data[0],nextStep:'Tape the folds',nextStepTaskId:undefined},{...data[1],done:true,completedOn:today,completedAt:+new Date(2026,11,9,12)},data[2]].map(e=>JSON.parse(JSON.stringify(e))));
  assert.equal(app.heading(),'Today');
  assert.equal(app.entryNode('focus-goal-next-toggle'),undefined);
  assert.equal(app.undoVisible(),true);

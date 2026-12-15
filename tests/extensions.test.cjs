@@ -1,0 +1,474 @@
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+const {load,row,active,today,yesterday}=require("./harness.cjs");
+const key="quick-capture-v1", pref=key+"-support-";
+const task=extra=>row("a",{text:"Write report",plannedFor:today,...extra});
+const store=rows=>new Map([[key,JSON.stringify(rows)]]);
+const tree=node=>[node,...node.childNodes.flatMap(tree)];
+const contents=node=>tree(node).map(n=>n.textContent).filter(Boolean).join(" ");
+const button=(root,label)=>{
+  const choice=tree(root).find(n=>n.tag==="button" && (n.textContent===label || n.childNodes[0]?.textContent===label));
+  assert.ok(choice,"Missing "+label+" in "+contents(root).slice(0,300));
+  assert.ok(!choice.disabled,label+" is disabled");
+  return choice.onclick();
+};
+const fields=(root,label)=>tree(root).filter(n=>n.className==="qc-field" && n.childNodes[0].textContent===label).map(n=>n.childNodes[1]);
+const checks=(root,label)=>tree(root).filter(n=>n.className==="qc-check" && n.childNodes[1].textContent===label).map(n=>n.childNodes[0]);
+function run(rows=[task()],opts={}) {
+  const app=load(rows,opts);
+  const get=name=>app.receiptControl("qc-"+name);
+  const body=get("body"),home=get("home");
+  function set(label,value,index=0){
+    const f=fields(body,label)[index];
+    assert.ok(f,"Missing field "+label);
+    f.value=String(value); f.oninput?.(); f.onchange?.();
+  }
+  function check(label,index=0){
+    const f=checks(body,label)[index];
+    assert.ok(f && !f.disabled,"Unavailable checkbox "+label);
+    f.checked=true;f.onchange?.();
+  }
+  return {app,get,body,home,set,check,
+    press:label=>button(body,label),click:id=>get(id).onclick(),
+    start:()=>app.entryNode("focus-today-a").onclick(),
+    tools:(id="a",place="priority")=>app.entryNode("qc-tools-"+place+"-"+id).onclick(),
+    plan:label=>{get("plan").onclick();return button(body,label)},
+    note:()=>get("message").textContent,
+    item:(id="a")=>app.stored().find(e=>e.id===id)};
+}
+
+const P=require("../planning.js");
+const {priorityOptions}=require("../extensions.js");
+const next="2026-12-10";
+const plan=(ui,name)=>ui.plan(name);
+const focus=ui=>contents(ui.app.entryNode("focus-task-panel"));
+const switchTo=(ui,id,line)=>{
+  ui.app.click("Take a detour");ui.set("Return to this step",line);ui.set("Switch to",id);ui.press("Save & switch");
+};
+async function file(ui,name,data,size=200) {
+  const input=fields(ui.body,name)[0];
+  input.files=[{size,text:async()=>JSON.stringify(data)}];
+  return input.onchange();
+}
+test("QC-19 all ordered combinations include transitions only between picks",()=>{
+  const rows=[10,15,20].map((n,i)=>row("abc"[i],{plannedFor:today,estimateMinutes:n}));
+  const ui=run(rows);
+  ui.plan("What fits?");ui.set("Free minutes",40);ui.set("Wrap-up minutes",0);ui.press("Can all three fit?");
+  assert.match(contents(ui.body),/51 min · 11 min over/);
+  assert.match(contents(ui.body),/b → c · 38 min · 2 min left/);
+  ui.set("Minutes between tasks",1);
+  assert.match(contents(ui.body),/47 min · 7 min over/);
+  assert.deepEqual(ui.app.stored(),rows);
+});
+test("QC-19 a later step can miss closing even when each would fit alone",()=>{
+  const a=task({estimateMinutes:10}),b=row("b",{estimateMinutes:10,due:today,windowEnd:{day:today,due:today,cost:10,time:"12:20"}});
+  const rows=[a,b,row("c")],now=P.local(today,"12:00");
+  const result=priorityOptions(P,rows,rows,45,2,now);
+  assert.equal(result.full.conflict,b);
+  assert.equal(result.matches.length,2);
+  assert.equal(result.unusable[0].reason,"Needs an estimate");
+  a.needs="gone";b.waiting={on:"shop",day:today};
+  assert.equal(priorityOptions(P,rows,rows,45,0,now).unusable.length,3);
+});
+test("QC-20 two detours survive reload and return in reverse without taking priority slots",()=>{
+  const rows=[task(),...active(2),row("b"),row("c")],saved=store(rows);
+  let ui=run([],{sharedStore:saved});ui.start();
+  switchTo(ui,"b","paragraph four");switchTo(ui,"c","call back");
+  ui=run([],{sharedStore:saved});button(ui.home,"Return from a detour");ui.press("Resume previous");
+  assert.match(focus(ui),/call back/);
+  ui.app.click("Return from a detour");ui.press("Resume previous");
+  assert.match(focus(ui),/paragraph four/);assert.equal(saved.has(pref+"trail"),false);
+  assert.deepEqual(ui.app.stored(),rows);
+});
+test("QC-20 completing an interruption preserves the original timer and skips invalid tasks",()=>{
+  const saved=store([task(),row("b"),row("c")]);
+  const ui=run([],{sharedStore:saved});ui.start();ui.app.click("Focus timer");ui.press("Start timer");
+  switchTo(ui,"b","resume");ui.app.click("Focus timer");ui.press("Start timer");
+  assert.match(ui.note(),/Confirm/);ui.click("close");
+  assert.equal(JSON.parse(saved.get(pref+"timer")).id,"a");
+  ui.app.click("Mark done");
+  assert.equal(ui.item("b").done,true);
+  saved.set(key,JSON.stringify([task({created:55}),row("c")]));
+  const reloaded=run([],{sharedStore:saved});button(reloaded.home,"Return from a detour");
+  assert.match(contents(reloaded.body),/No earlier open tasks/);
+});
+function newRoutine(ui) {
+  ui.plan("Routines");ui.press("New routine");ui.set("Routine name","Door");ui.set("Steps","Keys\nWallet");
+  ui.press("Save routine");ui.press("Door");
+}
+test("QC-21 runs survive edits and reload, with skips, back and an empty fresh run",()=>{
+  const saved=store([]);
+  let ui=run([],{sharedStore:saved});newRoutine(ui);ui.press("Start routine");ui.press("Step done");
+  ui.press("Edit routine");ui.set("Steps","Coffee\nCoat");ui.press("Save routine");
+  ui=run([],{sharedStore:saved});ui.plan("Routines");ui.press("Door");
+  assert.match(contents(ui.body),/Wallet/);
+  ui.press("Skip step");ui.press("Back one step");ui.press("Step done");ui.press("Finish routine");
+  ui.press("Door");ui.press("Start routine");
+  assert.match(contents(ui.body),/Coffee/);
+  assert.deepEqual(ui.app.stored(),[]);
+});
+test("QC-21 routine files exclude private progress and are reviewed before saving",async()=>{
+  const ui=run();newRoutine(ui);ui.press("Start routine");ui.press("Step done");ui.press("Export routine");
+  const data=JSON.parse(await ui.app.downloads[0].text());
+  assert.deepEqual(data,{type:"quick-capture-routine",version:1,name:"Door",steps:["Keys","Wallet"]});
+  const saved=store([]), target=run([],{sharedStore:saved});target.plan("Routines");
+  await file(target,"Import a routine",{...data,version:5});assert.match(target.note(),/format/);
+  await file(target,"Import a routine",data);assert.equal(saved.has(pref+"routines"),false);
+  target.press("Save routine");assert.equal(JSON.parse(saved.get(pref+"routines")).length,1);
+});
+test("QC-21 another tab cannot silently overwrite a newer run",()=>{
+  const s=store([]), a=run([],{sharedStore:s});newRoutine(a);const b=run([],{sharedStore:s});
+  b.plan("Routines");b.press("Door");a.press("Start routine");b.press("Start routine");
+  assert.match(b.note(),/another window/);
+});
+
+const {latestStarts}=require("../extensions.js");
+const more=(ui,tool)=>{ui.tools();ui.press("Work on this task");ui.press(tool);};
+const event=()=>row("shift",{bucket:"short",kind:"date",due:today,departure:{at:"13:00",travel:10,buffer:5,prep:5}});
+test("QC-22 moving an event previews lost tasks and only changes the selected departure",()=>{
+  const rows=[task({estimateMinutes:30,due:next}),event()];
+  const ui=run(rows);
+  ui.tools("shift","date");ui.press("What if my shift moves?");ui.set("New travel minutes",30);
+  assert.match(contents(ui.body),/Loses a slot · Write report/);
+  ui.press("Cancel");assert.deepEqual(ui.app.stored(),rows);
+  ui.tools("shift","date");ui.press("What if my shift moves?");ui.set("New arrival","12:40");ui.press("Apply to this event");
+  assert.deepEqual(ui.item(),rows[0]);assert.deepEqual(ui.item("shift").departure,{...event().departure,at:"12:40"});
+});
+test("QC-22 conflicting saves do not overwrite another event change",()=>{
+  const saved=store([event()]),ui=run([],{sharedStore:saved});
+  ui.tools("shift","date");ui.press("What if my shift moves?");ui.set("New arrival","14:00");
+  saved.set(key,JSON.stringify([{...event(),text:"Changed"}]));ui.press("Apply to this event");
+  assert.equal(ui.item("shift").text,"Changed");assert.match(ui.note(),/latest/);
+});
+const chain=()=>[task({goalId:"goal",needs:"b",estimateMinutes:45}),row("b",{goalId:"goal",estimateMinutes:60}),row("goal",{bucket:"long"})];
+test("QC-23 latest starts use continuous intervals and earlier closing windows",()=>{
+  const rows=chain(),t=time=>P.local(today,time);
+  const times=[[t("12:00"),t("14:00")],[t("14:30"),t("16:00")]];
+  rows[0].due=today;rows[0].windowEnd={day:today,due:today,time:"15:30",cost:45};
+  const r=latestStarts(P,rows,rows[0],t("16:00"),times,t("12:00"));
+  assert.equal(+r.rows[0].start,+t("13:00"));assert.equal(+r.rows[1].start,+t("14:45"));assert.equal(r.free,105);
+  const ui=run(rows);more(ui,"Work backward");ui.press("Find latest starts");
+  assert.match(contents(ui.body),/min unused/);assert.deepEqual(ui.app.stored(),rows);
+});
+test("QC-23 impossible, unknown and cyclic schedules have specific explanations",()=>{
+  const rows=chain(),t=time=>P.local(today,time);
+  const runPlan=windows=>latestStarts(P,rows,rows[0],t("16:00"),windows||[[t("13:00"),t("14:00")]],t("12:00"));
+  assert.equal(runPlan().item.id,"b");
+  assert.match(runPlan([[t("13:00"),t("14:00")],[t("13:15"),t("14:15")]]).error,/overlap/);
+  delete rows[1].estimateMinutes;assert.match(runPlan().error,/estimate/);
+  rows[1].needs="a";assert.match(runPlan().error,/circular/);
+});
+test("QC-24 only explicitly interruptible work fits, with a separate calendar handoff",()=>{
+  const rows=[task(),row("Yes",{estimateMinutes:10,interruptible:true}),row("Nope",{estimateMinutes:5}),row("Long",{estimateMinutes:14,interruptible:true})];
+  const ui=run(rows);more(ui,"While I wait");ui.set("What should you check?","Laundry");ui.press("Set return time");
+  assert.match(contents(ui.body),/Yes/);assert.doesNotMatch(contents(ui.body),/Nope|Long/);
+  ui.press("Make a return reminder");assert.equal(fields(ui.body,"Time")[0].value,"12:15");
+  assert.deepEqual(ui.app.stored(),rows);
+});
+test("QC-24 returning late prioritizes the original, no implicit completion or timer change",()=>{
+  const now=[2026,11,9,12],rows=[task(),row("Other",{estimateMinutes:1,interruptible:true})],saved=store(rows);
+  const ui=run([],{now,sharedStore:saved});
+  ui.start();ui.app.click("Focus timer");ui.press("Start timer");const timer=saved.get(pref+"timer");
+  ui.app.click("Task tools");ui.press("Work on this task");ui.press("While I wait");ui.press("Set return time");
+  now[4]=20;ui.app.resume("focus");
+  assert.doesNotMatch(contents(ui.body),/Other/);assert.match(contents(ui.body),/Return to the original/);
+  assert.equal(saved.get(pref+"timer"),timer);
+  const again=run([],{now,sharedStore:saved});assert.match(contents(again.home),/Time to check/);
+  assert.deepEqual(again.app.stored(),rows);
+});
+
+const {safeLink,unitValue}=require("../extensions.js");
+test("QC-25 rejects active content, credentials and insecure or ambiguous URLs",()=>{
+  for (const url of ["javascript:alert(1)","data:text/html,hi","file:///x","http://a.test","https://x@y.test","https://u:p@x.test","https://example.test\\@other.test","https://example.test/\n","relative",{},null]) assert.equal(safeLink(url),null);
+  assert.equal(safeLink("https://example.test/#part").host,"example.test");
+});
+test("QC-25 workspace reference and plain location are readable and copyable independently",async()=>{
+  let copied;
+  const ui=run([task(),row("n",{bucket:"ideas",text:"My reference"})],{clipboard:{writeText:async s=>{copied=s;}}});
+  more(ui,"Open my workspace");ui.set("Working link","file:///home");ui.press("Save workspace");
+  assert.match(ui.note(),/HTTPS/);
+  ui.set("Working link","https://example.test/chapter");ui.set("Where to start","Page 4");ui.set("Reference","n");ui.press("Save workspace");
+  ui.start();assert.match(focus(ui),/Page 4.*My reference.*Open example.test/);
+  const anchor=tree(ui.app.entryNode("focus-task-panel")).find(n=>n.tag==="a");
+  assert.equal(anchor.rel,"noopener noreferrer");
+  ui.app.click("Copy location");assert.equal(copied,"Page 4");
+  const other=run([task({workspace:{line:"Offline",link:"javascript:alert(1)"}})]);other.start();
+  assert.match(focus(other),/Offline/);assert.ok(!tree(other.app.entryNode("focus-task-panel")).some(n=>n.tag==="a"));
+  other.app.click("Mark done");assert.equal(other.item().done,true);
+});
+test("QC-26 increments and undo never complete a task, repeating work starts at zero",()=>{
+  const ui=run([task({bucket:"short",due:today,weeklyRepeat:true})]);
+  more(ui,"Progress by units");ui.set("Unit, such as page","clip");ui.set("Finished",11);ui.set("Total",10);
+  ui.press("Save progress");assert.match(ui.note(),/whole numbers/);ui.set("Total",12);ui.press("Save progress");
+  ui.start();assert.match(focus(ui),/Next · clip 12/);
+  ui.app.click("+1 clip");assert.equal(ui.item().done,false);assert.match(focus(ui),/All counted/);
+  ui.app.click("Undo count");assert.equal(ui.item().units.count,11);
+  ui.app.click("+1 clip");ui.app.click("Mark done");assert.equal(ui.item().units.count,12);
+  assert.deepEqual(ui.app.stored().find(e=>!e.done).units,{name:"clip",count:0,total:12});
+  ui.app.undo();assert.equal(ui.item().units.count,12);
+});
+test("QC-26 invalid optional counters never suppress Focus",()=>{
+  for(const count of [-1,0.5,11,"5",null]) assert.equal(unitValue({name:"p",count,total:10}),null);
+  const ui=run([task({units:{name:{},total:-2}})]);ui.start();assert.match(focus(ui),/Mark done/);
+});
+const checkField="One check-in after this many minutes (optional)";
+const nudge=ui=>tree(ui.app.entryNode("focus-task-panel")).find(n=>n.textContent==="Still on this?")?.parentNode;
+test("QC-27 optional check appears only in Focus, dismisses once and stays dismissed through reload",()=>{
+  const now=[2026,11,9,12,0],saved=store([task({firstStep:"Proof page two"})]);
+  let ui=run([],{now,sharedStore:saved});
+  ui.start();ui.app.click("Focus timer");ui.set(checkField,15);ui.press("Start timer");assert.match(ui.note(),/wrap-up/);
+  ui.set(checkField,4);ui.press("Start timer");assert.equal(nudge(ui).hidden,true);
+  now[4]=4;ui.app.resume("visibilitychange",true);assert.equal(nudge(ui).hidden,true);
+  ui.app.resume("visibilitychange");assert.equal(nudge(ui).hidden,false);assert.match(contents(nudge(ui)),/Proof page two/);
+  ui.app.click("Keep going");assert.equal(nudge(ui).hidden,true);
+  ui=run([],{now,sharedStore:saved});ui.start();assert.equal(nudge(ui),undefined);
+  assert.equal(JSON.parse(saved.get(pref+"timer")).checkAt,undefined);
+});
+test("QC-27 no default prompt, none after a long lock or when extending a finished session",()=>{
+  const now=[2026,11,9,12,0],ui=run([task()],{now});
+  ui.start();ui.app.click("Focus timer");ui.press("Start timer");assert.equal(nudge(ui),undefined);
+  ui.app.click("End timer");ui.app.click("Focus timer");ui.set(checkField,3);ui.press("Start timer");
+  now[4]=25;ui.app.resume("focus");assert.equal(nudge(ui).hidden,true);
+  ui.app.click("5 more minutes");assert.equal(nudge(ui),undefined);
+});
+
+const {routineMatrix,routineSVG}=require("../routine-qr.js");
+const utilities=(ui,tool)=>{ui.plan("More tools");ui.press(tool);};
+test("QC-28 QR matrices match independent version 4-L byte mode fixtures, including capacity",()=>{
+  // Values cross-checked with ReportLab QR8bitByte, version 4, level L, mask 0.
+  for (const [url,digest] of [
+    ["https://papasmurf0098.github.io/quick-capture/#routine-0123456789abcdef","a13771004dd6816c1f24a0a1fe138755f1711ceac4a1d1541c2862b924f90722"],
+    ["a".repeat(78),"a905889c3609b702491e3190ef9c776adf2852cd346d0ba709bff4c31d49d71f"],
+    ["x","c3322e93ee5729053d68dc0a5e6cfb17c94bfa5f439fbf862d73ff33bab196dd"]]) {
+    const data=routineMatrix(url).flat().map(Number).join("");
+    assert.equal(require("node:crypto").createHash("sha256").update(data).digest("hex"),digest);
+  }
+  assert.equal(routineSVG("a".repeat(79)),null);
+});
+test("QC-28 a local label contains no routine text, known and unknown scans never start steps",async()=>{
+  const saved=store([]),ui=run([],{sharedStore:saved});newRoutine(ui);ui.press("Scan a place");
+  const address=fields(ui.body,"Routine address")[0].value;
+  assert.match(address,/^https:\/\/papasmurf0098.github.io\/quick-capture\/#routine-[a-f0-9]{16}$/);
+  ui.press("Save printable QR");
+  assert.doesNotMatch(await ui.app.downloads[0].text(),/Door|Keys|Wallet|script|href/);
+  const original=saved.get(pref+"routines"),hash=new URL(address).hash;
+  const known=run([],{sharedStore:saved,hash});
+  assert.match(contents(known.body),/Keys/);assert.equal(saved.get(pref+"routines"),original);
+  const unknown=run([],{hash});assert.doesNotMatch(contents(unknown.body),/Door|Keys|Wallet/);
+  assert.match(unknown.note(),/recognize/);
+});
+test("QC-29 nicknames group only confirmed topics and discussing a promise leaves it open",()=>{
+  const rows=[task(),row("b",{text:"Confirm pickup",talk:{name:"alex",role:"Ask"}}),row("c",{text:"Text Alex"})];
+  const ui=run(rows);more(ui,"Next time we talk");ui.set("Name or nickname"," Alex ");ui.set("Topic","I promised");
+  assert.match(contents(ui.body),/1 other topic/);ui.press("Save topic");
+  assert.match(contents(ui.body),/Ask.*Confirm pickup.*I promised.*Write report/);assert.doesNotMatch(contents(ui.body),/Text Alex/);
+  button(tree(ui.body).filter(n=>n.tag==="button" && n.textContent==="Mark discussed").at(-1),"Mark discussed");
+  assert.equal(ui.item().talk.discussed,true);assert.equal(ui.item().done,false);
+  ui.press("Discuss again");assert.equal(ui.item().talk.discussed,false);
+});
+test("QC-30 similarly named objects stay distinct, undo restores a location and Search recognizes aliases",async()=>{
+  const ui=run([]);utilities(ui,"Where I left it");
+  for (const [name,place] of [["Keys","Door"],["Spare keys","Drawer"]]) {
+    ui.press("Record an object");ui.set("Object",name);ui.set("Last location",place);
+    if (name==="Keys") ui.set("Other names (optional)","Keyring");
+    ui.press("Save location");
+  }
+  ui.press("Keys");ui.set("Last location","Bag");ui.press("Save location");
+  assert.match(contents(ui.body),/Bag/);assert.match(contents(ui.body),/Drawer/);
+  ui.press("Keys");ui.press("Undo location");assert.match(contents(ui.body),/Door/);
+  ui.click("close");ui.app.tab("Search");ui.app.search("keyring");
+  assert.ok(ui.app.nodes("small").some(s=>s.includes("Door")));
+  ui.app.exportEntries();assert.equal(await ui.app.downloads[0].text(),"[]");
+  ui.app.tab("Today");utilities(ui,"Where I left it");ui.press("Keys");ui.press("Clear record");ui.press("Confirm removal");
+  assert.doesNotMatch(contents(ui.body),/Door/);assert.match(contents(ui.body),/Drawer/);
+});
+
+test("QC-31 shortlisting, comparison and confirmation are separate from the three-slot swap",()=>{
+  const rows=[...active(3),row("new"),row("other"),row("held",{needs:"gone"})],ui=run(rows);
+  utilities(ui,"Choose between two");assert.match(contents(ui.body),/missing or unlinked/);
+  ui.check("new");ui.check("other");ui.press("Compare choices");ui.press("new");
+  ui.press("Confirm swap");assert.match(ui.note(),/Choose what/);assert.deepEqual(ui.app.stored(),rows);
+  ui.set("Remove from Today","priority1");ui.press("Confirm swap");assert.equal(ui.item("new").plannedFor,today);
+  assert.equal(ui.item("priority1").plannedFor,"");assert.equal(ui.app.stored().filter(x=>x.plannedFor===today).length,3);
+});
+test("QC-31 at most three comparisons, overdue visibility, stop and skip leave rank alone",()=>{
+  const rows=["a","b","c","d"].map(id=>row(id)).concat(row("urgent",{due:yesterday})),ui=run(rows);
+  utilities(ui,"Choose between two");for (const id of "abcd") ui.check(id);
+  ui.press("Compare choices");ui.press("a");ui.press("c");assert.match(contents(ui.body),/Overdue · urgent.*Comparison 3/);
+  ui.press("Skip both");assert.match(contents(ui.body),/No choice made/);
+  ui.press("Stop comparing");assert.deepEqual(ui.app.stored(),rows);
+});
+test("QC-32 aliases explain matches, linking preserves separate dates and originals through Undo",()=>{
+  const rows=[row("aa",{text:"Call garage",due:today}),row("bb",{text:"Call shop",due:next})];
+  const saved=store(rows);let ui=run([],{sharedStore:saved});utilities(ui,"I already wrote this");
+  assert.match(contents(ui.body),/No suggestions/);ui.set("Words that mean the same (optional)","garage, shop");
+  ui.press("Call garage / Call shop");assert.match(contents(ui.body),/Using your aliases/);
+  assert.match(contents(ui.body),/Call garage.*Due.*Call shop.*Due/);
+  ui.set("Group heading","Car");ui.press("Link under heading");assert.deepEqual(ui.app.stored(),rows);
+  ui=run([],{sharedStore:saved});utilities(ui,"I already wrote this");ui.press("Car");ui.press("Undo decision");
+  assert.doesNotMatch(contents(ui.body),/Linked pairs/);assert.deepEqual(ui.app.stored(),rows);
+  ui.press("Compare manually");ui.press("Keep both separate");assert.match(contents(ui.body),/Kept separate/);
+});
+function postpone(ui,date) {
+  ui.app.tab("Inbox · 1");ui.app.entryNode("review-later-open-a").onclick();
+  ui.app.entryNode("review-later-day-a").value=date;
+  ui.app.entryNode("review-later-form-a").onsubmit({preventDefault(){}});
+}
+test("QC-33 only successful explicit deferrals count, once per item, across reloads and days",()=>{
+  const saved=store([row("a")]);
+  const on=day=>run([],{sharedStore:saved,now:[2026,11,day,12]});
+  let ui=on(9);utilities(ui,"What keeps getting in the way?");ui.check("Notice repeated deferrals");
+  ui.press("Save preference");ui.click("close");postpone(ui,next);
+  assert.equal(JSON.parse(saved.get(pref+"deferrals")).events.length,1);
+  ui=on(10);ui.app.resume("focus");ui.app.resume("focus");
+  assert.equal(JSON.parse(saved.get(pref+"deferrals")).events.length,1);
+  postpone(ui,"2026-12-11");ui=on(11);postpone(ui,"2026-12-12");
+  assert.match(contents(ui.body),/Missing information/);ui.press("Dismiss");
+  ui=on(12);postpone(ui,"2026-12-13");assert.ok(!ui.get("dialog").open);
+  assert.equal(JSON.parse(saved.get(pref+"deferrals")).events.length,3);
+  ui.app.tab("Today");utilities(ui,"What keeps getting in the way?");ui.press("Erase deferral history");
+  assert.equal(JSON.parse(saved.get(pref+"deferrals")).events.length,0);
+  assert.deepEqual(ui.app.stored(),[row("a",{reviewOn:"2026-12-13"})]);
+});
+test("QC-33 tracking defaults off, expired events and a failed save cannot trigger the prompt",()=>{
+  const rows=[row("a")],saved=store(rows);postpone(run([],{sharedStore:saved}),next);
+  assert.equal(saved.has(pref+"deferrals"),false);
+  saved.set(key,JSON.stringify(rows));saved.set(pref+"deferrals",JSON.stringify({enabled:true,limit:2,events:[{id:"a",created:0,day:"2026-10-15"}]}));
+  postpone(run([],{sharedStore:saved,failPrimary:true}),next);assert.equal(JSON.parse(saved.get(pref+"deferrals")).events[0].day,"2026-10-15");
+  const ui=run([],{sharedStore:saved});postpone(ui,next);assert.ok(!ui.get("dialog").open);
+  assert.equal(JSON.parse(saved.get(pref+"deferrals")).events[0].day,today);
+});
+
+function finish(ui) {
+  ui.start();ui.app.click("Mark done");ui.app.tab("Done · 1");ui.app.click("Completion details");
+}
+test("QC-34 one-tap finish records the local instant, a searchable note belongs to that occurrence alone",()=>{
+  const ui=run([task({bucket:"short",due:today,weeklyRepeat:true})],{now:[2026,11,9,14,14]});
+  finish(ui);assert.equal(ui.item().completedAt,+new Date(2026,11,9,14,14));
+  ui.set("Confirmation (optional)","Receipt 4812");ui.press("Save confirmation");
+  assert.equal(ui.item().confirmation,"Receipt 4812");
+  const nextTask=ui.app.stored().find(e=>!e.done);
+  assert.equal(nextTask.confirmation,undefined);assert.equal(nextTask.completedAt,undefined);
+  ui.app.tab("Search");ui.app.search("4812");assert.ok(ui.app.entryNode("search-result-a"));
+  ui.app.tab("Done · 1");ui.app.click("Completion details");ui.press("Clear confirmation");
+  assert.equal(ui.item().confirmation,undefined);ui.app.undo();
+  assert.equal(ui.item().completedAt,undefined);assert.equal(ui.item().done,false);
+});
+test("QC-34 historical completion notes do not invent a time or change the old date",()=>{
+  const ui=run([task({done:true,completedOn:yesterday})]);ui.app.tab("Done · 1");ui.app.click("Completion details");
+  ui.set("Confirmation (optional)","Collected");ui.press("Save confirmation");
+  assert.equal(ui.item().completedOn,yesterday);assert.equal(ui.item().completedAt,undefined);
+  ui.app.click("Completion details");ui.set("Confirmation (optional)","Confirmed by phone");ui.press("Save confirmation");
+  assert.equal(ui.item().confirmation,"Confirmed by phone");
+});
+test("QC-35 a check is unique, deferred, and kept even if completion is undone",()=>{
+  const ui=run([task({due:today})]);finish(ui);
+  ui.set("What needs checking?","Refund");ui.set("Review on",today);ui.press("Create check");assert.match(ui.note(),/future/);
+  ui.set("Review on",next);
+  const press=tree(ui.body).find(n=>n.textContent==="Create check").onclick;press();press();
+  assert.equal(ui.app.stored().length,2);assert.equal(ui.item().done,true);assert.equal(ui.item().due,today);
+  const child=ui.app.stored().find(x=>x.verifyOf);assert.equal(child.reviewOn,next);
+  assert.equal(child.due,"");assert.equal(child.plannedFor,undefined);assert.equal(child.verifyOf.id,"a");
+  ui.app.click("Completion details");assert.doesNotMatch(contents(ui.body),/Create check/);ui.click("close");
+  ui.app.undo();assert.equal(ui.item().done,false);assert.deepEqual(ui.item(child.id),child);
+});
+test("QC-35 an existing check can be unlinked without deleting either record",()=>{
+  const ui=run([task({done:true,completedOn:today}),row("b",{text:"Edited check",verifyOf:{id:"a",created:0}})]);
+  ui.app.tab("Done · 1");ui.app.click("Completion details");ui.press("Unlink check from this task");
+  assert.equal(ui.item("b").verifyOf,undefined);assert.equal(ui.item("b").text,"Edited check");assert.equal(ui.item().done,true);
+});
+
+const {validTransfer}=require("../extensions.js");
+async function receive(ui,data,size) {
+  utilities(ui,"Import one task");await file(ui,"Choose a task file",data,size);
+}
+const transferFile=fields=>({type:"quick-capture-task",version:1,id:"a".repeat(32),fields});
+test("QC-36 a reviewed task file uses a narrow allowlist and only the selected reference",async()=>{
+  const ui=run([task({firstStep:"Open chapter",workspace:{line:"Clip 8",link:"https://example.test",noteId:"ref"},
+    talk:{name:"SECRET",role:"Ask"},checkpoint:{note:"SECRET",at:1},due:next,units:{name:"clip",count:7,total:12,previous:{name:"SECRET"}}}),
+    row("ref",{bucket:"ideas",text:"The chosen excerpt"}),row("SECRET",{text:"Unrelated note"})]);
+  more(ui,"Transfer one task");ui.check("Include where to start");ui.set("Send a copy of","0");
+  ui.press("Download task file");const raw=await ui.app.downloads[0].text(),data=JSON.parse(raw);
+  assert.doesNotMatch(raw,/SECRET|Unrelated|https:|2026-|plannedFor|noteId|previous/);
+  assert.equal(validTransfer(data),true);
+  assert.deepEqual(data.fields,{text:"Write report",firstStep:"Open chapter",line:"Clip 8",units:{name:"clip",count:7,total:12},reference:"The chosen excerpt"});
+  assert.equal(ui.item().transferId,data.id);
+  const target=run([]);await receive(target,data);assert.deepEqual(target.app.stored(),[]);
+  target.press("Add to Inbox");assert.equal(target.app.stored().length,1);
+  const received=target.app.stored()[0];assert.equal(received.handoffNote,"The chosen excerpt");
+  assert.equal(received.bucket,"inbox");assert.equal(received.plannedFor,undefined);assert.equal(received.due,"");
+  await receive(target,data);assert.match(contents(target.body),/Already up to date/);
+  assert.equal(target.app.stored().length,1);
+});
+test("QC-36 edits on two devices require a field-by-field decision on the return trip",async()=>{
+  const phone=store([task({firstStep:"Original",due:next})]);
+  let ui=run([],{sharedStore:phone});more(ui,"Transfer one task");ui.press("Download task file");
+  const first=JSON.parse(await ui.app.downloads[0].text());
+  const mac=run([]);await receive(mac,first);mac.press("Add to Inbox");
+  const remote=mac.app.stored()[0];
+  const second=run([{...remote,plannedFor:today,text:"Mac edit",firstStep:"Clip eight, take B"}]);
+  second.tools(remote.id);second.press("Work on this task");second.press("Transfer one task");second.press("Download task file");
+  const returned=JSON.parse(await second.app.downloads[0].text());
+  assert.equal(first.id,returned.id);
+  phone.set(key,JSON.stringify([{...ui.item(),text:"Changed on phone",firstStep:"Local step"}]));
+  ui=run([],{sharedStore:phone});await receive(ui,returned);
+  assert.match(contents(ui.body),/Changed on phone.*Mac edit.*Local step.*Clip eight/);
+  ui.press("Apply selected changes");assert.match(ui.note(),/Select at least/);
+  ui.check("Use incoming first step");ui.press("Apply selected changes");
+  assert.equal(ui.item().text,"Changed on phone");assert.equal(ui.item().firstStep,"Clip eight, take B");
+  assert.equal(ui.item().due,next);assert.equal(ui.item().plannedFor,today);
+  await receive(ui,returned);ui.press("Cancel");assert.equal(ui.app.stored().length,1);
+});
+test("QC-36 untrusted or oversized input is rejected before preview or storage",async()=>{
+  const ui=run([]),data=transferFile({text:"Try"});
+  for(const invalid of [{...data,version:2},{...data,extra:"drop"},{...data,id:"short"},
+    ...[{link:"javascript:alert(123)"},{due:next},{text:" "},{pause:[]},{units:{count:-1,name:"a",total:1}},
+      {units:{count:0,name:"a",total:1,previous:"hidden"}},JSON.parse('{"__proto__":{"bad":true}}')].map(x=>transferFile({text:"Try",...x}))]) {
+    assert.equal(validTransfer(invalid),false);
+    await receive(ui,invalid);assert.match(ui.note(),/format/);
+  }
+  await receive(ui,data,65537);assert.match(ui.note(),/64 KB/);
+  assert.deepEqual(ui.app.stored(),[]);
+});
+test("QC-36 imports respect closed tasks, storage failures, stale tabs and repeated actions",async()=>{
+  const data=transferFile({text:"Try",link:"https://example.test/ok",pause:"Start"}),closed=run([task({transferId:data.id,done:true})]);
+  await receive(closed,data);assert.match(closed.note(),/closed/);assert.equal(closed.app.stored().length,1);
+  const ui=run([],{failPrimary:true});await receive(ui,data);ui.press("Add to Inbox");assert.deepEqual(ui.app.stored(),[]);
+  const shared=store([]),other=run([],{sharedStore:shared});await receive(other,data);shared.set(key,JSON.stringify([row("new")]));
+  other.press("Add to Inbox");assert.deepEqual(other.app.stored(),[row("new")]);
+  const target=run([]);await receive(target,data);const press=tree(target.body).find(x=>x.textContent==="Add to Inbox").onclick;
+  press();press();assert.equal(target.app.stored().length,1);
+  assert.equal(target.app.stored()[0].workspace.link,data.fields.link);
+});
+test("QC-36 a failed first export cannot strand an unmatched copy on another device",()=>{
+  const ui=run([task()],{failPrimary:true});more(ui,"Transfer one task");ui.press("Download task file");
+  assert.equal(ui.app.downloads.length,0);assert.equal(ui.item().transferId,undefined);
+});
+
+test("a whole goal occupying a priority slot is visible outside the combined estimate",()=>{
+  const ui=run([task({estimateMinutes:10}),row("Book",{bucket:"long",plannedFor:today})]);
+  ui.plan("What fits?");ui.press("Can all three fit?");
+  assert.match(contents(ui.body),/Book.*Whole goal/);
+});
+test("an interrupted return retains the detour line through a second restart",()=>{
+  const saved=store([task(),row("b"),row("c")]);
+  let ui=run([],{sharedStore:saved});ui.start();switchTo(ui,"b","section two");switchTo(ui,"c","line four");
+  ui.app.click("Return from a detour");ui.press("Resume previous");ui=run([],{sharedStore:saved});
+  button(ui.home,"Return from a detour");ui.press("Continue detour");assert.match(focus(ui),/line four/);
+  ui.app.click("Return from a detour");ui.press("Resume previous");assert.match(focus(ui),/section two/);
+});
+test("abandoning a run needs an explicit choice and keeps the template",()=>{
+  const ui=run();newRoutine(ui);ui.press("Start routine");ui.press("Step done");ui.press("End run early");
+  ui.click("back");assert.match(contents(ui.body),/Wallet/);ui.press("End run early");ui.press("Clear this run");
+  ui.press("Door");ui.press("Start routine");assert.match(contents(ui.body),/Keys/);
+});
+test("starting a timer from an older tab cannot overwrite a newer clock",()=>{
+  const saved=store([task()]),a=run([],{sharedStore:saved}),b=run([],{sharedStore:saved});
+  a.start();b.start();a.app.click("Focus timer");b.app.click("Focus timer");
+  b.set("Focus minutes",9);b.press("Start timer");const before=saved.get(pref+"timer");
+  a.press("Start timer");assert.match(a.note(),/another window/);assert.equal(saved.get(pref+"timer"),before);
+});
+test("missing optional tools still leave capture and core lists available",()=>{
+  const app=load([],{omitExtensions:true});app.capture("Save this");
+  assert.equal(app.stored()[0].text,"Save this");app.tab("Inbox · 1");assert.deepEqual(app.cardTitles(),["Save this"]);
+});

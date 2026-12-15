@@ -189,3 +189,11 @@ body:has(#qc-dialog[open]) {overflow:hidden}
   :root {scroll-behavior:auto}
   *,*::before,*::after {transition:none!important;animation:none!important}
 }
+.qc-meter {display:block;width:100%;height:12px;accent-color:var(--spruce)}
+.qc-results .qc-hint {white-space:pre-line}
+.qc-field input[type=file] {padding:9px 6px}
+.qc-field input[type=file]::file-selector-button {min-height:36px}
+.qc-code {display:block;margin:1rem auto;width:min(100%,287px);height:auto;border:1px solid var(--rule);border-radius:8px}
+.qc-compare {align-items:stretch}
+.qc-compare .qc-resume {min-width:0;padding:10px}
+.search-results .qc-option {display:flex;justify-content:space-between;align-items:center;text-align:left;background:var(--paper);width:100%;gap:10px;margin-block:6px}
