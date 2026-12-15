@@ -796,6 +796,60 @@ function createExtensions(P,ui) {
     button(actions(body),"Dismiss",()=>close());
   }
 
+  // A completion note describes a single occurrence. Verification is a separate Inbox task.
+  const completionNote=e=>P.task(e) && e.done?P.text(e.confirmation):"";
+  function completed(e) {
+    if (Number.isSafeInteger(e.completedAt) && Math.abs(e.completedAt)<=8640000000000000)
+      return "Marked done · "+fmt(new Date(e.completedAt));
+    return e.completedOn?"Marked done · "+humanDate(e.completedOn):"No recorded completion time";
+  }
+  const belongs=(x,e)=>x?.verifyOf?.id===e.id && x.verifyOf.created===e.created;
+  function verificationLink(host,child) {
+    const source=find(child.verifyOf?.id);
+    if (source && belongs(child,source)) {
+      menu(host,"Original task",label(source)+(source.done?" · "+completed(source):" · Reopened"),()=>openItem(source));
+      if (completionNote(source)) callout(host,"Your note · "+completionNote(source));
+    } else hint(host,"The original task is no longer available.");
+    button(host,"Unlink check",()=>patch(child,{verifyOf:undefined},"Link removed. Both entries kept.",null,true),"qc-link");
+  }
+  function completion(e) {
+    sheet("Completion details",label(e)+" · "+completed(e));
+    hint(body,"This is your own record. A checkmark cannot verify the outcome. Task backups include this note. Avoid private identifiers.");
+    const note=field(body,"Confirmation (optional)","textarea",completionNote(e));
+    const row=actions(body);
+    main(row,"Save confirmation",()=>patch(e,{confirmation:note.value.trim()||undefined},"Confirmation saved.",null,true));
+    if (completionNote(e)) button(row,"Clear confirmation",()=>patch(e,{confirmation:undefined},"Confirmation removed.",null,true));
+    if (e.verifyOf) verificationLink(body,e);
+    const child=entries.find(x=>belongs(x,e));
+    section(body,"Check the result later");
+    if (child) {
+      itemButton(body,child,child.done?"Finished":child.reviewOn?"Review "+humanDate(child.reviewOn):"Open check");
+      button(body,"Unlink check from this task",()=>patch(child,{verifyOf:undefined},"Check kept separately.",null,true),"qc-link");
+      return;
+    }
+    hint(body,"Create one Inbox review. The original stays done. There’s no alarm or change to Today.");
+    const text=field(body,"What needs checking?","text","Check result · "+label(e));
+    const date=field(body,"Review on","date",shiftLocalDay(dayKey(),7));date.min=tomorrowKey();
+    const preview=hint(body,"");
+    date.oninput=()=>{preview.textContent=realDate(date.value) && date.value>dayKey()?
+      "Back in Inbox · "+humanDate(date.value):"Choose a future day.";};date.oninput();
+    let saved=false;
+    main(actions(body),"Create check",()=>{
+      if (saved || !fresh() || entries.some(x=>belongs(x,e))) return;
+      if (!text.value.trim() || !realDate(date.value) || date.value<=dayKey()) return message("Enter a check and a future review day.");
+      const item={id:newId(),text:text.value.trim(),bucket:"inbox",done:false,due:"",created:Date.now(),reviewOn:date.value,verifyOf:ref(e)};
+      saved=commit([item,...entries],"Check saved for "+humanDate(item.reviewOn)+". Undoing completion keeps this check.",null,true);
+    });
+  }
+  function doneCard(card,row,e) {
+    if (completionNote(e)) hint(card,"Your note · "+completionNote(e));
+    button(row,"Completion details",()=>completion(e),"qc-link");
+  }
+  function source(e) {
+    sheet("Linked check",label(e),taskMenu(e));
+    verificationLink(body,e);
+  }
+
   function home(root) {
     banner(root);
     const raw=read("trail");
@@ -807,6 +861,6 @@ function createExtensions(P,ui) {
     if (focusedTask?.line) callout(card,"Return here · "+focusedTask.line);
     if (read("trail")) button(actions(card),"Return from a detour",returnPath,"qc-link");
   }
-  return {routines,detour,home,focus,together,more,shift,updateWait,utilities,setup,searchLocations,deferred,setbacks};
+  return {routines,detour,home,focus,together,more,shift,updateWait,utilities,setup,searchLocations,deferred,setbacks,doneCard,source,completionNote};
 }
 if (typeof module!=="undefined") module.exports={priorityOptions,latestStarts,unitValue,safeLink};

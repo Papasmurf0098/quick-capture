@@ -338,3 +338,42 @@ test("QC-33 tracking defaults off, expired events and a failed save cannot trigg
   const ui=run([],{sharedStore:saved});postpone(ui,next);assert.ok(!ui.get("dialog").open);
   assert.equal(JSON.parse(saved.get(pref+"deferrals")).events[0].day,today);
 });
+
+function finish(ui) {
+  ui.start();ui.app.click("Mark done");ui.app.tab("Done · 1");ui.app.click("Completion details");
+}
+test("QC-34 one-tap finish records the local instant, a searchable note belongs to that occurrence alone",()=>{
+  const ui=run([task({bucket:"short",due:today,weeklyRepeat:true})],{now:[2026,11,9,14,14]});
+  finish(ui);assert.equal(ui.item().completedAt,+new Date(2026,11,9,14,14));
+  ui.set("Confirmation (optional)","Receipt 4812");ui.press("Save confirmation");
+  assert.equal(ui.item().confirmation,"Receipt 4812");
+  const nextTask=ui.app.stored().find(e=>!e.done);
+  assert.equal(nextTask.confirmation,undefined);assert.equal(nextTask.completedAt,undefined);
+  ui.app.tab("Search");ui.app.search("4812");assert.ok(ui.app.entryNode("search-result-a"));
+  ui.app.tab("Done · 1");ui.app.click("Completion details");ui.press("Clear confirmation");
+  assert.equal(ui.item().confirmation,undefined);ui.app.undo();
+  assert.equal(ui.item().completedAt,undefined);assert.equal(ui.item().done,false);
+});
+test("QC-34 historical completion notes do not invent a time or change the old date",()=>{
+  const ui=run([task({done:true,completedOn:yesterday})]);ui.app.tab("Done · 1");ui.app.click("Completion details");
+  ui.set("Confirmation (optional)","Collected");ui.press("Save confirmation");
+  assert.equal(ui.item().completedOn,yesterday);assert.equal(ui.item().completedAt,undefined);
+  ui.app.click("Completion details");ui.set("Confirmation (optional)","Confirmed by phone");ui.press("Save confirmation");
+  assert.equal(ui.item().confirmation,"Confirmed by phone");
+});
+test("QC-35 a check is unique, deferred, and kept even if completion is undone",()=>{
+  const ui=run([task({due:today})]);finish(ui);
+  ui.set("What needs checking?","Refund");ui.set("Review on",today);ui.press("Create check");assert.match(ui.note(),/future/);
+  ui.set("Review on",next);
+  const press=tree(ui.body).find(n=>n.textContent==="Create check").onclick;press();press();
+  assert.equal(ui.app.stored().length,2);assert.equal(ui.item().done,true);assert.equal(ui.item().due,today);
+  const child=ui.app.stored().find(x=>x.verifyOf);assert.equal(child.reviewOn,next);
+  assert.equal(child.due,"");assert.equal(child.plannedFor,undefined);assert.equal(child.verifyOf.id,"a");
+  ui.app.click("Completion details");assert.doesNotMatch(contents(ui.body),/Create check/);ui.click("close");
+  ui.app.undo();assert.equal(ui.item().done,false);assert.deepEqual(ui.item(child.id),child);
+});
+test("QC-35 an existing check can be unlinked without deleting either record",()=>{
+  const ui=run([task({done:true,completedOn:today}),row("b",{text:"Edited check",verifyOf:{id:"a",created:0}})]);
+  ui.app.tab("Done · 1");ui.app.click("Completion details");ui.press("Unlink check from this task");
+  assert.equal(ui.item("b").verifyOf,undefined);assert.equal(ui.item("b").text,"Edited check");assert.equal(ui.item().done,true);
+});

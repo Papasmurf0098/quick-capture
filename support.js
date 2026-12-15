@@ -215,6 +215,7 @@ function createSupport(P) {
     } else if (e.done) {
       return actual(e);
     } else {
+      if (e.verifyOf) menu(body,"Linked check","Original task and confirmation",()=>extra.source(e));
       menu(body,"I’m stuck","Find a small move, clarify the result or name a blocker",()=>stuck(e));
       menu(body,"Work on this task","Workspace, progress, timing and more",()=>extra.more(e));
       menu(body,"When this happens",P.text(e.startCue,100)||"Pair a real event with an action",()=>cueEditor(e));
@@ -786,6 +787,7 @@ function createSupport(P) {
   }
   function cardTools(card,row,e,location) {
     if (e.done && P.task(e)) {
+      extra.doneCard(card,row,e);
       button(row,P.minutes(e.actualMinutes,1)?e.actualMinutes+" min worked":"Log time",()=>actual(e),"qc-link","duration-"+e.id);
       return;
     }
@@ -1203,7 +1205,7 @@ function createSupport(P) {
     fit,reminder,copy,stuck,tiny,waitEditor,opportunity,departure,taskMenu,
     refresh:fn=>{refreshFit=fn;tick();},timer:()=>localTimer,page:()=>currentPage});
   return {beforeRender,afterRender,home,focus,cardTools,quiet,remember,saveCompact,compact:()=>pref("compact"),
-    tomorrow,exported,previewImport,setup,tick,searchLocations:extra.searchLocations,deferred:extra.deferred,
+    tomorrow,exported,previewImport,setup,tick,searchLocations:extra.searchLocations,completionNote:extra.completionNote,deferred:extra.deferred,
     weekly:panel=>{
       button(panel,"Weekly experiment",experiment,"qc-link","week");
       button(panel,"Review deferrals",extra.setbacks,"qc-link");
