@@ -8,6 +8,10 @@ An iPhone-first inbox for to-dos and ideas. Type or use the keyboard microphone,
 - Export a backup before clearing browser data, removing the Home Screen app, or changing phones.
 - Dates are recorded in the app, not sent as notifications. There is no server or push service.
 
+## Batch-file longer captures
+
+In **Inbox → File several**, use **Read full note** to see the rest of a long saved thought without leaving the list. Expanding keeps your current choices. Both filing modes keep notes with active task details in task lists, including paused work, waiting notes, progress and workspaces. If you load an edit from another tab, **Resume filing** preserves unchanged choices and asks you to review any notes that changed. After filing, **Undo filing** puts the notes back exactly as they were, until the next saved change.
+
 ## What’s new in Quick Capture
 
 [Open the app](https://papasmurf0098.github.io/quick-capture/) while online once after an update. If an older installed copy is open, close and reopen it. Keep your browser data. **Export backup** before changing browsers or removing an installed copy.
@@ -141,9 +145,11 @@ On Today, open **Review Inbox** beneath My priorities. It shows up to three unpi
 
 On Today, deadlines are grouped into **Due today**, **Overdue**, and **Next 7 days**. **Later dates** stays collapsed, shows the next date at a glance, and groups dates beyond the next seven days by month when opened. An **On Today** label identifies dates you’ve already selected as priorities.
 
-Use **Search** to find text and next steps across all four lists, including Done. Results show the list and due date, and **Open item** takes you to the original. Search only uses entries on this device; the query is not saved.
+Use **Search** to find text and next steps across all four lists, including Done. For a long result list, Search shows the total and starts with 30 saved entries. Show more or Show all, and Back to results returns to the expanded list. Results show the list and due date, and **Open item** takes you to the original. Search only uses entries on this device; the query is not saved.
 
 On a long-term goal, open **Add a milestone** to name one outcome that would show progress, separate from the next action. Today shows it only when set. Mark it reached or reopen it from the goal without completing the goal or changing your Today picks.
+
+If another tab has a newer capture draft, your separate text stays in this tab through a reload when tab storage is available. **Copy draft** is offered if ordinary storage couldn't keep the text; if clipboard access is denied, the app selects the text for manual copy. Saving or discarding the separate draft does not clear the other tab’s text. Save important text before closing the tab; drafts are not part of backups.
 
 **New capture** opens the typing or dictation field at the top, without switching lists. Saving closes it. Closing it yourself keeps unfinished text under **Resume draft**. Today puts the date beside its heading so your priorities start sooner.
 

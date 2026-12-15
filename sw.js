@@ -1,12 +1,46 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const cacheName=prefix+"v175";
+const version=180;
+const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
-const assets=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","planning.js?v=175","routine-qr.js?v=175","extensions.js?v=175","support.js?v=175","support.css?v=175"].map(path=>new URL(path,base).href);
+const shell=new URL("index.html",base).href;
+const versionedPaths=new Set(["planning.js","routine-qr.js","extensions.js","support.js","support.css"].map(path=>new URL(path,base).href));
+const assets=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png"].map(path=>new URL(path,base).href)
+ .concat([...versionedPaths].map(path=>path+"?v="+version));
 self.addEventListener("install",event=>event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets)).then(()=>self.skipWaiting())));
-self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==cacheName).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+
+async function olderCaches(){
+ const cacheVersion=key=>key.startsWith(prefix)&&/^v[1-9]\d*$/.test(key.slice(prefix.length))?Number(key.slice(prefix.length+1)):NaN;
+ return (await caches.keys()).filter(key=>cacheVersion(key)<version).sort((a,b)=>cacheVersion(b)-cacheVersion(a));
+}
+async function activate(){
+ try{
+  const older=await olderCaches();
+  let keep;
+  for(const key of older){
+   // An interrupted install can leave an empty cache. Do not prefer it to a complete shell.
+   if(!keep&&await caches.match(shell,{cacheName:key}))keep=key;
+  }
+  await Promise.all(older.filter(key=>key!==keep).map(key=>caches.delete(key)));
+ }catch{/* Cache maintenance must not prevent the worker from claiming clients. */}
+ await self.clients.claim();
+}
+self.addEventListener("activate",event=>event.waitUntil(activate()));
+
+function olderAsset(request){
+ const url=new URL(request.url),match=/^\?v=([1-9]\d*)$/.exec(url.search);
+ if(!match||Number(match[1])>=version||!versionedPaths.has(url.origin+url.pathname)||url.hash)return null;
+ return prefix+"v"+match[1];
+}
+async function assetResponse(request,older){
+ try{
+  const cached=older?await caches.match(request,{cacheName:older}):await (await caches.open(cacheName)).match(request);
+  if(cached)return cached;
+ }catch{/* Fall back to the network when storage cannot be read. */}
+ return fetch(request);
+}
 async function cachedShell(){
- try{return await (await caches.open(cacheName)).match(new URL("index.html",base).href)}
+ try{return await (await caches.open(cacheName)).match(shell)}
  catch{return undefined}
 }
 async function navigate(request){
@@ -18,7 +52,7 @@ async function navigate(request){
  }
  const url=new URL(request.url);
  url.search="";url.hash="";
- if((url.href===base||url.href===new URL("index.html",base).href)&&response.status>=500&&response.status<600){
+ if((url.href===base||url.href===shell)&&response.status>=500&&response.status<600){
   return await cachedShell()||response;
  }
  return response;
@@ -28,6 +62,9 @@ self.addEventListener("fetch",event=>{
  if(event.request.mode==="navigate"&&event.request.url.startsWith(base)){
   event.respondWith(navigate(event.request));
  }else if(assets.includes(event.request.url)){
-  event.respondWith(caches.open(cacheName).then(cache=>cache.match(event.request)).then(cached=>cached||fetch(event.request)));
+  event.respondWith(assetResponse(event.request,null));
+ }else{
+  const older=olderAsset(event.request);
+  if(older)event.respondWith(assetResponse(event.request,older));
  }
 });

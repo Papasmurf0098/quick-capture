@@ -1,0 +1,25 @@
+# Improvement log
+
+## December 15, 2026 · Cycle 1: Read, file and recover
+
+Baseline: PR #3 / `aff4caf`, live worker v175, 552 tests each in New York and UTC. No open GitHub issues or PRs found. The desktop browser opened the published Today view. Existing advanced changes are accounted for in IMPLEMENTATION.md.
+
+A long note in File several could show only its opening words. Added **Read full note** with the original line breaks, without leaving the batch or changing selections. Bounded names identify each field for screen readers. Added the same task-details protection to both filing modes. Added a single **Undo filing**, preserving all original fields; it expires at the next save and refuses stale-tab writes. No changes to storage keys, entry schema, backup format or manual priorities. Cached shell v176.
+
+Four synthetic regression tests reproduced the gaps before implementation, then passed; full 556-test suite exercised both time zones. Wider evidence, decisions and limits are in RESEARCH.md and METRICS.md. Actual deployment confirmation is separate from these tests.
+
+## December 15, 2026 · Cycle 2: Keep older open tabs usable during an offline update
+
+The new worker used to delete all previous caches on activation. Simulated an old client requesting the exact older script URL after a newer worker claims it, plus broken cache access. Keep one previous usable shell (not an empty cache from an interrupted install). Match only this app's approved exact-version asset URLs. Do not use old HTML as the current navigation cache. If cache access fails, try the network for current assets. No personal data is read by this worker. Cache v177; four extra offline-harness tests. Physical iPhone upgrade/eviction still needs testing.
+
+## December 15, 2026 · Cycle 3: Recover unsaved capture text after interruptions
+
+When shared draft storage is newer or temporarily unavailable, keep the exact multiline text in the current tab’s session storage if possible. A reload restores it separately; explicitly saving or discarding it never replaces the other tab’s capture. An explicit Copy draft action appears only on the exceptional path, and selects the original text for manual copy when clipboard access fails. Finishing a normal capture is unchanged. Five focused tests cover reload, isolation after clearing the field, discard, temporary storage recovery and clipboard-denial handling. Tab closure or eviction is not recoverable; save the note or copy it explicitly first.
+
+## December 15, 2026 · Cycle 4: Keep broad Search results manageable
+
+Synthetic broad search mounted 2,000 result cards at once. Render 30 at first; Show more appends the next group and moves keyboard focus to its first result. Show all preserves access to the whole ordered list. Opening a card and returning restores its place in the same expanded result set; changing the query or filters returns to the first window. Ranking, full result count, disambiguating notes, and preparation of all matches are unchanged. Three regression tests cover large collections, return focus and filter resets.
+
+## December 15, 2026 · Cycle 5: Preserve safe filing choices across a refresh
+
+A stale-tab save was already correctly blocked. Loading newer entries used to drop every partially completed choice, even when those notes were unchanged. Offer Resume filing with only unchanged picks/routes. Changed or missing notes are never applied; the plan remains unsaved until the user confirms. Recalculate eligibility against current data, and drop a recovery after any subsequent saved change. After review, the guard also recognizes paused work, waiting notes, units, workspaces and related task details added in QC-19–36. Three focused tests cover both modes and metadata safety.

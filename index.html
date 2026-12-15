@@ -15,7 +15,7 @@
 #refresh-panel p{margin:0 0 8px}
 #refresh-entries{min-height:44px}
 #draft-controls:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin:4px 0}
-#discard-draft{min-height:44px;font-size:.875rem}
+#discard-draft,#copy-recovery-draft{min-height:44px;font-size:.875rem}
 #draft-notice{color:var(--sub);font-size:.875rem;overflow-wrap:anywhere}
 #capture:not([hidden]){margin-block:10px 0}
 #capture-feedback{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}
@@ -210,7 +210,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .short-tomorrow{min-height:44px}
 .short-task-options{margin-top:5px}.short-task-options summary{display:list-item;width:fit-content;min-height:44px;padding-block:10px;color:var(--blue);font-weight:650;cursor:pointer}.short-task-options .actions{margin-top:0}.short-task-options button,.short-task-options select{min-height:44px}
 .archive-idea{min-height:44px}
-#inbox-batch-start{min-height:44px}
+#inbox-batch-start,#inbox-batch-resume{min-height:44px}
 #inbox-batch-form{margin:8px 0 14px;padding:10px;border:1px solid var(--line);border-radius:10px}
 #inbox-batch-form h3,#inbox-batch-form p{margin:0 0 6px}
 #inbox-batch-form button,#inbox-batch-form select{min-height:44px;max-width:100%;white-space:normal}
@@ -219,6 +219,9 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .inbox-batch-row{display:flex;gap:8px;align-items:center;min-height:44px;padding-block:5px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .inbox-batch-row input{flex:none;width:20px;height:20px;min-height:0;margin:0;accent-color:var(--blue)}
 .inbox-batch-row small{display:block;color:var(--sub)}
+.inbox-batch-item{padding-block:4px;border-bottom:1px solid var(--line)}
+.inbox-batch-item .inbox-batch-row{border:0}
+#inbox-batch-undo{min-height:44px}
 .inbox-route-row{display:grid;gap:4px;padding-block:8px}
 .inbox-route-row select{width:min(100%,14rem);font-size:16px}
 #inbox-batch-mode{margin-bottom:8px}
@@ -241,11 +244,11 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=175">
+<link rel="stylesheet" href="./support.css?v=180">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
-<form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" aria-describedby="capture-limit" rows="2" required></textarea><p id="capture-limit" class="hint" role="status" hidden></p><div class="row"><button id="capture-submit" class="primary" type="submit">Save to Inbox</button><button id="capture-to-ideas" type="button" hidden>Save to Ideas</button><button id="capture-with-deadline" type="button" hidden>Save with deadline</button><span class="hint">Type or use your keyboard mic</span><button id="review-capture-lines" type="button" aria-expanded="false" aria-controls="capture-lines-preview" hidden>Review separate items</button></div><section id="capture-lines-preview" aria-label="Separate Inbox captures" hidden><p>Each line becomes one Inbox item.</p><p id="capture-lines-date-hint" class="hint" hidden>Check only the deadlines you want to keep.</p><ol id="capture-lines-list"></ol><div class="actions"><button id="save-capture-lines" class="primary" type="button">Save separate items</button><button id="cancel-capture-lines" type="button">Cancel split</button></div><p id="capture-lines-status" role="status"></p></section><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="discard-draft" type="button">Discard draft</button></div></form><div id="capture-feedback"><div id="status" role="status"></div><button id="open-capture-receipt" type="button" hidden>Open saved item</button><button id="plan-capture-receipt" type="button" hidden aria-expanded="false" aria-controls="capture-plan-options">Plan saved item</button><section id="capture-plan-options" aria-label="Plan the saved item" hidden><p class="hint">Pick a priority slot without changing the deadline or moving the task.</p><div class="actions"><button id="capture-plan-today" type="button">Add to Today</button><button id="capture-plan-tomorrow" type="button">Add to tomorrow</button></div></section></div><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
+<form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" aria-describedby="capture-limit" rows="2" required></textarea><p id="capture-limit" class="hint" role="status" hidden></p><div class="row"><button id="capture-submit" class="primary" type="submit">Save to Inbox</button><button id="capture-to-ideas" type="button" hidden>Save to Ideas</button><button id="capture-with-deadline" type="button" hidden>Save with deadline</button><span class="hint">Type or use your keyboard mic</span><button id="review-capture-lines" type="button" aria-expanded="false" aria-controls="capture-lines-preview" hidden>Review separate items</button></div><section id="capture-lines-preview" aria-label="Separate Inbox captures" hidden><p>Each line becomes one Inbox item.</p><p id="capture-lines-date-hint" class="hint" hidden>Check only the deadlines you want to keep.</p><ol id="capture-lines-list"></ol><div class="actions"><button id="save-capture-lines" class="primary" type="button">Save separate items</button><button id="cancel-capture-lines" type="button">Cancel split</button></div><p id="capture-lines-status" role="status"></p></section><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="copy-recovery-draft" type="button" hidden>Copy draft</button><button id="discard-draft" type="button">Discard draft</button></div></form><div id="capture-feedback"><div id="status" role="status"></div><button id="open-capture-receipt" type="button" hidden>Open saved item</button><button id="plan-capture-receipt" type="button" hidden aria-expanded="false" aria-controls="capture-plan-options">Plan saved item</button><section id="capture-plan-options" aria-label="Plan the saved item" hidden><p class="hint">Pick a priority slot without changing the deadline or moving the task.</p><div class="actions"><button id="capture-plan-today" type="button">Add to Today</button><button id="capture-plan-tomorrow" type="button">Add to tomorrow</button></div></section></div><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
 <nav aria-label="Lists" id="views"></nav>
 <section aria-labelledby="heading"><div class="view-header"><h2 id="heading" tabindex="-1"></h2><p id="today-date" class="quiet" hidden></p></div><div id="qc-controls" hidden>
   <button type="button" class="qc-command" id="qc-plan"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/><circle cx="7" cy="5" r="2"/><circle cx="13" cy="10" r="2"/><circle cx="8" cy="15" r="2"/></svg>Plan my day</button>
@@ -270,10 +273,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=175"></script>
-<script src="./routine-qr.js?v=175"></script>
-<script src="./extensions.js?v=175"></script>
-<script src="./support.js?v=175"></script>
+<script src="./planning.js?v=180"></script>
+<script src="./routine-qr.js?v=180"></script>
+<script src="./extensions.js?v=180"></script>
+<script src="./support.js?v=180"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -342,16 +345,19 @@ function showRefresh(show){
  get("refresh-panel").hidden=!show;get("refresh-entries").hidden=!show;
  get("refresh-notice").textContent=!show?"":sessionChanges
   ?"Another tab changed your entries. Export a backup of this session before loading the latest entries. The capture box will keep its text."
-  :"Another tab changed your entries. Load the latest and try again. The capture box keeps its text; unfinished edits within lists will close.";
+  :(view==="inbox"&&inboxBatch?"Another tab changed your entries. Load the latest, then resume your unchanged filing choices.":"Another tab changed your entries. Load the latest and try again. The capture box keeps its text; unfinished edits within lists will close.");
 }
 get("refresh-entries").onclick=()=>{
+ const oldEntries=entries,filing=view==="inbox"?inboxBatch:null;
  try{
   const raw=localStorage.getItem(KEY), copy=localStorage.getItem(RECOVERY_KEY);
   readStored(raw);recoveryCopy=copy;readBlocked=false;sessionChanges=false;undoDoneId=null;undoRepeatId=null;
  }catch{announce("Couldn’t load the latest entries. Try again or export a backup.");return}
- showRefresh(false);inboxBatch=null;render();storageNotice();
- announce("Latest entries loaded. Retry your change.");
- (!get("capture").hidden&&get("thought").value?get("thought"):get("heading")).focus();
+ showRefresh(false);inboxBatch=null;
+ const filingNotice=filing?prepareFilingResume(filing,oldEntries):"";
+ render();storageNotice();
+ announce(filingNotice||"Latest entries loaded. Retry your change.");
+ (!get("capture").hidden&&get("thought").value?get("thought"):get("inbox-batch-resume")??get("heading")).focus();
 };
 function save(next,message,undoId=null,diskError="",newStepRecord=false,repeatId=null){
  let saved=true;
@@ -1335,7 +1341,7 @@ function compactNote(e,priority=false){
  const snippet=priority&&chars.length<=limit?lines.slice(0,3).join(" "):softCut>120?prefix.slice(0,softCut):prefix;
  return (first.length>=28&&first.length<=limit?first:snippet).trimEnd()+" …";
 }
-function notePreview(e,line,priority=false,startOpen=false,context=priority?"priority":"inbox"){
+function notePreview(e,line,priority=false,startOpen=false,context=priority?"priority":"inbox",onToggle=null){
  const preview=compactNote(e,priority);
  if(!preview)return null;
  const toggle=make("button",startOpen?"Show less":"Read full note");
@@ -1347,7 +1353,7 @@ function notePreview(e,line,priority=false,startOpen=false,context=priority?"pri
  toggle.onclick=()=>{
   open=!open;line.textContent=open?e.text:preview;
   toggle.textContent=open?"Show less":"Read full note";
-  toggle.setAttribute("aria-expanded",String(open));
+  toggle.setAttribute("aria-expanded",String(open));onToggle?.(open);
  };
  return toggle;
 }
@@ -2519,7 +2525,7 @@ function goalSearchShortcut(goal){
  const button=make("button","Search this goal");button.type="button";button.id="search-this-goal-"+goal.id;button.className="goal-search-shortcut";
  button.setAttribute("aria-label","Search this goal: "+goal.text);
  button.onclick=()=>{
-  searchWithinGoal=goal.id;searchFilter="all";searchQuery="";searchSavedWhen="all";
+  searchWithinGoal=goal.id;searchFilter="all";searchQuery="";searchSavedWhen="all";visibleSearchResults=SEARCH_PAGE;
   returnToSearch();
   get("search-query").focus();
  };
@@ -2533,12 +2539,14 @@ function searchSavedBounds(today){
  start.setDate(start.getDate()-(searchSavedWhen==="week"?6:29));
  return [dayKey(start),today];
 }
+const SEARCH_PAGE=30;
+let visibleSearchResults=SEARCH_PAGE;
 let refreshSearchDay=null,refreshLongDay=null;
 function searchView(root){
  const label=make("label","Search saved items");label.className="search-label";label.htmlFor="search-query";
  const input=make("input");input.id="search-query";input.className="search-query";input.type="search";input.placeholder="Find a thought, task, or goal";input.autocomplete="off";input.value=searchQuery;
  const results=make("div");results.className="search-results";
- const summary=make("p","");summary.className="quiet";summary.setAttribute("role","status");
+ const summary=make("p","");summary.id="search-match-count";summary.className="quiet";summary.setAttribute("role","status");
  const filterBar=make("div");filterBar.id="search-filter-bar";
  const filterLabel=make("label","Show");filterLabel.htmlFor="search-filter";
  const filter=make("select");filter.id="search-filter";
@@ -2640,44 +2648,73 @@ function searchView(root){
    return {...record,preview:searchPreview(e,query,words),meta:meta+reviewLabel+(ideaTopicText(e)?" · Topic: "+ideaTopicText(e):"")+(savedDay?" · Saved "+humanDate(savedDay):""),goalCaption};
   });
   const notes=searchResultNotes(records);
-  let dateGroup="";
-  for(const {e,matchedFirstMove,pastMatch,date,preview,meta,goalCaption} of records){
-   if(browseDates){
-    const group=date<today?"Past dates":"Today & upcoming";
-    if(group!==dateGroup){
-     const heading=make("h3",group);heading.className="search-date-heading";results.append(heading);dateGroup=group;
+  const saved=make("div"),cards=make("div");cards.id="search-saved-results";saved.append(cards);results.append(saved);
+  let dateGroup="",shown=0;
+  function appendResults(limit){
+   for(const {e,matchedFirstMove,pastMatch,date,preview,meta,goalCaption} of records.slice(shown,limit)){
+    if(browseDates){
+     const group=date<today?"Past dates":"Today & upcoming";
+     if(group!==dateGroup){
+      const heading=make("h3",group);heading.className="search-date-heading";cards.append(heading);dateGroup=group;
+     }
     }
+    const card=make("article");card.className="entry";card.append(make("p",preview));
+    const label=make("div",meta);label.className="meta";card.append(label);
+    if(e.nextStep){const step=make("div",goalStepCaption(e,e.bucket==="long"?linkedStep(e):null));step.className="quiet goal-next-preview";card.append(step)}
+    if(e.milestone)card.append(milestoneLine(e));
+    if(pastMatch){const item=make("div","Past milestone: "+pastMatch);item.className="quiet goal-next-preview";card.append(item)}
+    if(support?.completionNote(e)){const proof=make("div","Your note · "+support.completionNote(e));proof.className="quiet";card.append(proof)}
+    if(matchedFirstMove){const cue=make("div","Start with: "+matchedFirstMove);cue.className="quiet first-step-line";card.append(cue)}
+    const actions=make("div");actions.className="actions";
+    const open=make("button","Open item");open.type="button";open.setAttribute("aria-label","Open "+preview);
+    const contextIds=[];
+    for(const [prefix,caption] of [["search-context-",notes.get(e.id)],["search-goal-context-",goalCaption]]){
+     if(!caption)continue;
+     const context=make("p",caption);context.className="quiet goal-next-preview";
+     context.id=prefix+e.id;card.append(context);contextIds.push(context.id);
+    }
+    if(contextIds.length)open.setAttribute("aria-describedby",contextIds.join(" "));
+    open.id="search-result-"+e.id;open.onclick=()=>openSavedItem(e,true);
+    actions.append(open);card.append(actions);cards.append(card);
    }
-   const card=make("article");card.className="entry";card.append(make("p",preview));
-   const label=make("div",meta);label.className="meta";card.append(label);
-   if(e.nextStep){const step=make("div",goalStepCaption(e,e.bucket==="long"?linkedStep(e):null));step.className="quiet goal-next-preview";card.append(step)}
-   if(e.milestone)card.append(milestoneLine(e));
-   if(pastMatch){const item=make("div","Past milestone: "+pastMatch);item.className="quiet goal-next-preview";card.append(item)}
-   if(support?.completionNote(e)){const proof=make("div","Your note · "+support.completionNote(e));proof.className="quiet";card.append(proof)}
-   if(matchedFirstMove){const cue=make("div","Start with: "+matchedFirstMove);cue.className="quiet first-step-line";card.append(cue)}
-   const actions=make("div");actions.className="actions";
-   const open=make("button","Open item");open.type="button";open.setAttribute("aria-label","Open "+preview);
-   const contextIds=[];
-   for(const [prefix,caption] of [["search-context-",notes.get(e.id)],["search-goal-context-",goalCaption]]){
-    if(!caption)continue;
-    const context=make("p",caption);context.className="quiet goal-next-preview";
-    context.id=prefix+e.id;card.append(context);contextIds.push(context.id);
-   }
-   if(contextIds.length)open.setAttribute("aria-describedby",contextIds.join(" "));
-   open.id="search-result-"+e.id;open.onclick=()=>openSavedItem(e,true);
-   actions.append(open);card.append(actions);results.append(card);
+   shown=limit;
   }
+  appendResults(Math.min(visibleSearchResults,records.length));
   if(query&&searchFilter==="all"&&!filterSaved&&!scopedGoal){
    const objects=support?.searchLocations(results,words);
    if(objects)summary.textContent=matches.length+" saved items · "+objects+" object records";
   }
+  if(shown<records.length){
+   const description=summary.textContent;
+   const controls=make("div");controls.className="actions";
+   const more=make("button"),all=make("button","Show all saved results");
+   more.id="search-more";all.id="search-all";
+   more.type=all.type="button";
+   for(const button of [more,all])button.setAttribute("aria-controls",cards.id);
+   function showProgress(){
+    if(shown===records.length){summary.textContent=description;controls.remove();return}
+    more.textContent="Show "+Math.min(SEARCH_PAGE,records.length-shown)+" more";
+    summary.textContent=description+" · Showing the first "+shown+" saved results.";
+   }
+   function reveal(allAtOnce){
+    if(!results.contains(controls))return;
+    const focusId=records[shown]?.e.id;
+    visibleSearchResults=allAtOnce?records.length:Math.min(shown+SEARCH_PAGE,records.length);
+    appendResults(visibleSearchResults);showProgress();
+    if(focusId)(get("search-result-"+focusId)??input).focus();
+   }
+   more.onclick=()=>reveal(false);all.onclick=()=>reveal(true);
+   controls.append(more,all);saved.append(controls);
+   showProgress();
+  }
  }
- input.oninput=()=>{searchQuery=input.value;refresh()};
- filter.onchange=()=>{searchFilter=filter.value;refresh()};
- scope.onchange=()=>{searchWithinGoal=scope.value;refresh()};
- savedWhen.onchange=()=>{searchSavedWhen=savedWhen.value;range.hidden=searchSavedWhen!=="custom";refresh()};
- from.onchange=()=>{searchSavedFrom=from.value;refresh()};
- to.onchange=()=>{searchSavedTo=to.value;refresh()};
+ const freshSearch=()=>{visibleSearchResults=SEARCH_PAGE;refresh()};
+ input.oninput=()=>{searchQuery=input.value;freshSearch()};
+ filter.onchange=()=>{searchFilter=filter.value;freshSearch()};
+ scope.onchange=()=>{searchWithinGoal=scope.value;freshSearch()};
+ savedWhen.onchange=()=>{searchSavedWhen=savedWhen.value;range.hidden=searchSavedWhen!=="custom";freshSearch()};
+ from.onchange=()=>{searchSavedFrom=from.value;freshSearch()};
+ to.onchange=()=>{searchSavedTo=to.value;freshSearch()};
  refreshSearchDay=today=>{
   if(today===resultDay||!showDateSensitiveResults)return;
   const activeId=document.activeElement?.id;
@@ -3262,11 +3299,51 @@ function goalJump(goals){
  };
  field.append(label,select);form.append(field,go);return form;
 }
-let inboxBatch=null;
+let inboxBatch=null,lastInboxFiling=null,resumableFiling=null;
+function prepareFilingResume(filing,before){
+ const originals=new Map(before.map(e=>[e.id,e]));
+ const unchanged=new Set(batchCandidates().filter(e=>originals.has(e.id)&&JSON.stringify(originals.get(e.id))===JSON.stringify(e)).map(e=>e.id));
+ const selected=new Set([...filing.ids,...filing.routes.keys()]);
+ const changed=[...selected].filter(id=>!unchanged.has(id)).length;
+ const ids=new Set([...filing.ids].filter(id=>unchanged.has(id)));
+ const routes=new Map([...filing.routes].filter(([id])=>unchanged.has(id)));
+ if(ids.size||routes.size){
+  const expanded=new Set([...filing.expanded].filter(id=>unchanged.has(id)));
+  resumableFiling={revision:entries,draft:{...filing,ids,routes,expanded}};
+ }else resumableFiling=null;
+ if(changed)return "Latest entries loaded. "+changed+(changed===1?" filing choice needs":" filing choices need")+" review because the notes changed."+
+  (resumableFiling?" Resume filing to keep the unchanged choices.":"");
+ return resumableFiling?"Latest entries loaded. Resume filing to keep your unchanged choices.":"";
+}
+function resumeFilingButton(){
+ const recovery=resumableFiling;
+ if(!recovery||entries!==recovery.revision)return null;
+ const button=make("button","Resume filing");button.id="inbox-batch-resume";button.type="button";
+ button.onclick=()=>{
+  if(view!=="inbox"||inboxBatch||resumableFiling!==recovery||entries!==recovery.revision)return;
+  inboxBatch=recovery.draft;resumableFiling=null;
+  render();(get("inbox-batch-heading")??get("heading")).focus();
+ };
+ return button;
+}
+function inboxFilingReceipt(){
+ const receipt=lastInboxFiling;
+ if(!receipt||entries!==receipt.after)return null;
+ const undo=make("button","Undo filing");undo.id="inbox-batch-undo";undo.type="button";
+ undo.onclick=()=>{
+  if(view!=="inbox"||inboxBatch||lastInboxFiling!==receipt||entries!==receipt.after)return;
+  if(save(receipt.before,"Filing undone. The original notes are back in Inbox.",undoDoneId,"Couldn’t undo the filing. Your lists are unchanged.",undoAddedStep,undoRepeatId)){
+   (get("inbox-batch-start")??get("heading")).focus();
+  }
+ };
+ return undo;
+}
 const batchCandidates=()=>entries.filter(e=>!e.done&&e.bucket==="inbox"&&!e.kind&&!reviewWaiting(e));
 const protectsIdea=e=>Boolean(e.due||planDays(e).length||e.goalId||e.goalStep);
 const mixedRoutes=["short","ideas","long"];
-const protectsTask=e=>protectsIdea(e)||Boolean(taskEstimate(e)||startCueText(e)||firstStepText(e));
+const taskToolsToKeep=e=>Boolean(taskEstimate(e)||startCueText(e)||firstStepText(e)||e.checkpoint||e.waiting||e.windowEnd||
+ e.needs||e.outcome||e.fallback||e.workspace||e.units||e.talk||e.interruptible===true||e.transferId||e.handoffNote||e.verifyOf||e.confirmation);
+const protectsTask=e=>protectsIdea(e)||taskToolsToKeep(e);
 const allowsRoute=(e,dest)=>dest==="short"||(["ideas","long"].includes(dest)&&!protectsTask(e));
 function inboxBatchForm(){
  const state=inboxBatch,mixed=state.mixed;
@@ -3288,14 +3365,27 @@ function inboxBatchForm(){
  const cancel=make("button","Cancel");cancel.id="inbox-batch-cancel";cancel.type="button";
  const actions=make("div");actions.className="actions";actions.append(go,cancel);
  const list=make("div");
- for(const e of batchCandidates()){
+ for(const [index,e] of batchCandidates().entries()){
+  const item=make("div");item.className="inbox-batch-item";
   const row=make("label");row.className="inbox-batch-row"+(mixed?" inbox-route-row":"");
-  const text=make("span",compactNote(e,true)??e.text);
+  const text=make("span"),line=make("span",e.text);line.className="inbox-note-text";
+  const excerpt=Array.from(e.text.trim().replace(/\s+/g," ")).slice(0,65).join("");
+  const description="note "+(index+1)+": "+excerpt;
+  const disclosureLabel=open=>(open?"Show less of ":"Read full ")+description;
+  const preview=notePreview(e,line,true,state.expanded.has(e.id),"inbox-batch",open=>{
+   if(open)state.expanded.add(e.id);else state.expanded.delete(e.id);
+   preview.setAttribute("aria-label",disclosureLabel(open));
+  });
+  if(preview){
+   preview.id="inbox-batch-read-"+e.id;
+   preview.setAttribute("aria-label",disclosureLabel(state.expanded.has(e.id)));
+  }
+  text.append(line);
   const tags=[...(e.due?["Has a due date"]:[]),...(planDays(e).length?["In a plan"]:[]),...(e.goalId||e.goalStep?["Goal-linked"]:[])];
-  if(mixed&&(taskEstimate(e)||startCueText(e)||firstStepText(e)))tags.push("Has task details");
+  if(taskToolsToKeep(e))tags.push("Has task details");
   if(tags.length)text.append(make("small",tags.join(" · ")));
   if(mixed){
-   const route=make("select");route.id="inbox-route-"+e.id;row.htmlFor=route.id;
+   const route=make("select");route.id="inbox-route-"+e.id;row.htmlFor=route.id;route.setAttribute("aria-label","File "+description);
    addOption(route,"","Leave in Inbox");
    for(const dest of mixedRoutes)if(allowsRoute(e,dest))addOption(route,dest,labels[dest]);
    route.value=state.routes.get(e.id)??"";
@@ -3306,11 +3396,12 @@ function inboxBatchForm(){
    };
    row.append(text,route);
   }else{
-   const box=make("input");box.type="checkbox";box.id="inbox-batch-pick-"+e.id;box.checked=state.ids.has(e.id);
+   const box=make("input");box.type="checkbox";box.id="inbox-batch-pick-"+e.id;box.checked=state.ids.has(e.id);box.setAttribute("aria-label","Select "+description);
    box.onchange=()=>{if(box.checked)state.ids.add(e.id);else state.ids.delete(e.id);refresh()};
    row.append(box,text);
   }
-  list.append(row);
+  item.append(row);if(preview)item.append(preview);
+  list.append(item);
  }
  const chosen=()=>batchCandidates().filter(e=>mixed?state.routes.has(e.id):state.ids.has(e.id));
  function refresh(){
@@ -3323,8 +3414,8 @@ function inboxBatchForm(){
    readout.textContent=parts.join(" · ")+(parts.length?".":"");go.disabled=!n;
    go.textContent=n?"Move "+n+(n===1?" note":" notes"):"Move selected";return;
   }
-  const blocked=dest==="ideas"?selected.filter(protectsIdea).length:0;
-  readout.textContent=blocked?blocked+" selected "+(blocked===1?"item has":"items have")+" a due date, plan, or goal link. Uncheck them or choose Short-term.":n+" selected.";
+  const blocked=dest==="ideas"?selected.filter(protectsTask).length:0;
+  readout.textContent=blocked?blocked+" selected "+(blocked===1?"item has":"items have")+" a due date, plan, goal link, or task details. Uncheck them or choose Short-term.":n+" selected.";
   go.disabled=!n||!dest||Boolean(blocked);
   go.textContent=n&&dest?"Move "+n+" to "+labels[dest]:"Move selected";
  }
@@ -3334,13 +3425,15 @@ function inboxBatchForm(){
   event.preventDefault();
   if(view!=="inbox"||inboxBatch!==state||state.mixed!==mixed)return;
   const selected=chosen(),dest=state.destination;
-  const valid=mixed?selected.length===state.routes.size&&selected.every(e=>allowsRoute(e,state.routes.get(e.id))):selected.length===state.ids.size&&["short","ideas"].includes(dest)&&!(dest==="ideas"&&selected.some(protectsIdea));
+  const valid=mixed?selected.length===state.routes.size&&selected.every(e=>allowsRoute(e,state.routes.get(e.id))):selected.length===state.ids.size&&["short","ideas"].includes(dest)&&!(dest==="ideas"&&selected.some(protectsTask));
   if(!selected.length||!valid){refresh();return}
   const picked=new Map(selected.map(e=>[e.id,mixed?state.routes.get(e.id):dest]));
   const message=mixed?"Filed "+selected.length+(selected.length===1?" note.":" notes."):"Moved "+selected.length+" to "+labels[dest]+".";
-  inboxBatch=null;
-  if(!save(entries.map(e=>picked.has(e.id)?{...e,bucket:picked.get(e.id),reviewOn:undefined}:e),message,undoDoneId,"Couldn’t save this move. Nothing was moved.",undoAddedStep,undoRepeatId)){inboxBatch=state;return}
-  (get("inbox-batch-start")??get("heading")).focus();
+  const before=entries,after=entries.map(e=>picked.has(e.id)?{...e,bucket:picked.get(e.id),reviewOn:undefined}:e);
+  const previous=lastInboxFiling;
+  lastInboxFiling={before,after};inboxBatch=null;
+  if(!save(after,message,undoDoneId,"Couldn’t save this move. Nothing was moved.",undoAddedStep,undoRepeatId)){inboxBatch=state;lastInboxFiling=previous;return}
+  (get("inbox-batch-undo")??get("inbox-batch-start")??get("heading")).focus();
  };
  form.append(title,hint,mode);
  if(!mixed)form.append(options);
@@ -3354,6 +3447,8 @@ function render(openNoteId=null){
 function renderLists(openNoteId){
  if(view!=="today")focusedTask=null;
  if(view!=="inbox")inboxBatch=null;
+ if(lastInboxFiling&&entries!==lastInboxFiling.after)lastInboxFiling=null;
+ if(resumableFiling&&entries!==resumableFiling.revision)resumableFiling=null;
  if(view!=="long"){goalOverviewOpen=false;goalOverviewSelected=null;}
  clearCaptureReceipt();reviewStatusNode=null;reviewFiledButton=null;refreshSearchDay=null;refreshLongDay=null;
  get("today-date").hidden=view!=="today";
@@ -3379,9 +3474,11 @@ function renderLists(openNoteId){
   ideas.type="button";ideas.className="ideas-link";ideas.onclick=()=>{weeklyReturn=null;searchReturnId=null;view="ideas";render();get("heading").focus()};
   get("entries").append(ideas);
   if(inboxBatch){get("entries").append(inboxBatchForm());return}
+  const undoFiling=inboxFilingReceipt();if(undoFiling)get("entries").append(undoFiling);
+  const resumeFiling=resumeFilingButton();if(resumeFiling)get("entries").append(resumeFiling);
   if(batchCandidates().length>1){
    const batch=make("button","File several");batch.type="button";batch.id="inbox-batch-start";
-   batch.onclick=()=>{inboxBatch={ids:new Set(),destination:"",mixed:false,routes:new Map()};render();(get("inbox-batch-heading")??get("heading")).focus()};
+   batch.onclick=()=>{resumableFiling=null;inboxBatch={ids:new Set(),destination:"",mixed:false,routes:new Map(),expanded:new Set()};render();(get("inbox-batch-heading")??get("heading")).focus()};
    get("entries").append(batch);
   }
  }
@@ -3601,7 +3698,17 @@ get("undo-completion").onclick=()=>{
 };
 
 const DRAFT_KEY=KEY+"-draft", captureInput=get("thought");
-let savedDraft=null,draftNeedsRetry=false;
+let savedDraft=null,draftNeedsRetry=false,isolatedDraft=false,tabDraft=null;
+const TAB_DRAFT_KEY=DRAFT_KEY+"-tab-recovery";
+function keepTabDraft(text){
+ const value=text||null;
+ try{
+  const storage=globalThis.sessionStorage;
+  if(!storage)return false;
+  if(value===null)storage.removeItem(TAB_DRAFT_KEY);else storage.setItem(TAB_DRAFT_KEY,value);
+  tabDraft=value;return true;
+ }catch{return false}
+}
 const captureForm=get("capture"), captureToggle=get("jump-capture");
 const lineToggle=get("review-capture-lines"), linePreview=get("capture-lines-preview"), lineList=get("capture-lines-list");
 const lineSave=get("save-capture-lines"), lineNote=get("capture-lines-status");
@@ -3727,12 +3834,13 @@ captureToggle.onclick=()=>{
 captureForm.onkeydown=event=>{
  if(event.key==="Escape"&&!event.isComposing){event.preventDefault();showCapture(false)}
 };
-function draftStatus(message=""){
+function draftStatus(message="",recoverable=false){
  get("draft-controls").hidden=!captureInput.value;
+ get("copy-recovery-draft").hidden=!captureInput.value||!recoverable;
  get("draft-notice").textContent=message;
 }
 function syncSharedDraft(){
- if(!captureForm.hidden||captureInput.value&&captureInput.value!==(savedDraft??""))return false;
+ if(isolatedDraft||!captureForm.hidden||captureInput.value&&captureInput.value!==(savedDraft??""))return false;
  try{
   const latest=localStorage.getItem(DRAFT_KEY);
   if(latest===savedDraft)return false;
@@ -3742,6 +3850,7 @@ function syncSharedDraft(){
  }catch{return false}
 }
 function writeDraft(text){
+ if(isolatedDraft)return "conflict";
  const draft=text||null;
  try{
   if(localStorage.getItem(DRAFT_KEY)!==savedDraft)return "conflict";
@@ -3754,24 +3863,56 @@ function writeDraft(text){
  }catch{return "error"}
 }
 function rememberDraft(){
+ const wasIsolated=isolatedDraft;
  const result=writeDraft(captureInput.value);
+ isolatedDraft=result==="conflict";
  draftNeedsRetry=result==="error";
- draftStatus(result==="conflict"?"Another tab has a draft. This text is only in this tab.":result==="error"?"This draft couldn’t be kept on this device. The text is still in this tab.":"Draft kept on this device.");
+ const text=captureInput.value;
+ if(result==="ok"){
+  if(tabDraft!==null)keepTabDraft("");
+  draftStatus("Draft kept on this device.");return;
+ }
+ const kept=keepTabDraft(text);
+ const reason=result==="conflict"?(wasIsolated?"Separate draft. ":"Another tab has a draft. "):"This draft couldn’t be kept in shared storage. ";
+ draftStatus(reason+(kept?"A copy is kept for reloads in this tab.":"This text is only in this tab. Copy it before closing."),true);
 }
-try{
- savedDraft=localStorage.getItem(DRAFT_KEY);
+try{savedDraft=localStorage.getItem(DRAFT_KEY)}catch{}
+try{tabDraft=globalThis.sessionStorage?.getItem(TAB_DRAFT_KEY)||null}catch{}
+if(tabDraft&&tabDraft!==savedDraft){
+ isolatedDraft=true;captureInput.value=tabDraft;
+ draftStatus("Draft restored from this tab. The shared draft was not replaced.",true);
+}else{
+ if(tabDraft!==null)keepTabDraft("");
  if(savedDraft){captureInput.value=savedDraft;draftStatus("Draft restored.")}
-}catch{}
+}
 showCapture(false,false);
 captureInput.oninput=()=>{rememberDraft();syncCaptureLines()};
+get("copy-recovery-draft").onclick=async()=>{
+ if(get("copy-recovery-draft").hidden||!captureInput.value)return;
+ const text=captureInput.value;
+ const unchanged=()=>!captureForm.hidden&&captureInput.value===text&&!get("copy-recovery-draft").hidden;
+ try{
+  const clipboard=globalThis.navigator?.clipboard;
+  if(clipboard?.writeText){
+   await clipboard.writeText(text);
+   if(unchanged())draftStatus("Draft copied. Your original text is unchanged.",true);
+   return;
+  }
+ }catch{/* Let the user copy selected text if clipboard access is denied. */}
+ if(!unchanged())return;
+ captureInput.focus();captureInput.select();
+ draftStatus("Text selected. Copy it manually before closing this tab.",true);
+};
 get("discard-draft").onclick=()=>{
- if(writeDraft("")==="error"){draftStatus("Couldn’t discard this draft. Try again.");return}
- draftNeedsRetry=false;captureInput.value="";draftStatus();closeCaptureLines();announce("Draft discarded.");captureInput.focus();
+ if(writeDraft("")==="error"){draftStatus("Couldn’t discard this draft. Try again.",true);return}
+ if(tabDraft!==null&&!keepTabDraft("")){draftStatus("Couldn’t discard the tab’s copy. Try again.",true);return}
+ isolatedDraft=false;draftNeedsRetry=false;captureInput.value="";draftStatus();
+ closeCaptureLines();announce("Draft discarded.");captureInput.focus();
 };
 function finishCapture(clearWarning){
- const cleared=writeDraft("");
- draftNeedsRetry=false;captureInput.value="";draftStatus();
- if(cleared==="error")announce(clearWarning);
+ const cleared=writeDraft(""),tabCleared=tabDraft===null||keepTabDraft("");
+ isolatedDraft=false;draftNeedsRetry=false;captureInput.value="";draftStatus();
+ if(cleared==="error"||!tabCleared)announce(clearWarning);
  showCapture(false);
 }
 function showCaptureReceipt(item,expand=false){

@@ -1,0 +1,38 @@
+# Verification and usability metrics
+
+All tap counts refer to named synthetic workflows, not field studies. No app analytics are collected.
+
+| Check | Baseline v175 | Cycle 1 v176 |
+| --- | --- | --- |
+| Find the end of one long note while staying in File several | Impossible in either mode; exiting resets unsaved batch choices | One optional disclosure, zero lost choices in simulated mode changes |
+| Undo a just-filed batch | No batch Undo; manual refiling cannot recover cleared review metadata | One tap, one guarded write restores original fields |
+| Required actions on normal capture | Open, enter text, save; one save | Unchanged |
+| Extra required actions in batch filing | Choose and confirm | Unchanged; read and Undo are optional |
+| Automated tests in America/New_York / UTC | 552 / 552 | 556 / 556 |
+| Existing priorities/entry format | Three manual picks; existing backup | Unchanged |
+| Offline shell dependency manifest | v175 | v176, five versioned scripts/styles verified by tests |
+
+For the next audit, measure cold and warm loads, keyboard obscuration, results latency at 2,000 synthetic entries, taps to visible resume cue, number of planning controls, and live cold-offline launch. No load time, WCAG conformance, VoiceOver result, iPhone device behavior or mental effort is claimed here.
+
+## Cycle 2 offline simulation
+
+- Bounded app-shell history: current only → current plus one older valid cache. Entries/drafts are not included.
+- Old exact-version script offline after new activation: no matching handler → cached response on supported local paths.
+- Current script with a cache-read failure and healthy network: rejected → network response.
+- Full two-zone suite: 560 / 560. Offline results are worker simulation, not hardware tests.
+
+## Cycle 3 capture recovery simulation
+
+- Conflicting multiline draft survived same-tab reload: no → yes with session storage; no changes to the other tab’s text.
+- Explicit extraction of a blocked draft: no dedicated action → one optional Copy draft action (select and manually copy if clipboard denied).
+- Normal capture gets zero new decisions or controls. Full two-zone suite: 565 / 565. Native iOS background eviction and clipboard behavior not tested here.
+
+## Cycle 4 search simulation
+
+- Initial cards mounted for a broad query across 2,000 synthetic matches: 2,000 → 30 (98.5% fewer cards in the harness). Total matches stays 2,000 and Show all is still available.
+- Opening a result in the second group and returning: one return action before and after; the expanded list and focus are preserved in the new behavior.
+- Browser latency was not benchmarked; matching and ordering still process the full dataset. Full two-zone suite: 568 / 568.
+
+## Cycle 5 mixed-tab simulation
+
+For three selected notes where one was changed, one was removed and one remained identical: previously kept 0 decisions after refresh; now Resume filing keeps the 1 safe decision, and never applies either stale choice. Refresh and resume perform zero entry writes. On explicit confirmation exactly one guarded write files the unchanged note. Full two-zone suite: 571 / 571.
