@@ -66,6 +66,19 @@ function latestStarts(P,all,goal,deadline,intervals,now) {
   return {rows,free};
 }
 
+function safeLink(raw) {
+  if (typeof raw!=="string" || !/^https:\/\//i.test(raw) || /[\s\\\x00-\x1f\x7f]/.test(raw) || raw.length>2048) return null;
+  try {
+    const url=new URL(raw);
+    return url.protocol==="https:" && !url.username && !url.password && url.href.length<=2048 ? url:null;
+  } catch {return null;}
+}
+function unitValue(p) {
+  return typeof p?.name==="string" && p.name.trim() && p.name.length<=32 &&
+    Number.isInteger(p.count) && Number.isInteger(p.total) && p.total>=1 && p.total<=1000000 &&
+    p.count>=0 && p.count<=p.total ? {name:p.name.trim(),count:p.count,total:p.total}:null;
+}
+
 function createExtensions(P,ui) {
   const {body,sheet,add,button,main,menu,field,select,check,hint,callout,section,actions,
     message,close,fresh,commit,patch,openItem,itemButton,read,write,find,label,fmt,clockOf,numeric,hub,tools,
@@ -247,6 +260,8 @@ function createExtensions(P,ui) {
 
   function more(e) {
     sheet("Work on this task",label(e),taskMenu(e));
+    menu(body,"Open my workspace","Link, starting point and a reference",()=>workspace(e));
+    menu(body,"Progress by units","Count pages, sections or other units",()=>units(e));
     menu(body,"Work backward","Find the latest start for each linked step",()=>backward(e));
     menu(body,"While I wait","Set a return time or allow interruptions",()=>waiting(e));
   }
@@ -398,6 +413,82 @@ function createExtensions(P,ui) {
     button(actions(body),"Clear return time",()=>{if (store("machine",raw,null)) {close();render();}});
   }
 
+  function workspace(e) {
+    const link=safeLink(e.workspace?.link), line=P.text(e.workspace?.line);
+    const notes=entries.filter(x=>x.bucket==="ideas" && !x.done);
+    sheet("Open my workspace","Use a public or private HTTPS address you trust. Avoid sign-in links and secrets. Links and instructions are included in backups.",()=>more(e));
+    const url=field(body,"Working link","url",link?.href||"");url.maxLength=2048;
+    const place=field(body,"Where to start","textarea",line);
+    const note=select(body,"Reference", [["","None"],...notes.map(x=>[x.id,label(x)])],
+      notes.find(x=>x.id===e.workspace?.noteId)?.id||"");
+    const host=hint(body,"");
+    url.oninput=()=>{host.textContent=url.value?(safeLink(url.value)?.host||"Use an HTTPS address without credentials."):"";};
+    url.oninput();
+    main(actions(body),"Save workspace",()=>{
+      const value=safeLink(url.value);
+      if (url.value.trim() && !value) return message("Check the HTTPS link.",url);
+      const fields={line:place.value.trim(),link:value?.href||"",noteId:note.value};
+      patch(e,{workspace:Object.values(fields).some(Boolean)?fields:undefined},"Workspace saved.");
+    });
+    if (e.workspace) button(body,"Clear workspace",()=>patch(e,{workspace:undefined},"Workspace cleared."),"qc-link");
+  }
+  function showWorkspace(card,e) {
+    const w=e.workspace, url=safeLink(w?.link), line=P.text(w?.line), note=w?.noteId && find(w.noteId);
+    if (!line && !url && note?.bucket!=="ideas") return;
+    const box=add(card,"div","qc-resume");
+    add(box,"div","qc-label","Workspace");
+    if (line) callout(box,line);
+    if (note?.bucket==="ideas" && !note.done) {
+      const panel=add(box,"details","qc-remember");
+      add(panel,"summary","","Reference · "+label(note));
+      add(panel,"p","qc-quote",note.text);
+    }
+    const row=actions(box);
+    if (url) {
+      const a=add(row,"a","qc-button","Open "+url.host);
+      a.href=url.href;a.target="_blank";a.rel="noopener noreferrer";a.referrerPolicy="no-referrer";
+    }
+    if (line) button(row,"Copy location",async()=>{
+      try {await navigator.clipboard.writeText(line);announce("Location copied.");}
+      catch {
+        if (focusedTask?.id!==e.id) return;
+        sheet("Copy location","Select the text and use Copy.");
+        const f=field(body,"Location","textarea",line);f.readOnly=true;f.focus();f.select();
+      }
+    });
+  }
+  function units(e) {
+    const p=unitValue(e.units);
+    sheet("Progress by units",label(e)+" · Keep one task. Finish it separately when ready.",()=>more(e));
+    const name=field(body,"Unit, such as page","text",p?.name||"",32);
+    const pair=add(body,"div","qc-pair");
+    const count=field(pair,"Finished","number",p?.count||0,1000000);
+    const total=field(pair,"Total","number",p?.total??"",1000000);
+    main(actions(body),"Save progress",()=>{
+      const value=unitValue({name:name.value,total:numeric(total),count:numeric(count)});
+      if (!value) return message("Name the unit and use whole numbers. Finished cannot exceed the total.");
+      patch(e,{units:{...value,previous:p||undefined}},"Progress saved.");
+    });
+    if (p) button(body,"Clear progress",()=>patch(e,{units:undefined},"Progress cleared."),"qc-link");
+  }
+  function progress(card,e) {
+    const p=unitValue(e.units);if (!p) return;
+    const box=add(card,"div","qc-resume"), done=p.count===p.total;
+    add(box,"div","qc-label",p.count+" of "+p.total+" complete");
+    const meter=add(box,"progress","qc-meter");meter.max=p.total;meter.value=p.count;
+    meter.setAttribute("aria-label",p.name+" completed");
+    hint(box,done?"All counted. Choose Mark done when ready.":"Next · "+p.name+" "+(p.count+1));
+    const row=actions(box);
+    const saveCount=value=>{
+      if (!entries.includes(e) || focusedTask?.id!==e.id) return;
+      if (update(e.id,{units:value},"Progress saved.",null,"Couldn’t update progress.")) (get("qc-increment")||get("focus-task-heading"))?.focus();
+    };
+    if (!done) button(row,"+1 "+p.name,()=>saveCount({...p,count:p.count+1,previous:p}),"","increment");
+    const old=unitValue(e.units.previous);
+    if (old) button(row,"Undo count",()=>saveCount(old));
+    button(row,"Edit total",()=>units(e),"qc-link");
+  }
+
   function home(root) {
     banner(root);
     const raw=read("trail");
@@ -405,9 +496,10 @@ function createExtensions(P,ui) {
   }
   function focus(card,e) {
     banner(card);
+    showWorkspace(card,e);progress(card,e);
     if (focusedTask?.line) callout(card,"Return here · "+focusedTask.line);
     if (read("trail")) button(actions(card),"Return from a detour",returnPath,"qc-link");
   }
   return {routines,detour,home,focus,together,more,shift,updateWait};
 }
-if (typeof module!=="undefined") module.exports={priorityOptions,latestStarts};
+if (typeof module!=="undefined") module.exports={priorityOptions,latestStarts,unitValue,safeLink};

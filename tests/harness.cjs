@@ -32,7 +32,7 @@ function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery
  get("thought").value="";
  doc.getElementById=get;
  const date=class extends Date {constructor(...xs){super(...(xs.length?xs:now))} static now(){return +new date()}};
- const context=vm.createContext({Date:date,Blob,TextEncoder,crypto:require("node:crypto").webcrypto,navigator:clipboard?{clipboard}:undefined,setTimeout(){},clearTimeout(){},URL:{createObjectURL(blob){downloads.push(blob);return "blob:test"}},document:doc,window:{addEventListener(type,fn){windowListeners.set(type,fn)}},localStorage:{getItem(k){return store.get(k)??null},setItem(k,v){if(k===primary&&failPrimary||k===recovery&&failRecovery||k===primary+"-draft"&&failDraft())throw Error('Storage full');writes.push(k);store.set(k,v)},removeItem(k){store.delete(k)}}});
+ const context=vm.createContext({Date:date,Blob,TextEncoder,crypto:require("node:crypto").webcrypto,navigator:clipboard?{clipboard}:undefined,setTimeout(){},clearTimeout(){},URL:class extends URL {static createObjectURL(blob){downloads.push(blob);return "blob:test"}},document:doc,window:{addEventListener(type,fn){windowListeners.set(type,fn)}},localStorage:{getItem(k){return store.get(k)??null},setItem(k,v){if(k===primary&&failPrimary||k===recovery&&failRecovery||k===primary+"-draft"&&failDraft())throw Error('Storage full');writes.push(k);store.set(k,v)},removeItem(k){store.delete(k)}}});
  for (const script of scripts) vm.runInContext(script,context);
  const preview=rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}});
  function button(id, name){const matches=find(get(id),n=>n.tag==='button'&&n.textContent===name);assert.equal(matches.length,1,name);matches[0].onclick()}

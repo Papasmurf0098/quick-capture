@@ -216,7 +216,7 @@ function createSupport(P) {
       return actual(e);
     } else {
       menu(body,"I’m stuck","Find a small move, clarify the result or name a blocker",()=>stuck(e));
-      menu(body,"Work on this task","Work backward or set a return time",()=>extra.more(e));
+      menu(body,"Work on this task","Workspace, progress, timing and more",()=>extra.more(e));
       menu(body,"When this happens",P.text(e.startCue,100)||"Pair a real event with an action",()=>cueEditor(e));
       menu(body,"Picture it finished",P.text(e.outcome)||"What will be different when it’s done?",()=>outcome(e));
       menu(body,"Waiting on a reply",P.waiting(e)?.on||"Track a follow-up separately from the deadline",()=>waitEditor(e));
@@ -881,20 +881,26 @@ function createSupport(P) {
     const total=field(body,"Focus minutes","number",Math.min(taskEstimate(e)||15,1440),1440);
     const reserve=field(body,"Reserve the last minutes for wrapping up","number",Math.min(2,numeric(total)-1),1440);
     hint(body,"Runs from the clock, even if this view closes. Signals appear in the app. No alarm will sound when the phone is locked.");
+    const nudge=field(body,"One check-in after this many minutes (optional)","number","",1439);
+    hint(body,"Leave blank to skip it. A check-in appears only here in Focus.");
     const replace=replacing && check(body,"Replace the running timer",false);
     main(actions(body),"Start timer",()=>{
       if (replace && !replace.checked) return message("Confirm before replacing the running timer.",replace);
       const t=numeric(total), r=numeric(reserve);
       if (!P.minutes(t,1) || !P.minutes(r) || r>=t) return message("Use whole minutes with a reserve shorter than the session.");
-      if (fresh()) setTimer(e,t,r,"work");
+      const after=nudge.value===""?0:numeric(nudge);
+      if (nudge.value!=="" && (!P.minutes(after,1) || after>=t-r)) return message("Choose a check-in before wrap-up.",nudge);
+      if (fresh()) setTimer(e,t,r,"work",after);
     });
   }
-  function setTimer(e,duration,wrap,mode) {
+  function setTimer(e,duration,wrap,mode,after=0) {
     const now=Date.now(), active=localTimer?.id===e.id ? localTimer : null;
     const extending=active && !box.open && mode==="work" && active.mode==="work";
     const end=(extending?Math.max(now,active.end):now)+duration*60000;
     const started=active && !box.open && Number.isSafeInteger(active.started) ? active.started : now;
     const next={id:e.id,mode,wrap:extending?active.wrap:wrap,started,end};
+    if (after) next.checkAt=now+after*60000;
+    else if (extending && active.checkAt && now<active.end-active.wrap*60000) next.checkAt=active.checkAt;
     if (!write("timer",next)) {
       if (box.open) message("Couldn’t store this timer. Check device storage.");
       else announce("Couldn’t store this timer.");
@@ -915,12 +921,27 @@ function createSupport(P) {
     button(row,"5 min break",()=>setTimer(e,5,0,"break"),"qc-link");
     button(row,localTimer.mode==="break"?"Focus for 5 minutes":"5 more minutes",()=>setTimer(e,5,1,"work"),"qc-link");
     button(row,"End timer",()=>{clearTimer(e);render();(get("focus-task-heading")||get("heading")).focus();},"qc-link");
-    timerPanel={phase,remaining,prompt};lastPhase="";
+    const nudge=add(card,"div","qc-resume");nudge.hidden=true;
+    if (focusedTask?.id===e.id && localTimer.checkAt) {
+      add(nudge,"div","qc-label","Still on this?").setAttribute("role","status");
+      callout(nudge,focusedTask.line||P.checkpoint(e)?.note||firstStepText(e)||label(e));
+      const buttons=actions(nudge);
+      function dismiss(next) {
+        if (localTimer?.id!==e.id || read("timer")?.end!==localTimer.end) return announce("The timer changed. Reload before continuing.");
+        const updated={...localTimer,checkAt:undefined};
+        if (!write("timer",updated)) return announce("Couldn’t save this choice.");
+        localTimer=updated;nudge.hidden=true;next();
+      }
+      button(buttons,"Keep going",()=>dismiss(()=>card.focus()));
+      button(buttons,"Return to the step",()=>dismiss(()=>get("focus-task-heading").focus()));
+      button(buttons,"Save a detour",()=>dismiss(()=>extra.detour(e)));
+    }
+    timerPanel={phase,remaining,prompt,nudge};lastPhase="";
     tick();
   }
   function tick() {
     if (timerTimeout) clearTimeout(timerTimeout);
-    if (document.hidden) return;
+    if (document.hidden) {if (timerPanel) timerPanel.nudge.hidden=true;return;}
     refreshFit?.();
     for (const [node,e] of stamps) {
       const now=timeText(e);
@@ -928,6 +949,8 @@ function createSupport(P) {
     }
     const state=timerPanel && P.interval(localTimer,Date.now());
     if (state) {
+      timerPanel.nudge.hidden=!(focusedTask?.id===localTimer.id && !box.open && state.phase==="Focusing" &&
+        Number.isSafeInteger(localTimer.checkAt) && localTimer.checkAt<=Date.now());
       if (lastPhase!==state.phase) {
         timerPanel.phase.textContent=state.phase;
         timerPanel.prompt.textContent=({

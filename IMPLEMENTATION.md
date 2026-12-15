@@ -33,9 +33,9 @@ Work continues on `codex/quick-capture-next-18` until merged. Each checked item 
 - [x] QC-22 · **What if my shift moves?** Cancel leaves the plan untouched. Confirming changes only the selected event. Task deadlines stay fixed.
 - [x] QC-23 · **Work backward from Friday** Missing durations, a cycle or an impossible schedule produce an explanation. Suggested starts stay separate from deadlines.
 - [x] QC-24 · **While I wait** On a late return, show the original job first. Never infer the export succeeded or mark either task done.
-- [ ] QC-25 · **Open my workspace** Without a connection, the saved instructions remain readable. You can start or finish even with a missing link.
-- [ ] QC-26 · **Progress by units** Undo can correct a mistaken count. Reaching twelve offers Mark done and waits for confirmation. A new repeat begins at zero.
-- [ ] QC-27 · **Still on this?** Off by default. One check per session, no recurring prompts after dismissal and no delayed pile of alerts after unlocking.
+- [x] QC-25 · **Open my workspace** Without a connection, the saved instructions remain readable. You can start or finish even with a missing link.
+- [x] QC-26 · **Progress by units** Undo can correct a mistaken count. Reaching twelve offers Mark done and waits for confirmation. A new repeat begins at zero.
+- [x] QC-27 · **Still on this?** Off by default. One check per session, no recurring prompts after dismissal and no delayed pile of alerts after unlocking.
 - [ ] QC-28 · **Scan a place** An unknown code opens a neutral chooser. Scanning never checks off a step or reveals someone else’s checklist.
 - [ ] QC-29 · **Next time we talk** Marking a topic discussed leaves the underlying promise open. No contacts are imported and nothing is sent automatically.
 - [ ] QC-30 · **Where I left it** Show “last recorded” and the date. Changing a location supports Undo. Similar item names stay separate unless explicitly joined.

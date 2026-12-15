@@ -241,7 +241,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=169">
+<link rel="stylesheet" href="./support.css?v=170">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -270,9 +270,9 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=169"></script>
-<script src="./extensions.js?v=169"></script>
-<script src="./support.js?v=169"></script>
+<script src="./planning.js?v=170"></script>
+<script src="./extensions.js?v=170"></script>
+<script src="./support.js?v=170"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -608,6 +608,7 @@ function finishRepeatingTask(e){
  const step=firstStepText(e),cue=startCueText(e),estimate=taskEstimate(e);
  const repeat=monthly?{monthlyRepeatDay:e.monthlyRepeatDay,...(e.sourceIdeaId?{sourceIdeaId:e.sourceIdeaId}:{})}:{weeklyRepeat:true};
  const next={id:newId(),text:e.text,bucket:"short",done:false,created:Date.now(),due,...repeat,
+  ...(typeof unitValue==="function" && unitValue(e.units)?{units:{...unitValue(e.units),count:0}}:{}),
   seriesId:typeof e.seriesId==="string" && e.seriesId ? e.seriesId : e.id,
   ...(typeof e.fallback==="string"?{fallback:e.fallback}:{}),...(step?{firstStep:step}:{}),...(cue?{startCue:cue}:{}),...(estimate?{estimateMinutes:estimate}:{})};
  const finished={...e,done:true,completedOn:today,weeklyRepeat:undefined,monthlyRepeatDay:undefined};

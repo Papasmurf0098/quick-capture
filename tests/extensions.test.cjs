@@ -176,3 +176,58 @@ test("QC-24 returning late prioritizes the original, no implicit completion or t
   const again=run([],{now,sharedStore:saved});assert.match(contents(again.home),/Time to check/);
   assert.deepEqual(again.app.stored(),rows);
 });
+
+const {safeLink,unitValue}=require("../extensions.js");
+test("QC-25 rejects active content, credentials and insecure or ambiguous URLs",()=>{
+  for (const url of ["javascript:alert(1)","data:text/html,hi","file:///x","http://a.test","https://x@y.test","https://u:p@x.test","https://example.test\\@other.test","https://example.test/\n","relative",{},null]) assert.equal(safeLink(url),null);
+  assert.equal(safeLink("https://example.test/#part").host,"example.test");
+});
+test("QC-25 workspace reference and plain location are readable and copyable independently",async()=>{
+  let copied;
+  const ui=run([task(),row("n",{bucket:"ideas",text:"My reference"})],{clipboard:{writeText:async s=>{copied=s;}}});
+  more(ui,"Open my workspace");ui.set("Working link","file:///home");ui.press("Save workspace");
+  assert.match(ui.note(),/HTTPS/);
+  ui.set("Working link","https://example.test/chapter");ui.set("Where to start","Page 4");ui.set("Reference","n");ui.press("Save workspace");
+  ui.start();assert.match(focus(ui),/Page 4.*My reference.*Open example.test/);
+  const anchor=tree(ui.app.entryNode("focus-task-panel")).find(n=>n.tag==="a");
+  assert.equal(anchor.rel,"noopener noreferrer");
+  ui.app.click("Copy location");assert.equal(copied,"Page 4");
+  const other=run([task({workspace:{line:"Offline",link:"javascript:alert(1)"}})]);other.start();
+  assert.match(focus(other),/Offline/);assert.ok(!tree(other.app.entryNode("focus-task-panel")).some(n=>n.tag==="a"));
+  other.app.click("Mark done");assert.equal(other.item().done,true);
+});
+test("QC-26 increments and undo never complete a task, repeating work starts at zero",()=>{
+  const ui=run([task({bucket:"short",due:today,weeklyRepeat:true})]);
+  more(ui,"Progress by units");ui.set("Unit, such as page","clip");ui.set("Finished",11);ui.set("Total",10);
+  ui.press("Save progress");assert.match(ui.note(),/whole numbers/);ui.set("Total",12);ui.press("Save progress");
+  ui.start();assert.match(focus(ui),/Next · clip 12/);
+  ui.app.click("+1 clip");assert.equal(ui.item().done,false);assert.match(focus(ui),/All counted/);
+  ui.app.click("Undo count");assert.equal(ui.item().units.count,11);
+  ui.app.click("+1 clip");ui.app.click("Mark done");assert.equal(ui.item().units.count,12);
+  assert.deepEqual(ui.app.stored().find(e=>!e.done).units,{name:"clip",count:0,total:12});
+  ui.app.undo();assert.equal(ui.item().units.count,12);
+});
+test("QC-26 invalid optional counters never suppress Focus",()=>{
+  for(const count of [-1,0.5,11,"5",null]) assert.equal(unitValue({name:"p",count,total:10}),null);
+  const ui=run([task({units:{name:{},total:-2}})]);ui.start();assert.match(focus(ui),/Mark done/);
+});
+const checkField="One check-in after this many minutes (optional)";
+const nudge=ui=>tree(ui.app.entryNode("focus-task-panel")).find(n=>n.textContent==="Still on this?")?.parentNode;
+test("QC-27 optional check appears only in Focus, dismisses once and stays dismissed through reload",()=>{
+  const now=[2026,11,9,12,0],saved=store([task({firstStep:"Proof page two"})]);
+  let ui=run([],{now,sharedStore:saved});
+  ui.start();ui.app.click("Focus timer");ui.set(checkField,15);ui.press("Start timer");assert.match(ui.note(),/wrap-up/);
+  ui.set(checkField,4);ui.press("Start timer");assert.equal(nudge(ui).hidden,true);
+  now[4]=4;ui.app.resume("visibilitychange",true);assert.equal(nudge(ui).hidden,true);
+  ui.app.resume("visibilitychange");assert.equal(nudge(ui).hidden,false);assert.match(contents(nudge(ui)),/Proof page two/);
+  ui.app.click("Keep going");assert.equal(nudge(ui).hidden,true);
+  ui=run([],{now,sharedStore:saved});ui.start();assert.equal(nudge(ui),undefined);
+  assert.equal(JSON.parse(saved.get(pref+"timer")).checkAt,undefined);
+});
+test("QC-27 no default prompt, none after a long lock or when extending a finished session",()=>{
+  const now=[2026,11,9,12,0],ui=run([task()],{now});
+  ui.start();ui.app.click("Focus timer");ui.press("Start timer");assert.equal(nudge(ui),undefined);
+  ui.app.click("End timer");ui.app.click("Focus timer");ui.set(checkField,3);ui.press("Start timer");
+  now[4]=25;ui.app.resume("focus");assert.equal(nudge(ui).hidden,true);
+  ui.app.click("5 more minutes");assert.equal(nudge(ui),undefined);
+});
