@@ -67,3 +67,60 @@ test('Undo filing cannot overwrite another tab and is invalidated by the next lo
  assert.equal(local.entryNode('inbox-batch-undo'),undefined);
  stale.onclick();assert.equal(local.writes.length,2);assert.equal(local.stored().find(x=>x.id==='a').bucket,'ideas');
 });
+
+test('after loading another tab’s change, resume keeps only unchanged batch choices',()=>{
+ const rows=[row('a'),row('b'),row('c')],key='quick-capture-v1';
+ const sharedStore=new Map([[key,JSON.stringify(rows)]]),app=load(rows,{sharedStore});openMixedInbox(app,3);
+ routeInbox(app,'a','ideas');routeInbox(app,'b','long');routeInbox(app,'c','short');
+ const latest=[{...rows[0],due:'2026-12-15'},rows[1],row('newer')];
+ sharedStore.set(key,JSON.stringify(latest));
+ submitInbox(app);app.refresh();
+ assert.equal(app.entryNode('inbox-batch-form'),undefined);
+ assert.match(app.status(),/2.*choices.*review/i);
+ const resume=app.entryNode('inbox-batch-resume');assert.ok(resume);resume.onclick();
+ assert.equal(app.entryNode('inbox-route-a').value,'');
+ assert.equal(app.entryNode('inbox-route-b').value,'long');
+ assert.equal(app.entryNode('inbox-route-newer').value,'');
+ assert.equal(app.entryNode('inbox-route-c'),undefined);
+ assert.equal(app.writes.length,0);
+ submitInbox(app);
+ assert.deepEqual(app.stored(),[latest[0],{...latest[1],bucket:'long'},latest[2]]);
+});
+test('resuming one-list filing retains unchanged checkboxes and the destination, unless a later save supersedes it',()=>{
+ const rows=[row('a'),row('b'),row('c')],key='quick-capture-v1';
+ function setup(){
+  const sharedStore=new Map([[key,JSON.stringify(rows)]]),app=load(rows,{sharedStore});
+  app.tab('Inbox · 3');app.entryNode('inbox-batch-start').onclick();
+  const dest=app.entryNode('inbox-batch-destination');dest.value='short';dest.onchange();
+  for(const id of ['a','b']){const box=app.entryNode('inbox-batch-pick-'+id);box.checked=true;box.onchange()}
+  sharedStore.set(key,JSON.stringify([rows[0],{...rows[1],text:'Changed'},rows[2]]));
+  submitInbox(app);app.refresh();return app;
+ }
+ const app=setup();app.entryNode('inbox-batch-resume').onclick();
+ assert.equal(app.entryNode('inbox-batch-destination').value,'short');
+ assert.equal(app.entryNode('inbox-batch-pick-a').checked,true);
+ assert.equal(app.entryNode('inbox-batch-pick-b').checked,false);
+ assert.equal(app.writes.length,0);
+ const newer=setup(),stale=newer.entryNode('inbox-batch-resume');
+ newer.capture('Another capture');assert.equal(newer.entryNode('inbox-batch-resume'),undefined);
+ stale.onclick();assert.equal(newer.entryNode('inbox-batch-form'),undefined);
+});
+test('batch filing does not hide paused work, replies, progress or a transferred workspace',()=>{
+ const rows=[
+  row('pause',{checkpoint:{note:'Check the marked line',at:Date.UTC(2026,11,8)}}),
+  row('reply',{waiting:{on:'Supplier',day:'2026-12-10',next:'Confirm the date'}}),
+  row('progress',{units:{name:'pages',total:12,done:3}}),
+  row('work',{workspace:{line:'Markup notes'},transferId:'1234567890abcdef1234567890abcdef'}),
+  row('interruptible',{interruptible:true}),row('fallback',{fallback:"Next free break"}),row('plain')];
+ const app=load(rows);openMixedInbox(app,rows.length);
+ for(const {id} of rows.slice(0,-1)){
+  const dest=app.entryNode('inbox-route-'+id);
+  assert.deepEqual(dest.childNodes.map(o=>o.value),['','short']);
+ }
+ assert.deepEqual(app.entryNode('inbox-route-plain').childNodes.map(o=>o.value),['','short','ideas','long']);
+ app.entryNode('inbox-batch-mode').onclick();
+ const dest=app.entryNode('inbox-batch-destination');dest.value='ideas';dest.onchange();
+ const box=app.entryNode('inbox-batch-pick-pause');box.checked=true;box.onchange();
+ assert.equal(app.entryNode('inbox-batch-submit').disabled,true);submitInbox(app);
+ assert.deepEqual(app.stored(),rows);assert.deepEqual(app.writes,[]);
+});

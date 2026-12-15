@@ -32,3 +32,7 @@ For the next audit, measure cold and warm loads, keyboard obscuration, results l
 - Initial cards mounted for a broad query across 2,000 synthetic matches: 2,000 → 30 (98.5% fewer cards in the harness). Total matches stays 2,000 and Show all is still available.
 - Opening a result in the second group and returning: one return action before and after; the expanded list and focus are preserved in the new behavior.
 - Browser latency was not benchmarked; matching and ordering still process the full dataset. Full two-zone suite: 568 / 568.
+
+## Cycle 5 mixed-tab simulation
+
+For three selected notes where one was changed, one was removed and one remained identical: previously kept 0 decisions after refresh; now Resume filing keeps the 1 safe decision, and never applies either stale choice. Refresh and resume perform zero entry writes. On explicit confirmation exactly one guarded write files the unchanged note. Full two-zone suite: 571 / 571.

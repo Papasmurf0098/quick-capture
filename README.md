@@ -10,7 +10,7 @@ An iPhone-first inbox for to-dos and ideas. Type or use the keyboard microphone,
 
 ## Batch-file longer captures
 
-In **Inbox → File several**, use **Read full note** to see the rest of a long saved thought without leaving the list. Expanding keeps your current choices. Both filing modes keep dated, planned, linked, or step-and-time task details in task lists. After filing, **Undo filing** puts the notes back exactly as they were, until the next saved change.
+In **Inbox → File several**, use **Read full note** to see the rest of a long saved thought without leaving the list. Expanding keeps your current choices. Both filing modes keep notes with active task details in task lists, including paused work, waiting notes, progress and workspaces. If you load an edit from another tab, **Resume filing** preserves unchanged choices and asks you to review any notes that changed. After filing, **Undo filing** puts the notes back exactly as they were, until the next saved change.
 
 ## What’s new in Quick Capture
 

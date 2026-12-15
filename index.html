@@ -210,7 +210,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .short-tomorrow{min-height:44px}
 .short-task-options{margin-top:5px}.short-task-options summary{display:list-item;width:fit-content;min-height:44px;padding-block:10px;color:var(--blue);font-weight:650;cursor:pointer}.short-task-options .actions{margin-top:0}.short-task-options button,.short-task-options select{min-height:44px}
 .archive-idea{min-height:44px}
-#inbox-batch-start{min-height:44px}
+#inbox-batch-start,#inbox-batch-resume{min-height:44px}
 #inbox-batch-form{margin:8px 0 14px;padding:10px;border:1px solid var(--line);border-radius:10px}
 #inbox-batch-form h3,#inbox-batch-form p{margin:0 0 6px}
 #inbox-batch-form button,#inbox-batch-form select{min-height:44px;max-width:100%;white-space:normal}
@@ -244,7 +244,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=179">
+<link rel="stylesheet" href="./support.css?v=180">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -273,10 +273,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=179"></script>
-<script src="./routine-qr.js?v=179"></script>
-<script src="./extensions.js?v=179"></script>
-<script src="./support.js?v=179"></script>
+<script src="./planning.js?v=180"></script>
+<script src="./routine-qr.js?v=180"></script>
+<script src="./extensions.js?v=180"></script>
+<script src="./support.js?v=180"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -345,16 +345,19 @@ function showRefresh(show){
  get("refresh-panel").hidden=!show;get("refresh-entries").hidden=!show;
  get("refresh-notice").textContent=!show?"":sessionChanges
   ?"Another tab changed your entries. Export a backup of this session before loading the latest entries. The capture box will keep its text."
-  :"Another tab changed your entries. Load the latest and try again. The capture box keeps its text; unfinished edits within lists will close.";
+  :(view==="inbox"&&inboxBatch?"Another tab changed your entries. Load the latest, then resume your unchanged filing choices.":"Another tab changed your entries. Load the latest and try again. The capture box keeps its text; unfinished edits within lists will close.");
 }
 get("refresh-entries").onclick=()=>{
+ const oldEntries=entries,filing=view==="inbox"?inboxBatch:null;
  try{
   const raw=localStorage.getItem(KEY), copy=localStorage.getItem(RECOVERY_KEY);
   readStored(raw);recoveryCopy=copy;readBlocked=false;sessionChanges=false;undoDoneId=null;undoRepeatId=null;
  }catch{announce("Couldn’t load the latest entries. Try again or export a backup.");return}
- showRefresh(false);inboxBatch=null;render();storageNotice();
- announce("Latest entries loaded. Retry your change.");
- (!get("capture").hidden&&get("thought").value?get("thought"):get("heading")).focus();
+ showRefresh(false);inboxBatch=null;
+ const filingNotice=filing?prepareFilingResume(filing,oldEntries):"";
+ render();storageNotice();
+ announce(filingNotice||"Latest entries loaded. Retry your change.");
+ (!get("capture").hidden&&get("thought").value?get("thought"):get("inbox-batch-resume")??get("heading")).focus();
 };
 function save(next,message,undoId=null,diskError="",newStepRecord=false,repeatId=null){
  let saved=true;
@@ -3296,7 +3299,33 @@ function goalJump(goals){
  };
  field.append(label,select);form.append(field,go);return form;
 }
-let inboxBatch=null,lastInboxFiling=null;
+let inboxBatch=null,lastInboxFiling=null,resumableFiling=null;
+function prepareFilingResume(filing,before){
+ const originals=new Map(before.map(e=>[e.id,e]));
+ const unchanged=new Set(batchCandidates().filter(e=>originals.has(e.id)&&JSON.stringify(originals.get(e.id))===JSON.stringify(e)).map(e=>e.id));
+ const selected=new Set([...filing.ids,...filing.routes.keys()]);
+ const changed=[...selected].filter(id=>!unchanged.has(id)).length;
+ const ids=new Set([...filing.ids].filter(id=>unchanged.has(id)));
+ const routes=new Map([...filing.routes].filter(([id])=>unchanged.has(id)));
+ if(ids.size||routes.size){
+  const expanded=new Set([...filing.expanded].filter(id=>unchanged.has(id)));
+  resumableFiling={revision:entries,draft:{...filing,ids,routes,expanded}};
+ }else resumableFiling=null;
+ if(changed)return "Latest entries loaded. "+changed+(changed===1?" filing choice needs":" filing choices need")+" review because the notes changed."+
+  (resumableFiling?" Resume filing to keep the unchanged choices.":"");
+ return resumableFiling?"Latest entries loaded. Resume filing to keep your unchanged choices.":"";
+}
+function resumeFilingButton(){
+ const recovery=resumableFiling;
+ if(!recovery||entries!==recovery.revision)return null;
+ const button=make("button","Resume filing");button.id="inbox-batch-resume";button.type="button";
+ button.onclick=()=>{
+  if(view!=="inbox"||inboxBatch||resumableFiling!==recovery||entries!==recovery.revision)return;
+  inboxBatch=recovery.draft;resumableFiling=null;
+  render();(get("inbox-batch-heading")??get("heading")).focus();
+ };
+ return button;
+}
 function inboxFilingReceipt(){
  const receipt=lastInboxFiling;
  if(!receipt||entries!==receipt.after)return null;
@@ -3312,7 +3341,9 @@ function inboxFilingReceipt(){
 const batchCandidates=()=>entries.filter(e=>!e.done&&e.bucket==="inbox"&&!e.kind&&!reviewWaiting(e));
 const protectsIdea=e=>Boolean(e.due||planDays(e).length||e.goalId||e.goalStep);
 const mixedRoutes=["short","ideas","long"];
-const protectsTask=e=>protectsIdea(e)||Boolean(taskEstimate(e)||startCueText(e)||firstStepText(e));
+const taskToolsToKeep=e=>Boolean(taskEstimate(e)||startCueText(e)||firstStepText(e)||e.checkpoint||e.waiting||e.windowEnd||
+ e.needs||e.outcome||e.fallback||e.workspace||e.units||e.talk||e.interruptible===true||e.transferId||e.handoffNote||e.verifyOf||e.confirmation);
+const protectsTask=e=>protectsIdea(e)||taskToolsToKeep(e);
 const allowsRoute=(e,dest)=>dest==="short"||(["ideas","long"].includes(dest)&&!protectsTask(e));
 function inboxBatchForm(){
  const state=inboxBatch,mixed=state.mixed;
@@ -3351,7 +3382,7 @@ function inboxBatchForm(){
   }
   text.append(line);
   const tags=[...(e.due?["Has a due date"]:[]),...(planDays(e).length?["In a plan"]:[]),...(e.goalId||e.goalStep?["Goal-linked"]:[])];
-  if(taskEstimate(e)||startCueText(e)||firstStepText(e))tags.push("Has task details");
+  if(taskToolsToKeep(e))tags.push("Has task details");
   if(tags.length)text.append(make("small",tags.join(" · ")));
   if(mixed){
    const route=make("select");route.id="inbox-route-"+e.id;row.htmlFor=route.id;route.setAttribute("aria-label","File "+description);
@@ -3417,6 +3448,7 @@ function renderLists(openNoteId){
  if(view!=="today")focusedTask=null;
  if(view!=="inbox")inboxBatch=null;
  if(lastInboxFiling&&entries!==lastInboxFiling.after)lastInboxFiling=null;
+ if(resumableFiling&&entries!==resumableFiling.revision)resumableFiling=null;
  if(view!=="long"){goalOverviewOpen=false;goalOverviewSelected=null;}
  clearCaptureReceipt();reviewStatusNode=null;reviewFiledButton=null;refreshSearchDay=null;refreshLongDay=null;
  get("today-date").hidden=view!=="today";
@@ -3443,9 +3475,10 @@ function renderLists(openNoteId){
   get("entries").append(ideas);
   if(inboxBatch){get("entries").append(inboxBatchForm());return}
   const undoFiling=inboxFilingReceipt();if(undoFiling)get("entries").append(undoFiling);
+  const resumeFiling=resumeFilingButton();if(resumeFiling)get("entries").append(resumeFiling);
   if(batchCandidates().length>1){
    const batch=make("button","File several");batch.type="button";batch.id="inbox-batch-start";
-   batch.onclick=()=>{inboxBatch={ids:new Set(),destination:"",mixed:false,routes:new Map(),expanded:new Set()};render();(get("inbox-batch-heading")??get("heading")).focus()};
+   batch.onclick=()=>{resumableFiling=null;inboxBatch={ids:new Set(),destination:"",mixed:false,routes:new Map(),expanded:new Set()};render();(get("inbox-batch-heading")??get("heading")).focus()};
    get("entries").append(batch);
   }
  }

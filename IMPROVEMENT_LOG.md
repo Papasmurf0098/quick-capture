@@ -19,3 +19,7 @@ When shared draft storage is newer or temporarily unavailable, keep the exact mu
 ## December 15, 2026 · Cycle 4: Keep broad Search results manageable
 
 Synthetic broad search mounted 2,000 result cards at once. Render 30 at first; Show more appends the next group and moves keyboard focus to its first result. Show all preserves access to the whole ordered list. Opening a card and returning restores its place in the same expanded result set; changing the query or filters returns to the first window. Ranking, full result count, disambiguating notes, and preparation of all matches are unchanged. Three regression tests cover large collections, return focus and filter resets.
+
+## December 15, 2026 · Cycle 5: Preserve safe filing choices across a refresh
+
+A stale-tab save was already correctly blocked. Loading newer entries used to drop every partially completed choice, even when those notes were unchanged. Offer Resume filing with only unchanged picks/routes. Changed or missing notes are never applied; the plan remains unsaved until the user confirms. Recalculate eligibility against current data, and drop a recovery after any subsequent saved change. After review, the guard also recognizes paused work, waiting notes, units, workspaces and related task details added in QC-19–36. Three focused tests cover both modes and metadata safety.
