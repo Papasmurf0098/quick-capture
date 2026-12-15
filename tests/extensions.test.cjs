@@ -444,3 +444,31 @@ test("QC-36 a failed first export cannot strand an unmatched copy on another dev
   const ui=run([task()],{failPrimary:true});more(ui,"Transfer one task");ui.press("Download task file");
   assert.equal(ui.app.downloads.length,0);assert.equal(ui.item().transferId,undefined);
 });
+
+test("a whole goal occupying a priority slot is visible outside the combined estimate",()=>{
+  const ui=run([task({estimateMinutes:10}),row("Book",{bucket:"long",plannedFor:today})]);
+  ui.plan("What fits?");ui.press("Can all three fit?");
+  assert.match(contents(ui.body),/Book.*Whole goal/);
+});
+test("an interrupted return retains the detour line through a second restart",()=>{
+  const saved=store([task(),row("b"),row("c")]);
+  let ui=run([],{sharedStore:saved});ui.start();switchTo(ui,"b","section two");switchTo(ui,"c","line four");
+  ui.app.click("Return from a detour");ui.press("Resume previous");ui=run([],{sharedStore:saved});
+  button(ui.home,"Return from a detour");ui.press("Continue detour");assert.match(focus(ui),/line four/);
+  ui.app.click("Return from a detour");ui.press("Resume previous");assert.match(focus(ui),/section two/);
+});
+test("abandoning a run needs an explicit choice and keeps the template",()=>{
+  const ui=run();newRoutine(ui);ui.press("Start routine");ui.press("Step done");ui.press("End run early");
+  ui.click("back");assert.match(contents(ui.body),/Wallet/);ui.press("End run early");ui.press("Clear this run");
+  ui.press("Door");ui.press("Start routine");assert.match(contents(ui.body),/Keys/);
+});
+test("starting a timer from an older tab cannot overwrite a newer clock",()=>{
+  const saved=store([task()]),a=run([],{sharedStore:saved}),b=run([],{sharedStore:saved});
+  a.start();b.start();a.app.click("Focus timer");b.app.click("Focus timer");
+  b.set("Focus minutes",9);b.press("Start timer");const before=saved.get(pref+"timer");
+  a.press("Start timer");assert.match(a.note(),/another window/);assert.equal(saved.get(pref+"timer"),before);
+});
+test("missing optional tools still leave capture and core lists available",()=>{
+  const app=load([],{omitExtensions:true});app.capture("Save this");
+  assert.equal(app.stored()[0].text,"Save this");app.tab("Inbox · 1");assert.deepEqual(app.cardTitles(),["Save this"]);
+});

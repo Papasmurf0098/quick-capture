@@ -165,7 +165,7 @@ function createSupport(P) {
     timerPanel=null;
     if (timerTimeout) clearTimeout(timerTimeout);
     if (localTimer && (!P.open(find(localTimer.id)) || !P.interval(localTimer,Date.now()))) {
-      if (read("timer")?.end===localTimer.end) write("timer",null);
+      if (JSON.stringify(read("timer"))===JSON.stringify(localTimer)) write("timer",null);
       localTimer=null;
     }
     if (remembered && !P.open(find(remembered))) {
@@ -204,7 +204,7 @@ function createSupport(P) {
       close();render();
     });
     section(body,"Device data");
-    hint(body,"Backups include saved tasks, dates, pause notes, parked thoughts and recorded times. Drafts, layout, the running clock and personal experiments are device-only.");
+    hint(body,"Backups include saved tasks, dates, pause notes, parked thoughts and recorded times. Backups also include workspaces, references, conversation names, confirmations and transfer IDs. Drafts, layout, clocks, detours, location records, duplicate links, deferral history and experiments stay here. Export routines separately.");
     if (remembered) button(body,"Forget last task",()=>{if (write("last",null)) {remembered=null;render();close();}});
   }
   function tools(e) {
@@ -235,7 +235,7 @@ function createSupport(P) {
     sheet("Plan my day","Choose what would help right now.");
     menu(body,"What fits?","Choose a task for the time you have",fit);
     menu(body,"Routines","Run a checklist one step at a time",extra.routines);
-    menu(body,"More tools","People, places and decisions",extra.utilities);
+    menu(body,"More tools","Choose, find, review or import a task",extra.utilities);
     menu(body,"Fresh start","One deadline, one way back into your work",restart);
     menu(body,"When this happens","Find an action by its start cue",triggers);
     menu(body,"Waiting & follow-ups","Check open replies and resolve them",waitingList);
@@ -342,7 +342,7 @@ function createSupport(P) {
   }
   function clearTimer(e) {
     if (localTimer?.id!==e.id) return;
-    if (read("timer")?.end===localTimer.end) write("timer",null);
+    if (JSON.stringify(read("timer"))===JSON.stringify(localTimer)) write("timer",null);
     localTimer=null;
   }
   function removeCheckpoint(e) {
@@ -902,6 +902,10 @@ function createSupport(P) {
     const end=(extending?Math.max(now,active.end):now)+duration*60000;
     const started=active && !box.open && Number.isSafeInteger(active.started) ? active.started : now;
     const next={id:e.id,mode,wrap:extending?active.wrap:wrap,started,end};
+    if (JSON.stringify(read("timer"))!==JSON.stringify(localTimer)) {
+      const warning="The timer changed in another window. Reopen the app to review it.";
+      return box.open?message(warning):announce(warning);
+    }
     if (after) next.checkAt=now+after*60000;
     else if (extending && active.checkAt && now<active.end-active.wrap*60000) next.checkAt=active.checkAt;
     if (!write("timer",next)) {
@@ -930,7 +934,7 @@ function createSupport(P) {
       callout(nudge,focusedTask.line||P.checkpoint(e)?.note||firstStepText(e)||label(e));
       const buttons=actions(nudge);
       function dismiss(next) {
-        if (localTimer?.id!==e.id || read("timer")?.end!==localTimer.end) return announce("The timer changed. Reload before continuing.");
+        if (localTimer?.id!==e.id || JSON.stringify(read("timer"))!==JSON.stringify(localTimer)) return announce("The timer changed. Reload before continuing.");
         const updated={...localTimer,checkAt:undefined};
         if (!write("timer",updated)) return announce("Couldn’t save this choice.");
         localTimer=updated;nudge.hidden=true;next();
@@ -1172,7 +1176,7 @@ function createSupport(P) {
   function refreshExport() {
     const last=read("export");
     get("qc-backup").textContent=(Number.isSafeInteger(last)&&last>0?"Last export requested "+fmt(new Date(last))+". ":"No export recorded on this device. ")+
-      "Includes saved notes, pause points and task times. Excludes drafts, clock, display settings and experiments. Check that your file downloaded.";
+      "Includes saved notes, pause points and task times. Includes workspaces, references, conversation names, confirmations and transfer IDs. Excludes drafts, clock, display settings and experiments. Local tool history stays here. Export routines separately. Check that your file downloaded.";
   }
   function exported() {write("export",Date.now());refreshExport();}
   function previewImport(plan) {

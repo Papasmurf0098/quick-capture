@@ -4,7 +4,7 @@ function priorityOptions(P,list,all,room,gap,now) {
   const graph=P.graph(all), unusable=[], ready=[];
   for (const item of list.slice(0,3)) {
     const block=graph.state(item), due=P.opportunity(item);
-    const reason=P.waiting(item)?"Waiting":block?block.warning||"Blocked":
+    const reason=!P.open(item)?"Whole goal · choose a timed next step":P.waiting(item)?"Waiting":block?block.warning||"Blocked":
       item.windowEnd && !due?"Check closing time":!P.allowance(item)?"Needs an estimate":
       due && +now+P.allowance(item)*60000>+due.end?"Closes too soon":"";
     if (reason) unusable.push({item,reason});
@@ -128,7 +128,7 @@ function createExtensions(P,ui) {
       finally {input.value="";}
     };
   }
-  const priorities=()=>prioritiesOn(dayKey()).filter(P.open);
+  const priorities=()=>prioritiesOn(dayKey());
   const join=items=>items.map(label).join(" → ");
   function together(minutes,reserve,until) {
     sheet("Can all three fit?","Preview only. Today’s order and picks stay as they are.",fit);
@@ -191,7 +191,7 @@ function createExtensions(P,ui) {
   function returnPath() {
     const raw=read("trail"), stack=trail(raw), current=resolve(raw?.current);
     sheet("Return from a detour","Finished or missing tasks are skipped. No priorities will move.");
-    if (current && focusedTask?.id!==current.id) menu(body,"Continue detour",label(current),()=>focusTask(current));
+    if (current && focusedTask?.id!==current.id) menu(body,"Continue detour",label(current),()=>focusTask(current,raw.current.line));
     const top=stack.at(-1), target=resolve(top);
     if (target) {
       section(body,"Back to "+label(target));
@@ -199,7 +199,7 @@ function createExtensions(P,ui) {
       if (stack.length>1) hint(body,"Then "+join(stack.slice(0,-1).reverse().map(resolve)));
       const left=stack.slice(0,-1), row=actions(body);
       main(row,"Resume previous",()=>{
-        if (store("trail",raw,left.length?{stack:left,current:ref(target)}:null)) focusTask(target,top.line);
+        if (store("trail",raw,left.length?{stack:left,current:top}:null)) focusTask(target,top.line);
       });
       button(row,"Skip",()=>{
         if (store("trail",raw,{stack:left,current:raw.current})) {render();returnPath();}
@@ -270,7 +270,10 @@ function createExtensions(P,ui) {
         button(controls,"Skip step",()=>change({...run,events:[...run.events,"skip"]}));
       } else main(controls,"Finish routine",()=>change(null));
       if (i) button(controls,"Back one step",()=>change({...run,events:run.events.slice(0,-1)}));
-      if (step) button(body,"End run early",()=>{if (confirm("End this run and clear its progress?")) change(null);},"qc-link");
+      if (step) button(body,"End run early",()=>{
+        sheet("End this run?","This clears progress and keeps the template.",()=>routine(raw,t));
+        main(actions(body),"Clear this run",()=>change(null));
+      },"qc-link");
     }
     const row=actions(body);
     button(row,"Scan a place",()=>placeCode(raw,t));
@@ -408,7 +411,7 @@ function createExtensions(P,ui) {
       const value={...ref(e),end:+when,reserve:numeric(reserve),note:note.value.trim()};
       if (store("machine",raw,value)) {render();checkWait(value,e);}
     });
-    section(body,"Can this task fill someone else’s wait?");
+    section(body,"Suggest this task during other waits?");
     hint(body,"Only allow work you can safely stop at any moment.");
     button(body,e.interruptible===true?"Stop suggesting this task":"Allow interruptions",()=>
       patch(e,{interruptible:e.interruptible===true?undefined:true},"Wait suggestions updated."));
@@ -524,7 +527,7 @@ function createExtensions(P,ui) {
     sheet("Scan a place",t.name+" · Save the image to print a label. Scanning opens this routine only when this browser knows it.",()=>routine(raw,t));
     const base=new URL("./",window.location.href);
     base.hash="routine-"+t.code;
-    const svg=routineSVG(base.href);
+    const svg=typeof routineSVG==="function" && routineSVG(base.href);
     if (svg && base.protocol==="https:") {
       const image=add(body,"img","qc-code");
       image.alt="Routine QR code for "+t.name;
@@ -658,7 +661,7 @@ function createExtensions(P,ui) {
     for (const e of candidates) {
       const block=graph.state(e);
       const reason=reviewWaiting(e)?"Set aside":P.waiting(e)?"Waiting":block?block.warning||"Needs "+label(block.previous):
-        e.windowEnd && (!P.opportunity(e) || +P.opportunity(e).end<Date.now()+P.allowance(e)*60000)?"Review closing time":"";
+        e.windowEnd && (!P.opportunity(e) || +P.opportunity(e).end<Date.now()+(P.allowance(e)||e.windowEnd.cost)*60000)?"Review closing time":"";
       if (reason) held.push([e,reason]);
       else choices.push([e,check(body,[label(e),details(e)].filter(Boolean).join(" · "),false)]);
     }
