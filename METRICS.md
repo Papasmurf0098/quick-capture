@@ -1,0 +1,15 @@
+# Verification and usability metrics
+
+All tap counts refer to named synthetic workflows, not field studies. No app analytics are collected.
+
+| Check | Baseline v175 | Cycle 1 v176 |
+| --- | --- | --- |
+| Find the end of one long note while staying in File several | Impossible in either mode; exiting resets unsaved batch choices | One optional disclosure, zero lost choices in simulated mode changes |
+| Undo a just-filed batch | No batch Undo; manual refiling cannot recover cleared review metadata | One tap, one guarded write restores original fields |
+| Required actions on normal capture | Open, enter text, save; one save | Unchanged |
+| Extra required actions in batch filing | Choose and confirm | Unchanged; read and Undo are optional |
+| Automated tests in America/New_York / UTC | 552 / 552 | 556 / 556 |
+| Existing priorities/entry format | Three manual picks; existing backup | Unchanged |
+| Offline shell dependency manifest | v175 | v176, five versioned scripts/styles verified by tests |
+
+For the next audit, measure cold and warm loads, keyboard obscuration, results latency at 2,000 synthetic entries, taps to visible resume cue, number of planning controls, and live cold-offline launch. No load time, WCAG conformance, VoiceOver result, iPhone device behavior or mental effort is claimed here.

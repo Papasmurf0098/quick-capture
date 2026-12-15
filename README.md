@@ -8,6 +8,10 @@ An iPhone-first inbox for to-dos and ideas. Type or use the keyboard microphone,
 - Export a backup before clearing browser data, removing the Home Screen app, or changing phones.
 - Dates are recorded in the app, not sent as notifications. There is no server or push service.
 
+## Batch-file longer captures
+
+In **Inbox → File several**, use **Read full note** to see the rest of a long saved thought without leaving the list. Expanding keeps your current choices. Both filing modes keep dated, planned, linked, or step-and-time task details in task lists. After filing, **Undo filing** puts the notes back exactly as they were, until the next saved change.
+
 ## What’s new in Quick Capture
 
 [Open the app](https://papasmurf0098.github.io/quick-capture/) while online once after an update. If an older installed copy is open, close and reopen it. Keep your browser data. **Export backup** before changing browsers or removing an installed copy.

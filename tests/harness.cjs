@@ -11,7 +11,8 @@ class Node {
  get lastChild(){return this.childNodes.at(-1)}
  showModal(){this.open=true}
  close(){this.open=false}
- setAttribute(){}
+ setAttribute(name,value){(this.attributes??=new Map()).set(name,String(value))}
+ getAttribute(name){return this.attributes?.get(name)??null}
  focus(options){this.focused=true;this.focusOptions=options}
  select(){this.selected=true}
  click(){}
@@ -25,7 +26,7 @@ function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery
   const control=[...ids.values()].flatMap(root=>find(root,n=>n.id===id))[0];
   if (control || id==='qc-review-saved') return control??null;
  }
- if(((id==='short-filter'||id==='search-query'||id.startsWith('search-result-')||id.startsWith('focus-')||id.startsWith('goal-log-summary-')||id==='ideas-topic-filter'||id.startsWith('goal-ideas-summary-')||id.startsWith('milestone-history-summary-')||id.startsWith('goal-overview-'))||id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id==='review-inbox-summary'||id.startsWith('related-tasks-summary-')||id.startsWith('short-tomorrow-')||id.startsWith('tomorrow-order-')||id.startsWith('tomorrow-first-')||id.startsWith('today-deadline-card-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
+ if(((id==='short-filter'||id==='search-query'||id.startsWith('search-result-')||id.startsWith('focus-')||id.startsWith('goal-log-summary-')||id==='ideas-topic-filter'||id.startsWith('goal-ideas-summary-')||id.startsWith('milestone-history-summary-')||id.startsWith('goal-overview-'))||id.startsWith('priority-')||id.startsWith('entry-')||id.startsWith('today-date-edit-')||id.startsWith('next-')||id==='past-priorities-summary'||id.startsWith('review-entry-')||id==='review-inbox-summary'||id.startsWith('related-tasks-summary-')||id.startsWith('inbox-batch-')||id.startsWith('short-tomorrow-')||id.startsWith('tomorrow-order-')||id.startsWith('tomorrow-first-')||id.startsWith('today-deadline-card-'))&&ids.has('entries'))return find(ids.get('entries'),n=>n.id===id)[0]??null;if(!ids.has(id))ids.set(id,new Node('root'));return ids.get(id)};
  const find=(parent,fn)=>parent.childNodes.flatMap(child=>[...(fn(child)?[child]:[]),...find(child,fn)]);
  const primary="quick-capture-v1", recovery=primary+"-recovery";
  const store=sharedStore??new Map([[primary,raw]]), writes=[], downloads=[];if(previousRecovery!==null)store.set(recovery,previousRecovery);

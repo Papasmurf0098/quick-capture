@@ -1,8 +1,8 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const cacheName=prefix+"v175";
+const cacheName=prefix+"v176";
 const base=self.registration.scope;
-const assets=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","planning.js?v=175","routine-qr.js?v=175","extensions.js?v=175","support.js?v=175","support.css?v=175"].map(path=>new URL(path,base).href);
+const assets=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","planning.js?v=176","routine-qr.js?v=176","extensions.js?v=176","support.js?v=176","support.css?v=176"].map(path=>new URL(path,base).href);
 self.addEventListener("install",event=>event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==cacheName).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 async function cachedShell(){

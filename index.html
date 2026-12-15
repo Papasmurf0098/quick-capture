@@ -219,6 +219,9 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .inbox-batch-row{display:flex;gap:8px;align-items:center;min-height:44px;padding-block:5px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .inbox-batch-row input{flex:none;width:20px;height:20px;min-height:0;margin:0;accent-color:var(--blue)}
 .inbox-batch-row small{display:block;color:var(--sub)}
+.inbox-batch-item{padding-block:4px;border-bottom:1px solid var(--line)}
+.inbox-batch-item .inbox-batch-row{border:0}
+#inbox-batch-undo{min-height:44px}
 .inbox-route-row{display:grid;gap:4px;padding-block:8px}
 .inbox-route-row select{width:min(100%,14rem);font-size:16px}
 #inbox-batch-mode{margin-bottom:8px}
@@ -241,7 +244,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=175">
+<link rel="stylesheet" href="./support.css?v=176">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -270,10 +273,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=175"></script>
-<script src="./routine-qr.js?v=175"></script>
-<script src="./extensions.js?v=175"></script>
-<script src="./support.js?v=175"></script>
+<script src="./planning.js?v=176"></script>
+<script src="./routine-qr.js?v=176"></script>
+<script src="./extensions.js?v=176"></script>
+<script src="./support.js?v=176"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -1335,7 +1338,7 @@ function compactNote(e,priority=false){
  const snippet=priority&&chars.length<=limit?lines.slice(0,3).join(" "):softCut>120?prefix.slice(0,softCut):prefix;
  return (first.length>=28&&first.length<=limit?first:snippet).trimEnd()+" …";
 }
-function notePreview(e,line,priority=false,startOpen=false,context=priority?"priority":"inbox"){
+function notePreview(e,line,priority=false,startOpen=false,context=priority?"priority":"inbox",onToggle=null){
  const preview=compactNote(e,priority);
  if(!preview)return null;
  const toggle=make("button",startOpen?"Show less":"Read full note");
@@ -1347,7 +1350,7 @@ function notePreview(e,line,priority=false,startOpen=false,context=priority?"pri
  toggle.onclick=()=>{
   open=!open;line.textContent=open?e.text:preview;
   toggle.textContent=open?"Show less":"Read full note";
-  toggle.setAttribute("aria-expanded",String(open));
+  toggle.setAttribute("aria-expanded",String(open));onToggle?.(open);
  };
  return toggle;
 }
@@ -3262,7 +3265,19 @@ function goalJump(goals){
  };
  field.append(label,select);form.append(field,go);return form;
 }
-let inboxBatch=null;
+let inboxBatch=null,lastInboxFiling=null;
+function inboxFilingReceipt(){
+ const receipt=lastInboxFiling;
+ if(!receipt||entries!==receipt.after)return null;
+ const undo=make("button","Undo filing");undo.id="inbox-batch-undo";undo.type="button";
+ undo.onclick=()=>{
+  if(view!=="inbox"||inboxBatch||lastInboxFiling!==receipt||entries!==receipt.after)return;
+  if(save(receipt.before,"Filing undone. The original notes are back in Inbox.",undoDoneId,"Couldn’t undo the filing. Your lists are unchanged.",undoAddedStep,undoRepeatId)){
+   (get("inbox-batch-start")??get("heading")).focus();
+  }
+ };
+ return undo;
+}
 const batchCandidates=()=>entries.filter(e=>!e.done&&e.bucket==="inbox"&&!e.kind&&!reviewWaiting(e));
 const protectsIdea=e=>Boolean(e.due||planDays(e).length||e.goalId||e.goalStep);
 const mixedRoutes=["short","ideas","long"];
@@ -3288,14 +3303,27 @@ function inboxBatchForm(){
  const cancel=make("button","Cancel");cancel.id="inbox-batch-cancel";cancel.type="button";
  const actions=make("div");actions.className="actions";actions.append(go,cancel);
  const list=make("div");
- for(const e of batchCandidates()){
+ for(const [index,e] of batchCandidates().entries()){
+  const item=make("div");item.className="inbox-batch-item";
   const row=make("label");row.className="inbox-batch-row"+(mixed?" inbox-route-row":"");
-  const text=make("span",compactNote(e,true)??e.text);
+  const text=make("span"),line=make("span",e.text);line.className="inbox-note-text";
+  const excerpt=Array.from(e.text.trim().replace(/\s+/g," ")).slice(0,65).join("");
+  const description="note "+(index+1)+": "+excerpt;
+  const disclosureLabel=open=>(open?"Show less of ":"Read full ")+description;
+  const preview=notePreview(e,line,true,state.expanded.has(e.id),"inbox-batch",open=>{
+   if(open)state.expanded.add(e.id);else state.expanded.delete(e.id);
+   preview.setAttribute("aria-label",disclosureLabel(open));
+  });
+  if(preview){
+   preview.id="inbox-batch-read-"+e.id;
+   preview.setAttribute("aria-label",disclosureLabel(state.expanded.has(e.id)));
+  }
+  text.append(line);
   const tags=[...(e.due?["Has a due date"]:[]),...(planDays(e).length?["In a plan"]:[]),...(e.goalId||e.goalStep?["Goal-linked"]:[])];
-  if(mixed&&(taskEstimate(e)||startCueText(e)||firstStepText(e)))tags.push("Has task details");
+  if(taskEstimate(e)||startCueText(e)||firstStepText(e))tags.push("Has task details");
   if(tags.length)text.append(make("small",tags.join(" · ")));
   if(mixed){
-   const route=make("select");route.id="inbox-route-"+e.id;row.htmlFor=route.id;
+   const route=make("select");route.id="inbox-route-"+e.id;row.htmlFor=route.id;route.setAttribute("aria-label","File "+description);
    addOption(route,"","Leave in Inbox");
    for(const dest of mixedRoutes)if(allowsRoute(e,dest))addOption(route,dest,labels[dest]);
    route.value=state.routes.get(e.id)??"";
@@ -3306,11 +3334,12 @@ function inboxBatchForm(){
    };
    row.append(text,route);
   }else{
-   const box=make("input");box.type="checkbox";box.id="inbox-batch-pick-"+e.id;box.checked=state.ids.has(e.id);
+   const box=make("input");box.type="checkbox";box.id="inbox-batch-pick-"+e.id;box.checked=state.ids.has(e.id);box.setAttribute("aria-label","Select "+description);
    box.onchange=()=>{if(box.checked)state.ids.add(e.id);else state.ids.delete(e.id);refresh()};
    row.append(box,text);
   }
-  list.append(row);
+  item.append(row);if(preview)item.append(preview);
+  list.append(item);
  }
  const chosen=()=>batchCandidates().filter(e=>mixed?state.routes.has(e.id):state.ids.has(e.id));
  function refresh(){
@@ -3323,8 +3352,8 @@ function inboxBatchForm(){
    readout.textContent=parts.join(" · ")+(parts.length?".":"");go.disabled=!n;
    go.textContent=n?"Move "+n+(n===1?" note":" notes"):"Move selected";return;
   }
-  const blocked=dest==="ideas"?selected.filter(protectsIdea).length:0;
-  readout.textContent=blocked?blocked+" selected "+(blocked===1?"item has":"items have")+" a due date, plan, or goal link. Uncheck them or choose Short-term.":n+" selected.";
+  const blocked=dest==="ideas"?selected.filter(protectsTask).length:0;
+  readout.textContent=blocked?blocked+" selected "+(blocked===1?"item has":"items have")+" a due date, plan, goal link, or task details. Uncheck them or choose Short-term.":n+" selected.";
   go.disabled=!n||!dest||Boolean(blocked);
   go.textContent=n&&dest?"Move "+n+" to "+labels[dest]:"Move selected";
  }
@@ -3334,13 +3363,15 @@ function inboxBatchForm(){
   event.preventDefault();
   if(view!=="inbox"||inboxBatch!==state||state.mixed!==mixed)return;
   const selected=chosen(),dest=state.destination;
-  const valid=mixed?selected.length===state.routes.size&&selected.every(e=>allowsRoute(e,state.routes.get(e.id))):selected.length===state.ids.size&&["short","ideas"].includes(dest)&&!(dest==="ideas"&&selected.some(protectsIdea));
+  const valid=mixed?selected.length===state.routes.size&&selected.every(e=>allowsRoute(e,state.routes.get(e.id))):selected.length===state.ids.size&&["short","ideas"].includes(dest)&&!(dest==="ideas"&&selected.some(protectsTask));
   if(!selected.length||!valid){refresh();return}
   const picked=new Map(selected.map(e=>[e.id,mixed?state.routes.get(e.id):dest]));
   const message=mixed?"Filed "+selected.length+(selected.length===1?" note.":" notes."):"Moved "+selected.length+" to "+labels[dest]+".";
-  inboxBatch=null;
-  if(!save(entries.map(e=>picked.has(e.id)?{...e,bucket:picked.get(e.id),reviewOn:undefined}:e),message,undoDoneId,"Couldn’t save this move. Nothing was moved.",undoAddedStep,undoRepeatId)){inboxBatch=state;return}
-  (get("inbox-batch-start")??get("heading")).focus();
+  const before=entries,after=entries.map(e=>picked.has(e.id)?{...e,bucket:picked.get(e.id),reviewOn:undefined}:e);
+  const previous=lastInboxFiling;
+  lastInboxFiling={before,after};inboxBatch=null;
+  if(!save(after,message,undoDoneId,"Couldn’t save this move. Nothing was moved.",undoAddedStep,undoRepeatId)){inboxBatch=state;lastInboxFiling=previous;return}
+  (get("inbox-batch-undo")??get("inbox-batch-start")??get("heading")).focus();
  };
  form.append(title,hint,mode);
  if(!mixed)form.append(options);
@@ -3354,6 +3385,7 @@ function render(openNoteId=null){
 function renderLists(openNoteId){
  if(view!=="today")focusedTask=null;
  if(view!=="inbox")inboxBatch=null;
+ if(lastInboxFiling&&entries!==lastInboxFiling.after)lastInboxFiling=null;
  if(view!=="long"){goalOverviewOpen=false;goalOverviewSelected=null;}
  clearCaptureReceipt();reviewStatusNode=null;reviewFiledButton=null;refreshSearchDay=null;refreshLongDay=null;
  get("today-date").hidden=view!=="today";
@@ -3379,9 +3411,10 @@ function renderLists(openNoteId){
   ideas.type="button";ideas.className="ideas-link";ideas.onclick=()=>{weeklyReturn=null;searchReturnId=null;view="ideas";render();get("heading").focus()};
   get("entries").append(ideas);
   if(inboxBatch){get("entries").append(inboxBatchForm());return}
+  const undoFiling=inboxFilingReceipt();if(undoFiling)get("entries").append(undoFiling);
   if(batchCandidates().length>1){
    const batch=make("button","File several");batch.type="button";batch.id="inbox-batch-start";
-   batch.onclick=()=>{inboxBatch={ids:new Set(),destination:"",mixed:false,routes:new Map()};render();(get("inbox-batch-heading")??get("heading")).focus()};
+   batch.onclick=()=>{inboxBatch={ids:new Set(),destination:"",mixed:false,routes:new Map(),expanded:new Set()};render();(get("inbox-batch-heading")??get("heading")).focus()};
    get("entries").append(batch);
   }
  }

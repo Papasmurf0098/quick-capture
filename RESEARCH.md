@@ -1,0 +1,20 @@
+# Research and product decisions
+
+Quick Capture is a personal organization tool, not a treatment or diagnostic instrument. No app efficacy, ADHD symptom change or user behavior has been measured.
+
+| Evidence | What it supports | Application and limit |
+| --- | --- | --- |
+| [Solanto et al., adult ADHD randomized trial](https://pmc.ncbi.nlm.nih.gov/articles/PMC3633586/) and [Cochrane review](https://pmc.ncbi.nlm.nih.gov/articles/PMC6494390/) | Structured time management, organization and planning can be useful within clinician-led programs; certainty varies. | Maintain one capture surface, explicit user-picked priorities and a concrete next step. These trials do not validate any app interface. |
+| [Gilbert, cognitive offloading experiments](https://pmc.ncbi.nlm.nih.gov/articles/PMC4448673/) | External reminders helped people handle delayed intentions in experimental tasks. Generalization to everyday work is limited. | Keep capture immediate, retain exact dictated lines, and let people resurface chosen notes without automatic priorities. |
+| [Leroy and Glomb, ready-to-resume experiments](https://pubsonline.informs.org/doi/10.1287/orsc.2017.1184) | A short return plan mitigated observed attention-residue effects in the tested situations. | Keep an optional pause line and the first step close to where the user resumes. A reduction in app taps is testable; mental effort in everyday use is not measured. |
+| [Gollwitzer and Sheeran, implementation-intention meta-analysis](https://doi.org/10.1016/S0065-2601(06)38002-1) | An if–then plan can help people act on an intention. | Reuse existing start cues rather than create a mandatory prompt, and never infer what someone's priorities should be. |
+| [W3C cognitive accessibility guidance](https://www.w3.org/TR/coga-usable/) and [WCAG 2.2](https://www.w3.org/TR/WCAG22/) | Familiar labels, optional steps, recognizable navigation and visible focus reduce avoidable barriers. AA target sizing generally uses 24 CSS px with exceptions. | Use short distinct labels and 44 CSS px primary controls as a product goal. Test focus and narrow layout. This is not an accessibility-conformance claim. |
+| [WebKit storage policy](https://webkit.org/blog/14403/updates-to-storage-policy/) | Installed web apps remain subject to storage quotas and possible eviction. | Treat export as a separate recovery channel; do not promise local storage is a backup or that installation syncs anything. |
+
+## Product patterns, not evidence
+
+[Apple Reminders](https://apps.apple.com/us/app/reminders/id1108187841) shows quick entry with optional details. [Things date handling](https://culturedcode.com/things/support/articles/4001304/) separates deferred and actionable work. Quick Capture keeps immediate local capture and explicit review dates; neither another app's UI nor native reminder features are treated as available in this PWA.
+
+## Not yet validated
+
+No evidence that the selected batch tools improve emotional regulation, reward sensitivity, burnout, hyperfocus, habit formation or time estimation in practice. Avoid streaks and interruptions. Validate offloading, task switching and recovery with synthetic comparisons first; use opt-in hardware evaluation for dictation and VoiceOver.
