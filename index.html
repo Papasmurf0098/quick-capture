@@ -15,7 +15,7 @@
 #refresh-panel p{margin:0 0 8px}
 #refresh-entries{min-height:44px}
 #draft-controls:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin:4px 0}
-#discard-draft{min-height:44px;font-size:.875rem}
+#discard-draft,#copy-recovery-draft{min-height:44px;font-size:.875rem}
 #draft-notice{color:var(--sub);font-size:.875rem;overflow-wrap:anywhere}
 #capture:not([hidden]){margin-block:10px 0}
 #capture-feedback{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}
@@ -244,11 +244,11 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=177">
+<link rel="stylesheet" href="./support.css?v=178">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
-<form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" aria-describedby="capture-limit" rows="2" required></textarea><p id="capture-limit" class="hint" role="status" hidden></p><div class="row"><button id="capture-submit" class="primary" type="submit">Save to Inbox</button><button id="capture-to-ideas" type="button" hidden>Save to Ideas</button><button id="capture-with-deadline" type="button" hidden>Save with deadline</button><span class="hint">Type or use your keyboard mic</span><button id="review-capture-lines" type="button" aria-expanded="false" aria-controls="capture-lines-preview" hidden>Review separate items</button></div><section id="capture-lines-preview" aria-label="Separate Inbox captures" hidden><p>Each line becomes one Inbox item.</p><p id="capture-lines-date-hint" class="hint" hidden>Check only the deadlines you want to keep.</p><ol id="capture-lines-list"></ol><div class="actions"><button id="save-capture-lines" class="primary" type="button">Save separate items</button><button id="cancel-capture-lines" type="button">Cancel split</button></div><p id="capture-lines-status" role="status"></p></section><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="discard-draft" type="button">Discard draft</button></div></form><div id="capture-feedback"><div id="status" role="status"></div><button id="open-capture-receipt" type="button" hidden>Open saved item</button><button id="plan-capture-receipt" type="button" hidden aria-expanded="false" aria-controls="capture-plan-options">Plan saved item</button><section id="capture-plan-options" aria-label="Plan the saved item" hidden><p class="hint">Pick a priority slot without changing the deadline or moving the task.</p><div class="actions"><button id="capture-plan-today" type="button">Add to Today</button><button id="capture-plan-tomorrow" type="button">Add to tomorrow</button></div></section></div><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
+<form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" aria-describedby="capture-limit" rows="2" required></textarea><p id="capture-limit" class="hint" role="status" hidden></p><div class="row"><button id="capture-submit" class="primary" type="submit">Save to Inbox</button><button id="capture-to-ideas" type="button" hidden>Save to Ideas</button><button id="capture-with-deadline" type="button" hidden>Save with deadline</button><span class="hint">Type or use your keyboard mic</span><button id="review-capture-lines" type="button" aria-expanded="false" aria-controls="capture-lines-preview" hidden>Review separate items</button></div><section id="capture-lines-preview" aria-label="Separate Inbox captures" hidden><p>Each line becomes one Inbox item.</p><p id="capture-lines-date-hint" class="hint" hidden>Check only the deadlines you want to keep.</p><ol id="capture-lines-list"></ol><div class="actions"><button id="save-capture-lines" class="primary" type="button">Save separate items</button><button id="cancel-capture-lines" type="button">Cancel split</button></div><p id="capture-lines-status" role="status"></p></section><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="copy-recovery-draft" type="button" hidden>Copy draft</button><button id="discard-draft" type="button">Discard draft</button></div></form><div id="capture-feedback"><div id="status" role="status"></div><button id="open-capture-receipt" type="button" hidden>Open saved item</button><button id="plan-capture-receipt" type="button" hidden aria-expanded="false" aria-controls="capture-plan-options">Plan saved item</button><section id="capture-plan-options" aria-label="Plan the saved item" hidden><p class="hint">Pick a priority slot without changing the deadline or moving the task.</p><div class="actions"><button id="capture-plan-today" type="button">Add to Today</button><button id="capture-plan-tomorrow" type="button">Add to tomorrow</button></div></section></div><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
 <nav aria-label="Lists" id="views"></nav>
 <section aria-labelledby="heading"><div class="view-header"><h2 id="heading" tabindex="-1"></h2><p id="today-date" class="quiet" hidden></p></div><div id="qc-controls" hidden>
   <button type="button" class="qc-command" id="qc-plan"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/><circle cx="7" cy="5" r="2"/><circle cx="13" cy="10" r="2"/><circle cx="8" cy="15" r="2"/></svg>Plan my day</button>
@@ -273,10 +273,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=177"></script>
-<script src="./routine-qr.js?v=177"></script>
-<script src="./extensions.js?v=177"></script>
-<script src="./support.js?v=177"></script>
+<script src="./planning.js?v=178"></script>
+<script src="./routine-qr.js?v=178"></script>
+<script src="./extensions.js?v=178"></script>
+<script src="./support.js?v=178"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -3634,7 +3634,17 @@ get("undo-completion").onclick=()=>{
 };
 
 const DRAFT_KEY=KEY+"-draft", captureInput=get("thought");
-let savedDraft=null,draftNeedsRetry=false;
+let savedDraft=null,draftNeedsRetry=false,isolatedDraft=false,tabDraft=null;
+const TAB_DRAFT_KEY=DRAFT_KEY+"-tab-recovery";
+function keepTabDraft(text){
+ const value=text||null;
+ try{
+  const storage=globalThis.sessionStorage;
+  if(!storage)return false;
+  if(value===null)storage.removeItem(TAB_DRAFT_KEY);else storage.setItem(TAB_DRAFT_KEY,value);
+  tabDraft=value;return true;
+ }catch{return false}
+}
 const captureForm=get("capture"), captureToggle=get("jump-capture");
 const lineToggle=get("review-capture-lines"), linePreview=get("capture-lines-preview"), lineList=get("capture-lines-list");
 const lineSave=get("save-capture-lines"), lineNote=get("capture-lines-status");
@@ -3760,12 +3770,13 @@ captureToggle.onclick=()=>{
 captureForm.onkeydown=event=>{
  if(event.key==="Escape"&&!event.isComposing){event.preventDefault();showCapture(false)}
 };
-function draftStatus(message=""){
+function draftStatus(message="",recoverable=false){
  get("draft-controls").hidden=!captureInput.value;
+ get("copy-recovery-draft").hidden=!captureInput.value||!recoverable;
  get("draft-notice").textContent=message;
 }
 function syncSharedDraft(){
- if(!captureForm.hidden||captureInput.value&&captureInput.value!==(savedDraft??""))return false;
+ if(isolatedDraft||!captureForm.hidden||captureInput.value&&captureInput.value!==(savedDraft??""))return false;
  try{
   const latest=localStorage.getItem(DRAFT_KEY);
   if(latest===savedDraft)return false;
@@ -3775,6 +3786,7 @@ function syncSharedDraft(){
  }catch{return false}
 }
 function writeDraft(text){
+ if(isolatedDraft)return "conflict";
  const draft=text||null;
  try{
   if(localStorage.getItem(DRAFT_KEY)!==savedDraft)return "conflict";
@@ -3787,24 +3799,56 @@ function writeDraft(text){
  }catch{return "error"}
 }
 function rememberDraft(){
+ const wasIsolated=isolatedDraft;
  const result=writeDraft(captureInput.value);
+ isolatedDraft=result==="conflict";
  draftNeedsRetry=result==="error";
- draftStatus(result==="conflict"?"Another tab has a draft. This text is only in this tab.":result==="error"?"This draft couldn’t be kept on this device. The text is still in this tab.":"Draft kept on this device.");
+ const text=captureInput.value;
+ if(result==="ok"){
+  if(tabDraft!==null)keepTabDraft("");
+  draftStatus("Draft kept on this device.");return;
+ }
+ const kept=keepTabDraft(text);
+ const reason=result==="conflict"?(wasIsolated?"Separate draft. ":"Another tab has a draft. "):"This draft couldn’t be kept in shared storage. ";
+ draftStatus(reason+(kept?"A copy is kept for reloads in this tab.":"This text is only in this tab. Copy it before closing."),true);
 }
-try{
- savedDraft=localStorage.getItem(DRAFT_KEY);
+try{savedDraft=localStorage.getItem(DRAFT_KEY)}catch{}
+try{tabDraft=globalThis.sessionStorage?.getItem(TAB_DRAFT_KEY)||null}catch{}
+if(tabDraft&&tabDraft!==savedDraft){
+ isolatedDraft=true;captureInput.value=tabDraft;
+ draftStatus("Draft restored from this tab. The shared draft was not replaced.",true);
+}else{
+ if(tabDraft!==null)keepTabDraft("");
  if(savedDraft){captureInput.value=savedDraft;draftStatus("Draft restored.")}
-}catch{}
+}
 showCapture(false,false);
 captureInput.oninput=()=>{rememberDraft();syncCaptureLines()};
+get("copy-recovery-draft").onclick=async()=>{
+ if(get("copy-recovery-draft").hidden||!captureInput.value)return;
+ const text=captureInput.value;
+ const unchanged=()=>!captureForm.hidden&&captureInput.value===text&&!get("copy-recovery-draft").hidden;
+ try{
+  const clipboard=globalThis.navigator?.clipboard;
+  if(clipboard?.writeText){
+   await clipboard.writeText(text);
+   if(unchanged())draftStatus("Draft copied. Your original text is unchanged.",true);
+   return;
+  }
+ }catch{/* Let the user copy selected text if clipboard access is denied. */}
+ if(!unchanged())return;
+ captureInput.focus();captureInput.select();
+ draftStatus("Text selected. Copy it manually before closing this tab.",true);
+};
 get("discard-draft").onclick=()=>{
- if(writeDraft("")==="error"){draftStatus("Couldn’t discard this draft. Try again.");return}
- draftNeedsRetry=false;captureInput.value="";draftStatus();closeCaptureLines();announce("Draft discarded.");captureInput.focus();
+ if(writeDraft("")==="error"){draftStatus("Couldn’t discard this draft. Try again.",true);return}
+ if(tabDraft!==null&&!keepTabDraft("")){draftStatus("Couldn’t discard the tab’s copy. Try again.",true);return}
+ isolatedDraft=false;draftNeedsRetry=false;captureInput.value="";draftStatus();
+ closeCaptureLines();announce("Draft discarded.");captureInput.focus();
 };
 function finishCapture(clearWarning){
- const cleared=writeDraft("");
- draftNeedsRetry=false;captureInput.value="";draftStatus();
- if(cleared==="error")announce(clearWarning);
+ const cleared=writeDraft(""),tabCleared=tabDraft===null||keepTabDraft("");
+ isolatedDraft=false;draftNeedsRetry=false;captureInput.value="";draftStatus();
+ if(cleared==="error"||!tabCleared)announce(clearWarning);
  showCapture(false);
 }
 function showCaptureReceipt(item,expand=false){

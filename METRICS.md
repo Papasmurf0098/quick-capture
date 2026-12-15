@@ -20,3 +20,9 @@ For the next audit, measure cold and warm loads, keyboard obscuration, results l
 - Old exact-version script offline after new activation: no matching handler → cached response on supported local paths.
 - Current script with a cache-read failure and healthy network: rejected → network response.
 - Full two-zone suite: 560 / 560. Offline results are worker simulation, not hardware tests.
+
+## Cycle 3 capture recovery simulation
+
+- Conflicting multiline draft survived same-tab reload: no → yes with session storage; no changes to the other tab’s text.
+- Explicit extraction of a blocked draft: no dedicated action → one optional Copy draft action (select and manually copy if clipboard denied).
+- Normal capture gets zero new decisions or controls. Full two-zone suite: 565 / 565. Native iOS background eviction and clipboard behavior not tested here.

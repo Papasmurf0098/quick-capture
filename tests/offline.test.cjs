@@ -117,7 +117,7 @@ test("a broken cache cannot prevent healthy network delivery of current assets",
 });
 
 test("a failed installation cannot evict the most recent usable old shell, and cleanup ignores newer caches",async()=>{
- const w=updatingWorker({previous:[176,175,174,178]});
+ const w=updatingWorker({previous:[176,175,174,999]});
  w.empty(176);await w.activate();
  assert.deepEqual(w.deleted,["quick-capture:"+base+":v176","quick-capture:"+base+":v174"]);
  assert.equal((await w.request("support.js?v=175")).body,"older JS 175");

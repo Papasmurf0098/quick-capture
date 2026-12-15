@@ -11,3 +11,7 @@ Four synthetic regression tests reproduced the gaps before implementation, then 
 ## December 15, 2026 · Cycle 2: Keep older open tabs usable during an offline update
 
 The new worker used to delete all previous caches on activation. Simulated an old client requesting the exact older script URL after a newer worker claims it, plus broken cache access. Keep one previous usable shell (not an empty cache from an interrupted install). Match only this app's approved exact-version asset URLs. Do not use old HTML as the current navigation cache. If cache access fails, try the network for current assets. No personal data is read by this worker. Cache v177; four extra offline-harness tests. Physical iPhone upgrade/eviction still needs testing.
+
+## December 15, 2026 · Cycle 3: Recover unsaved capture text after interruptions
+
+When shared draft storage is newer or temporarily unavailable, keep the exact multiline text in the current tab’s session storage if possible. A reload restores it separately; explicitly saving or discarding it never replaces the other tab’s capture. An explicit Copy draft action appears only on the exceptional path, and selects the original text for manual copy when clipboard access fails. Finishing a normal capture is unchanged. Five focused tests cover reload, isolation after clearing the field, discard, temporary storage recovery and clipboard-denial handling. Tab closure or eviction is not recoverable; save the note or copy it explicitly first.
