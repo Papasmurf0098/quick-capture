@@ -13,3 +13,10 @@ All tap counts refer to named synthetic workflows, not field studies. No app ana
 | Offline shell dependency manifest | v175 | v176, five versioned scripts/styles verified by tests |
 
 For the next audit, measure cold and warm loads, keyboard obscuration, results latency at 2,000 synthetic entries, taps to visible resume cue, number of planning controls, and live cold-offline launch. No load time, WCAG conformance, VoiceOver result, iPhone device behavior or mental effort is claimed here.
+
+## Cycle 2 offline simulation
+
+- Bounded app-shell history: current only → current plus one older valid cache. Entries/drafts are not included.
+- Old exact-version script offline after new activation: no matching handler → cached response on supported local paths.
+- Current script with a cache-read failure and healthy network: rejected → network response.
+- Full two-zone suite: 560 / 560. Offline results are worker simulation, not hardware tests.
