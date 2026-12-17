@@ -22,6 +22,7 @@ function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery
  const ids=new Map(), documentListeners=new Map(), windowListeners=new Map();
  const doc={body:new Node("body"),getElementById:null,createElement:tag=>new Node(tag),hidden:false,activeElement:null,addEventListener(type,fn){documentListeners.set(type,fn)}};
  const get=id=>{
+ if(id.startsWith('capture-line-due-'))return find(ids.get('capture-lines-list'),n=>n.id===id)[0]??null;
  if (id.startsWith('qc-')) {
   const control=[...ids.values()].flatMap(root=>find(root,n=>n.id===id))[0];
   if (control || id==='qc-review-saved') return control??null;

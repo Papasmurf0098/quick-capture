@@ -244,7 +244,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=181">
+<link rel="stylesheet" href="./support.css?v=182">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -273,10 +273,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=181"></script>
-<script src="./routine-qr.js?v=181"></script>
-<script src="./extensions.js?v=181"></script>
-<script src="./support.js?v=181"></script>
+<script src="./planning.js?v=182"></script>
+<script src="./routine-qr.js?v=182"></script>
+<script src="./extensions.js?v=182"></script>
+<script src="./support.js?v=182"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -3772,9 +3772,14 @@ function refreshCaptureLineDates(){
  state.day=today;
  const dates=state.lines.map(text=>explicitCaptureDate(text,today));
  if(dates.every((date,i)=>date===state.dates[i]))return false;
+ const focused=document.activeElement;
+ const focusedDate=lineList.contains(focused)?/^capture-line-due-(\d+)$/.exec(focused?.id||""):null;
+ const sameDate=focusedDate&&dates[Number(focusedDate[1])]===state.dates[Number(focusedDate[1])];
  for(const i of state.chosen)if(dates[i]!==state.dates[i])state.chosen.delete(i);
  state.dates=dates;showCaptureLineChoices(state);
  lineNote.textContent="It’s a new day. Review the updated deadline suggestions before saving.";
+ if(sameDate)document.getElementById(focused.id)?.focus();
+ else if(focusedDate||focused===lineSave)get("capture-lines-heading").focus();
  return true;
 }
 function syncCaptureLines(){
@@ -3807,7 +3812,8 @@ lineToggle.onclick=()=>{
  lineSave.textContent="Save "+lines.length+" items";syncCaptureLines();
  (pendingLines.dates.some(Boolean)?get("capture-lines-heading"):lineSave).focus();
 };
-get("cancel-capture-lines").onclick=()=>{closeCaptureLines();lineToggle.focus()};
+function cancelCaptureLines(){closeCaptureLines();lineToggle.focus()}
+get("cancel-capture-lines").onclick=cancelCaptureLines;
 lineSave.onclick=()=>{
  if(!pendingLines||pendingLines.raw!==captureInput.value||view==="ideas"){closeCaptureLines();return}
  if(refreshCaptureLineDates()){get("capture-lines-heading").focus();return;}
@@ -3833,7 +3839,7 @@ captureToggle.onclick=()=>{
  showCapture(captureForm.hidden);
 };
 captureForm.onkeydown=event=>{
- if(event.key==="Escape"&&!event.isComposing){event.preventDefault();showCapture(false)}
+ if(event.key==="Escape"&&!event.isComposing){event.preventDefault();if(pendingLines)cancelCaptureLines();else showCapture(false)}
 };
 function draftStatus(message="",recoverable=false){
  get("draft-controls").hidden=!captureInput.value;

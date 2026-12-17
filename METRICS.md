@@ -40,3 +40,5 @@ For three selected notes where one was changed, one was removed and one remained
 ## December 17 capture review and recovery
 
 In the focus harness, dated split preview and stale Save went from focusing Save (past date controls) to the preview heading (before date controls). Undated split Save focus and ordinary single-note saves are unchanged. Same-tab draft notices identify closing as distinct from reloading; 2 download notices no longer report completed receipt on click alone. 571 → 576 tests per time zone. These are synthetic checks, not hardware or clinical findings.
+
+Shell v182 synthetic keyboard checks: an unchanged date retains its selected state and focus; a changed date or focused Save returns to the heading. Escape exits the review first, without leaving capture. Added five checks (576 → 581 per timezone). These do not measure iPhone assistive-technology behavior.
