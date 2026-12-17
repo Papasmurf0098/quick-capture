@@ -641,15 +641,45 @@ function createSupport(P) {
     const available=field(grid,"Free minutes","number",15,1440);
     const buffer=field(grid,"Wrap-up minutes","number",2,1440);
     const also=check(body,"Include unplanned tasks",false);
+    const editor=add(body,"div","qc-estimate-editor");
     const results=add(body,"div","qc-results");
+    results.tabIndex=-1;
     results.setAttribute("aria-live","polite");
     const choices=actions(body);
+    function addEstimate(candidates) {
+      if(!fresh())return;
+      editor.replaceChildren();
+      const task=select(editor,"Task to estimate",candidates.map(e=>[e.id,label(e)]),candidates[0].id);
+      task.parentNode.hidden=candidates.length===1;
+      if(candidates.length===1)section(editor,label(candidates[0]));
+      const mins=field(editor,"Estimated minutes","number","",1440);
+      mins.min="1";mins.step="1";
+      const row=actions(editor);
+      main(row,"Save estimate",()=>{
+        if(!fresh())return;
+        const item=candidates.find(e=>e.id===task.value);
+        const value=numeric(mins);
+        if(!P.minutes(value,1))return message("Use whole minutes from 1 to 1,440.",mins);
+        if(!item||!entries.includes(item)||!P.open(item))return message("This task changed. Reopen What fits?");
+        const refresh=refreshFit;
+        refreshFit=null;
+        const saved=save(entries.map(e=>e===item?{...e,estimateMinutes:value}:e),
+          "Estimate saved.",undoDoneId,"Couldn’t save the estimate. Your minutes are still here.",undoAddedStep,undoRepeatId);
+        refreshFit=refresh;
+        if(!saved)return message(get("status").textContent,mins);
+        revision=entries;
+        editor.replaceChildren();show();tick();results.focus();
+        message("Estimate saved. Matches updated.");
+      });
+      button(row,"Cancel estimate",()=>{editor.replaceChildren();show();get("qc-fit-estimate")?.focus();});
+      mins.focus();
+    }
     const clockMatters=()=>mode.value!=="minutes" || entries.some(e=>P.open(e) && e.windowEnd);
     let previousMinute;
     const show=()=>{
       if (!box.open) return;
       const now=new Date();
-      notice.textContent="";
+      if(!editor.childNodes.length)notice.textContent="";
       // The remaining whole-minute count changes immediately after a wall minute.
       previousMinute=Math.floor((+now-1)/60000);
       results.replaceChildren();
@@ -669,7 +699,7 @@ function createSupport(P) {
           "It’s time to get ready or check your departure plan.":"This stop time has passed. Choose a later time.");
         if (numeric(buffer)>=count) return hint(results,"The remaining "+count+" min are reserved for wrapping up.");
       }
-      const items=single?[single]:prioritiesOn(dayKey());
+      const items=single?entries.filter(e=>e.id===single.id&&e.created===single.created):prioritiesOn(dayKey());
       if (also.checked) for (const e of entries) {
         if (P.open(e) && !reviewWaiting(e) && !items.includes(e) && !isPriorityOn(e,dayKey())) items.push(e);
       }
@@ -688,6 +718,8 @@ function createSupport(P) {
         for (const e of urgent) itemButton(body,e,humanDate(e.due));
       });
       hint(results,counts);
+      if(r.unknown.length&&!editor.childNodes.length)
+        button(results,"Add time estimate",()=>{addEstimate(r.unknown);show();},"qc-link","fit-estimate");
       for (const e of r.conflicts) {
         const window=P.opportunity(e);
         const why=window && now<=window.start?"The estimate exceeds the time before closing.":timeText(e);

@@ -39,3 +39,7 @@ The paused note was already visible, but an unpicked task’s home action only o
 ### December 17 · Return to the paused task list
 
 Focus from Paused & parked now offers Back to Paused & parked (also Escape), reopens the list and focuses the original task by stable identity. If the pause was cleared, the paused-work heading replaces the missing row. Closing the reopened list restores its launcher; midnight returns to Today instead. Completion still exits to Today with Undo available. Three reproduced failures, two additional invariants, 591 tests passing per zone.
+
+### December 17 · Estimate without leaving What fits?
+
+An unestimated task was counted but there was no direct input; users had to leave the calculator and re-enter the time window. Add an optional editor scoped to ready, unestimated tasks in the current calculation. Save only the explicit whole-minute estimate and refresh matches in place, preserving all calculator fields, planning choices, and the existing Undo receipt. Invalid input, failed writes, stale tabs and midnight leave typed minutes available without overwriting entries. This applies the existing optional planning/accessible input rationale, not an assertion of clinical benefit. Five regression tests reproduced the gap; 596 passed per zone.
