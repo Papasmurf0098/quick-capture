@@ -115,17 +115,21 @@ function createExtensions(P,ui) {
     const input=field(body,name,"file");
     input.accept=".json,application/json";
     const here=page();
+    let selection=0;
     input.onchange=async()=>{
+      if (page()!==here) return;
+      const chosen=++selection, current=()=>page()===here && selection===chosen;
       const f=input.files?.[0];
       if (!f) return;
-      if (f.size>65536) return message("Choose a JSON file up to 64 KB.");
+      message("");
       try {
+        if (f.size>65536) return message("Choose a JSON file up to 64 KB.");
         const raw=await f.text();
-        if (page()!==here || !fresh()) return;
+        if (!current() || !fresh()) return;
         if (raw.length>65536) throw Error();
         preview(JSON.parse(raw));
-      } catch {if (page()===here) message("Couldn’t read that file. Check the format and version.");}
-      finally {input.value="";}
+      } catch {if (current()) message("Couldn’t read that file. Check the format and version.");}
+      finally {if (selection===chosen) input.value="";}
     };
   }
   const priorities=()=>prioritiesOn(dayKey());
@@ -912,17 +916,29 @@ function createExtensions(P,ui) {
     const selected=refs.length && select(body,"Send a copy of",[["","None"],...refs.map((s,i)=>[String(i),s.slice(0,64)])],"");
     if (selected) {
       const preview=add(body,"p","qc-quote","");
-      selected.onchange=()=>{preview.textContent=refs[selected.value]||"";};
+      selected.onchange=()=>{preview.textContent=refs[selected.value]||"";summarize();};
     }
     hint(body,"No schedule, drafts, timer, confirmation, contact or other records. File copies are readable by anyone with the file. Import from Plan my day → More tools on your other device.");
-    main(actions(body),"Download task file",()=>{
-      if (!fresh() || !entries.includes(e)) return;
-      const id=typeof e.transferId==="string" && /^[0-9a-f]{32}$/.test(e.transferId)?e.transferId:token()+token();
-      if (entries.some(x=>x!==e && x.transferId===id)) return message("This transfer ID already belongs to another entry.");
+    const summary=add(body,"p","qc-hint");
+    summary.id="qc-transfer-fields";summary.setAttribute("role","status");
+    const snapshot=()=>{
       const parts={text:e.text};
       for (const {include,k,v} of picks) if (include.checked) parts[k]=v;
-      if (selected && selected.value!=="") parts.reference=refs[selected.value];
-      const data={type:"quick-capture-task",version:1,id,fields:parts};
+      if (selected && /^\d+$/.test(selected.value) && refs[selected.value]) parts.reference=refs[selected.value];
+      return parts;
+    };
+    function summarize(){
+      const labels=Object.keys(snapshot()).map(k=>k==="text"?"Task text":taskFields[k]);
+      summary.textContent="In this file: "+[...labels,"random transfer ID"].join(", ")+".";
+    }
+    for (const {include} of picks) include.onchange=summarize;
+    summarize();
+    const here=page();
+    main(actions(body),"Download task file",()=>{
+      if (page()!==here || !fresh(true) || !entries.includes(e)) return;
+      const id=typeof e.transferId==="string" && /^[0-9a-f]{32}$/.test(e.transferId)?e.transferId:token()+token();
+      if (entries.some(x=>x!==e && x.transferId===id)) return message("This transfer ID already belongs to another entry.");
+      const data={type:"quick-capture-task",version:1,id,fields:snapshot()};
       const content=JSON.stringify(data,null,2);
       if (!validTransfer(data)||new TextEncoder().encode(content).length>65536) return message("Shorten this file or check the selected fields.");
       // Persist the pairing before sending the file so it can be reconciled on return.

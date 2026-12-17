@@ -604,3 +604,72 @@ test("A first step chosen in deferral review leaves its review date and other pl
   ui.press("Too big");ui.set("Start with","Find the receipt");ui.press("Save first step");
   assert.deepEqual(ui.app.stored(),[{...a,firstStep:"Find the receipt"},b]);
 });
+
+test("Task transfer shows the exact field list, and optional fields can all be left out",async()=>{
+ const ui=run([task({firstStep:"Open sample",workspace:{link:"https://example.test",line:"Start here"},handoffNote:"Sample reference",units:{name:"pages",count:1,total:2}})]);
+ more(ui,"Transfer one task");
+ const summary=ui.get("transfer-fields");
+ assert.equal(summary.getAttribute("role"),"status");
+ assert.equal(summary.textContent,"In this file: Task text, First step, Progress, random transfer ID.");
+ ui.check("Include working link");ui.set("Send a copy of","0");
+ assert.equal(summary.textContent,"In this file: Task text, First step, Working link, Progress, Reference text, random transfer ID.");
+ for(const label of ["Include first step","Include working link","Include progress"]){
+  const box=checks(ui.body,label)[0];box.checked=false;box.onchange?.();
+ }
+ ui.set("Send a copy of","");
+ assert.equal(summary.textContent,"In this file: Task text, random transfer ID.");
+ ui.press("Download task file");
+ const data=JSON.parse(await ui.app.downloads[0].text());
+ assert.deepEqual(data.fields,{text:"Write report"});
+});
+
+test("A paired export refuses to download a task or reference updated elsewhere",()=>{
+ const original=task({transferId:"a".repeat(32),firstStep:"Original cue",handoffNote:"Old synthetic reference"});
+ const shared=store([original]),ui=run([],{sharedStore:shared});
+ more(ui,"Transfer one task");ui.set("Send a copy of","0");
+ shared.set(key,JSON.stringify([{...original,firstStep:"Updated cue",handoffNote:undefined}]));
+ ui.press("Download task file");
+ assert.equal(ui.app.downloads.length,0);
+ assert.equal(ui.app.refreshVisible(),true);
+ assert.match(ui.note(),/load latest entries/i);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("A late read of the first selected task file cannot replace a newer file that is still reading",async()=>{
+ const ui=run([]);utilities(ui,"Import one task");
+ const input=fields(ui.body,"Choose a task file")[0];
+ let slow,latest;
+ input.files=[{size:100,text:()=>new Promise(r=>{slow=r})}];const first=input.onchange();
+ input.files=[{size:100,text:()=>new Promise(r=>{latest=r})}];input.value="new-task.json";const second=input.onchange();
+ slow(JSON.stringify(transferFile({text:"Old first choice"})));await first;
+ assert.equal(input.value,"new-task.json");
+ assert.doesNotMatch(contents(ui.body),/Old first choice|Add to Inbox/);
+ latest(JSON.stringify(transferFile({text:"Newest choice"})));await second;
+ assert.match(contents(ui.body),/Newest choice/);
+ ui.press("Add to Inbox");assert.equal(ui.app.stored()[0].text,"Newest choice");
+});
+
+test("An oversized newer choice clears the file picker and invalidates an older in-flight read",async()=>{
+ const ui=run([]);utilities(ui,"Import one task");
+ const input=fields(ui.body,"Choose a task file")[0];
+ let slow;
+ input.files=[{size:100,text:()=>new Promise(r=>{slow=r})}];const first=input.onchange();
+ input.files=[{size:65537,text:async()=>{throw Error("Must not read large file")}}];input.value="large.json";await input.onchange();
+ assert.equal(input.value,"");
+ slow(JSON.stringify(transferFile({text:"Never preview this"})));await first;
+ assert.match(ui.note(),/64 KB/);
+ assert.doesNotMatch(contents(ui.body),/Never preview this|Add to Inbox/);
+ assert.deepEqual(ui.app.stored(),[]);
+});
+
+test("Leaving task-import review before the file finishes cannot reopen it",async()=>{
+ const ui=run([]);utilities(ui,"Import one task");
+ const input=fields(ui.body,"Choose a task file")[0];
+ let finish;
+ input.files=[{size:100,text:()=>new Promise(r=>{finish=r})}];
+ const read=input.onchange();
+ ui.click("back");
+ finish(JSON.stringify(transferFile({text:"No longer requested"})));await read;
+ assert.doesNotMatch(contents(ui.body),/No longer requested|Add to Inbox/);
+ assert.deepEqual(ui.app.stored(),[]);
+});

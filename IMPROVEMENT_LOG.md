@@ -97,3 +97,10 @@ A full Today plan previously rejected Add to Today from the original Inbox and S
 - Regression tests cover tab conflicts, renamed/moved/completed/replaced entries, manual retry, independent plan caps, draft priority and stale callback invalidation. No new stored fields, layout panels or tap in uncontended capture. Focus goes to Load latest on conflict and then the restored Open saved item unless a draft or filing resume takes precedence.
 
 Both full suites passed: 674 tests in America/New_York and UTC, including six new handoff tests. Independent patch review found no blocker.
+
+### December 17 • selected task-file preflight (v198)
+- Reconstructed v197 and verified 674 tests in both zones. The one-task transfer already filtered data, but had no final selected-field summary; a previously paired task could still export old task/reference text after another tab edited it. Concurrent file reads could open the older selection or clear the newer input.
+- Transfer one task now lists the exact fields that the download will contain, updates the list on each choice, and blocks stale snapshots before any download. The file reader ignores superseded results and resets the currently active file picker after an oversized file; leaving the review cancels pending previews.
+- v1 file schema, default selections, manual transfer, independently kept local priorities/deadlines, offline assets and backup format are unchanged.
+
+Both complete suites passed: 679 tests per zone, with five new transfer regressions. Independent patch review found no blocker.
