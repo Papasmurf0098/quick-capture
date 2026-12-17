@@ -62,3 +62,5 @@ v185 synthetic What fits? case: 20 free and 5 wrap-up minutes remain unchanged a
 - v191 synthetic Short-term list (1,000 matches): 1,000 initial cards before, 30 after; a specific out-of-window item can add one. Synthetic 100-overdue case still shows the due-today and upcoming group within the same initial 30 cards. DOM counts, not a device speed benchmark.
 
 - v192, synthetic deferral review: from any of its existing three tools, one Back returns to the same review; none had a direct Back to that review before. Four regression tests cover context, return navigation, stale snapshots, and explicitly saving a first step. No device timing, VoiceOver, or iPhone claim.
+
+- v193: one action from a visible goal card to Focus on an existing linked task, even when all three Today priorities are in use. No direct route before. Synthetic DOM verifies one action back to the same launcher; not a timed session or physical iPhone result.

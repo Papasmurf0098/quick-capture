@@ -253,7 +253,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=192">
+<link rel="stylesheet" href="./support.css?v=193">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -285,10 +285,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=192"></script>
-<script src="./routine-qr.js?v=192"></script>
-<script src="./extensions.js?v=192"></script>
-<script src="./support.js?v=192"></script>
+<script src="./planning.js?v=193"></script>
+<script src="./routine-qr.js?v=193"></script>
+<script src="./extensions.js?v=193"></script>
+<script src="./support.js?v=193"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -1804,8 +1804,13 @@ function weeklyReview(today){
 }
 let focusedTask=null;
 function isCurrentTemporaryFocus(e,today){
- return focusedTask?.day===today && focusedTask.id===e.id && Planning.open(e) &&
-  (focusedTask.detour===e.created || focusedTask.paused===e.created);
+ if(focusedTask?.day!==today||focusedTask.id!==e.id||!Planning.open(e))return false;
+ const source=focusedTask.goalSource;
+ if(source){
+  const goal=entries.find(g=>g.id===source.id&&g.created===source.created&&g.bucket==="long"&&!g.done&&!g.hideGoalPreview);
+  return focusedTask.goalStep===e.created&&Boolean(goal?.nextStep&&linkedStep(goal)===e);
+ }
+ return focusedTask.detour===e.created||focusedTask.paused===e.created;
 }
 function renderFocusedTask(root,e,today){
  const panel=make("section");panel.id="focus-task-panel";panel.setAttribute("aria-labelledby","focus-task-heading");
@@ -1813,18 +1818,21 @@ function renderFocusedTask(root,e,today){
  const pausedList=focusedTask?.pausedList;
  const back=make("button",pausedList?"Back to Paused & parked":"Back to Today");back.type="button";
  const goBack=()=>{
-  const jump=focusedTask?.returnTo;
+  const jump=focusedTask?.returnTo, fromGoal=focusedTask?.goalStep===e.created;
   focusedTask=null;render();
   if(pausedList&&dayKey()===today){support.returnToPaused(pausedList);return}
   if(pausedList)announce("It’s a new day. Your task is still saved.");
-  (get("focus-today-"+e.id)??(jump?get(jump):null)??get("today-priorities-heading")??get("heading")).focus();
+  const goalReturn=fromGoal && dayKey()===today ? (get(jump)??get("today-goals-heading")) : null;
+  const reveal=goalReturn?.closest?.("details:not([open])");
+  if(reveal)reveal.open=true;
+  (goalReturn??get("focus-today-"+e.id)??(jump?get(jump):null)??get("today-priorities-heading")??get("heading")).focus();
  };
  back.onclick=goBack;
  panel.onkeydown=event=>{if(event.key==="Escape"){event.preventDefault();goBack()}};
  const card=make("article");card.className="entry";
  const note=make("p",e.text);note.className="focus-note";
  card.append(note);appendStartCue(card,e);appendFirstStep(card,e);appendEstimate(card,e);
- if(focusedTask?.paused===e.created&&!isPriorityOn(e,today)){
+ if((focusedTask?.paused===e.created||focusedTask?.goalStep===e.created)&&!isPriorityOn(e,today)){
   const state=make("p","This task is not a Today priority.");state.className="quiet";card.append(state);
  }
  if(realDate(e.due)){
@@ -1851,6 +1859,20 @@ function todayFocusButton(e,today){
   support?.remember(e);focusedTask={id:e.id,day:today};render();(get("focus-task-heading")??get("heading")).focus();
  };
  return button;
+}
+function focusGoalStepButton(goal,step,today){
+ const resume=Boolean(Planning.checkpoint(step));
+ const open=make("button",resume?"Resume next step":"Focus on next step");
+ open.type="button";open.className="focus-task-button";open.id="focus-goal-step-"+goal.id;
+ open.setAttribute("aria-label",(resume?"Resume next step for ":"Focus on next step for ")+goal.text+": "+linkedStepTitle(step));
+ open.onclick=()=>{
+  if(view!=="today" || focusedTask || open.isConnected===false || !confirmToday(today,"today-goals-heading"))return;
+  if(!entries.includes(goal)||goal.done||goal.hideGoalPreview||linkedStep(goal)!==step||!Planning.open(step))return;
+  support?.remember(step);
+  focusedTask={id:step.id,day:today,goalStep:step.created,goalSource:{id:goal.id,created:goal.created},returnTo:open.id};
+  render();(get("focus-task-heading")??get("heading")).focus();
+ };
+ return open;
 }
 function latestFinishedGoalStep(today){
  const step=entries.find(e=>e.id===undoDoneId&&e.done&&e.completedOn===today&&e.goalId);
@@ -2124,6 +2146,9 @@ function todayView(root){
    }
   }
   if(kind==="goal"){
+   if(step&&Planning.open(step)&&goalTask(step,e)){
+    const focus=focusGoalStepButton(e,step,today);actions.append(focus);essential.push(focus);
+   }
    const needsStep=!e.nextStep||step?.done||e.nextStepTaskId&&!step;
    const edit=make("button",needsStep?"Choose next step":"Edit goal");edit.type="button";
    edit.onclick=()=>{
@@ -3598,7 +3623,7 @@ function renderLists(openNoteId){
  for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"||support?.quiet()?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key&&(key!=="inbox"||!reviewWaiting(e,renderDay))).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}if(key==="done"){doneLimit=DONE_BATCH;doneTarget=null}if(key==="short"){shortWindowFilter=null;shortWindowTarget=null;shortWindowLastAction=null}weeklyReturn=null;dateReturn=null;searchReturnId=null;goalReferenceReturn=null;focusedTask=null;goalOverviewOpen=false;goalOverviewSelected=null;view=key;render();get("heading").focus()};get("views").append(b)}
  if(view==="today"){
   const today=dayKey();
-  const task=focusedTask?.day===today?entries.find(e=>e.id===focusedTask.id&&(isPriorityOn(e,today)||isCurrentTemporaryFocus(e,today))):null;
+  const task=focusedTask?.day===today?entries.find(e=>e.id===focusedTask.id&&((!focusedTask.goalSource&&isPriorityOn(e,today))||isCurrentTemporaryFocus(e,today))):null;
   if(task){renderFocusedTask(get("entries"),task,today);return}
   focusedTask=null;support?.home(today);todayView(get("entries"));return;
  }

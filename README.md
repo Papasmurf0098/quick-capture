@@ -274,3 +274,5 @@ Backup preview shows where new entries will go and separates copies already on t
 Done shows the first 30 items in completion-date order. **Show more** reveals older items without changing any history. Search still opens a particular completion directly, even if it’s outside the visible window.
 
 Long Short-term task lists open in batches. **With a deadline** shows overdue, due-today and upcoming items in the first batch when those groups exist. **Show more** reveals more matches without changing the filter. The Important dates agenda is unchanged.
+
+On a visible **Today → Long-term goals** card, **Focus on next step** (or **Resume next step** for paused work) opens the existing linked task in the one-task view. It does not add it to your plan or start a timer. **Back to Today** returns to the goal card. Text-only next steps still use the existing planning tools.
