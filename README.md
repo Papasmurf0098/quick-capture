@@ -280,3 +280,5 @@ On a visible **Today → Long-term goals** card, **Focus on next step** (or **Re
 From a goal’s **Open linked tasks** list, open a task and use **Back to goal** to return to that spot. If you completed the task, Back opens the goal’s **Completed steps** instead. Opening and returning never changes either item or any priority.
 
 When Today is full, **Swap into Today** also appears on unpicked tasks in Inbox and Short-term. You choose the exact slot, confirm, and can undo in the same list or in Today. Dates, tomorrow’s plan, and the task itself stay saved.
+
+If another tab changes an entry while its just-saved shortcut is visible, use **Load latest entries**. The shortcut returns if the same item is still saved, and no previous planning choice is applied automatically.

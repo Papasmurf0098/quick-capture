@@ -1323,5 +1323,5 @@ function createSupport(P) {
       button(panel,"Weekly experiment",experiment,"qc-link","week");
       button(panel,"Review deferrals",extra.setbacks,"qc-link");
     },
-    saved:(host,e)=>button(host,"Review this note",()=>review(e),"qc-link","review-saved")};
+    saved:(host,resolve)=>button(host,"Review this note",()=>{const saved=resolve();if(saved)review(saved)},"qc-link","review-saved")};
 }

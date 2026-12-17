@@ -70,3 +70,8 @@ v185 synthetic What fits? case: 20 free and 5 wrap-up minutes remain unchanged a
 - v195 synthetic re-entry: due-today action visible in the first preview with old overdue items present; previously needed All dates. From a recent paused item, one action opens its Focus cue and one Back returns to the review. No measured timing or physical iPhone/VoiceOver results.
 
 - v196: one task-card entry point, one replacement choice and one confirmation, with zero list changes and one write for a successful swap; Undo uses one write. Before, a full Today rejected Add to Today from those lists, requiring a detour. Synthetic workflow only.
+
+### v197 saved capture handoff (synthetic DOM)
+- Ordinary single capture: one Save tap before and after; opening the receipt still takes one tap. No new persisted fields.
+- Renamed/moved source with another tab editing: stale Open previously landed on the stale Inbox card; after repair three explicit taps (Open → Load latest → Open) land on the current card. A rejected priority save previously lost the saved-item shortcut after Load latest; it now survives and remains unplanned until another explicit choice.
+- This measures simulated interactions and saved-state invariants, not on-device latency, VoiceOver output or clinical outcomes.
