@@ -44,3 +44,5 @@ In the focus harness, dated split preview and stale Save went from focusing Save
 Shell v182 synthetic keyboard checks: an unchanged date retains its selected state and focus; a changed date or focused Save returns to the heading. Escape exits the review first, without leaving capture. Added five checks (576 → 581 per timezone). These do not measure iPhone assistive-technology behavior.
 
 Shell v183 synthetic resumed-work route: previously one home tap opened the list, with no direct Focus path for an unpicked pause; now one explicit tap opens Focus with the saved note and zero entry or plan writes. Priority cards use the existing Focus slot rather than adding another control. The paused home card gains one distinct choice (Open task versus Resume in Focus). 581 → 586 tests per zone. No observed user behavior is inferred.
+
+v184 synthetic round trip: returning from the 13th item in a 15-item pause list previously reached Today outside the list. Now it takes one action to reopen the list with focus on the same item. Five added checks (586 → 591 per zone); physical scrolling on iPhone/VoiceOver not measured.

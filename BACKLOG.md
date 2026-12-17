@@ -32,3 +32,5 @@ December 17 checkpoint: completed keyboard entry to dated split review, stale-Sa
 December 17 follow-up: addressed midnight focus continuity when a date or Save is selected, plus Escape's exit order. Keep installed iPhone testing open. Next distinct workflow to investigate: use a synthetic interrupted task to check whether the return cue is visible without reopening its tools, especially with Today compact mode.
 
 December 17 resumption cycle: the pause cue was already visible, so keep it; added direct Focus for an older paused task without adding it to Today. Next investigate return-to-origin when following a paused task from a long list and test actual iOS behavior. Avoid building another pause list.
+
+December 17 paused-list follow-up: added exact item/heading return in v184; close, midnight, completion and Undo checked. Hardware focus behavior remains open. Move on to a distinct workflow, starting by reproducing any missing estimate explanation in What fits.
