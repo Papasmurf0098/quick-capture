@@ -43,3 +43,8 @@ Focus from Paused & parked now offers Back to Paused & parked (also Escape), reo
 ### December 17 · Estimate without leaving What fits?
 
 An unestimated task was counted but there was no direct input; users had to leave the calculator and re-enter the time window. Add an optional editor scoped to ready, unestimated tasks in the current calculation. Save only the explicit whole-minute estimate and refresh matches in place, preserving all calculator fields, planning choices, and the existing Undo receipt. Invalid input, failed writes, stale tabs and midnight leave typed minutes available without overwriting entries. This applies the existing optional planning/accessible input rationale, not an assertion of clinical benefit. Five regression tests reproduced the gap; 596 passed per zone.
+
+### 2026-12-17 • Preserve planning context in What fits? (v186)
+- Reproduced Back resetting free time, buffer, clock mode and inclusion, and a preview silently replacing the unsaved estimate editor.
+- The combinations and deadline-conflict previews now return to the same inputs and launcher; if the launcher no longer applies, focus returns to Time available. Remaining time is recalculated, a disappeared departure is never replaced by a different event, and transition minutes survive repeat visits until the sheet closes. Preview navigation asks the user to save/cancel an open estimate first.
+- Preview state lives only in the open sheet; no new storage keys, changed priorities, or backup schema changes. No physical iPhone or VoiceOver verification in this cycle.

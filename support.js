@@ -626,7 +626,7 @@ function createSupport(P) {
     }
   }
 
-  function fit(single) {
+  function fit(single,returned) {
     sheet("What fits?","Choose a window. Tasks stay in your chosen order.",single?()=>stuck(single):hub);
     const plans=P.departures(entries,new Date(),e=>shownDate(e));
     const mode=select(body,"Time available",[
@@ -646,13 +646,34 @@ function createSupport(P) {
     results.tabIndex=-1;
     results.setAttribute("aria-live","polite");
     const choices=actions(body);
+    let combinationButton, conflictingButton, estimateInput;
+    const transition=returned?.transition??"3";
+    let missingEvent=false;
+    if (returned) {
+      const eventIndex=returned.event?plans.findIndex(({event})=>
+        event.id===returned.event.id && event.created===returned.event.created):-1;
+      missingEvent=!!returned.event && eventIndex===-1;
+      mode.value=returned.event && eventIndex!==-1?"event-"+eventIndex:
+        returned.mode==="minutes"?"minutes":"until";
+      day.value=returned.day;time.value=returned.time;
+      available.value=returned.available;buffer.value=returned.buffer;also.checked=returned.also;
+    }
+    function preview(which,open) {
+      if (!fresh()) return;
+      const draft=editor.childNodes.length;
+      if (draft) return message("Save or cancel your estimate before switching views.",estimateInput);
+      const event=plans.find((_,i)=>mode.value==="event-"+i)?.event;
+      const state={which,event,mode:mode.value,day:day.value,time:time.value,
+        available:available.value,buffer:buffer.value,also:also.checked,transition};
+      open(gap=>fit(single,{...state,transition:gap??state.transition}));
+    }
     function addEstimate(candidates) {
       if(!fresh())return;
       editor.replaceChildren();
       const task=select(editor,"Task to estimate",candidates.map(e=>[e.id,label(e)]),candidates[0].id);
       task.parentNode.hidden=candidates.length===1;
       if(candidates.length===1)section(editor,label(candidates[0]));
-      const mins=field(editor,"Estimated minutes","number","",1440);
+      const mins=estimateInput=field(editor,"Estimated minutes","number","",1440);
       mins.min="1";mins.step="1";
       const row=actions(editor);
       main(row,"Save estimate",()=>{
@@ -679,6 +700,7 @@ function createSupport(P) {
     const show=()=>{
       if (!box.open) return;
       const now=new Date();
+      combinationButton=conflictingButton=null;
       if(!editor.childNodes.length)notice.textContent="";
       // The remaining whole-minute count changes immediately after a wall minute.
       previousMinute=Math.floor((+now-1)/60000);
@@ -708,15 +730,15 @@ function createSupport(P) {
       callout(results,available.value+" min free − "+buffer.value+" min to finish = "+r.room+" usable minutes");
       if (!single && prioritiesOn(dayKey()).length) {
         const until=manual?null:plan?.times.prepare||P.local(day.value,time.value);
-        menu(results,"Can all three fit?","Check Today together, including time between tasks",
-          ()=>extra.together(numeric(available),numeric(buffer),until));
+        combinationButton=menu(results,"Can all three fit?","Check Today together, including time between tasks",
+          ()=>preview("combination",back=>extra.together(numeric(available),numeric(buffer),until,back,transition)));
       }
       const counts=r.unknown.length+" unestimated · "+r.tooLong.length+" too long · "+r.held.length+" waiting or blocked";
       const urgent=entries.filter(e=>P.open(e) && e.due && e.due<=dayKey() && !r.fits.includes(e));
-      if (urgent.length) menu(results,"Due or overdue outside these matches · "+urgent.length,"Review before choosing",()=>{
-        sheet("Deadline conflicts","These tasks are still due.",()=>fit(single));
+      if (urgent.length) conflictingButton=menu(results,"Due or overdue outside these matches · "+urgent.length,"Review before choosing",()=>preview("conflicts",back=>{
+        sheet("Deadline conflicts","These tasks are still due.",back);
         for (const e of urgent) itemButton(body,e,humanDate(e.due));
-      });
+      }));
       hint(results,counts);
       if(r.unknown.length&&!editor.childNodes.length)
         button(results,"Add time estimate",()=>{addEstimate(r.unknown);show();},"qc-link","fit-estimate");
@@ -760,8 +782,12 @@ function createSupport(P) {
       }
       if (previousMinute!==Math.floor((Date.now()-1)/60000) && clockMatters()) show();
     };
-    show();
+    if (!returned || fresh()) show();
     tick();
+    if (returned) {
+      if(missingEvent && openedDay===dayKey() && revision===entries) message("That departure has passed. Choose another window.");
+      ((returned.which==="combination"?combinationButton:conflictingButton)||mode).focus();
+    }
   }
   const numeric = input => input.value===""?NaN:Number(input.value);
   function opportunity(e) {
