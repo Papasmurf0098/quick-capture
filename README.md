@@ -288,3 +288,5 @@ In **Today → Plan & review → Weekly review**, today's and near-term dates ap
 **Back to results** keeps your search and filters. If an edited match moves below the visible results, it appears once under **Previously opened match** until you change the search or reveal its ranked position. If the item no longer matches, the nearest result is focused.
 
 **Waiting & follow-ups** separates **Check now** from **Later**. When you save or resolve a check-in from that list, Quick Capture brings you back to it, so you can review another without reopening the menu. Check-in dates never move task deadlines.
+
+If a deployment is still reaching GitHub Pages, a previously installed copy can keep opening the last verified release until the new offline files are ready. This does not change saved entries or replace the need for backups.
