@@ -92,6 +92,10 @@
 .idea-action-links ul{list-style:none;padding:0;margin:0}
 .idea-action-links button{text-align:left}
 #today-density-toggle{min-height:44px;max-width:100%;margin:0 0 6px}
+#today-jump{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+#today-jump button{min-height:44px;max-width:100%;min-width:0;padding:6px 11px;font-size:.875rem;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+#today-goals-heading,#today-deadlines-heading{scroll-margin-block-start:max(8px,env(safe-area-inset-top))}
+#today-jump button:focus-visible,#today-goals-heading:focus-visible,#today-deadlines-heading:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .today-section .today-compact-card{padding:8px 9px}
 .today-section .today-compact-card p{overflow-wrap:anywhere}
 .today-section .today-compact-options{margin:0}
@@ -244,7 +248,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=186">
+<link rel="stylesheet" href="./support.css?v=187">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -273,10 +277,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=186"></script>
-<script src="./routine-qr.js?v=186"></script>
-<script src="./extensions.js?v=186"></script>
-<script src="./support.js?v=186"></script>
+<script src="./planning.js?v=187"></script>
+<script src="./routine-qr.js?v=187"></script>
+<script src="./extensions.js?v=187"></script>
+<script src="./support.js?v=187"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -2163,6 +2167,32 @@ function todayView(root){
   if(!list.length){const p=make("p",fallback);p.className="empty";target.append(p);return}
   for(const e of list)target.append(row(e,kind));
  }
+ const dated=active.filter(e=>e.due).map(e=>e.kind==="date"&&e.repeatYearly?{...e,due:shownDate(e,today)}:e).sort((a,b)=>a.due.localeCompare(b.due)||a.created-b.created);
+ const tasks=dated.filter(e=>e.kind!=="date"),dates=dated.filter(e=>e.kind==="date");
+ const dueToday=tasks.filter(e=>e.due===today),eventsToday=dates.filter(e=>e.due===today);
+ const overdue=tasks.filter(e=>e.due<today),goals=active.filter(e=>e.bucket==="long");
+ const previews=goals.filter(e=>e.hideGoalPreview!==true);
+ const morning=make("div");morning.id="today-jump";morning.setAttribute("role","group");morning.setAttribute("aria-label","Jump within Today");
+ function jump(key,label,target){
+  const button=make("button",label);button.type="button";button.id="today-jump-"+key;
+  button.setAttribute("aria-label",label+". Jump to "+(key==="dates"?"deadlines and dates":"long-term goals"));
+  button.onclick=()=>{
+   const heading=target();
+   if(!confirmToday(today,heading.id))return;
+   heading.focus({preventScroll:true});
+   heading.scrollIntoView?.({block:"start",behavior:"instant"});
+  };
+  morning.append(button);
+ }
+ if(!support?.quiet()){
+  const dateCounts=[
+   dueToday.length&&dueToday.length+" due today",overdue.length&&overdue.length+" overdue",
+   eventsToday.length&&eventsToday.length+(eventsToday.length===1?" date today":" dates today")
+  ].filter(Boolean);
+  if(dateCounts.length)jump("dates",dateCounts.join(" · "),()=>dueHeading);
+  if(previews.length)jump("goals",previews.length+(previews.length===1?" goal":" goals"),()=>goalHeading);
+  if(morning.childNodes.length)root.append(morning);
+ }
  const prioritySection=section("My priorities · "+priorities.length+"/"+MAX_PRIORITIES);
  const priorityHeading=prioritySection.childNodes[0];priorityHeading.id="today-priorities-heading";priorityHeading.tabIndex=-1;
  if(active.length&&!support?.quiet())prioritySection.append(density);
@@ -2223,8 +2253,6 @@ function todayView(root){
   reviewFiledButton=open;syncFiledReviewButton();prioritySection.append(receipt,open);
  }
  const undated=undatedPicker(today);if(undated)prioritySection.append(undated);
- const dated=active.filter(e=>e.due).map(e=>e.kind==="date"&&e.repeatYearly?{...e,due:shownDate(e,today)}:e).sort((a,b)=>a.due.localeCompare(b.due)||a.created-b.created);
- const tasks=dated.filter(e=>e.kind!=="date"),dates=dated.filter(e=>e.kind==="date");
  const boundary=new Date();boundary.setDate(boundary.getDate()+7);const week=dayKey(boundary);
  const dueSection=section("Deadlines & dates");
  const dueHeading=dueSection.childNodes[0];dueHeading.id="today-deadlines-heading";dueHeading.tabIndex=-1;
@@ -2237,9 +2265,8 @@ function todayView(root){
   for(const e of list)group.append(row(e,e.kind==="date"?"date":"deadline",target!==dueSection));
   target.append(group);return group;
  }
- deadlineGroup("Happening today",dates.filter(e=>e.due===today));
- deadlineGroup("Due today",tasks.filter(e=>e.due===today));
- const overdue=tasks.filter(e=>e.due<today);
+ deadlineGroup("Happening today",eventsToday);
+ deadlineGroup("Due today",dueToday);
  const overdueReview=overdueReviewPanel(today,overdue);if(overdueReview)dueSection.append(overdueReview);
  const foldedOverdue=overdue.length>5?overdue.slice(3):[];
  const overdueGroup=deadlineGroup("Overdue",foldedOverdue.length?overdue.slice(0,3):overdue);
@@ -2312,8 +2339,8 @@ function todayView(root){
   allDates.onclick=()=>{searchReturnId=null;view="short";shortFilter="event";render();(get("short-filter")??get("heading")).focus()};
   dayActions.append(dateForm(),allDates);dueSection.append(dayActions);
  }else dueSection.append(dateForm());
- const goals=active.filter(e=>e.bucket==="long");
- const previews=goals.filter(e=>e.hideGoalPreview!==true),goalsSection=section("Long-term goals");
+ const goalsSection=section("Long-term goals");
+ const goalHeading=goalsSection.childNodes[0];goalHeading.id="today-goals-heading";goalHeading.tabIndex=-1;
  const first=previews.findIndex(goal=>goal.showGoalFirst===true);
  if(first>0)previews.unshift(...previews.splice(first,1));
  const overflowGoals=previews.length>4?previews.slice(3):[];

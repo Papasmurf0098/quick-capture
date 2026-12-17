@@ -50,3 +50,5 @@ v184 synthetic round trip: returning from the 13th item in a 15-item pause list 
 v185 synthetic What fits? case: 20 free and 5 wrap-up minutes remain unchanged after assigning a 12-minute estimate. Previously the calculator had no direct estimate path; now the editor saves one existing field and recalculates in the same view, with zero time-window re-entry. 591 → 596 automated tests per zone. No hardware timing or cognitive-outcome claim.
 
 - v186 synthetic manual-window round trip (38 free, 6 wrap-up, include unplanned): 3 values to re-enter before, 0 after. A second visit to combinations preserves the previously entered transition minutes. Node DOM checks model keyboard focus and elapsed clock time; they are not real-device measurements.
+
+- v187 morning navigation: 0 context-specific shortcut controls before; 1 tap to an original date or goal section after, when applicable. Node DOM checks verify focus, calendar-day counts and preservation of task/plan data. Empty and Quiet Today add 0 controls. Not a real-world timing result.

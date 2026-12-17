@@ -48,3 +48,8 @@ An unestimated task was counted but there was no direct input; users had to leav
 - Reproduced Back resetting free time, buffer, clock mode and inclusion, and a preview silently replacing the unsaved estimate editor.
 - The combinations and deadline-conflict previews now return to the same inputs and launcher; if the launcher no longer applies, focus returns to Time available. Remaining time is recalculated, a disappeared departure is never replaced by a different event, and transition minutes survive repeat visits until the sheet closes. Preview navigation asks the user to save/cancel an open estimate first.
 - Preview state lives only in the open sheet; no new storage keys, changed priorities, or backup schema changes. No physical iPhone or VoiceOver verification in this cycle.
+
+### 2026-12-17 • Morning overview shortcuts (v187)
+- In a rushed morning with open Inbox review or full priorities, reaching urgent dates and goals required scrolling past task cards. A compact, conditional Today group now shows current-day/deadline counts and the number of visible goal previews, before the cards.
+- The two targets jump and focus the existing sections; no new panel, notifications, plan or data changes. Current and overdue task counts are separate from important dates. Quiet view keeps its original uncluttered behavior, and a clear morning gets no new controls.
+- Compared with the old scroll-only route, these destinations are one tap from the new strip. This is a deterministic navigation check, not an observed speed or accessibility benefit. WCAG target sizing and visible focus informed the controls; no claim of conformance or real-device validation.
