@@ -123,18 +123,19 @@ function createSupport(P) {
     body.scrollTop=0;
     title.focus({preventScroll:true});
   }
+  function diskFresh() {
+    try {
+      if (localStorage.getItem(KEY)!==loadedRaw) {
+        showRefresh(true);
+        return message("The list changed in another window. Close this review and load latest entries.");
+      }
+    } catch { return message("Couldn’t check the saved list. Close this review and check device storage."); }
+    return true;
+  }
   function fresh(checkDisk=false) {
     if (!box.open || revision!==entries || openedDay!==dayKey())
       return message("The day or list changed. Copy any edits, then reopen this tool.");
-    if (checkDisk) {
-      try {
-        if (localStorage.getItem(KEY)!==loadedRaw) {
-          showRefresh(true);
-          return message("The list changed in another window. Close this review and load latest entries.");
-        }
-      } catch { return message("Couldn’t check the saved list. Close this review and check device storage."); }
-    }
-    return true;
+    return !checkDisk||diskFresh();
   }
   function commit(next,msg,after,retainUndo=false) {
     if (!fresh()) return false;
@@ -169,7 +170,7 @@ function createSupport(P) {
       if (box.open) return message("This pause changed. Reopen the task to continue.");
       render();get("heading").focus();return;
     }
-    const pausedList=fromList?{id:current.id,created:current.created,launcher:origin?.id}:null;
+    const pausedList=fromList?{id:current.id,created:current.created,launcher:origin?.id,source:fromList==="restart"?"restart":"paused"}:null;
     if (box.open) close(false);
     view="today";
     focusedTask={id:current.id,day:dayKey(),paused:current.created,returnTo,pausedList};
@@ -314,21 +315,42 @@ function createSupport(P) {
     for (const [event] of upcoming) menu(root,label(event),"Preparation starts today or earlier · View departure",()=>departure(event));
     showDrafts(root);
   }
-  function restart() {
+  function restart(place) {
     sheet("Fresh start","Pick one thing. Everything else stays where you left it.",hub);
-    const dates=entries.filter(e=>!e.done && e.bucket!=="ideas" && e.due && shownDate(e)<=dayKey() && (e.kind!=="date" || shownDate(e)===dayKey()))
-      .sort((a,b)=>shownDate(a).localeCompare(shownDate(b)));
-    section(body,"Due or overdue · "+dates.length);
-    if (dates.length) itemButton(body,dates[0],humanDate(shownDate(dates[0])));
-    else hint(body,"No deadlines or events due right now.");
-    const recent=P.paused(entries)[0] || prioritiesOn(dayKey())[0];
-    if (recent && recent!==dates[0]) {
+    const today=dayKey();
+    const dates=entries.filter(e=>!e.done && e.bucket!=="ideas" && realDate(e.due))
+      .map(e=>({e,day:shownDate(e,today)}))
+      .filter(({e,day})=>day<=today && (e.kind!=="date" || day===today))
+      .sort((a,b)=>Number(b.day===today)-Number(a.day===today)||a.day.localeCompare(b.day));
+    const when=section(body,"Due or overdue · "+dates.length);when.tabIndex=-1;
+    const due=dates[0];
+    const go=action=>()=>{
+      if(dayKey()!==today)return restart(place);
+      if(diskFresh())action();
+    };
+    if(due){
+      const caption=due.day===today?(due.e.kind==="date"?"Today · Important date":"Due today"):"Overdue · "+humanDate(due.day);
+      menu(body,label(due.e),[caption,firstStepText(due.e)].filter(Boolean).join(" · "),
+        go(()=>{if(entries.includes(due.e))openItem(due.e);else restart(place);}));
+    }else hint(body,"No deadlines or events due right now.");
+    const last=pref("remember")&&remembered?find(remembered):null;
+    const recent=P.paused(entries)[0] || prioritiesOn(today)[0] || (P.open(last)?last:null);
+    const saved=P.open(recent)?P.checkpoint(recent):null;
+    let resumeRow;
+    if(recent && (recent!==due?.e || saved)){
       section(body,"Pick up here");
-      itemButton(body,recent,P.checkpoint(recent)?.note||firstStepText(recent));
+      resumeRow=menu(body,label(recent),[saved?"Resume in Focus":null,saved?.note||firstStepText(recent)].filter(Boolean).join(" · "),
+        go(()=>{if(!entries.includes(recent))return restart(place);
+          if(saved&&P.open(recent))resumePaused(recent,"qc-plan","restart");else openItem(recent);
+        }));
     }
     const row=actions(body);
     button(row,"All dates",()=>{close(false);focusedTask=null;view="today";render();get("today-deadlines-heading")?.focus();});
-    button(row,"Find something short",fit);
+    button(row,"Find something short",()=>fit(undefined,undefined,()=>restart()));
+    if(place?.id){
+      origin=(place.launcher&&get(place.launcher))||get("qc-plan");
+      (recent?.id===place.id&&recent.created===place.created&&resumeRow?resumeRow:when).focus();
+    }
   }
 
   // Focus actions keep the main capture draft completely independent.
@@ -1295,7 +1317,7 @@ function createSupport(P) {
     message,close,fresh,commit,patch,openItem,itemButton,read,write,find,label,fmt,clockOf,numeric,hub,tools,
     fit,reminder,copy,stuck,tiny,waitEditor,opportunity,departure,taskMenu,
     refresh:fn=>{refreshFit=fn;tick();},timer:()=>localTimer,page:()=>currentPage});
-  return {beforeRender,afterRender,home,focus,returnToPaused:returns,cardTools,quiet,remember,saveCompact,compact:()=>pref("compact"),
+  return {beforeRender,afterRender,home,focus,returnToPaused:returns,returnToFreshStart:restart,cardTools,quiet,remember,saveCompact,compact:()=>pref("compact"),
     tomorrow,exported,previewImport,setup,tick,searchLocations:extra.searchLocations,completionNote:extra.completionNote,deferred:extra.deferred,
     weekly:panel=>{
       button(panel,"Weekly experiment",experiment,"qc-link","week");

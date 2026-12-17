@@ -66,3 +66,5 @@ v185 synthetic What fits? case: 20 free and 5 wrap-up minutes remain unchanged a
 - v193: one action from a visible goal card to Focus on an existing linked task, even when all three Today priorities are in use. No direct route before. Synthetic DOM verifies one action back to the same launcher; not a timed session or physical iPhone result.
 
 - v194: one Back action returns from a linked Inbox or Short-term task to the originating goal and restores focus; before, no direct origin return existed. Synthetic suite also checks filtered overview, completion/Undo, missing identity, and bounded mounting (31 of 101 when the exact linked task is outside the first batch).
+
+- v195 synthetic re-entry: due-today action visible in the first preview with old overdue items present; previously needed All dates. From a recent paused item, one action opens its Focus cue and one Back returns to the review. No measured timing or physical iPhone/VoiceOver results.
