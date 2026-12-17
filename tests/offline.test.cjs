@@ -4,11 +4,19 @@ const fs=require("node:fs"), vm=require("node:vm");
 const script=fs.readFileSync(require("node:path").join(__dirname,"..","sw.js"),"utf8");
 const base="https://example.test/quick-capture/";
 const saved={status:200,body:"cached Quick Capture"};
+const release=Number(script.match(/const version=(\d+)/)[1]);
+const localHTML=fs.readFileSync(require("node:path").join(__dirname,"..","index.html"),"utf8");
+const mimeHtml={"Content-Type":"text/html; charset=utf-8"};
+const responseHTML=body=>new Response(body,{headers:mimeHtml});
+const marker=n=>'<meta name="quick-capture-release" content="'+n+'">';
+const crypto=require("node:crypto").webcrypto;
+const assetFile=url=>new Response(fs.readFileSync(require("node:path").join(__dirname,"..",new URL(url).pathname.split("/").at(-1))),{headers:{"Content-Type":url.includes(".css?")?"text/css":"application/javascript"}});
+
 function worker({fetch,cached=saved,cacheError=false}){
  const listeners={};
  const reads=[];
  vm.runInNewContext(script,{
-  URL,fetch,
+  URL,fetch,TextDecoder,
   self:{registration:{scope:base},addEventListener(type,handler){listeners[type]=handler}},
   caches:{async open(){if(cacheError)throw Error("Cache unavailable");return {match(url){reads.push(url);return cached}}}}
  });
@@ -55,9 +63,11 @@ test("the Pages subdirectory installs all local scripts and styles with the curr
  const listeners={};
  let version,assets,installed;
  vm.runInNewContext(script,{
-  URL,
+  URL,Request,crypto,
   self:{registration:{scope:base},addEventListener(type,fn){listeners[type]=fn},async skipWaiting(){}},
-  caches:{async open(key){version=key;return {async addAll(list){assets=Array.from(list)}}}}
+  caches:{async open(key){version=key;return {async addAll(list){assets=Array.from(list,x=>typeof x==="string"?x:x.url)},async match(url){
+   return url.endsWith("index.html")?new Response(localHTML,{headers:{"Content-Type":"text/html"}}):assetFile(url);
+  }}}}
  });
  listeners.install({waitUntil(promise){installed=promise}});
  await installed;
@@ -121,4 +131,81 @@ test("a failed installation cannot evict the most recent usable old shell, and c
  w.empty(176);await w.activate();
  assert.deepEqual(w.deleted,["quick-capture:"+base+":v176","quick-capture:"+base+":v174"]);
  assert.equal((await w.request("support.js?v=175")).body,"older JS 175");
+});
+
+test("a newer HTML shell waits for the matching worker while the current offline shell is usable",async()=>{
+ const online=responseHTML(marker(release+1)+"new shell");
+ const {reads,resolve}=worker({fetch:async()=>online});
+ assert.equal(await resolve(base+"?view=home"),saved);
+ assert.deepEqual(reads,[base+"index.html"]);
+});
+
+test("a healthy matching HTML stream remains readable, while missing cache never strands the online page",async()=>{
+ const matching=responseHTML(marker(release)+"matching shell");
+ const same=worker({fetch:async()=>matching});
+ assert.equal(await same.resolve(),matching);
+ assert.equal(await matching.text(),marker(release)+"matching shell");
+ assert.deepEqual(same.reads,[]);
+ const early=responseHTML(marker(release+1)+"first online load");
+ const uncached=worker({fetch:async()=>early,cached:null});
+ assert.equal(await uncached.resolve(),early);
+ assert.equal(await early.text(),marker(release+1)+"first online load");
+});
+
+test("the offline shell is not substituted for another path on a rejected network request",async()=>{
+ const {reads,resolve}=worker({fetch:async()=>{throw Error("Offline")}});
+ await assert.rejects(resolve(base+"other.html"),/Offline/);
+ assert.deepEqual(reads,[]);
+});
+
+function installWorker({html=localHTML,asset=assetFile}={}){
+ const listeners={},stats={requests:[],deleted:[],skipped:false};
+ vm.runInNewContext(script,{
+  URL,Request,crypto,
+  self:{registration:{scope:base},addEventListener(type,handler){listeners[type]=handler},async skipWaiting(){stats.skipped=true}},
+  caches:{async open(){return {async addAll(requests){stats.requests=Array.from(requests)},async match(url){return url.endsWith("index.html")?responseHTML(html):asset(url)}}},
+   async delete(key){stats.deleted.push(key)}}
+ });
+ return {stats,install(){let job;listeners.install({waitUntil(p){job=p}});return job}};
+}
+test("install requires the release marker, exact shell asset versions and fresh requests",async()=>{
+ const complete=installWorker();await complete.install();
+ assert.ok(complete.stats.requests.every(r=>r.cache==="reload"));
+ assert.equal(complete.stats.skipped,true);
+ assert.deepEqual(complete.stats.deleted,[]);
+ for(const html of [
+  localHTML.replace(marker(release),marker(release-1)),
+  localHTML.replace("support.js?v="+release,"support.js?v="+(release-1))
+ ]){
+  const bad=installWorker({html});await assert.rejects(bad.install(),/shell|release/i);
+  assert.equal(bad.stats.skipped,false);
+  assert.deepEqual(bad.stats.deleted,["quick-capture:"+base+":v"+release]);
+ }
+});
+test("an HTML error delivered as a successful CSS or JS asset cannot activate an incomplete install",async()=>{
+ const bad=installWorker({asset:url=>url.includes("support.js")?responseHTML("HTML error instead of script"):assetFile(url)});
+ await assert.rejects(bad.install(),/asset/i);
+ assert.equal(bad.stats.skipped,false);
+ assert.deepEqual(bad.stats.deleted,["quick-capture:"+base+":v"+release]);
+});
+
+test("the release marker can span stream chunks without consuming the returned matching page",async()=>{
+ const text=marker(release)+" and visible text",encoder=new TextEncoder();
+ const stream=new ReadableStream({start(controller){
+  for(const part of [text.slice(0,18),text.slice(18,36),text.slice(36)])controller.enqueue(encoder.encode(part));
+  controller.close();
+ }});
+ const online=new Response(stream,{headers:mimeHtml});
+ const {reads,resolve}=worker({fetch:async()=>online});
+ assert.equal(await resolve(),online);
+ assert.equal(await online.text(),text);
+ assert.deepEqual(reads,[]);
+});
+
+test("correctly typed but older script bytes cannot be committed into the current offline cache",async()=>{
+ const mixed=installWorker({asset:url=>url.includes("support.js")?
+  new Response("old release script",{headers:{"Content-Type":"application/javascript"}}):assetFile(url)});
+ await assert.rejects(mixed.install(),/asset does not match this release/);
+ assert.equal(mixed.stats.skipped,false);
+ assert.deepEqual(mixed.stats.deleted,["quick-capture:"+base+":v"+release]);
 });

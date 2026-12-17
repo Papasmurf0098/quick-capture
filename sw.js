@@ -1,13 +1,48 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const version=201;
+const version=202;
 const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
-const versionedPaths=new Set(["planning.js","routine-qr.js","extensions.js","support.js","support.css"].map(path=>new URL(path,base).href));
+const files=["planning.js","routine-qr.js","extensions.js","support.js","support.css"];
+const assetDigests={"planning.js":"8b99b71a501c03e31d9a8a4d0964d0992b1f4bf5271d1805e732862bf38151de","routine-qr.js":"f1b76a4e261a2884c3f387fb24b9b23f15c676ea32aba5ca905f857a9463a6b0","extensions.js":"4ba741608572aea89a703ac88fcbe9e01c7c3941a4650ebf3f22525400c5c382","support.js":"97897c6990a95517c5568020577b417fb7de883e9602ae9df71cab74cdd5c6e8","support.css":"59dcd31de522868ce969c0b8e2f553f5b2268022447d7c70811013966092b070"};
+const versionedPaths=new Set(files.map(path=>new URL(path,base).href));
+const marker='<meta name="quick-capture-release" content="'+version+'">';
+const headLimit=4096;
 const assets=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png"].map(path=>new URL(path,base).href)
  .concat([...versionedPaths].map(path=>path+"?v="+version));
-self.addEventListener("install",event=>event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets)).then(()=>self.skipWaiting())));
+function mediaType(response){
+ return response?.headers?.get("content-type")?.split(";")[0].trim().toLowerCase();
+}
+async function install(){
+ const cache=await caches.open(cacheName);
+ try{
+  // Pages may publish the worker before the matching HTML or serve an old HTTP cache entry.
+  await cache.addAll(assets.map(url=>new Request(url,{cache:"reload"})));
+  const html=await cache.match(shell);
+  const text=html?.ok&&mediaType(html)==="text/html"?await html.text():"";
+  if(!text.slice(0,headLimit).includes(marker)||!files.every(path=>{
+   const attribute=path.endsWith(".css")?"href":"src";
+   return text.includes(attribute+'="./'+path+'?v='+version+'"');
+  }))throw Error("Quick Capture shell does not match this release.");
+  await Promise.all(files.map(async path=>{
+   const result=await cache.match(new URL(path,base).href+"?v="+version);
+   const type=mediaType(result);
+   if(!result?.ok||!(path.endsWith(".css")?type==="text/css":
+     ["application/javascript","text/javascript","application/x-javascript"].includes(type)))
+    throw Error("Quick Capture asset is unavailable or has the wrong type.");
+   const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",await result.arrayBuffer()));
+   const hex=Array.from(digest,b=>b.toString(16).padStart(2,"0")).join("");
+   if(hex!==assetDigests[path])throw Error("Quick Capture asset does not match this release.");
+  }));
+ }catch(error){
+  // This release was not verified. Older caches are still owned by the active worker.
+  try{await caches.delete(cacheName)}catch{}
+  throw error;
+ }
+ await self.skipWaiting();
+}
+self.addEventListener("install",event=>event.waitUntil(install()));
 
 async function olderCaches(){
  const cacheVersion=key=>key.startsWith(prefix)&&/^v[1-9]\d*$/.test(key.slice(prefix.length))?Number(key.slice(prefix.length+1)):NaN;
@@ -43,16 +78,38 @@ async function cachedShell(){
  try{return await (await caches.open(cacheName)).match(shell)}
  catch{return undefined}
 }
+async function matchesActiveRelease(response){
+ let reader;
+ try{
+  reader=response.clone().body?.getReader();
+  if(!reader)return false;
+  const decoder=new TextDecoder();
+  let head="",bytes=0;
+  while(bytes<headLimit){
+   const {value,done}=await reader.read();
+   if(done)break;
+   const chunk=value.subarray(0,headLimit-bytes);bytes+=chunk.byteLength;
+   head+=decoder.decode(chunk,{stream:true});
+   if(head.includes(marker))return true;
+  }
+ }catch{/* A malformed HTML response must not prevent the cached app from opening. */}
+ finally{
+  // The clone shares a stream with the response. Do not wait for the original to drain.
+  reader?.cancel().catch(()=>{});
+ }
+ return false;
+}
 async function navigate(request){
+ const url=new URL(request.url);url.search="";url.hash="";
+ const home=url.href===base||url.href===shell;
  let response;
  try{response=await fetch(request)}catch(error){
-  const fallback=await cachedShell();
+  const fallback=home?await cachedShell():undefined;
   if(fallback)return fallback;
   throw error;
  }
- const url=new URL(request.url);
- url.search="";url.hash="";
- if((url.href===base||url.href===shell)&&response.status>=500&&response.status<600){
+ if(home&&(response.status>=500&&response.status<600||
+   response.status===200&&mediaType(response)==="text/html"&&!await matchesActiveRelease(response))){
   return await cachedShell()||response;
  }
  return response;

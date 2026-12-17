@@ -125,3 +125,10 @@ Full suites passed: 690 tests per zone (America/New_York and UTC). Independent p
 - Resolving a check-in does not complete, reprioritize or reschedule its task. It arrived may still set the already saved next step; Stop waiting keeps the previous step. Writes are guarded against stale storage, midnight and retired controls. Editors retain input on failed save; a list opened before midnight refreshes before opening a row.
 
 Complete suite: 698 tests passed per zone (America/New_York and UTC); independent patch review found no blocker.
+
+### December 17 • Offline update consistency (v202)
+- An active worker previously passed through any successful home HTML, even for a different release whose scripts might fail to load after the connection dropped. An install accepted the HTTP contents without checking that the cached page referenced that worker’s assets.
+- Added an early release marker and a bounded check of the first 4 KiB of successful home-page HTML. A current worker keeps its usable cached home page while GitHub Pages serves a different release. When no cached home exists, the network result is still returned. Other site paths, ordinary HTTP 404s and non-GETs do not get an offline app substitute.
+- The install refreshes HTTP cached assets, requires the matching HTML marker and references, validates critical script/style response types and exact SHA-256 digests, and only then activates. Failed staging is discarded without removing older-version caches. App data and the backup format are unchanged. Seven synthetic tests exercise mismatch, healthy and uncached paths, off-scope requests, mixed assets, and split stream chunks, including old script bytes with the right MIME type.
+
+Full suites: 705 tests passed in each zone. Independent review found a MIME-only gap; a regression and SHA-256 verification fixed it before merge.

@@ -91,3 +91,9 @@ v185 synthetic What fits? case: 20 free and 5 wrap-up minutes remain unchanged a
 ### v201 follow-up queue (synthetic)
 - Before: resolving the first of two check-ins closed review and cost one extra reopening tap from Today, or three taps from the review menu path (Plan my day, Waiting & follow-ups, next row) rather than the next row alone. Now review stays open and the next row is focused. Back from an editor costs one tap with no writes and returns to its source row.
 - Eight new synthetic tests cover grouping, Back, moving between groups, resolution, unchanged deadline/priority, rejected concurrent writes, midnight and failed save. No hardware timing, reminder delivery or behavioral outcome is claimed.
+
+### v202 update reliability (synthetic)
+- During a simulated staged release, an active worker with a usable cache formerly returned mismatched 200 HTML; it now returns its matched saved shell. In a first online load without a cache, it still presents the returned HTML. The sniff reads at most the first 4 KiB of the HTML clone and does not consume the response handed to the browser.
+- An install with a stale shell, mixed-version references, or an HTML response in place of JavaScript no longer activates. Tests cover control flow and release pairing, not network latency or real installed iPhone behavior.
+
+Independent review found that correctly typed, stale JavaScript could slip past a MIME-only gate. A generated digest table now rejects that case too. Digital hashes verify the five script/style byte sequences during installation only; normal navigation does not hash resources.
