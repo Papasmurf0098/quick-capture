@@ -244,11 +244,11 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=180">
+<link rel="stylesheet" href="./support.css?v=181">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
-<form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" aria-describedby="capture-limit" rows="2" required></textarea><p id="capture-limit" class="hint" role="status" hidden></p><div class="row"><button id="capture-submit" class="primary" type="submit">Save to Inbox</button><button id="capture-to-ideas" type="button" hidden>Save to Ideas</button><button id="capture-with-deadline" type="button" hidden>Save with deadline</button><span class="hint">Type or use your keyboard mic</span><button id="review-capture-lines" type="button" aria-expanded="false" aria-controls="capture-lines-preview" hidden>Review separate items</button></div><section id="capture-lines-preview" aria-label="Separate Inbox captures" hidden><p>Each line becomes one Inbox item.</p><p id="capture-lines-date-hint" class="hint" hidden>Check only the deadlines you want to keep.</p><ol id="capture-lines-list"></ol><div class="actions"><button id="save-capture-lines" class="primary" type="button">Save separate items</button><button id="cancel-capture-lines" type="button">Cancel split</button></div><p id="capture-lines-status" role="status"></p></section><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="copy-recovery-draft" type="button" hidden>Copy draft</button><button id="discard-draft" type="button">Discard draft</button></div></form><div id="capture-feedback"><div id="status" role="status"></div><button id="open-capture-receipt" type="button" hidden>Open saved item</button><button id="plan-capture-receipt" type="button" hidden aria-expanded="false" aria-controls="capture-plan-options">Plan saved item</button><section id="capture-plan-options" aria-label="Plan the saved item" hidden><p class="hint">Pick a priority slot without changing the deadline or moving the task.</p><div class="actions"><button id="capture-plan-today" type="button">Add to Today</button><button id="capture-plan-tomorrow" type="button">Add to tomorrow</button></div></section></div><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
+<form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" aria-describedby="capture-limit" rows="2" required></textarea><p id="capture-limit" class="hint" role="status" hidden></p><div class="row"><button id="capture-submit" class="primary" type="submit">Save to Inbox</button><button id="capture-to-ideas" type="button" hidden>Save to Ideas</button><button id="capture-with-deadline" type="button" hidden>Save with deadline</button><span class="hint">Type or use your keyboard mic</span><button id="review-capture-lines" type="button" aria-expanded="false" aria-controls="capture-lines-preview" hidden>Review separate items</button></div><section id="capture-lines-preview" aria-labelledby="capture-lines-heading" hidden><h2 id="capture-lines-heading" tabindex="-1">Review separate items</h2><p>Each line becomes one Inbox item.</p><p id="capture-lines-date-hint" class="hint" hidden>Check only the deadlines you want to keep.</p><ol id="capture-lines-list"></ol><div class="actions"><button id="save-capture-lines" class="primary" type="button">Save separate items</button><button id="cancel-capture-lines" type="button">Cancel split</button></div><p id="capture-lines-status" role="status"></p></section><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="copy-recovery-draft" type="button" hidden>Copy draft</button><button id="discard-draft" type="button">Discard draft</button></div></form><div id="capture-feedback"><div id="status" role="status"></div><button id="open-capture-receipt" type="button" hidden>Open saved item</button><button id="plan-capture-receipt" type="button" hidden aria-expanded="false" aria-controls="capture-plan-options">Plan saved item</button><section id="capture-plan-options" aria-label="Plan the saved item" hidden><p class="hint">Pick a priority slot without changing the deadline or moving the task.</p><div class="actions"><button id="capture-plan-today" type="button">Add to Today</button><button id="capture-plan-tomorrow" type="button">Add to tomorrow</button></div></section></div><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
 <nav aria-label="Lists" id="views"></nav>
 <section aria-labelledby="heading"><div class="view-header"><h2 id="heading" tabindex="-1"></h2><p id="today-date" class="quiet" hidden></p></div><div id="qc-controls" hidden>
   <button type="button" class="qc-command" id="qc-plan"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/><circle cx="7" cy="5" r="2"/><circle cx="13" cy="10" r="2"/><circle cx="8" cy="15" r="2"/></svg>Plan my day</button>
@@ -273,10 +273,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=180"></script>
-<script src="./routine-qr.js?v=180"></script>
-<script src="./extensions.js?v=180"></script>
-<script src="./support.js?v=180"></script>
+<script src="./planning.js?v=181"></script>
+<script src="./routine-qr.js?v=181"></script>
+<script src="./extensions.js?v=181"></script>
+<script src="./support.js?v=181"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -3804,12 +3804,13 @@ lineToggle.onclick=()=>{
  const day=dayKey();
  pendingLines={raw,lines,day,dates:lines.map(text=>explicitCaptureDate(text,day)),chosen:new Set()};
  showCaptureLineChoices(pendingLines);
- lineSave.textContent="Save "+lines.length+" items";syncCaptureLines();lineSave.focus();
+ lineSave.textContent="Save "+lines.length+" items";syncCaptureLines();
+ (pendingLines.dates.some(Boolean)?get("capture-lines-heading"):lineSave).focus();
 };
 get("cancel-capture-lines").onclick=()=>{closeCaptureLines();lineToggle.focus()};
 lineSave.onclick=()=>{
  if(!pendingLines||pendingLines.raw!==captureInput.value||view==="ideas"){closeCaptureLines();return}
- if(refreshCaptureLineDates()){lineSave.focus();return;}
+ if(refreshCaptureLineDates()){get("capture-lines-heading").focus();return;}
  const {lines,dates,chosen}=pendingLines,now=Date.now();
  const batch=lines.map((text,i)=>({id:newId(),text,bucket:"inbox",done:false,created:now,due:chosen.has(i)?dates[i]:""}));
  const count=chosen.size;
@@ -3874,13 +3875,13 @@ function rememberDraft(){
  }
  const kept=keepTabDraft(text);
  const reason=result==="conflict"?(wasIsolated?"Separate draft. ":"Another tab has a draft. "):"This draft couldn’t be kept in shared storage. ";
- draftStatus(reason+(kept?"A copy is kept for reloads in this tab.":"This text is only in this tab. Copy it before closing."),true);
+ draftStatus(reason+(kept?"A copy survives reloading this tab. Save or copy it before closing.":"This text is only in this tab. Copy it before closing."),true);
 }
 try{savedDraft=localStorage.getItem(DRAFT_KEY)}catch{}
 try{tabDraft=globalThis.sessionStorage?.getItem(TAB_DRAFT_KEY)||null}catch{}
 if(tabDraft&&tabDraft!==savedDraft){
  isolatedDraft=true;captureInput.value=tabDraft;
- draftStatus("Draft restored from this tab. The shared draft was not replaced.",true);
+ draftStatus("Draft restored from this tab. The shared draft was not replaced. Save or copy this text before closing.",true);
 }else{
  if(tabDraft!==null)keepTabDraft("");
  if(savedDraft){captureInput.value=savedDraft;draftStatus("Draft restored.")}
@@ -3983,8 +3984,8 @@ captureDeadlineButton.onclick=()=>{
 get("capture-to-ideas").onclick=()=>{if(!get("capture-to-ideas").hidden)submitCapture("ideas")};
 get("thought").onkeydown=event=>{if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){event.preventDefault();get("capture").requestSubmit()}};
 function download(contents,type,name){const url=URL.createObjectURL(new Blob([contents],{type}));const a=make("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-get("export").onclick=()=>{download(JSON.stringify(entries,null,2),"application/json","quick-capture-backup.json");support?.exported();announce("Backup exported.")};
-get("export-recovery").onclick=()=>{const raw=unreadable??recoveryCopy;if(raw===null)return;download(raw,"text/plain","quick-capture-recovery.txt");announce("Recovery data exported.")};
+get("export").onclick=()=>{download(JSON.stringify(entries,null,2),"application/json","quick-capture-backup.json");support?.exported();announce("Backup download requested. Check your downloads for the file.")};
+get("export-recovery").onclick=()=>{const raw=unreadable??recoveryCopy;if(raw===null)return;download(raw,"text/plain","quick-capture-recovery.txt");announce("Recovery download requested. Check your downloads for the file.")};
 function planImport(data){
  const ids=new Set(entries.map(e=>e.id));
  const fresh=data.filter(e=>{if(ids.has(e.id))return false;ids.add(e.id);return true});

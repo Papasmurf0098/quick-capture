@@ -8,6 +8,10 @@ An iPhone-first inbox for to-dos and ideas. Type or use the keyboard microphone,
 - Export a backup before clearing browser data, removing the Home Screen app, or changing phones.
 - Dates are recorded in the app, not sent as notifications. There is no server or push service.
 
+## Review and recover captures
+
+In **Review separate items**, deadlines are optional and start unchecked. When dates are shown, keyboard focus starts before them. If dates change overnight, review changed choices before saving. A separate draft can survive reloading the same tab, but save or copy it before closing that tab. After exporting a backup or recovery file, check Downloads (Files on iPhone) before clearing anything.
+
 ## Batch-file longer captures
 
 In **Inbox → File several**, use **Read full note** to see the rest of a long saved thought without leaving the list. Expanding keeps your current choices. Both filing modes keep notes with active task details in task lists, including paused work, waiting notes, progress and workspaces. If you load an edit from another tab, **Resume filing** preserves unchanged choices and asks you to review any notes that changed. After filing, **Undo filing** puts the notes back exactly as they were, until the next saved change.
