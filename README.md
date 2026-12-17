@@ -282,3 +282,5 @@ From a goal’s **Open linked tasks** list, open a task and use **Back to goal**
 When Today is full, **Swap into Today** also appears on unpicked tasks in Inbox and Short-term. You choose the exact slot, confirm, and can undo in the same list or in Today. Dates, tomorrow’s plan, and the task itself stay saved.
 
 If another tab changes an entry while its just-saved shortcut is visible, use **Load latest entries**. The shortcut returns if the same item is still saved, and no previous planning choice is applied automatically.
+
+In **Today → Plan & review → Weekly review**, today's and near-term dates appear above overdue items. Open either group's **Show more** to see the rest. **Back to weekly review** keeps your place after opening a date.

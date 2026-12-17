@@ -104,3 +104,10 @@ Both full suites passed: 674 tests in America/New_York and UTC, including six ne
 - v1 file schema, default selections, manual transfer, independently kept local priorities/deadlines, offline assets and backup format are unchanged.
 
 Both complete suites passed: 679 tests per zone, with five new transfer regressions. Independent patch review found no blocker.
+
+### December 17 • Weekly review date windows (v199)
+- Reproduced a review where nine earlier overdue items occupied all three preview rows and hid every near-term deadline. Split the existing date section into today plus six days, followed by overdue. Each keeps its own count and three-item preview. An empty near-term window is explicit.
+- Back to weekly review goes to the same row even after changing its deadline across groups; if the row leaves the window it goes to a nearby item in its original group or the dates heading. The date query, existing review windows, local-midnight rollover, and completed-item/goal navigation stay intact.
+- Six new synthetic tests cover crowded weeks, independent disclosures, move and dismissal focus, annual events, expired past events, and empty states. No date, plan, or backup format changed.
+
+Full suites passed: 685 tests per zone (America/New_York and UTC); independent patch review found no blocker.
