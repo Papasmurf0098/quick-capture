@@ -9,3 +9,5 @@ Next: verify split review on installed iPhone with VoiceOver and large text, and
 Local gates: `TZ=America/New_York node --test tests/*.test.cjs` and `TZ=UTC node --test tests/*.test.cjs`.
 
 December 17 follow-up: baseline PR #5 merge `7f51d45adc674640b21f1c5f330a46860adb1dea` verified on Pages run 50025556711 (v181; 576 tests each). Branch `dot/keyboard-continuity-dec17`, checkpoint containing this note: v182, 581 tests in both time zones. Midnight date focus and Escape order addressed. Verify merge and Pages separately; next distinct candidate is missing interruption cues in existing compact Today cards, not a new dashboard. Hardware verification remains open.
+
+December 17 resumption cycle: baseline `da98f34d4b6f16d9fa7d81b49f8b678108685bca`, PR #6 Pages run 50031540475, v182 with 581 tests in each zone. Branch `dot/today-resume-dec17`; checkpoint containing this note is v183 (586 tests in each zone). Verify its merge/deployment separately. Resume an unpicked paused task in Focus, without scheduling it, and preserve the Open task route. Next test real installed iPhone workflows and restore position from a long paused-work list before adding controls.

@@ -31,3 +31,7 @@ On v180, the split preview focused Save past optional dates both on opening and 
 ### December 17 follow-up · Keep your place in capture review
 
 When dates rebuild on return after midnight, refocus the same unchanged checkbox and preserve its choice. A changed checkbox or previously focused Save moves back to the heading; focus outside the date list and Save stays where it was. Escape closes the review first and returns to its button without discarding the draft; a second Escape closes capture. Four regression cases failed before the fix; an additional unchanged-day case guards unnecessary rebuilding. Local gate: 581 in both time zones. No schema changes.
+
+### December 17 · Resume paused work without replanning
+
+The paused note was already visible, but an unpicked task’s home action only opened its list. Add a deliberate Resume in Focus path from the home pause card with Open task still available; open paused entries from Paused & parked in the same view. The selected-priority action says Resume when a note exists and stays visible in Compact Today. Temporary Focus is scoped to the open task and local day, does not write a plan or start a timer, and supports completion and Undo on the original task. Five tests reproduced the missing behaviors before implementation; 586 passed in both time zones after. The existing ready-to-resume research in RESEARCH.md supports evaluating visible return cues; it does not establish app efficacy.

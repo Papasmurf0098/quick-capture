@@ -631,3 +631,61 @@ test("a follow-up day can be selected without inventing an alert time or moving 
   assert.ok(ui.get("calendar").disabled);
   assert.deepEqual(ui.item(),e);
 });
+
+test("unplanned paused work can resume directly in Focus without replacing Today or Tomorrow",()=>{
+ const paused=task({plannedFor:yesterday,due:today,checkpoint:{note:"Read the last two lines",at:0}});
+ const rows=[paused,...active(3),row("tomorrow-only",{plannedFor:"2026-12-10"})];
+ const ui=run(rows);
+ button(ui.home,"Resume in Focus");
+ const panel=ui.app.entryNode("focus-task-panel");
+ assert.ok(panel);
+ assert.match(contents(panel),/Read the last two lines/);
+ assert.match(contents(panel),/not a Today priority/i);
+ assert.deepEqual(ui.app.stored(),rows);
+ assert.deepEqual(ui.app.writes,[]);
+ ui.app.click("Back to Today");
+ assert.ok(ui.get("resume").focused);
+ assert.deepEqual(ui.app.stored(),rows);
+});
+test("a temporary Focus session can finish and undo the original paused task",()=>{
+ const paused=task({plannedFor:yesterday,checkpoint:{note:"Return here",at:0}});
+ const ui=run([paused,...active(3)]);
+ button(ui.home,"Resume in Focus");
+ ui.app.click("Mark done");
+ assert.equal(ui.item().done,true);
+ assert.equal(ui.item().plannedFor,yesterday);
+ assert.equal(ui.app.undoVisible(),true);
+ ui.app.undo();
+ assert.deepEqual(ui.item(),paused);
+ assert.ok(ui.get("resume"));
+});
+test("compact priority replaces Focus with Resume only when a valid pause note exists",()=>{
+ const ui=run([task({checkpoint:{note:"Check line four",at:0}}),row("other",{plannedFor:today})]);
+ ui.app.entryNode("today-density-toggle").onclick();
+ assert.equal(ui.app.entryNode("focus-today-a").textContent,"Resume");
+ assert.equal(ui.app.entryNode("focus-today-other").textContent,"Focus");
+ assert.equal(ui.app.entryNode("today-compact-actions-priority-a").open,false);
+ ui.start();
+ assert.match(contents(ui.app.entryNode("focus-task-panel")),/Check line four/);
+ assert.deepEqual(ui.app.writes.filter(k=>k===key),[]);
+});
+test("Paused & parked can open a second unplanned pause directly without assigning it a priority",()=>{
+ const a=task({plannedFor:"",checkpoint:{note:"First note",at:5}});
+ const b=row("older",{text:"Other paused task",bucket:"short",checkpoint:{note:"Second note",at:2}});
+ const ui=run([a,b,...active(3)]);
+ ui.plan("Paused & parked");
+ button(ui.body,"Other paused task");
+ assert.match(contents(ui.app.entryNode("focus-task-panel")),/Second note/);
+ assert.deepEqual(ui.app.stored(),[a,b,...active(3)]);
+});
+test("an unplanned Focus session expires at midnight without completing or scheduling the task",()=>{
+ const now=[2026,11,9,23,59];
+ const old=task({plannedFor:yesterday,checkpoint:{note:"Try again",at:0}});
+ const ui=run([old],{now});
+ button(ui.home,"Resume in Focus");
+ now.splice(2,3,10,0,1);
+ ui.app.click("Mark done");
+ assert.deepEqual(ui.app.stored(),[old]);
+ assert.match(ui.app.status(),/new day/);
+ assert.equal(ui.app.entryNode("focus-task-panel"),undefined);
+});

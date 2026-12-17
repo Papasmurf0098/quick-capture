@@ -8,3 +8,5 @@ Goal: get a thought out of your head quickly, then see today's chosen priorities
 - A conditional push nudge or automatic device sync is not supported by this static deployment. Existing opt-in calendar exports remain an independent path; do not present them as native Quick Capture notifications.
 
 See [prioritized backlog](BACKLOG.md) and [research](RESEARCH.md).
+
+December 17: pause checkpoints now lead directly into temporary Focus without using a Today slot. Retain the original-list path for edits and preserve explicit priority choices.

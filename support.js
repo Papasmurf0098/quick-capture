@@ -155,6 +155,17 @@ function createSupport(P) {
       get("focus-task-heading")?.focus();
     } else openSavedItem(current);
   }
+  function resumePaused(e,returnTo) {
+    const current=find(e.id);
+    if (!P.open(current)||current.created!==e.created||!P.checkpoint(current)) {
+      if (box.open) return message("This pause changed. Reopen the task to continue.");
+      render();get("heading").focus();return;
+    }
+    if (box.open) close(false);
+    view="today";
+    focusedTask={id:current.id,day:dayKey(),paused:current.created,returnTo};
+    render();get("focus-task-heading")?.focus();
+  }
   function itemButton(host,e,caption="") {
     return menu(host,label(e),caption,()=>openItem(e));
   }
@@ -265,7 +276,10 @@ function createSupport(P) {
       if (goal) hint(card,"Goal · "+label(goal));
       if (!isPriorityOn(e,today)) hint(card,"Open the original without changing today’s priorities.");
       const row=actions(card);
-      main(row,isPriorityOn(e,today)?"Resume":"Open task",()=>openItem(e),"resume");
+      if (saved && !isPriorityOn(e,today)) {
+        main(row,"Resume in Focus",()=>resumePaused(e,"qc-resume"),"resume");
+        button(row,"Open task",()=>openItem(e),"qc-link","open-paused");
+      } else main(row,isPriorityOn(e,today)?"Resume":"Open task",()=>openItem(e),"resume");
       if (clockTask) timerView(card,e);
       if (saved) button(row,"Edit pause",()=>pause(e,false),"qc-link","edit-pause");
       if (prior) button(row,"Finish late shift",()=>late(e),"qc-link","late");
@@ -497,7 +511,7 @@ function createSupport(P) {
     const paused=P.paused(entries);
     if (!paused.length) hint(body,"No saved pause notes.");
     for (const e of paused) {
-      itemButton(body,e,e.checkpoint.note);
+      menu(body,label(e),e.checkpoint.note,()=>resumePaused(e,"qc-returns"));
       if (dayKey(new Date(e.checkpoint.at))<dayKey()) button(body,"Finish late shift",()=>late(e),"qc-link");
     }
     const items=unreviewed();

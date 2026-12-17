@@ -30,3 +30,5 @@ Source and tests cover rushed morning via Today, large backlog via Inbox/filters
 December 17 checkpoint: completed keyboard entry to dated split review, stale-Save refocus, tab-close draft wording and backup/recovery request labels. For a subsequent pass, measure installed VoiceOver, larger text and Files receipt with synthetic entries; also test midnight resume when an optional date checkbox (not Save) already has focus.
 
 December 17 follow-up: addressed midnight focus continuity when a date or Save is selected, plus Escape's exit order. Keep installed iPhone testing open. Next distinct workflow to investigate: use a synthetic interrupted task to check whether the return cue is visible without reopening its tools, especially with Today compact mode.
+
+December 17 resumption cycle: the pause cue was already visible, so keep it; added direct Focus for an older paused task without adding it to Today. Next investigate return-to-origin when following a paused task from a long list and test actual iOS behavior. Avoid building another pause list.
