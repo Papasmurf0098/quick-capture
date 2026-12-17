@@ -253,7 +253,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=195">
+<link rel="stylesheet" href="./support.css?v=196">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -285,10 +285,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=195"></script>
-<script src="./routine-qr.js?v=195"></script>
-<script src="./extensions.js?v=195"></script>
-<script src="./support.js?v=195"></script>
+<script src="./planning.js?v=196"></script>
+<script src="./routine-qr.js?v=196"></script>
+<script src="./extensions.js?v=196"></script>
+<script src="./support.js?v=196"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -1423,22 +1423,24 @@ function importantDateEditor(e,card){
 let lastTodaySwap=null;
 function todaySwapReceipt(today){
  const swap=lastTodaySwap;
- if(!swap||swap.day!==today||entries!==swap.after)return null;
+ if(!swap||swap.day!==today||entries!==swap.after||(view!=="today"&&view!==swap.originView))return null;
  const receipt=make("div");receipt.className="today-swap-receipt";
  const line=make("p","Priority swapped. Both items are still saved.");line.className="quiet";
  const undo=make("button","Undo swap");undo.id="today-swap-undo";undo.type="button";
  undo.onclick=()=>{
-  if(view!=="today"||lastTodaySwap!==swap||entries!==swap.after)return;
+  if((view!=="today"&&view!==swap.originView)||lastTodaySwap!==swap||entries!==swap.after)return;
   if(!confirmToday(today,"today-priorities-heading"))return;
   if(save(swap.before,"Priority swap undone.",null,"Couldn’t undo the swap. Your current plan is unchanged.")){
-   (get("priority-"+swap.outgoing)??get("today-priorities-heading")??get("heading")).focus();
+   const original=view===swap.originView?(get("list-swap-"+swap.incoming)??get("entry-"+swap.incoming)):null;
+   (original??(view==="short"?get("short-filter"):null)??get("priority-"+swap.outgoing)??get("today-priorities-heading")??get("heading")).focus();
   }
  };
  receipt.append(line,undo);return receipt;
 }
 function swapTodayPriority(e,card,day,{source="review",inLater=false,overflowGroup=""}={}){
+ const listSource=source==="list", originView=listSource?view:"today";
  const trigger=make("button","Swap into Today");trigger.type="button";trigger.id=source+"-swap-"+e.id;
- if(source==="deadline")trigger.setAttribute("aria-label","Swap into Today: "+plannerTitle(e));
+ if(source==="deadline"||listSource)trigger.setAttribute("aria-label","Swap into Today: "+plannerTitle(e));
  trigger.setAttribute("aria-expanded","false");
  let form=null;
  const preserveGroup=()=>{
@@ -1449,12 +1451,12 @@ function swapTodayPriority(e,card,day,{source="review",inLater=false,overflowGro
  };
  const reset=message=>{
   preserveGroup();render();announce(message);
-  (get(source==="review"?"review-inbox-summary":"today-deadlines-heading")??get("heading")).focus();
+  (listSource?(get(trigger.id)??get(card.id)??get("heading")):(get(source==="review"?"review-inbox-summary":"today-deadlines-heading")??get("heading"))).focus();
  };
  trigger.onclick=()=>{
   const close=()=>{form?.remove();form=null;trigger.setAttribute("aria-expanded","false");trigger.focus()};
   if(form){close();return}
-  if(view!=="today"||card.isConnected===false)return;
+  if(view!==originView||card.isConnected===false)return;
   const order=prioritiesOn(day);
   if(day!==dayKey()||order.length!==MAX_PRIORITIES){reset("Today changed. Review your current priorities.");return}
   form=make("form");form.id=source+"-swap-form-"+e.id;form.className="deadline-editor priority-swap";
@@ -1476,13 +1478,14 @@ function swapTodayPriority(e,card,day,{source="review",inLater=false,overflowGro
   const notice=make("p");notice.setAttribute("role","status");
   form.onsubmit=event=>{
    event.preventDefault();
-   if(view!=="today"||!form||form.isConnected===false)return;
+   if(view!==originView||!form||form.isConnected===false)return;
    if(day!==dayKey()){reset("It’s a new day. Nothing was swapped.");return}
    const current=prioritiesOn(day),incoming=entries.find(item=>item.id===e.id);
    const slot=current.findIndex(item=>item.id===select.value);
-   const sourceMatches=source==="review"?incoming?.bucket==="inbox":incoming?.due===e.due&&realDate(incoming?.due);
+   const sourceMatches=listSource?incoming?.bucket===e.bucket&&!incoming.kind:
+    source==="review"?incoming?.bucket==="inbox":incoming?.due===e.due&&realDate(incoming?.due);
    if(current.length!==MAX_PRIORITIES||current.some((task,i)=>task.id!==order[i]?.id)||!sourceMatches||
-    !incoming||incoming.done||!canPlan(incoming)||isPriorityOn(incoming,day)){reset("Today changed. Nothing was swapped.");return}
+    !incoming||incoming.created!==e.created||incoming.done||!canPlan(incoming)||isPriorityOn(incoming,day)){reset("Today changed. Nothing was swapped.");return}
    if(slot===-1){notice.textContent="Choose a current priority to replace.";select.focus();return}
    const patch=addPlan(incoming,day,day);
    if(!patch){notice.textContent="This task already has two planned dates. Nothing was swapped.";return}
@@ -1491,13 +1494,14 @@ function swapTodayPriority(e,card,day,{source="review",inLater=false,overflowGro
    const next=entries.map(item=>item.id===incoming.id?{...picked,...rankPatch(picked,day,slot)}:
     item.id===outgoing.id?{...item,...removePlan(item,day)}:ranks.has(item.id)?{...item,...rankPatch(item,day,ranks.get(item.id))}:item);
    preserveGroup();
+   if(listSource&&originView==="short")shortWindowLastAction={id:e.id,created:e.created};
    const previous=lastTodaySwap;
-   lastTodaySwap={day,before:entries,after:next,outgoing:outgoing.id};
+   lastTodaySwap={day,before:entries,after:next,outgoing:outgoing.id,incoming:e.id,originView};
    const message=source==="review"?"Today priority swapped. Both tasks are still saved.":"Today priority swapped. Both items and their deadlines are still saved.";
    if(!save(next,message,null,"Couldn’t save the swap. Your priorities are unchanged.")){
     lastTodaySwap=previous;notice.textContent=get("status").textContent;return;
    }
-   (get("priority-"+e.id)??get("heading")).focus();
+   (listSource?(get("today-swap-undo")??get(card.id)??get("heading")):(get("priority-"+e.id)??get("heading"))).focus();
   };
   actions.append(confirm,cancel);form.append(label,select,help,actions,notice);card.append(form);select.focus();
  };
@@ -3728,11 +3732,14 @@ function renderLists(openNoteId){
   const host=get("entries"),back=backToLinkedGoal(linkedReturn);
   if(host.childNodes[0])host.insertBefore(back,host.childNodes[0]);else host.append(back);
  }
+ const swapInList=view==="inbox"||view==="short"?todaySwapReceipt(displayedToday):null;
+ if(swapInList&&!displayedItems.some(e=>e.id===lastTodaySwap?.incoming))get("entries").append(swapInList);
  const doneNeighbors=doneWindow?new Map(displayedItems.map((e,i)=>[e,[displayedItems[i+1],displayedItems[i-1]]])):null;
  for(const e of displayedItems){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const shortTask=view==="short"&&!e.done&&e.kind!=="date",shortDue=shortTask&&realDate(e.due);
  const late=shortDue&&e.due<dayKey();
  const meta=make("div",e.kind==="date"?(archivedYearlyLabel(e)||(e.done?"Archived date · ":"Important date · ")+humanDate(shownDate(e))+yearlyLabel(e)):shortDue?(late?"Overdue · ":"Due · ")+humanDate(e.due):"Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due&&e.bucket!=="ideas"&&view!=="short"?" · Due "+e.due:""));
  meta.className=late?"meta overdue":"meta";
+ if(swapInList&&e.id===lastTodaySwap?.incoming)card.append(swapInList);
  if(e.id===dateReturn?.id&&e.created===dateReturn.created)card.append(dateReturnButton());
  if(e.id===weeklyReturn?.id)card.append(weeklyBackButton());
  if(e.id===searchReturnId)card.append(searchReturnButton());
@@ -3784,7 +3791,9 @@ function renderLists(openNoteId){
    const date=make("input");date.type="date";date.value=e.due;date.setAttribute("aria-label","Optional due date");date.onchange=()=>{update(e.id,{due:date.value},date.value?"Due date saved.":"Due date cleared.");get("heading").focus()};actions.append(date);
   }
  }
- if(!e.done&&e.bucket!=="ideas"&&e.kind!=="date"){const pick=make("button",todayPickLabel(e,isPriorityOn(e,displayedToday)));if(e.bucket==="long"){pick.className="whole-goal-action";goalDayUpdates.push(today=>{pick.textContent=todayPickLabel(e,isPriorityOn(e,today))})}pick.onclick=()=>{const today=view==="long"?goalActionDay:displayedToday;if(confirmToday(today,"entry-"+e.id))plan(e.id,today)};actions.append(pick)}
+ if((view==="short"||view==="inbox")&&!e.done&&!e.kind&&canPlan(e)&&!isPriorityOn(e,displayedToday)&&todayIsFull(displayedToday)){
+  actions.append(swapTodayPriority(e,card,displayedToday,{source:"list"}));
+ }else if(!e.done&&e.bucket!=="ideas"&&e.kind!=="date"){const pick=make("button",todayPickLabel(e,isPriorityOn(e,displayedToday)));if(e.bucket==="long"){pick.className="whole-goal-action";goalDayUpdates.push(today=>{pick.textContent=todayPickLabel(e,isPriorityOn(e,today))})}pick.onclick=()=>{const today=view==="long"?goalActionDay:displayedToday;if(confirmToday(today,"entry-"+e.id))plan(e.id,today)};actions.append(pick)}
  if(view==="inbox"&&reviewEligible(e,displayedToday))actions.append(reviewLaterButton(e,card));
  if(shortTomorrow&&!e.done&&canPlan(e))actions.append(shortTomorrowButton(e,shortTomorrow));
  if(view==="done"&&canCopyFinished(e)){
