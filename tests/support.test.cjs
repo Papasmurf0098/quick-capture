@@ -738,3 +738,58 @@ test("completion from paused review keeps Undo on Today and does not reopen the 
  ui.app.undo();
  assert.deepEqual(ui.item("test"),original);
 });
+
+test("What fits can add a missing estimate and recompute without resetting the chosen window",()=>{
+ const e=task({due:today,todayRank:2,firstStep:"Open the notes"});
+ const ui=run([e]);ui.click("fit");ui.set("Free minutes",20);ui.set("Wrap-up minutes",5);
+ const initial=ui.app.writes.length;
+ ui.press("Add time estimate");
+ assert.equal(ui.app.writes.length,initial);
+ ui.set("Estimated minutes",12);ui.press("Save estimate");
+ assert.match(contents(ui.body),/15 usable minutes/);
+ assert.match(contents(ui.body),/Try first Write report/);
+ assert.equal(fields(ui.body,"Free minutes")[0].value,"20");
+ assert.deepEqual(ui.item(),{...e,estimateMinutes:12});
+});
+test("the estimate editor offers only unestimated ready tasks in the chosen scope",()=>{
+ const pending=row("pending",{plannedFor:today,waiting:{on:"Report",day:today}});
+ const unpicked=row("unpicked",{text:"Sort the receipt"});
+ const ui=run([task(),pending,unpicked]);ui.click("fit");ui.press("Add time estimate");
+ let options=fields(ui.body,"Task to estimate")[0].childNodes.map(x=>x.value);
+ assert.deepEqual(options,["a"]);
+ ui.press("Cancel estimate");
+ assert.equal(ui.app.writes.length,0);
+ ui.check("Include unplanned tasks");ui.press("Add time estimate");
+ options=fields(ui.body,"Task to estimate")[0].childNodes.map(x=>x.value);
+ assert.deepEqual(options,["a","unpicked"]);
+ ui.set("Task to estimate","unpicked");ui.set("Estimated minutes",6);ui.press("Save estimate");
+ assert.equal(ui.item("unpicked").estimateMinutes,6);
+ assert.equal(ui.item("unpicked").plannedFor,undefined);
+});
+test("estimate entry rejects invalid minutes and does not change the task",()=>{
+ const e=task(),ui=run([e]);ui.click("fit");ui.press("Add time estimate");
+ for(const bad of [0,1441,0.5,""]){
+  ui.set("Estimated minutes",bad);ui.press("Save estimate");
+  assert.match(ui.note(),/whole minutes/i);
+  assert.deepEqual(ui.item(),e);
+ }
+});
+test("estimate entry avoids overwriting another tab and retains the typed number",()=>{
+ const e=task(),saved=store([e]),ui=run([],{sharedStore:saved});ui.click("fit");ui.press("Add time estimate");
+ ui.set("Estimated minutes",8);
+ saved.set(key,JSON.stringify([{...e,text:"Newer wording"}]));
+ ui.press("Save estimate");
+ assert.match(ui.note(),/load latest entries/i);
+ assert.equal(fields(ui.body,"Estimated minutes")[0].value,"8");
+ assert.deepEqual(ui.item(),{...e,text:"Newer wording"});
+});
+test("estimate entry preserves typed minutes after a failed write and after midnight",()=>{
+ for(const failPrimary of [true,false]){
+  const e=task(),now=[2026,11,9,23,59],ui=run([e],{failPrimary,now});ui.click("fit");ui.press("Add time estimate");
+  ui.set("Estimated minutes",8);
+  if(!failPrimary)now.splice(2,3,10,0,1);
+  ui.press("Save estimate");assert.match(ui.note(),/couldn’t save|day or list changed/i);
+  assert.equal(fields(ui.body,"Estimated minutes")[0].value,"8");
+  assert.deepEqual(ui.item(),e);
+ }
+});

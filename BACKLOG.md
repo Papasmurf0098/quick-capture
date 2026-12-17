@@ -34,3 +34,5 @@ December 17 follow-up: addressed midnight focus continuity when a date or Save i
 December 17 resumption cycle: the pause cue was already visible, so keep it; added direct Focus for an older paused task without adding it to Today. Next investigate return-to-origin when following a paused task from a long list and test actual iOS behavior. Avoid building another pause list.
 
 December 17 paused-list follow-up: added exact item/heading return in v184; close, midnight, completion and Undo checked. Hardware focus behavior remains open. Move on to a distinct workflow, starting by reproducing any missing estimate explanation in What fits.
+
+December 17 What fits cycle: verified missing estimates are already distinguished in counts but require leaving to edit. v185 adds an optional in-context estimate and preserves the time window. Next verify narrow touch layout and assess whether the combination view needs a similar shortcut without duplicating controls.
