@@ -23,3 +23,7 @@ Synthetic broad search mounted 2,000 result cards at once. Render 30 at first; S
 ## December 15, 2026 · Cycle 5: Preserve safe filing choices across a refresh
 
 A stale-tab save was already correctly blocked. Loading newer entries used to drop every partially completed choice, even when those notes were unchanged. Offer Resume filing with only unchanged picks/routes. Changed or missing notes are never applied; the plan remains unsaved until the user confirms. Recalculate eligibility against current data, and drop a recovery after any subsequent saved change. After review, the guard also recognizes paused work, waiting notes, units, workspaces and related task details added in QC-19–36. Three focused tests cover both modes and metadata safety.
+
+## December 17, 2026 · Capture review and recovery
+
+On v180, the split preview focused Save past optional dates both on opening and after a stale Save. Start at the preview heading when dates are present and after a stale Save; undated batches keep their direct Save focus. Make the tab-close limit explicit before and after a same-tab draft reload. Treat backup and recovery download clicks as requests, not proof of a file receipt. Existing entry/backup bytes, optional choices and manual priorities are unchanged. Five added regression checks passed; full local gate 576 in both time zones. Physical iPhone, Files receipt and VoiceOver remain unverified.

@@ -36,3 +36,7 @@ For the next audit, measure cold and warm loads, keyboard obscuration, results l
 ## Cycle 5 mixed-tab simulation
 
 For three selected notes where one was changed, one was removed and one remained identical: previously kept 0 decisions after refresh; now Resume filing keeps the 1 safe decision, and never applies either stale choice. Refresh and resume perform zero entry writes. On explicit confirmation exactly one guarded write files the unchanged note. Full two-zone suite: 571 / 571.
+
+## December 17 capture review and recovery
+
+In the focus harness, dated split preview and stale Save went from focusing Save (past date controls) to the preview heading (before date controls). Undated split Save focus and ordinary single-note saves are unchanged. Same-tab draft notices identify closing as distinct from reloading; 2 download notices no longer report completed receipt on click alone. 571 → 576 tests per time zone. These are synthetic checks, not hardware or clinical findings.
