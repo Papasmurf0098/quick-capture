@@ -253,7 +253,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=196">
+<link rel="stylesheet" href="./support.css?v=197">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -285,10 +285,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=196"></script>
-<script src="./routine-qr.js?v=196"></script>
-<script src="./extensions.js?v=196"></script>
-<script src="./support.js?v=196"></script>
+<script src="./planning.js?v=197"></script>
+<script src="./routine-qr.js?v=197"></script>
+<script src="./extensions.js?v=197"></script>
+<script src="./support.js?v=197"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -305,11 +305,14 @@ function tomorrowKey(){const next=new Date();next.setDate(next.getDate()+1);retu
 function humanDate(date){const [y,m,d]=date.split("-").map(Number);const local=new Date(0);local.setFullYear(y,m-1,d);local.setHours(12,0,0,0);return local.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",...(y!==new Date().getFullYear()?{year:"numeric"}:{})})}
 const captureReceipt=get("open-capture-receipt"),capturePlanner=get("plan-capture-receipt"),capturePlanPanel=get("capture-plan-options");
 const capturePlanToday=get("capture-plan-today"),capturePlanTomorrow=get("capture-plan-tomorrow");
+let captureReceiptItem=null;
+const findReceiptItem=identity=>identity&&entries.find(e=>e.id===identity.id&&e.created===identity.created);
 function closeCapturePlan(){
  capturePlanPanel.hidden=true;capturePlanner.setAttribute("aria-expanded","false");
  capturePlanToday.onclick=null;capturePlanTomorrow.onclick=null;
 }
 function clearCaptureReceipt(){
+ captureReceiptItem=null;
  get("qc-review-saved")?.remove();
  captureReceipt.hidden=true;captureReceipt.onclick=null;
  capturePlanner.hidden=true;capturePlanner.onclick=null;closeCapturePlan();
@@ -360,7 +363,7 @@ function showRefresh(show){
   :(view==="inbox"&&inboxBatch?"Another tab changed your entries. Load the latest, then resume your unchanged filing choices.":"Another tab changed your entries. Load the latest and try again. The capture box keeps its text; unfinished edits within lists will close.");
 }
 get("refresh-entries").onclick=()=>{
- const oldEntries=entries,filing=view==="inbox"?inboxBatch:null;
+ const oldEntries=entries,filing=view==="inbox"?inboxBatch:null,receipt=captureReceiptItem;
  try{
   const raw=localStorage.getItem(KEY), copy=localStorage.getItem(RECOVERY_KEY);
   readStored(raw);recoveryCopy=copy;readBlocked=false;sessionChanges=false;undoDoneId=null;undoRepeatId=null;
@@ -368,8 +371,10 @@ get("refresh-entries").onclick=()=>{
  showRefresh(false);inboxBatch=null;
  const filingNotice=filing?prepareFilingResume(filing,oldEntries):"";
  render();storageNotice();
- announce(filingNotice||"Latest entries loaded. Retry your change.");
- (!get("capture").hidden&&get("thought").value?get("thought"):get("inbox-batch-resume")??get("heading")).focus();
+ const saved=findReceiptItem(receipt);
+ announce(filingNotice||(saved?"Latest entries loaded. Open the saved item or choose a plan again.":receipt?"Latest entries loaded. The saved item is no longer in this copy.":"Latest entries loaded. Retry your change."));
+ if(saved)showCaptureReceipt(saved);
+ (!get("capture").hidden&&get("thought").value?get("thought"):get("inbox-batch-resume")??(saved?captureReceipt:get("heading"))).focus();
 };
 function save(next,message,undoId=null,diskError="",newStepRecord=false,repeatId=null){
  let saved=true;
@@ -4147,39 +4152,60 @@ function finishCapture(clearWarning){
  showCapture(false);
 }
 function showCaptureReceipt(item,expand=false){
- const latest=entries.find(e=>e.id===item.id&&!e.done);
+ const latest=findReceiptItem(item);
  if(!latest)return;
+ clearCaptureReceipt();
+ const identity=captureReceiptItem={id:latest.id,created:latest.created};
+ function current(forPlan=false){
+  if(captureReceiptItem!==identity)return;
+  try{
+   if(localStorage.getItem(KEY)!==loadedRaw){
+    showRefresh(true);
+    closeCapturePlan();
+    const msg=forPlan?"Change not saved. Load latest entries and choose a plan again.":"This item may have changed. Load latest entries, then open it again.";
+    get("status").textContent=msg;
+    get("refresh-entries").focus();
+    return;
+   }
+  }catch{
+   get("status").textContent="Couldn’t check the saved item. Check device storage and try again.";
+   return;
+  }
+  return findReceiptItem(identity);
+ }
  captureReceipt.hidden=false;
- captureReceipt.onclick=()=>openSavedItem(latest);
- if(!latest.kind && latest.bucket==="inbox" && !expand) support?.saved(get("capture-feedback"),latest);
- if(latest.bucket!=="inbox"||latest.kind)return;
+ captureReceipt.onclick=()=>{const saved=current();if(saved)openSavedItem(saved)};
+ if(latest.done||latest.bucket!=="inbox"||latest.kind)return;
+ support?.saved(get("capture-feedback"),()=>{const saved=current();return saved&&!saved.done&&saved.bucket==="inbox"&&!saved.kind?saved:null});
  capturePlanner.hidden=false;
  function openPlanner(focus=false){
   const today=dayKey(),tomorrow=tomorrowKey();
   capturePlanPanel.hidden=false;capturePlanner.setAttribute("aria-expanded","true");
   function offer(button,day,label,plannedLabel){
-   const current=entries.find(e=>e.id===latest.id&&!e.done&&e.bucket==="inbox");
-   const planned=isPriorityOn(current,day),full=todayIsFull(day);
-   button.disabled=!current||planned||full;
+   const saved=findReceiptItem(identity);
+   const planned=isPriorityOn(saved,day),full=todayIsFull(day);
+   button.disabled=!saved||planned||full;
    button.textContent=(planned?plannedLabel:full?label+" is full":"Add to "+label)+" · "+humanDate(day);
-   button.onclick=()=>{
-    if(capturePlanPanel.hidden||capturePlanner.hidden)return;
+   const choose=()=>{
+    if(capturePlanPanel.hidden||capturePlanner.hidden||button.onclick!==choose||button.disabled)return;
+    const original=current(true);
+    if(!original||original.done||original.bucket!=="inbox"||original.kind)return;
     if(today!==dayKey()||tomorrow!==tomorrowKey()){
      announce("The plan dates changed. Check the updated day and choose again.");
-     showCaptureReceipt(latest,true);capturePlanner.focus();return;
+     showCaptureReceipt(original,true);capturePlanner.focus();return;
     }
-    const original=entries.find(e=>e.id===latest.id&&!e.done&&e.bucket==="inbox");
-    if(button.disabled||!original||isPriorityOn(original,day)||todayIsFull(day))return;
+    if(isPriorityOn(original,day)||todayIsFull(day))return;
     plan(original.id,day,"Couldn’t save this priority. The captured task is still in Inbox.");
     showCaptureReceipt(original,true);capturePlanner.focus();
    };
+   button.onclick=choose;
   }
   offer(capturePlanToday,today,"Today","On Today");
   offer(capturePlanTomorrow,tomorrow,"tomorrow","In tomorrow’s plan");
   if(focus)(!capturePlanToday.disabled?capturePlanToday:!capturePlanTomorrow.disabled?capturePlanTomorrow:capturePlanner).focus();
  }
  capturePlanner.onclick=()=>{
-  if(capturePlanPanel.hidden)openPlanner(true);else{closeCapturePlan();capturePlanner.focus();}
+  if(capturePlanPanel.hidden){if(current(true))openPlanner(true)}else{closeCapturePlan();capturePlanner.focus();}
  };
  capturePlanPanel.onkeydown=event=>{
   if(event.key==="Escape"){event.preventDefault();closeCapturePlan();capturePlanner.focus();}

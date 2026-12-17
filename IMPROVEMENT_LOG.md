@@ -90,3 +90,10 @@ Old overdue tasks previously occupied the one date preview ahead of items due to
 
 ### December 17: replace a Today priority from the task’s original list (v196)
 A full Today plan previously rejected Add to Today from the original Inbox and Short-term task cards. The same existing explicit swap and Undo workflow is now available from those two lists. It keeps the list and filter open, shows Undo next to the task, and preserves the original entries, deadline and Tomorrow choices. No slot preselected; no swap until confirmation. Existing Today Deadline and Review Inbox paths remain. Shared implementation, no schema or backup changes.
+
+### December 17 • saved capture handoff (v197)
+- Reconstructed v196; baseline 668 passing in each zone. A receipt could open a stale Inbox location or review stale note text after a second tab edited the entry. Planning rejected a stale write but explicitly loading the latest entries discarded the receipt.
+- Open, review, and planning now recheck saved entries. On a conflict, an explicit Load latest entries brings back the receipt (same ID and creation time) with current eligible actions; it never opens or plans automatically. Filed and completed notes open in their current list; missing/replaced entries lose the shortcut. Beginning a new capture clears the prior receipt.
+- Regression tests cover tab conflicts, renamed/moved/completed/replaced entries, manual retry, independent plan caps, draft priority and stale callback invalidation. No new stored fields, layout panels or tap in uncontended capture. Focus goes to Load latest on conflict and then the restored Open saved item unless a draft or filing resume takes precedence.
+
+Both full suites passed: 674 tests in America/New_York and UTC, including six new handoff tests. Independent patch review found no blocker.
