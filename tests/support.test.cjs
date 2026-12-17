@@ -931,3 +931,69 @@ test("failed storage keeps the follow-up editor open with the typed check-in dat
  assert.equal(fields(ui.body,"Check back on")[0].value,"2026-12-14");
  assert.match(ui.note(),/couldn’t save/i);assert.deepEqual(ui.app.stored(),[a]);
 });
+
+function focusChain(opts={},rows={}){
+ const g=row("g",{bucket:"long",text:"Synthetic goal"});
+ const first=row("a",{bucket:"short",goalId:"g",text:"Check the supply list",firstStep:"Open the shelf note",...rows.first});
+ const next=row("b",{bucket:"short",goalId:"g",needs:"a",text:"Pick materials",...rows.next});
+ const final=row("c",{bucket:"short",goalId:"g",needs:"b",plannedFor:today,todayRank:0,text:"Assemble the model",...rows.final});
+ const data=[first,next,final,g],ui=run(opts.sharedStore?[]:data,opts);
+ ui.app.entryNode("focus-today-c").onclick();
+ return {ui,data,first,next,final};
+}
+test("Focus can review the earliest available prerequisite and open it without assigning a priority",()=>{
+ const {ui,data}=focusChain();
+ const panel=ui.app.entryNode("focus-task-panel");
+ button(panel,"Review prerequisites");
+ assert.equal(ui.get("title").textContent,"Prerequisites");
+ assert.match(contents(ui.body),/First available step.*Check the supply list.*Open the shelf note.*Still needed/);
+ const rest=tree(ui.body).find(n=>n.tag==="details");assert.ok(rest);rest.open=true;rest.ontoggle();
+ assert.match(contents(ui.body),/Still needed.*Pick materials/);
+ ui.press("Open first step");
+ assert.equal(ui.app.heading(),"Short-term");assert.equal(ui.app.focused("entry-a"),true);
+ assert.deepEqual(ui.app.stored(),data);assert.deepEqual(ui.app.writes,[]);
+});
+test("closing the prerequisite review returns to the selected Focus without a write",()=>{
+ const {ui,data}=focusChain();const panel=ui.app.entryNode("focus-task-panel");
+ const trigger=tree(panel).find(n=>n.textContent==="Review prerequisites");
+ ui.app.setActive(trigger);trigger.onclick();
+ ui.click("close");
+ assert.equal(trigger.focused,true);
+ assert.ok(ui.app.entryNode("focus-task-panel"));
+ assert.deepEqual(ui.app.stored(),data);assert.deepEqual(ui.app.writes,[]);
+});
+test("a prerequisite awaiting a reply is shown as waiting, not ready",()=>{
+ const {ui}=focusChain({}, {first:{waiting:{on:"Sample reply",day:today,next:"Review it"}}});
+ button(ui.app.entryNode("focus-task-panel"),"Review prerequisites");
+ assert.match(contents(ui.body),/Waiting for Sample reply/);
+ assert.doesNotMatch(contents(ui.body),/First available step|Open first step/);
+ ui.press("Open waiting task");assert.equal(ui.app.focused("entry-a"),true);
+});
+test("a missing upstream link offers repair on its actual owner without suggesting a ready step",()=>{
+ const {ui,data}=focusChain({}, {next:{needs:"missing"}});
+ button(ui.app.entryNode("focus-task-panel"),"Review prerequisites");
+ assert.match(contents(ui.body),/Review missing or unlinked prerequisite/);
+ assert.doesNotMatch(contents(ui.body),/First available step/);
+ ui.press("Review link");
+ assert.equal(ui.get("title").textContent,"Prerequisite");assert.match(contents(ui.body),/previous link is missing/);
+ ui.click("back");assert.equal(ui.get("title").textContent,"Prerequisites");
+ assert.deepEqual(ui.app.stored(),data);assert.deepEqual(ui.app.writes,[]);
+});
+test("an upstream step changed in another tab is not opened from an old prerequisite review",()=>{
+ const fixture=focusChain().data,shared=store(fixture),{ui}=focusChain({sharedStore:shared});
+ button(ui.app.entryNode("focus-task-panel"),"Review prerequisites");
+ const newData=fixture.map(e=>e.id==="a"?{...e,done:true}:e);shared.set(key,JSON.stringify(newData));
+ ui.press("Open first step");
+ assert.equal(ui.get("title").textContent,"Prerequisites");assert.equal(ui.app.refreshVisible(),true);
+ assert.deepEqual(ui.app.stored(),newData);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Focus leaves completed prerequisite links out of the way and previews saved pause cues for an open chain",()=>{
+ const cleared=focusChain({}, {next:{done:true}}).ui;
+ assert.ok(!cleared.app.entryNode("qc-focus-prerequisites"));
+ const {ui}=focusChain({}, {first:{checkpoint:{note:"Review line six",at:123}}});
+ button(ui.app.entryNode("focus-task-panel"),"Review prerequisites");
+ assert.match(contents(ui.body),/Continue here · Review line six/);
+ assert.doesNotMatch(contents(ui.body),/Start with · Open the shelf note/);
+ assert.deepEqual(ui.app.writes,[]);
+});

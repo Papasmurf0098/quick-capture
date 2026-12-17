@@ -132,3 +132,10 @@ Complete suite: 698 tests passed per zone (America/New_York and UTC); independen
 - The install refreshes HTTP cached assets, requires the matching HTML marker and references, validates critical script/style response types and exact SHA-256 digests, and only then activates. Failed staging is discarded without removing older-version caches. App data and the backup format are unchanged. Seven synthetic tests exercise mismatch, healthy and uncached paths, off-scope requests, mixed assets, and split stream chunks, including old script bytes with the right MIME type.
 
 Full suites: 705 tests passed in each zone. Independent review found a MIME-only gap; a regression and SHA-256 verification fixed it before merge.
+
+### December 17 • Prerequisites in Focus (v203)
+- Focus exposed only the name of a direct blocking task. It had no way to see where to start when that task in turn was blocked. Added an optional review on blocked Focus cards only. The review traces the existing links, shows the first step and its saved pause/starting cue, and folds the rest of the sequence behind a disclosure.
+- Waiting steps are clearly labeled; missing or circular links offer repair rather than a misleading ready task. Back from repair returns to the preview. Closing review restores Focus; opening a task uses its existing destination and does not change priorities, dates, or links. Stale data blocks navigation.
+- Seven synthetic tests cover chain order, completed endpoints, broken/circular links, waiting, pause cues, unchanged priorities, exact close focus and concurrent edits. The offline release marker and digests were rebuilt from the tested files.
+
+Complete suites: 712 tests passed per zone (America/New_York and UTC); independent review found no blocker.

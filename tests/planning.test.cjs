@@ -208,3 +208,16 @@ test("calendar export rejects invalid times, empty text and unsafe identifiers",
     assert.equal(P.calendarEvent(...a),null);
   }
 });
+
+test("trace orders open prerequisites and stops at completed, invalid, or circular links",()=>{
+ const goal={id:"g",bucket:"long"};
+ const a=task("a",{goalId:"g"}),b=task("b",{goalId:"g",needs:"a"}),c=task("c",{goalId:"g",needs:"b"});
+ let trace=P.graph([a,b,c,goal]).trace(c);
+ assert.deepEqual(trace.steps,[a,b]);assert.equal(trace.warning,undefined);
+ trace=P.graph([{...a,done:true},b,c,goal]).trace(c);
+ assert.deepEqual(trace.steps,[b]);assert.equal(trace.warning,undefined);
+ trace=P.graph([b,c,goal]).trace(c);
+ assert.deepEqual(trace.steps,[b]);assert.equal(trace.repair,b);assert.match(trace.warning,/missing or unlinked/);
+ trace=P.graph([{...a,needs:"c"},b,c,goal]).trace(c);
+ assert.deepEqual(trace.steps,[]);assert.equal(trace.repair,c);assert.match(trace.warning,/circular/);
+});

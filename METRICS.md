@@ -97,3 +97,7 @@ v185 synthetic What fits? case: 20 free and 5 wrap-up minutes remain unchanged a
 - An install with a stale shell, mixed-version references, or an HTML response in place of JavaScript no longer activates. Tests cover control flow and release pairing, not network latency or real installed iPhone behavior.
 
 Independent review found that correctly typed, stale JavaScript could slip past a MIME-only gate. A generated digest table now rejects that case too. Digital hashes verify the five script/style byte sequences during installation only; normal navigation does not hash resources.
+
+### v203 Focus prerequisite review (synthetic)
+- For a three-task chain, Focus previously showed only the middle task’s name. The first task’s name and saved next cue are now visible after one optional tap; a second tap opens its saved task. Ready Focus cards get no new control. Review and navigation perform zero data writes.
+- This is a simulated navigation gain, not evidence of faster task initiation in use.

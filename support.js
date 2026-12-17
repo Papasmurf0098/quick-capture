@@ -366,6 +366,7 @@ function createSupport(P) {
     extra.focus(card,e);
     if (P.text(e.outcome)) callout(card,"When finished · "+e.outcome);
     details(card,e);
+    if(e.needs&&links.state(e)) button(actions(card),"Review prerequisites",()=>prerequisiteReview(e),"qc-link","focus-prerequisites");
     const match=memoryFor(e);
     if (match) {
       const panel=add(card,"details","qc-remember");
@@ -1136,8 +1137,43 @@ function createSupport(P) {
     hint(body,"Log minutes on finished occurrences in Done. The middle duration of at least three runs is suggested. Matching task names are never combined.");
     if (h.n>=3) main(actions(body),"Use "+h.median+" minutes",()=>patch(e,{estimateMinutes:h.median},"Estimate updated."));
   }
-  function dependency(e) {
-    sheet("Prerequisite",label(e),taskMenu(e));
+  function prerequisiteReview(e) {
+    sheet("Prerequisites","For "+label(e)+". Opening a step won’t select it for Today or move its deadline.");
+    if (!fresh(true)||!entries.includes(e)) return;
+    const page=currentPage, {steps,warning,repair}=links.trace(e);
+    const fromHere=action=>()=>{
+      if (page===currentPage && fresh(true)) action();
+    };
+    const rowInfo=step=>[
+      label(step),step.due?(step.due<dayKey()?"Overdue · ":"Due · ")+humanDate(step.due):""
+    ].filter(Boolean).join(" · ");
+    if (warning) {
+      callout(body,warning+" · "+label(repair));
+      button(actions(body),"Review link",fromHere(()=>dependency(repair,()=>prerequisiteReview(e))),"qc-link");
+      return;
+    }
+    if (!steps.length) {hint(body,"There are no open prerequisites.");return;}
+    const [first,...remaining]=steps;
+    const waiting=P.waiting(first),saved=P.checkpoint(first);
+    section(body,waiting?"First step is waiting":"First available step");
+    callout(body,rowInfo(first));
+    if(waiting) hint(body,"Waiting for "+waiting.on+" · Check "+humanDate(waiting.day));
+    else if(saved) hint(body,"Continue here · "+saved.note);
+    else if(firstStepText(first)) hint(body,"Start with · "+firstStepText(first));
+    button(actions(body),waiting?"Open waiting task":"Open first step",fromHere(()=>openItem(first)),"qc-main");
+    if (remaining.length) {
+      const rest=add(body,"details","qc-remember");
+      add(rest,"summary","","Still needed after this · "+remaining.length);
+      const list=add(rest,"ol","");
+      const fill=()=>{
+        if(!rest.open||list.childNodes.length)return;
+        for(const step of remaining) add(list,"li","",rowInfo(step));
+      };
+      rest.ontoggle=fill;
+    }
+  }
+  function dependency(e,back=taskMenu(e)) {
+    sheet("Prerequisite",label(e),back);
     const choices=entries.filter(a=>a!==e && P.open(a) && links.related(e,a));
     const f=select(body,"Which step must happen first?",[["","No prerequisite"],...choices.map(a=>[a.id,label(a)])],
       choices.some(a=>a.id===e.needs)?e.needs:"");
