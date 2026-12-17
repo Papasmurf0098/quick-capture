@@ -809,14 +809,29 @@ function createExtensions(P,ui) {
     const quiet=list(raw.quiet).filter(resolve);
     if (show) quiet.push(ref(e));
     if (!write("deferrals",{...raw,events,quiet})) return announce("Review date saved. Couldn’t record this deferral.");
-    if (show) obstacle(e);
+    if (show) obstacle(e,true);
   }
-  function obstacle(e) {
-    sheet("What’s getting in the way?",label(e)+" · The review date is saved. This prompt won’t repeat for this item.",setbacks);
-    menu(body,"Too big","Write one smaller step",()=>tiny(e));
-    menu(body,"Missing information","Name what you need",()=>waitEditor(e));
-    menu(body,"Bad timing","Find a smaller window",()=>fit(e));
-    menu(body,"No longer relevant","Review the original before deciding",()=>openItem(e));
+  function obstacle(e,justDeferred=false) {
+    const identity=ref(e), current=resolve(identity);
+    if (!current) return setbacks();
+    const count=deferrals(read("deferrals")).filter(x=>resolve(x)===current).length;
+    const reopen=()=>obstacle(current,justDeferred);
+    const use=action=>()=>{
+      const latest=resolve(identity);
+      if (!latest) return setbacks();
+      if (fresh(true)) action(latest);
+    };
+    sheet("What’s getting in the way?",label(current),justDeferred?null:setbacks);
+    if (P.local(current.reviewOn) && current.reviewOn>=dayKey())
+      hint(body,"Review again · "+humanDate(current.reviewOn));
+    if (count) hint(body,"Set aside "+count+(count===1?" time":" times")+" in the last 14 days.");
+    if (justDeferred) hint(body,"This prompt won’t repeat for this item.");
+    if (P.text(current.firstStep,120)) callout(body,"Start with · "+P.text(current.firstStep,120));
+    if (P.text(current.startCue,100)) hint(body,"When to start · "+P.text(current.startCue,100));
+    menu(body,"Too big","Write one smaller step",use(latest=>tiny(latest,reopen)));
+    menu(body,"Missing information","Name what you need",use(latest=>waitEditor(latest,reopen)));
+    menu(body,"Bad timing","Find a smaller window",use(latest=>fit(latest,undefined,reopen)));
+    menu(body,"No longer relevant","Review the original before deciding",use(openItem));
     button(actions(body),"Dismiss",()=>close());
   }
 

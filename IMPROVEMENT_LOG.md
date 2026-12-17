@@ -73,3 +73,8 @@ An unestimated task was counted but there was no direct input; users had to leav
 - All items, No deadline and With a deadline mount one 30-card batch first. With a deadline shares the initial space across overdue, due-today and upcoming groups, so a long overdue list does not consume the entire window. Later batches follow existing date order.
 - Search and calendar can open a specific item outside the window without mounting the entire list. The original Back action remains, and Undo restores both the item and focus. Filtered deadline edits still return to the filter when the edited task no longer qualifies.
 - The separate Important dates agenda, stored entries, plan choices and backup format are unchanged. No dependencies or new storage keys.
+
+### December 17: repeated Review later (v192)
+- Before: the history view claimed a new review date had been saved, even when opened manually. The review offered actions without showing the current review date or saved starting cues. Back from its three editors opened unrelated tools.
+- After: the existing opt-in review shows recent count, current review date if pending, and saved first step/start cue when present. Back from the existing three tools returns to the same review. A changed stored list blocks opening a stale action. No changes to Review later scheduling, priorities, storage format, or the prompt cap.
+- Product rationale: make context available at the decision (W3C COGA memory and navigation guidance in RESEARCH.md); not an assertion of clinical effects. No additional dashboard.
