@@ -106,3 +106,63 @@ test('successive reveals keep the returned match only until its ranked row becom
  assert.equal(app.cardTitles().at(-1),'Synthetic, later capture is shared');
  assert.equal(app.writes.length,1);
 });
+
+test('large dated searches format each deadline once per refresh, including rows revealed later',()=>{
+ const due='2026-12-25',items=Array.from({length:1200},(_,i)=>task(i,{due}));
+ let formats=0;
+ const app=load(items,{onDateFormat:options=>{if(options?.weekday)formats++}});
+ app.tab('Search');formats=0;app.search('synthetic shared capture');
+ assert.equal(formats,1);
+ assert.equal(app.nodes('article').length,30);
+ app.entryNode('search-more').onclick();
+ assert.equal(app.nodes('article').length,60);
+ assert.equal(formats,1);
+ app.search('capture 45');
+ assert.equal(formats,2);
+ assert.equal(app.writes.length,0);
+});
+
+test('hidden matches still distinguish identical previews with local capture dates',()=>{
+ const due='2026-12-24';
+ const first=task(0,{text:'Synthetic identical receipt',due,created:+new Date(2025,1,3,23)});
+ const second=task(1,{text:first.text,due,created:+new Date(2026,1,3,1)});
+ const items=[first,second,...Array.from({length:40},(_,i)=>task(i+2,{text:'Synthetic new receipt '+i,due,created:second.created+i+1}))];
+ const app=load(items);app.tab('Search');app.search('synthetic receipt');
+ assert.equal(app.entryNode('search-context-note-1'),undefined);
+ app.entryNode('search-more').onclick();
+ assert.match(app.entryNode('search-context-note-1').textContent,/Feb 3, 2026/);
+ assert.match(app.entryNode('search-context-note-0').textContent,/Feb 3, 2025/);
+ assert.equal(app.writes.length,0);
+});
+
+test('an archived yearly search result advances at local midnight without losing the query',()=>{
+ const now=[2026,11,9,23],item=task(0,{text:'Synthetic anniversary',kind:'date',done:true,due:'2025-12-09',repeatYearly:true});
+ const app=load([item],{now});app.tab('Search');app.search('anniversary');
+ assert.match(app.nodes('div').find(x=>x?.includes('Archived yearly date')),/Wed, Dec 9$/);
+ now[2]=10;now[3]=0;app.resume('focus');
+ assert.match(app.nodes('div').find(x=>x?.includes('Archived yearly date')),/Thu, Dec 9, 2027$/);
+ assert.equal(app.searchQueryValue(),'anniversary');assert.deepEqual(app.writes,[]);
+});
+
+test('shared labels stay distinct across different dates and role prefixes',()=>{
+ const items=[task(0,{due:'2026-12-22'}),task(1,{due:'2026-12-23'}),task(2,{kind:'date',due:'2026-12-22'})];
+ let formats=0;
+ const app=load(items,{onDateFormat:options=>{if(options?.weekday)formats++}});
+ app.tab('Search');formats=0;app.search('synthetic');
+ const labels=app.nodes('div').filter(x=>x?.includes('Dec 2'));
+ assert.ok(labels.some(x=>x.includes('Due Tue, Dec 22')));
+ assert.ok(labels.some(x=>x.includes('Important date: Tue, Dec 22')));
+ assert.ok(labels.some(x=>x.includes('Due Wed, Dec 23')));
+ assert.equal(formats,2);assert.deepEqual(app.writes,[]);
+});
+
+test('duplicate capture dates are formatted once per local date even when times differ',()=>{
+ let formats=0;
+ const dates=[new Date(2026,8,20,0,10),new Date(2026,8,20,23,55),new Date(2026,8,21,0,1)];
+ const items=dates.map((date,i)=>task(i,{text:'Synthetic same receipt',created:+date}));
+ const app=load(items,{onDateFormat:options=>{if(options?.year&&!options.weekday)formats++}});
+ app.tab('Search');formats=0;app.search('same receipt');
+ assert.equal(formats,2);
+ assert.equal(app.entryNode('search-context-note-0').textContent,app.entryNode('search-context-note-1').textContent);
+ assert.notEqual(app.entryNode('search-context-note-1').textContent,app.entryNode('search-context-note-2').textContent);
+});

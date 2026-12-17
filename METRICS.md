@@ -101,3 +101,7 @@ Independent review found that correctly typed, stale JavaScript could slip past 
 ### v203 Focus prerequisite review (synthetic)
 - For a three-task chain, Focus previously showed only the middle task’s name. The first task’s name and saved next cue are now visible after one optional tap; a second tap opens its saved task. Ready Focus cards get no new control. Review and navigation perform zero data writes.
 - This is a simulated navigation gain, not evidence of faster task initiation in use.
+
+### v204 Search work (synthetic)
+- 1,200 matching tasks sharing one deadline: 1,200 → 1 localized deadline formatter calls per refresh, with 30 cards initially and 60 after Show more. Reveal causes no new formatting for the shared label.
+- Three identical captures on two local days: 2 formatter calls; dates still distinguish results. Tests: 717 passing per zone. No iPhone response-time or memory claim.

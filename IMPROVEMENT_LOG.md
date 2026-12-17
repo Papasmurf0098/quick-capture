@@ -139,3 +139,7 @@ Full suites: 705 tests passed in each zone. Independent review found a MIME-only
 - Seven synthetic tests cover chain order, completed endpoints, broken/circular links, waiting, pause cues, unchanged priorities, exact close focus and concurrent edits. The offline release marker and digests were rebuilt from the tested files.
 
 Complete suites: 712 tests passed per zone (America/New_York and UTC); independent review found no blocker.
+
+## December 17: Search formatting and calendar accuracy (v204)
+
+Kept ranking, cross-page duplicate context, focus, and the 30-card initial window intact. Within a refresh, reuse deadline/review/saved-date strings, shared goal captions, and duplicate capture-day formats. Reuse the folded note for ranking and excerpts rather than folding the long note again; preserve original accents and whitespace-offset tracking. Archived yearly dates now refresh their next occurrence after midnight. No extra controls, persisted data, or dependencies. A synthetic 1,200-match single-deadline query required 1,200 date-format calls before and one after; this operation count is not phone latency. Five new integration regressions cover window reveal, duplicate openings' date context, chronology, label roles and midnight. Full suite: 717 per time zone; offline test and digest verification included.

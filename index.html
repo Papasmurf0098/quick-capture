@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="203"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="theme-color" content="#eaf2f6"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="204"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="theme-color" content="#eaf2f6"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{font:16px/1.55 system-ui,sans-serif;color:#172636;background:#eaf2f6;--ink:#172636;--blue:#173f74;--sub:#3b5569;--line:#bed0db;--paper:#fbfdff}*{box-sizing:border-box}body{margin:0}main{max-width:760px;margin:auto;padding:clamp(20px,5vw,54px) clamp(15px,4vw,32px)}header{padding:21px 0 28px;border-top:5px solid var(--blue)}.label{letter-spacing:.14em;text-transform:uppercase;font-weight:750;font-size:.78rem;color:var(--blue)}h1{font:clamp(2.55rem,8vw,4.2rem)/1.08 Georgia,serif;letter-spacing:-.045em;margin:.2em 0 .16em}p{margin:.3em 0;color:var(--sub)}form,.entry{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:16px}form label{display:block;font-weight:750;margin-bottom:8px}textarea{width:100%;resize:vertical;min-height:85px;border:1px solid #7896ab;border-radius:8px;background:#fff;color:var(--ink);padding:10px}textarea,button,select,input{font:inherit}button,select,input[type=date]{min-height:42px;color:var(--blue);border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:5px 10px}button{cursor:pointer;font-weight:650}.primary,button[aria-pressed=true]{color:white;background:var(--blue);border-color:var(--blue)}.row,nav,.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row{justify-content:space-between;margin-top:5px}.hint,.meta,footer{font-size:.87rem;color:var(--sub)}nav{margin:22px 0 14px}h2{font-size:1.22rem;margin:12px 0}.entry{margin:9px 0}.entry p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);margin:0 0 6px}.actions{margin-top:9px}.empty{padding:18px;border:1px dashed #92aab9;border-radius:10px}footer{margin-top:25px;border-top:1px solid var(--line);padding-top:13px}#status{min-height:1.55em;margin:7px 0 0;color:var(--blue)}:focus-visible{outline:3px solid #a35409;outline-offset:2px}@media(max-width:430px){form,.entry{padding:12px}nav button{flex:1 1 42%}}
 .today-section{margin:0 0 20px}.today-section h3{margin:0 0 7px;font-size:1rem;color:var(--blue)}.today-section .entry{margin:6px 0}.empty{margin:0}.next-editor{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.next-editor input{min-height:42px;border-radius:8px;border:1px solid #7896ab;padding:5px 9px;min-width:0;flex:1 1 190px}.quiet{font-size:.9rem}.overdue{color:#8a3514;font-weight:700}.today-section details{margin-top:8px}.today-section summary{cursor:pointer;color:var(--blue);font-weight:650}#review-inbox-summary{min-height:44px;padding-block:11px}.today-section button{font-size:.92rem}.edit-entry{margin-top:10px;padding:0;border:0}.edit-entry textarea{min-height:70px}.edit-entry label{font-size:.9rem}.edit-entry .actions{margin-top:4px}.deadline-group{margin-top:12px}.deadline-group h4{font-size:.93rem;margin:0 0 3px}.deadline-meta{display:flex;flex-wrap:wrap;gap:5px 10px;align-items:center}.today-tag{padding:2px 7px;border:1px solid var(--line);border-radius:999px;color:var(--blue);font-weight:650;white-space:nowrap}.search-label{display:block;margin:8px 0 4px}.search-query{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:inherit;font-size:16px;padding:8px 10px}.search-results .actions button{min-height:44px}.milestone{margin-top:7px;padding:4px 8px;border-inline-start:3px solid #7896ab;background:#edf4fa;color:var(--ink);overflow-wrap:anywhere}.milestone.reached{border-color:#4a795e;background:#edf6ef}.milestone-editor{margin-top:9px}.milestone-editor summary{cursor:pointer;color:var(--blue);font-weight:650;min-height:44px;padding-block:10px;overflow-wrap:anywhere}.milestone-editor label,.milestone-editor .hint{display:block}.milestone-editor button,.milestone-editor input{min-height:44px}.next-editor button{max-width:100%}.goal-step-pick{min-height:44px}.masthead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:13px 0 4px}.masthead h1{font-size:clamp(1.5rem,6vw,3rem);margin:0}.masthead button{min-height:44px;font-size:.875rem;white-space:nowrap}.view-header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;column-gap:12px;padding-block:2px 8px}.view-header h2,.view-header p{margin:0}.view-header p{color:var(--sub)}nav{margin:14px 0 12px}
@@ -255,7 +255,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=203">
+<link rel="stylesheet" href="./support.css?v=204">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -287,10 +287,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=203"></script>
-<script src="./routine-qr.js?v=203"></script>
-<script src="./extensions.js?v=203"></script>
-<script src="./support.js?v=203"></script>
+<script src="./planning.js?v=204"></script>
+<script src="./routine-qr.js?v=204"></script>
+<script src="./extensions.js?v=204"></script>
+<script src="./support.js?v=204"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -334,9 +334,9 @@ function shownDate(e,today=dayKey()){
  return e.due;
 }
 const yearlyLabel=e=>e.repeatYearly?" · Repeats yearly":"";
-function restoredOccurrence(e){return humanDate(shownDate({...e,done:false}))}
-function archivedYearlyLabel(e){
- return e.kind==="date"&&e.done&&e.repeatYearly?"Archived yearly date · Next if restored: "+restoredOccurrence(e):"";
+function restoredOccurrence(e,today,formatDate=humanDate){return formatDate(shownDate({...e,done:false},today))}
+function archivedYearlyLabel(e,today,formatDate){
+ return e.kind==="date"&&e.done&&e.repeatYearly?"Archived yearly date · Next if restored: "+restoredOccurrence(e,today,formatDate):"";
 }
 function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=CAPTURE_LIMIT&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&(e.kind===undefined||e.kind==="date"&&e.bucket==="short"&&realDate(e.due))&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.repeatYearly===undefined||e.kind==="date"&&e.repeatYearly===true)&&(e.weeklyRepeat===undefined||e.weeklyRepeat===true&&canRepeatTask(e))&&(e.monthlyRepeatDay===undefined||validMonthlyRepeat(e))&&(e.estimateMinutes===undefined||acceptsEstimate(e.estimateMinutes))&&(e.reviewOn===undefined||realDate(e.reviewOn))&&(e.completedOn===undefined||realDate(e.completedOn))&&(e.extraPlanFor===undefined||e.extraPlanFor===""||realDate(e.extraPlanFor))&&(e.extraPlanRank===undefined||Number.isSafeInteger(e.extraPlanRank)&&e.extraPlanRank>=0)&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&(e.nextStepTaskId===undefined||typeof e.nextStepTaskId==="string"&&Boolean(e.nextStepTaskId))&&(e.todayRank===undefined||Number.isSafeInteger(e.todayRank)&&e.todayRank>=0)&&(e.milestone===undefined||typeof e.milestone==="string"&&e.milestone.length<=160)&&(e.milestoneReached===undefined||typeof e.milestoneReached==="boolean")&&(e.goalId===undefined||typeof e.goalId==="string")&&(e.goalStep===undefined||typeof e.goalStep==="string"&&e.goalStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
 const RECOVERY_KEY=KEY+"-recovery";
@@ -2602,10 +2602,10 @@ function searchType(e){
  if(e.bucket==="long")return "goal";
  return "task";
 }
-function searchPreview(e,query,words){
+function searchPreview(e,query,words,body){
  const preview=compactNote(e);
  if(!preview||!query)return preview||e.text;
- const body=searchKey(e.text).replace(/\s+/g," "),head=searchKey(preview).replace(/\s+/g," ");
+ const head=searchKey(preview).replace(/\s+/g," ");
  // Prefer the full phrase. If the words are scattered, show a matching word
  // rather than a large part of the note that might not explain the result.
  let term=query,offset=body.indexOf(term);
@@ -2622,7 +2622,11 @@ function searchPreview(e,query,words){
  const chars=e.text.match(/\s+|\P{M}\p{M}*|\p{M}+/gu)||[];
  const foldedLength=part=>/^\s+$/u.test(part)?1:searchKey(part).length;
  let first=0,folded=0;
- while(first<chars.length&&folded+foldedLength(chars[first])<=offset)folded+=foldedLength(chars[first++]);
+ while(first<chars.length){
+  const length=foldedLength(chars[first]);
+  if(folded+length>offset)break;
+  folded+=length;first++;
+ }
  const lead=Math.max(0,Math.min(40,180-Array.from(term).length));
  let start=Math.max(0,first-lead);
  while(start>0&&start<first&&!/\s/u.test(chars[start-1]))start++;
@@ -2630,9 +2634,16 @@ function searchPreview(e,query,words){
  const chunk=chars.slice(start,end).join("").replace(/\s+/g," ").trim();
  return (start?"… ":"")+chunk+(end<chars.length?" …":"");
 }
+function searchMemo(format){
+ const cache=new Map();
+ return key=>{
+  if(!cache.has(key))cache.set(key,format(key));
+  return cache.get(key);
+ };
+}
 function searchResultNotes(records){
  const key=text=>searchKey(text).trim().replace(/\s+/g," ");
- const groups=new Map(),notes=new Map();
+ const groups=new Map(),notes=new Map(),captureDates=new Map();
  for(const record of records){
   const signature=JSON.stringify([key(record.preview),record.meta,record.goalCaption]);
   if(!groups.has(signature))groups.set(signature,[]);
@@ -2649,7 +2660,10 @@ function searchResultNotes(records){
   const dates=rows.map(({e})=>{
    if(!(e.created>0))return "";
    const date=new Date(e.created);
-   return Number.isNaN(date.getTime())?"":date.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
+   if(Number.isNaN(date.getTime()))return "";
+   const day=dayKey(date);
+   if(!captureDates.has(day))captureDates.set(day,date.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}));
+   return captureDates.get(day);
   });
   const datesByOpening=new Map();
   openingKeys.forEach((opening,i)=>{
@@ -2770,11 +2784,11 @@ function searchView(root){
    const startsWith=firstMove?searchKey(firstMove):"";
    const historyText=searchKey(past.join(" "));
    if(!words.every(word=>current.includes(word)||startsWith.includes(word)||historyText.includes(word)))continue;
-   const title=searchKey(e.text).trim().replace(/\s+/g," ");
+   const body=searchKey(e.text).replace(/\s+/g," "),title=body.trim();
    const rank=title===query?3:title.includes(query)?2:words.every(word=>title.includes(word))?1:0;
-   matches.push({e,rank,savedDay,pastMatch,matchedFirstMove:missed.some(word=>startsWith.includes(word))?firstMove:""});
+   matches.push({e,rank,savedDay,pastMatch,preview:searchPreview(e,query,words,body),matchedFirstMove:missed.some(word=>startsWith.includes(word))?firstMove:""});
   }
-  showDateSensitiveResults=(filterSaved&&searchSavedWhen!=="custom")||matches.length>0&&(browseDates||matches.some(({e})=>!e.done&&(e.repeatYearly===true||e.reviewOn)));
+  showDateSensitiveResults=(filterSaved&&searchSavedWhen!=="custom")||matches.length>0&&(browseDates||matches.some(({e})=>e.repeatYearly===true||(!e.done&&e.reviewOn)));
   matches.sort((a,b)=>{
    if(browseDates){
     const aPast=a.date<today,bPast=b.date<today;
@@ -2790,13 +2804,15 @@ function searchView(root){
    :scopedGoal?"No matching items in this goal. Try a different search or choose Any goal."
    :searchFilter==="all"?"No matching items."
    :(query?"No matches in ":"No saved items in ")+searchFilters[searchFilter]+". Try All items.";
+  // Reuse shared labels within this refresh, never across a date change or storage reload.
+  const formatDate=searchMemo(humanDate),formatGoal=searchMemo(goal=>"Goal: "+(compactNote(goal,true)??goal.text));
   const records=matches.map(record=>{
    const {e,date,savedDay}=record;
    const goal=e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")?goals.get(e.goalId):null;
-   const goalCaption=goal?"Goal: "+(compactNote(goal,true)??goal.text):"";
-   const meta=archivedYearlyLabel(e)||((e.done&&e.bucket==="ideas"?"Archived idea":labels[group(e)])+(e.due&&e.bucket!=="ideas"?(e.kind==="date"?" · Important date: ":" · Due ")+humanDate(date??shownDate(e,today))+yearlyLabel(e):""));
-   const reviewLabel=reviewWaiting(e,today)?" · Review later: "+humanDate(e.reviewOn):reviewReady(e,today)?" · Back for review":"";
-   return {...record,preview:searchPreview(e,query,words),meta:meta+reviewLabel+(ideaTopicText(e)?" · Topic: "+ideaTopicText(e):"")+(savedDay?" · Saved "+humanDate(savedDay):""),goalCaption};
+   const goalCaption=goal?formatGoal(goal):"";
+   const meta=archivedYearlyLabel(e,today,formatDate)||((e.done&&e.bucket==="ideas"?"Archived idea":labels[group(e)])+(e.due&&e.bucket!=="ideas"?(e.kind==="date"?" · Important date: ":" · Due ")+formatDate(date??shownDate(e,today))+yearlyLabel(e):""));
+   const reviewLabel=reviewWaiting(e,today)?" · Review later: "+formatDate(e.reviewOn):reviewReady(e,today)?" · Back for review":"";
+   return {...record,preview:record.preview??compactNote(e)??e.text,meta:meta+reviewLabel+(ideaTopicText(e)?" · Topic: "+ideaTopicText(e):"")+(savedDay?" · Saved "+formatDate(savedDay):""),goalCaption};
   });
   const notes=searchResultNotes(records);
   const saved=make("div"),cards=make("div");cards.id="search-saved-results";results.append(saved);
