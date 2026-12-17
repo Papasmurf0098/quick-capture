@@ -111,3 +111,10 @@ Both complete suites passed: 679 tests per zone, with five new transfer regressi
 - Six new synthetic tests cover crowded weeks, independent disclosures, move and dismissal focus, annual events, expired past events, and empty states. No date, plan, or backup format changed.
 
 Full suites passed: 685 tests per zone (America/New_York and UTC); independent patch review found no blocker.
+
+### December 17 • Search return continuity (v200)
+- Reproduced two lost positions: editing an exact match into a lower-ranked match outside the 30-card window, and editing a result so it no longer matches. Both sent focus back to the search box despite other results being available.
+- Back to results preserves filters and ranked page size. A still-matching but hidden result gets one temporary, labeled card outside the ranked list. Revealing its normal position removes the temporary card before adding the ranked one; changing the search clears it. When the item stops matching, the neighboring result is focused and the reason is shown; an empty result set still focuses the search box.
+- Five new synthetic tests cover demotion, progressive reveal without duplication, removal from a filter, explicit filter reset, and no matches. No matching rules, ordering, data format, default window, or save behavior changed.
+
+Full suites passed: 690 tests per zone (America/New_York and UTC). Independent patch review found no blocker.

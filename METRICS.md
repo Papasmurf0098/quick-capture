@@ -83,3 +83,7 @@ v185 synthetic What fits? case: 20 free and 5 wrap-up minutes remain unchanged a
 ### v199 Weekly review (synthetic)
 - With nine overdue and six upcoming entries, opening Weekly review previously showed zero near-term dates until a second disclosure; it now shows the first three, including a due-today item, immediately. The overdue count and its three-item preview remain, and both groups can expand independently.
 - When a checked deadline leaves the date window, Back returns to the nearest visible date in the same group rather than jumping to an unrelated overdue item. Dates and priority selection do not change on navigation. Not a latency, retention or clinical measurement.
+
+### v200 Search return (synthetic)
+- An edited match demoted from first to 86th previously returned at the search box; reaching it took two additional Show more taps, or one Show all that mounted 86 cards. Now Back alone focuses the edited match with 30 ranked cards plus one temporary card.
+- When an item leaves a 60-card revealed result set, focus goes to the next item at the same ordinal rather than returning to the search box; filters and counts stay intact. These are synthetic interaction and DOM counts, not performance or user outcome claims.
