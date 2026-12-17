@@ -58,3 +58,5 @@ v185 synthetic What fits? case: 20 free and 5 wrap-up minutes remain unchanged a
 - v189: with 2,500 valid synthetic items, preview starts with 0 mounted example rows and adds exactly 8 when expanded. Counts reflect the entire eligible import. This is a DOM count, not a timing or memory benchmark. Six backup review regressions cover skip breakdown, large samples, changing files, invalid rows, midnight, and duplicate-only backups.
 
 - v190 synthetic Done history (1,000 rows): 1,000 initial cards before, 30 after; an explicit link to an out-of-window item renders 31. Six new regression cases cover batch focus, direct links, archive groups and restore failure. DOM counts, not device timing or memory claims.
+
+- v191 synthetic Short-term list (1,000 matches): 1,000 initial cards before, 30 after; a specific out-of-window item can add one. Synthetic 100-overdue case still shows the due-today and upcoming group within the same initial 30 cards. DOM counts, not a device speed benchmark.
