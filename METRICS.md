@@ -60,3 +60,5 @@ v185 synthetic What fits? case: 20 free and 5 wrap-up minutes remain unchanged a
 - v190 synthetic Done history (1,000 rows): 1,000 initial cards before, 30 after; an explicit link to an out-of-window item renders 31. Six new regression cases cover batch focus, direct links, archive groups and restore failure. DOM counts, not device timing or memory claims.
 
 - v191 synthetic Short-term list (1,000 matches): 1,000 initial cards before, 30 after; a specific out-of-window item can add one. Synthetic 100-overdue case still shows the due-today and upcoming group within the same initial 30 cards. DOM counts, not a device speed benchmark.
+
+- v192, synthetic deferral review: from any of its existing three tools, one Back returns to the same review; none had a direct Back to that review before. Four regression tests cover context, return navigation, stale snapshots, and explicitly saving a first step. No device timing, VoiceOver, or iPhone claim.

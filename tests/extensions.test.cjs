@@ -547,3 +547,60 @@ test("returning after a departure falls off the menu does not select a different
   assert.match(ui.note(),/That departure has passed/);
   assert.doesNotMatch(contents(ui.body),/Try first/);
 });
+
+test("Deferral prompt shows saved context without changing the note or plans",()=>{
+  const a=row("a",{text:"Arrange pickup",firstStep:"Find the receipt",startCue:"After lunch"});
+  const saved=store([a]);
+  saved.set(pref+"deferrals",JSON.stringify({enabled:true,limit:2,events:[{id:"a",created:a.created,day:yesterday}]}));
+  const ui=run([],{sharedStore:saved});postpone(ui,next);
+  assert.match(contents(ui.body),/2 times in the last 14 days/);
+  assert.match(contents(ui.body),/Start with · Find the receipt/);
+  assert.match(contents(ui.body),/When to start · After lunch/);
+  assert.match(contents(ui.body),/Review again/);
+  ui.press("Dismiss");
+  assert.deepEqual(ui.app.stored(),[{...a,reviewOn:next}]);
+});
+
+test("Deferral history is neutral and its existing tools return to the same item",()=>{
+  const a=row("a",{text:"Arrange pickup"});
+  const saved=store([a]);
+  saved.set(pref+"deferrals",JSON.stringify({enabled:true,limit:2,events:[{id:"a",created:a.created,day:yesterday}]}));
+  const ui=run([],{sharedStore:saved});utilities(ui,"What keeps getting in the way?");ui.press(a.text);
+  assert.doesNotMatch(contents(ui.body),/won’t repeat|review date is saved/i);
+  for(const tool of ["Too big","Missing information","Bad timing"]){
+    ui.press(tool);ui.click("back");
+    assert.match(contents(ui.body),/Arrange pickup/);
+    assert.match(contents(ui.body),/Too big/);
+  }
+  ui.click("back");assert.match(contents(ui.body),/Last 14 days/);
+  assert.deepEqual(ui.app.stored(),[a]);
+});
+
+test("Deferral review does not reopen a task completed in another tab",()=>{
+  const a=row("a",{text:"Arrange pickup"});
+  const saved=store([a]);
+  saved.set(pref+"deferrals",JSON.stringify({enabled:true,limit:2,events:[{id:"a",created:a.created,day:yesterday}]}));
+  const ui=run([],{sharedStore:saved});utilities(ui,"What keeps getting in the way?");ui.press(a.text);
+  saved.set(key,JSON.stringify([{...a,done:true}]));
+  ui.app.resume("focus");
+  ui.press("Too big");
+  assert.doesNotMatch(contents(ui.body),/Save first step/);
+  assert.match(ui.note(),/list changed in another window/i);
+  ui.press("Dismiss");
+  const reload=ui.app.receiptControl("refresh-entries");
+  assert.equal(reload.hidden,false);
+  reload.onclick();
+  assert.equal(reload.hidden,true);
+  ui.app.tab("Done · 1");
+  assert.equal(ui.item().done,true);
+});
+
+test("A first step chosen in deferral review leaves its review date and other plans intact",()=>{
+  const a=row("a",{text:"Arrange pickup",reviewOn:next});
+  const b=row("b",{plannedFor:today});
+  const saved=store([a,b]);
+  saved.set(pref+"deferrals",JSON.stringify({enabled:true,limit:2,events:[{id:"a",created:a.created,day:yesterday}]}));
+  const ui=run([],{sharedStore:saved});utilities(ui,"What keeps getting in the way?");ui.press(a.text);
+  ui.press("Too big");ui.set("Start with","Find the receipt");ui.press("Save first step");
+  assert.deepEqual(ui.app.stored(),[{...a,firstStep:"Find the receipt"},b]);
+});

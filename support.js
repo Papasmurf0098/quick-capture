@@ -123,9 +123,17 @@ function createSupport(P) {
     body.scrollTop=0;
     title.focus({preventScroll:true});
   }
-  function fresh() {
+  function fresh(checkDisk=false) {
     if (!box.open || revision!==entries || openedDay!==dayKey())
       return message("The day or list changed. Copy any edits, then reopen this tool.");
+    if (checkDisk) {
+      try {
+        if (localStorage.getItem(KEY)!==loadedRaw) {
+          showRefresh(true);
+          return message("The list changed in another window. Close this review and load latest entries.");
+        }
+      } catch { return message("Couldn’t check the saved list. Close this review and check device storage."); }
+    }
     return true;
   }
   function commit(next,msg,after,retainUndo=false) {
@@ -538,8 +546,8 @@ function createSupport(P) {
     if (e.goalId) menu(body,"Another step comes first","Connect this to an existing task",()=>dependency(e));
     menu(body,"I don’t have much time","Check what fits before you leave",()=>fit(e));
   }
-  function tiny(e) {
-    sheet("One small move","Keep “"+label(e)+"” open. The new step is just a way to begin.",()=>stuck(e));
+  function tiny(e,back=()=>stuck(e)) {
+    sheet("One small move","Keep “"+label(e)+"” open. The new step is just a way to begin.",back);
     const f=field(body,"Start with","text",firstStepText(e),120);
     const prompts=[
       [/\b(call|phone|contact|text)\b/i,"Find the number and open the contact."],
@@ -593,8 +601,8 @@ function createSupport(P) {
       for (const e of list) itemButton(body,e,[firstStepText(e),P.waiting(e)?"Waiting":""].filter(Boolean).join(" · "));
     });
   }
-  function waitEditor(e) {
-    sheet("Waiting on a reply",label(e),taskMenu(e));
+  function waitEditor(e,back=taskMenu(e)) {
+    sheet("Waiting on a reply",label(e),back);
     const w=P.waiting(e);
     const who=field(body,"Waiting for","text",w?.on||"",100);
     const day=field(body,"Check back on","date",w?.day||tomorrowKey());
@@ -626,8 +634,8 @@ function createSupport(P) {
     }
   }
 
-  function fit(single,returned) {
-    sheet("What fits?","Choose a window. Tasks stay in your chosen order.",single?()=>stuck(single):hub);
+  function fit(single,returned,back=single?()=>stuck(single):hub) {
+    sheet("What fits?","Choose a window. Tasks stay in your chosen order.",back);
     const plans=P.departures(entries,new Date(),e=>shownDate(e));
     const mode=select(body,"Time available",[
       ["minutes","Enter minutes"],["until","Stop at a specific time"],
@@ -665,7 +673,7 @@ function createSupport(P) {
       const event=plans.find((_,i)=>mode.value==="event-"+i)?.event;
       const state={which,event,mode:mode.value,day:day.value,time:time.value,
         available:available.value,buffer:buffer.value,also:also.checked,transition};
-      open(gap=>fit(single,{...state,transition:gap??state.transition}));
+      open(gap=>fit(single,{...state,transition:gap??state.transition},back));
     }
     function addEstimate(candidates) {
       if(!fresh())return;
