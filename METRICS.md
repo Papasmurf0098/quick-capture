@@ -54,3 +54,5 @@ v185 synthetic What fits? case: 20 free and 5 wrap-up minutes remain unchanged a
 - v187 morning navigation: 0 context-specific shortcut controls before; 1 tap to an original date or goal section after, when applicable. Node DOM checks verify focus, calendar-day counts and preservation of task/plan data. Empty and Quiet Today add 0 controls. Not a real-world timing result.
 
 - v188 date review: one Back action restores the original entry, month/day and focus; before, Today could restore the expanded view but did not restore the entry focus. Six navigation cases and one calendar copy case tested in the synthetic harness.
+
+- v189: with 2,500 valid synthetic items, preview starts with 0 mounted example rows and adds exactly 8 when expanded. Counts reflect the entire eligible import. This is a DOM count, not a timing or memory benchmark. Six backup review regressions cover skip breakdown, large samples, changing files, invalid rows, midnight, and duplicate-only backups.
