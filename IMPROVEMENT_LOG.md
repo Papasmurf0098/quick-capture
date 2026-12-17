@@ -58,3 +58,8 @@ An unestimated task was counted but there was no direct input; users had to leav
 - Week and month opened the original item but left Today as the only return route. The app now offers a direct Back action at the original item, restoring the expanded calendar and keyboard focus without choosing or changing priorities.
 - A changed or archived item falls back to the remaining day, calendar summary, or Deadlines & dates. Midnight returns to the current date section instead of reopening yesterday's selection. Archiving and Undo still work.
 - A local “No deadlines or important dates today” line separates a clear calendar day from overdue/next-seven-day commitments. No new controls at the top of Today. Navigation state is in memory only.
+
+### 2026-12-17 • Understand a backup before restoring (v189)
+- Import preview shows destination counts and separates same-ID entries already present from repeats within the file. On request, it shows at most eight new item examples, in file order, without mounting the entire backup as a list.
+- Reports which entry first failed validation in a parsed backup; nothing is imported from an invalid file. Choosing a replacement file, canceling, or requiring a new preview clears old example text and closes the disclosure.
+- Preserves the original backup format, duplicate policy, priority caps, pause information, existing local entries and single guarded write. The app reports a failed storage write rather than implying those items are saved.
