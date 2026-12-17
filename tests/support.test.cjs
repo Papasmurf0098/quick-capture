@@ -264,7 +264,7 @@ test("manual reminder fallback keeps text selectable if the clipboard is denied"
 });
 
 test("Fresh start opens a real overdue entry without reorganizing the backlog",()=>{
-  const rows=[task(),row("Older",{due:yesterday}),row("Today",{due:today}),row("Idea",{bucket:"ideas"})];
+  const rows=[task(),row("Older",{due:"2026-12-07"}),row("Yesterday",{due:yesterday}),row("Idea",{bucket:"ideas"})];
   const ui=run(rows);
   ui.plan("Fresh start");
   assert.match(contents(ui.body),/Due or overdue · 2/);
@@ -792,4 +792,67 @@ test("estimate entry preserves typed minutes after a failed write and after midn
   assert.equal(fields(ui.body,"Estimated minutes")[0].value,"8");
   assert.deepEqual(ui.item(),e);
  }
+});
+
+test("Fresh start puts a due-today obligation ahead of old overdue items, without hiding the count",()=>{
+ const rows=[row("Old bill",{due:"2026-11-01"}),row("Today appointment",{kind:"date",bucket:"short",due:today}),row("Yesterday",{due:yesterday}),row("Past event",{kind:"date",bucket:"short",due:yesterday})];
+ const ui=run(rows);ui.plan("Fresh start");
+ assert.match(contents(ui.body),/Due or overdue · 3.*Today appointment.*Today · Important date/);
+ assert.doesNotMatch(contents(ui.body),/Old bill|Past event/);
+ ui.press("Today appointment");assert.equal(ui.app.entryNode("entry-Today appointment").focused,true);
+ assert.deepEqual(ui.app.stored(),rows);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Fresh start resumes an unplanned paused task in Focus and Back reopens the same review",()=>{
+ const rows=[row("a",{text:"Paused work sample",checkpoint:{note:"Resume at the blue mark",at:7}})];
+ const ui=run(rows);ui.plan("Fresh start");ui.press("Paused work sample");
+ const panel=ui.app.entryNode("focus-task-panel");
+ assert.match(contents(panel),/Resume at the blue mark/);
+ assert.match(contents(panel),/not a Today priority/);
+ ui.app.click("Back to Fresh start");
+ assert.match(contents(ui.body),/Paused work sample/);
+ assert.equal(tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent==="Paused work sample").focused,true);
+ ui.click("close");assert.equal(ui.get("plan").focused,true);
+ assert.deepEqual(ui.app.stored(),rows);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Fresh start respects the opt-in fallback for the last task opened",()=>{
+ const last=row("last",{text:"Remembered task",firstStep:"Turn to page four"});
+ const chosen=row("first",{text:"My manual pick",firstStep:"Set out paper",plannedFor:today});
+ for(const [opt,rows,expected] of [[true,[last],/Remembered task.*Turn to page four/],[false,[last],/No deadlines or events due right now/],[true,[last,chosen],/My manual pick.*Set out paper/]]){
+  const saved=store(rows);saved.set(pref+"last",JSON.stringify(last.id));saved.set(pref+"remember",JSON.stringify(opt));
+  const ui=run([],{sharedStore:saved});ui.plan("Fresh start");assert.match(contents(ui.body),expected);
+  if(!opt||rows.length>1)assert.doesNotMatch(contents(ui.body),/Remembered task/);
+  assert.deepEqual(ui.app.stored(),rows);
+ }
+});
+
+test("What fits Back returns directly to Fresh start",()=>{
+ const ui=run([task()]);ui.plan("Fresh start");ui.press("Find something short");ui.click("back");
+ assert.match(contents(ui.body),/Pick one thing/);
+ assert.match(contents(ui.body),/Write report/);
+});
+
+test("Fresh start refreshes a stale date choice at midnight instead of opening yesterday’s event",()=>{
+ const now=[2026,11,9,23,59],next="2026-12-10";
+ const rows=[row("Evening event",{bucket:"short",kind:"date",due:today}),row("Morning event",{bucket:"short",kind:"date",due:next})];
+ const ui=run(rows,{now});ui.plan("Fresh start");
+ now[2]=10;now[3]=0;now[4]=0;
+ ui.press("Evening event");
+ assert.match(contents(ui.body),/Morning event.*Important date/);
+ assert.doesNotMatch(contents(ui.body),/Evening event/);
+ assert.equal(ui.app.heading(),"Today");assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Fresh start exposes Load latest entries instead of opening a suggestion changed in another tab",()=>{
+ const due=row("overdue",{text:"Original bill",due:yesterday});
+ const saved=store([due]);
+ const ui=run([],{sharedStore:saved});ui.plan("Fresh start");
+ saved.set(key,JSON.stringify([{...due,done:true}]));
+ ui.press("Original bill");
+ assert.equal(ui.app.heading(),"Today");
+ assert.match(ui.note(),/list changed in another window/i);
+ ui.click("close");assert.ok(ui.app.refreshVisible());ui.app.refresh();
+ ui.plan("Fresh start");assert.doesNotMatch(contents(ui.body),/Original bill/);
+ assert.equal(ui.item("overdue").done,true);
 });
