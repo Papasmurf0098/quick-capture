@@ -255,7 +255,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=199">
+<link rel="stylesheet" href="./support.css?v=200">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -287,10 +287,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=199"></script>
-<script src="./routine-qr.js?v=199"></script>
-<script src="./extensions.js?v=199"></script>
-<script src="./support.js?v=199"></script>
+<script src="./planning.js?v=200"></script>
+<script src="./routine-qr.js?v=200"></script>
+<script src="./extensions.js?v=200"></script>
+<script src="./support.js?v=200"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -2487,10 +2487,17 @@ function todayView(root){
  if(entries.length)planning.append(weeklyReview(today));
  const portable=portableTodayPlan(today,priorities,dated,week,previews);if(portable)planning.append(portable);
 }
+let searchResultOrigin=null, searchReturning=null;
 function returnToSearch(){
  const id=searchReturnId;
+ const origin=searchResultOrigin?.id===id?searchResultOrigin:null;
+ searchResultOrigin=null;
+ const destination=origin?{origin,focusId:null}:null;
+ searchReturning=destination;
  weeklyReturn=null;dateReturn=null;goalReferenceReturn=null;searchReturnId=null;view="search";render();
- (id===null?get("search-query"):get("search-result-"+id)??get("search-query")).focus();
+ searchReturning=null;
+ const focusId=destination?destination.focusId:id;
+ (focusId===null?get("search-query"):get("search-result-"+focusId)??get("search-query")).focus();
 }
 function searchReturnButton(){
  const back=make("button","Back to results");back.type="button";back.className="search-return";
@@ -2664,7 +2671,7 @@ function goalSearchShortcut(goal){
  const button=make("button","Search this goal");button.type="button";button.id="search-this-goal-"+goal.id;button.className="goal-search-shortcut";
  button.setAttribute("aria-label","Search this goal: "+goal.text);
  button.onclick=()=>{
-  searchWithinGoal=goal.id;searchFilter="all";searchQuery="";searchSavedWhen="all";visibleSearchResults=SEARCH_PAGE;
+  searchWithinGoal=goal.id;searchFilter="all";searchQuery="";searchSavedWhen="all";visibleSearchResults=SEARCH_PAGE;searchResultOrigin=null;
   returnToSearch();
   get("search-query").focus();
  };
@@ -2722,10 +2729,15 @@ function searchView(root){
   wrap.append(label,input);range.append(wrap);return input;
  };
  const from=rangeInput("search-saved-from","Saved from",searchSavedFrom),to=rangeInput("search-saved-to","Saved through",searchSavedTo);
- root.append(label,input,filterBar,range,summary,results);
+ const returnNotice=make("div");returnNotice.id="search-return-notice";returnNotice.className="quiet";
+ returnNotice.setAttribute("role","status");returnNotice.hidden=true;
+ root.append(label,input,filterBar,range,summary,returnNotice,results);
+ const returning=searchReturning;
+ let returnOrigin=returning?.origin??null, returnFocusId=null;
  let resultDay, showDateSensitiveResults=false;
  function refresh(today=dayKey()){
-  resultDay=today;showDateSensitiveResults=false;
+  resultDay=today;showDateSensitiveResults=false;returnFocusId=null;
+  returnNotice.hidden=true;returnNotice.textContent="";
   results.replaceChildren();
   const query=searchKey(searchQuery).trim().replace(/\s+/g," ");
   const filterSaved=searchSavedWhen!=="all";
@@ -2787,16 +2799,10 @@ function searchView(root){
    return {...record,preview:searchPreview(e,query,words),meta:meta+reviewLabel+(ideaTopicText(e)?" · Topic: "+ideaTopicText(e):"")+(savedDay?" · Saved "+humanDate(savedDay):""),goalCaption};
   });
   const notes=searchResultNotes(records);
-  const saved=make("div"),cards=make("div");cards.id="search-saved-results";saved.append(cards);results.append(saved);
-  let dateGroup="",shown=0;
-  function appendResults(limit){
-   for(const {e,matchedFirstMove,pastMatch,date,preview,meta,goalCaption} of records.slice(shown,limit)){
-    if(browseDates){
-     const group=date<today?"Past dates":"Today & upcoming";
-     if(group!==dateGroup){
-      const heading=make("h3",group);heading.className="search-date-heading";cards.append(heading);dateGroup=group;
-     }
-    }
+  const saved=make("div"),cards=make("div");cards.id="search-saved-results";results.append(saved);
+  const previously=returnOrigin?records.findIndex(({e})=>e.id===returnOrigin.id&&e.created===returnOrigin.created):-1;
+  let pinned=null,dateGroup="",shown=0;
+  function resultCard({e,matchedFirstMove,pastMatch,preview,meta,goalCaption},index){
     const card=make("article");card.className="entry";card.append(make("p",preview));
     const label=make("div",meta);label.className="meta";card.append(label);
     if(e.nextStep){const step=make("div",goalStepCaption(e,e.bucket==="long"?linkedStep(e):null));step.className="quiet goal-next-preview";card.append(step)}
@@ -2813,12 +2819,40 @@ function searchView(root){
      context.id=prefix+e.id;card.append(context);contextIds.push(context.id);
     }
     if(contextIds.length)open.setAttribute("aria-describedby",contextIds.join(" "));
-    open.id="search-result-"+e.id;open.onclick=()=>openSavedItem(e,true);
-    actions.append(open);card.append(actions);cards.append(card);
+    open.id="search-result-"+e.id;open.onclick=()=>{
+     if(open.isConnected===false)return;
+     searchResultOrigin={id:e.id,created:e.created,index};openSavedItem(e,true);
+    };
+    actions.append(open);card.append(actions);return card;
+  }
+  function appendResults(limit){
+   if(pinned&&previously<limit){pinned.remove();pinned=null}
+   for(let i=shown;i<limit;i++){
+    const record=records[i];
+    if(browseDates){
+     const group=record.date<today?"Past dates":"Today & upcoming";
+     if(group!==dateGroup){
+      const heading=make("h3",group);heading.className="search-date-heading";cards.append(heading);dateGroup=group;
+     }
+    }
+    cards.append(resultCard(record,i));
    }
    shown=limit;
   }
-  appendResults(Math.min(visibleSearchResults,records.length));
+  const initial=Math.min(visibleSearchResults,records.length);
+  if(previously>=initial){
+   pinned=make("section");pinned.id="search-returned-match";
+   pinned.append(make("h3","Previously opened match"),resultCard(records[previously],previously));
+   saved.append(pinned);
+  }else if(returnOrigin&&previously<0&&initial){
+   returnNotice.textContent="The item you opened no longer matches. Your search is unchanged.";
+   returnNotice.hidden=false;
+  }
+  saved.append(cards);appendResults(initial);
+  if(returnOrigin){
+   returnFocusId=records[previously>=0?previously:Math.min(returnOrigin.index,initial-1)]?.e.id??null;
+   if(returning)returning.focusId=returnFocusId;
+  }
   if(query&&searchFilter==="all"&&!filterSaved&&!scopedGoal){
    const objects=support?.searchLocations(results,words);
    if(objects)summary.textContent=matches.length+" saved items · "+objects+" object records";
@@ -2847,7 +2881,7 @@ function searchView(root){
    showProgress();
   }
  }
- const freshSearch=()=>{visibleSearchResults=SEARCH_PAGE;refresh()};
+ const freshSearch=()=>{returnOrigin=null;visibleSearchResults=SEARCH_PAGE;refresh()};
  input.oninput=()=>{searchQuery=input.value;freshSearch()};
  filter.onchange=()=>{searchFilter=filter.value;freshSearch()};
  scope.onchange=()=>{searchWithinGoal=scope.value;freshSearch()};
@@ -2858,7 +2892,7 @@ function searchView(root){
   if(today===resultDay||!showDateSensitiveResults)return;
   const activeId=document.activeElement?.id;
   refresh(today);
-  if(activeId?.startsWith("search-result-"))(get(activeId)??savedWhen).focus({preventScroll:true});
+  if(activeId?.startsWith("search-result-"))(get(activeId)??(returnFocusId?get("search-result-"+returnFocusId):null)??savedWhen).focus({preventScroll:true});
  };
  refresh();
 }
