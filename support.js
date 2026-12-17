@@ -306,7 +306,7 @@ function createSupport(P) {
     const parked=unreviewed();
     if (pending.length || parked.length || quickDraft?.text || paused.some(item=>item!==e)) {
       const row=actions(root);
-      if (pending.length) button(row,"Follow up · "+pending.length,waitingList,"qc-link","waiting");
+      if (pending.length) button(row,"Follow up · "+pending.length,()=>waitingList({launcher:"qc-waiting"}),"qc-link","waiting");
       if (parked.length || quickDraft?.text || paused.some(item=>item!==e)) button(row,"Paused & parked",returns,"qc-link","returns");
     }
     const upcoming=entries.filter(x=>!x.done && x.kind==="date" && shownDate(x,today)>today)
@@ -623,8 +623,13 @@ function createSupport(P) {
       for (const e of list) itemButton(body,e,[firstStepText(e),P.waiting(e)?"Waiting":""].filter(Boolean).join(" · "));
     });
   }
-  function waitEditor(e,back=taskMenu(e)) {
+  function waitEditor(e,back=taskMenu(e),fromList=null) {
     sheet("Waiting on a reply",label(e),back);
+    const page=currentPage;
+    function saveWait(fields,status) {
+      if (page!==currentPage || !fresh(true)) return;
+      patch(e,fields,status,fromList?()=>waitingList(fromList,status):null);
+    }
     const w=P.waiting(e);
     const who=field(body,"Waiting for","text",w?.on||"",100);
     const day=field(body,"Check back on","date",w?.day||tomorrowKey());
@@ -635,25 +640,47 @@ function createSupport(P) {
     const row=actions(body);
     main(row,"Save follow-up",()=>{
       if (!P.text(who.value,100) || !realDate(day.value)) return message("Enter a person or missing item and a valid date.");
-      patch(e,{waiting:{on:who.value.trim(),day:day.value,next:next.value.trim()}},"Follow-up saved.");
+      saveWait({waiting:{on:who.value.trim(),day:day.value,next:next.value.trim()}},"Follow-up saved.");
     });
     if (w) button(row,"It arrived",()=>{
       const fields={waiting:undefined};
       if (w.next) fields.firstStep=w.next;
-      patch(e,fields,w.next?"Ready to start · "+w.next:"Ready to start.");
+      saveWait(fields,w.next?"Ready to start · "+w.next:"Ready to start.");
     });
     if (w?.next) hint(body,"“It arrived” replaces your first step with “"+w.next+"”.");
-    if (w) button(body,"Stop waiting without changing step",()=>patch(e,{waiting:undefined},"Follow-up cleared."),"qc-link");
+    if (w) button(body,"Stop waiting without changing step",()=>saveWait({waiting:undefined},"Follow-up cleared."),"qc-link");
   }
-  function waitingList() {
+  function waitingList(place=null,status="") {
     sheet("Waiting & follow-ups","Check dates never turn into overdue tasks.",hub);
-    const list=entries.filter(P.waiting).sort((a,b)=>a.waiting.day.localeCompare(b.waiting.day));
-    if (!list.length) hint(body,"Use Task tools → Waiting on a reply to set a check-in.");
-    for (const e of list) {
-      const w=P.waiting(e);
-      menu(body,label(e),w.on+" · "+(w.day<=dayKey()?"Check now":"Check "+humanDate(w.day))+
-        (e.due?" · Due "+humanDate(e.due):""),()=>waitEditor(e));
+    const today=dayKey(),page=currentPage;
+    openedDay=today; // A review has no unfinished inputs. Editors still have a freshness gate.
+    const launcher=place?.launcher||origin?.id||"qc-plan";
+    if(place)origin=get(launcher)||get("qc-plan");
+    const queue=entries.map(e=>({e,w:P.waiting(e)})).filter(({w})=>w).sort((a,b)=>a.w.day.localeCompare(b.w.day));
+    let firstHeading, targetRow, neighbor;
+    for (const group of ["now","later"]) {
+      const list=queue.filter(({w})=>(w.day<=today?"now":"later")===group);
+      if(group==="later"&&!list.length)continue;
+      const heading=section(body,(group==="now"?"Check now":"Later")+" · "+list.length);
+      heading.id=fieldId("wait-"+group+"-heading");heading.tabIndex=-1;
+      if(!firstHeading)firstHeading=heading;
+      if(!list.length)hint(body,queue.length?"No check-ins due right now.":"No open follow-ups to check. Use Task tools → Waiting on a reply to add one.");
+      if(place?.group===group)neighbor=heading;
+      list.forEach(({e,w},index)=>{
+        const where={id:e.id,created:e.created,group,index,launcher};
+        const entry=menu(body,label(e),w.on+" · Check "+humanDate(w.day)+(e.due?" · Due "+humanDate(e.due):""),()=>{
+          if(page!==currentPage || !diskFresh())return;
+          if(dayKey()!==today)return waitingList(where,"The day changed. Check-ins are updated.");
+          if(!entries.includes(e))return waitingList(where);
+          waitEditor(e,()=>waitingList(where),where);
+        });
+        entry.id=fieldId("wait-row-"+e.id);
+        if(place?.id===e.id&&place.created===e.created)targetRow=entry;
+        if(place?.group===group&&index===Math.min(place.index,list.length-1))neighbor=entry;
+      });
     }
+    if(place?.id)(targetRow||neighbor||firstHeading)?.focus();
+    if(status)message(status);
   }
 
   function fit(single,returned,back=single?()=>stuck(single):hub) {
