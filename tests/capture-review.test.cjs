@@ -61,3 +61,59 @@ test("recovery download does not imply receipt and preserves unreadable bytes",a
  assert.equal(await app.downloads[0].text(),raw);
  assert.deepEqual(app.writes,[]);
 });
+
+function overnight(app,now){
+ now.splice(0,5,2026,11,10,0,1);app.resume("visibilitychange");
+}
+const mixed="Bring the cable due tomorrow\nAsk for the receipt due 2026-12-15";
+test("overnight resume returns a changed checked date to the review heading",()=>{
+ const now=[2026,11,9,23,59],app=load([],{now});
+ start(app,mixed);
+ const heading=app.receiptControl("capture-lines-heading");
+ heading.focused=false;
+ const old=app.batchDeadline(0);old.checked=true;old.onchange();app.setActive(old);
+ overnight(app,now);
+ assert.equal(heading.focused,true);
+ assert.equal(app.batchDeadline(0).checked,false);
+ assert.deepEqual(app.stored(),[]);
+});
+test("overnight resume restores an unchanged date's checkbox and selection",()=>{
+ const now=[2026,11,9,23,59],app=load([],{now});
+ start(app,mixed);
+ const old=app.batchDeadline(1);old.checked=true;old.onchange();app.setActive(old);
+ overnight(app,now);
+ const current=app.batchDeadline(1);
+ assert.notEqual(current,old);
+ assert.equal(current.focused,true);
+ assert.equal(current.checked,true);
+});
+test("overnight resume moves focused Save upstream but leaves the draft editor alone",()=>{
+ for(const id of ["save-capture-lines","thought"]){
+  const now=[2026,11,9,23,59],app=load([],{now});
+  start(app,mixed);
+  const heading=app.receiptControl("capture-lines-heading");
+  heading.focused=false;app.setActive(app.receiptControl(id));
+  overnight(app,now);
+  assert.equal(heading.focused,id==="save-capture-lines");
+  assert.equal(app.draft(),mixed);
+ }
+});
+test("Escape leaves split review first, then closes the still-preserved draft",()=>{
+ const app=load([]);
+ start(app,mixed);
+ app.escapeCapture();
+ assert.equal(app.batchPreviewVisible(),false);
+ assert.equal(app.captureOpen(),true);
+ assert.equal(app.focused("review-capture-lines"),true);
+ app.escapeCapture();
+ assert.equal(app.captureOpen(),false);
+ assert.equal(app.draft(),mixed);
+});
+test("same-day resume leaves date controls in place",()=>{
+ const now=[2026,11,9,23,58],app=load([],{now});
+ start(app,mixed);
+ const initial=app.batchDeadline(0);
+ app.setActive(initial);
+ now[4]=59;app.resume("visibilitychange");
+ assert.equal(app.batchDeadline(0),initial);
+});

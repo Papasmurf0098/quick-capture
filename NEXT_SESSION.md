@@ -7,3 +7,5 @@ Branch `dot/capture-review-dec17`: the commit containing this handoff checkpoint
 Next: verify split review on installed iPhone with VoiceOver and large text, and check physical Files receipt with synthetic entries only. Investigate a focus fallback when a date checkbox is rebuilt during a midnight resume; do not take focus from unrelated controls. Reproduce before changing. Keep single-note capture, plans, offline shell and backup format intact.
 
 Local gates: `TZ=America/New_York node --test tests/*.test.cjs` and `TZ=UTC node --test tests/*.test.cjs`.
+
+December 17 follow-up: baseline PR #5 merge `7f51d45adc674640b21f1c5f330a46860adb1dea` verified on Pages run 50025556711 (v181; 576 tests each). Branch `dot/keyboard-continuity-dec17`, checkpoint containing this note: v182, 581 tests in both time zones. Midnight date focus and Escape order addressed. Verify merge and Pages separately; next distinct candidate is missing interruption cues in existing compact Today cards, not a new dashboard. Hardware verification remains open.

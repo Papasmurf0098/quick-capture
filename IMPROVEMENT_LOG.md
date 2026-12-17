@@ -27,3 +27,7 @@ A stale-tab save was already correctly blocked. Loading newer entries used to dr
 ## December 17, 2026 · Capture review and recovery
 
 On v180, the split preview focused Save past optional dates both on opening and after a stale Save. Start at the preview heading when dates are present and after a stale Save; undated batches keep their direct Save focus. Make the tab-close limit explicit before and after a same-tab draft reload. Treat backup and recovery download clicks as requests, not proof of a file receipt. Existing entry/backup bytes, optional choices and manual priorities are unchanged. Five added regression checks passed; full local gate 576 in both time zones. Physical iPhone, Files receipt and VoiceOver remain unverified.
+
+### December 17 follow-up · Keep your place in capture review
+
+When dates rebuild on return after midnight, refocus the same unchanged checkbox and preserve its choice. A changed checkbox or previously focused Save moves back to the heading; focus outside the date list and Save stays where it was. Escape closes the review first and returns to its button without discarding the draft; a second Escape closes capture. Four regression cases failed before the fix; an additional unchanged-day case guards unnecessary rebuilding. Local gate: 581 in both time zones. No schema changes.
