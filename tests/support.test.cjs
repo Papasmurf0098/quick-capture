@@ -856,3 +856,78 @@ test("Fresh start exposes Load latest entries instead of opening a suggestion ch
  ui.plan("Fresh start");assert.doesNotMatch(contents(ui.body),/Original bill/);
  assert.equal(ui.item("overdue").done,true);
 });
+
+const following=(id,day,more={})=>row(id,{text:"Reply for "+id,bucket:"short",waiting:{on:"Test reply",day,next:"Open sample"},...more});
+const waitingList=ui=>ui.plan("Waiting & follow-ups");
+test("follow-up review separates actionable check-ins from future replies",()=>{
+ const rows=[following("later","2026-12-12"),following("today",today),following("earlier",yesterday,{due:today}),following("closed",today,{done:true})];
+ const ui=run(rows);waitingList(ui);
+ const text=contents(ui.body);
+ assert.match(text,/Check now · 2.*Reply for earlier.*Due.*Reply for today.*Later · 1.*Reply for later/);
+ assert.doesNotMatch(text,/Reply for closed/);
+ assert.deepEqual(ui.app.stored(),rows);assert.deepEqual(ui.app.writes,[]);
+});
+test("follow-up editor Back restores the exact row without saving unsaved changes",()=>{
+ const rows=[following("one",today),following("two",today)];
+ const ui=run(rows);waitingList(ui);ui.press("Reply for two");ui.set("Waiting for","Test draft only");
+ ui.click("back");
+ assert.equal(ui.get("title").textContent,"Waiting & follow-ups");
+ assert.equal(ui.get("wait-row-two").focused,true);
+ assert.deepEqual(ui.app.stored(),rows);assert.deepEqual(ui.app.writes,[]);
+});
+test("marking a reply arrived stays in review and focuses the next check-in",()=>{
+ const a=following("one",today,{due:yesterday,plannedFor:today,firstStep:"Previous first step"}),b=following("two",today);
+ const ui=run([a,b]);waitingList(ui);ui.press("Reply for one");ui.press("It arrived");
+ assert.equal(ui.get("dialog").open,true);assert.equal(ui.get("title").textContent,"Waiting & follow-ups");
+ assert.equal(ui.get("wait-row-two").focused,true);
+ assert.match(ui.note(),/Ready to start/);
+ const {waiting,...old}=a;
+ assert.deepEqual(ui.app.stored(),[{...old,firstStep:"Open sample"},b]);
+ assert.equal(ui.app.writes.length,1);
+});
+test("rescheduling a check-in moves the row to Later without shifting its task deadline",()=>{
+ const a=following("one",today,{due:today,plannedFor:today}),b=following("two",today);
+ const ui=run([a,b]);waitingList(ui);ui.press("Reply for one");
+ ui.set("Check back on","2026-12-14");ui.press("Save follow-up");
+ assert.match(contents(ui.body),/Check now · 1.*Reply for two.*Later · 1.*Reply for one/);
+ assert.equal(ui.get("wait-row-one").focused,true);
+ assert.deepEqual(ui.app.stored(),[{...a,waiting:{...a.waiting,day:"2026-12-14"}},b]);
+});
+test("stopping the last check-in preserves its first step and focuses the empty-list heading",()=>{
+ const a=following("only",today,{firstStep:"Keep original"});
+ const ui=run([a]);waitingList(ui);ui.press("Reply for only");ui.press("Stop waiting without changing step");
+ assert.equal(ui.get("title").textContent,"Waiting & follow-ups");
+ assert.equal(ui.get("wait-now-heading").focused,true);
+ assert.match(contents(ui.body),/No open follow-ups to check/);
+ const {waiting,...old}=a;
+ assert.deepEqual(ui.app.stored(),[old]);
+});
+test("a follow-up changed in another tab isn’t resolved from an old editor",()=>{
+ const a=following("one",today),shared=store([a]),ui=run([],{sharedStore:shared});
+ waitingList(ui);ui.press("Reply for one");
+ const current=[{...a,waiting:{...a.waiting,next:"New cue"}}];shared.set(key,JSON.stringify(current));
+ ui.press("It arrived");
+ assert.equal(ui.get("title").textContent,"Waiting on a reply");
+ assert.equal(ui.app.refreshVisible(),true);
+ assert.deepEqual(ui.app.stored(),current);assert.deepEqual(ui.app.writes,[]);
+});
+test("reopening a follow-up after midnight refreshes Check now before any edit",()=>{
+ const now=[2026,11,9,23,59],a=following("overnight","2026-12-10");
+ const ui=run([a],{now});waitingList(ui);assert.match(contents(ui.body),/Later · 1/);
+ now[2]=10;now[3]=0;now[4]=5;
+ ui.press("Reply for overnight");
+ assert.equal(ui.get("title").textContent,"Waiting & follow-ups");
+ assert.match(contents(ui.body),/Check now · 1.*Reply for overnight/);
+ assert.equal(ui.get("wait-row-overnight").focused,true);
+ ui.press("Reply for overnight");assert.equal(ui.get("title").textContent,"Waiting on a reply");
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("failed storage keeps the follow-up editor open with the typed check-in date",()=>{
+ const a=following("one",today),ui=run([a],{failPrimary:true});
+ waitingList(ui);ui.press("Reply for one");ui.set("Check back on","2026-12-14");
+ ui.press("Save follow-up");
+ assert.equal(ui.get("title").textContent,"Waiting on a reply");
+ assert.equal(fields(ui.body,"Check back on")[0].value,"2026-12-14");
+ assert.match(ui.note(),/couldn’t save/i);assert.deepEqual(ui.app.stored(),[a]);
+});

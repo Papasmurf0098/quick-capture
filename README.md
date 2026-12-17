@@ -286,3 +286,5 @@ If another tab changes an entry while its just-saved shortcut is visible, use **
 In **Today → Plan & review → Weekly review**, today's and near-term dates appear above overdue items. Open either group's **Show more** to see the rest. **Back to weekly review** keeps your place after opening a date.
 
 **Back to results** keeps your search and filters. If an edited match moves below the visible results, it appears once under **Previously opened match** until you change the search or reveal its ranked position. If the item no longer matches, the nearest result is focused.
+
+**Waiting & follow-ups** separates **Check now** from **Later**. When you save or resolve a check-in from that list, Quick Capture brings you back to it, so you can review another without reopening the menu. Check-in dates never move task deadlines.

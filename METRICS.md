@@ -87,3 +87,7 @@ v185 synthetic What fits? case: 20 free and 5 wrap-up minutes remain unchanged a
 ### v200 Search return (synthetic)
 - An edited match demoted from first to 86th previously returned at the search box; reaching it took two additional Show more taps, or one Show all that mounted 86 cards. Now Back alone focuses the edited match with 30 ranked cards plus one temporary card.
 - When an item leaves a 60-card revealed result set, focus goes to the next item at the same ordinal rather than returning to the search box; filters and counts stay intact. These are synthetic interaction and DOM counts, not performance or user outcome claims.
+
+### v201 follow-up queue (synthetic)
+- Before: resolving the first of two check-ins closed review and cost one extra reopening tap from Today, or three taps from the review menu path (Plan my day, Waiting & follow-ups, next row) rather than the next row alone. Now review stays open and the next row is focused. Back from an editor costs one tap with no writes and returns to its source row.
+- Eight new synthetic tests cover grouping, Back, moving between groups, resolution, unchanged deadline/priority, rejected concurrent writes, midnight and failed save. No hardware timing, reminder delivery or behavioral outcome is claimed.

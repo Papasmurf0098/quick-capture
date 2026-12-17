@@ -118,3 +118,10 @@ Full suites passed: 685 tests per zone (America/New_York and UTC); independent p
 - Five new synthetic tests cover demotion, progressive reveal without duplication, removal from a filter, explicit filter reset, and no matches. No matching rules, ordering, data format, default window, or save behavior changed.
 
 Full suites passed: 690 tests per zone (America/New_York and UTC). Independent patch review found no blocker.
+
+### December 17 • follow-up review in one pass (v201)
+- The prior flat list used secondary labels for due versus future check-ins. Back from a follow-up opened general task tools, and every save or resolution closed the list. Grouped ready and future check-ins in the existing sheet, with exact check-in dates separate from deadlines.
+- Back returns to the original row without writing. Saving or resolving from the list brings it back and focuses the moved task or a nearby row/heading. The direct task-tools editor retains its previous close-on-save behavior.
+- Resolving a check-in does not complete, reprioritize or reschedule its task. It arrived may still set the already saved next step; Stop waiting keeps the previous step. Writes are guarded against stale storage, midnight and retired controls. Editors retain input on failed save; a list opened before midnight refreshes before opening a row.
+
+Complete suite: 698 tests passed per zone (America/New_York and UTC); independent patch review found no blocker.
