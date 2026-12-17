@@ -253,7 +253,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=193">
+<link rel="stylesheet" href="./support.css?v=194">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -285,10 +285,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=193"></script>
-<script src="./routine-qr.js?v=193"></script>
-<script src="./extensions.js?v=193"></script>
-<script src="./support.js?v=193"></script>
+<script src="./planning.js?v=194"></script>
+<script src="./routine-qr.js?v=194"></script>
+<script src="./extensions.js?v=194"></script>
+<script src="./support.js?v=194"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -2451,7 +2451,7 @@ function todayView(root){
 }
 function returnToSearch(){
  const id=searchReturnId;
- weeklyReturn=null;dateReturn=null;searchReturnId=null;view="search";render();
+ weeklyReturn=null;dateReturn=null;goalReferenceReturn=null;searchReturnId=null;view="search";render();
  (id===null?get("search-query"):get("search-result-"+id)??get("search-query")).focus();
 }
 function searchReturnButton(){
@@ -2460,7 +2460,7 @@ function searchReturnButton(){
 }
 function openSavedItem(e,fromSearch=false,initialShortFilter="all",referenceGoal=null,reviewSource=null,dateSource=null){
  weeklyReturn=reviewSource;dateReturn=dateSource;
- goalReferenceReturn=referenceGoal?{goalId:referenceGoal,itemId:e.id}:null;
+ goalReferenceReturn=typeof referenceGoal==="string"?{goalId:referenceGoal,itemId:e.id}:referenceGoal;
  searchReturnId=fromSearch?e.id:null;
  view=group(e);if(view==="done")doneTarget={id:e.id,created:e.created};
  if(view==="short"){shortFilter=initialShortFilter;shortWindowTarget={id:e.id,created:e.created}}
@@ -3112,6 +3112,33 @@ function relatedTaskEditor(goal,canChooseNext){
  };
  actions.append(submit,review,cancel);form.append(label,field,actions,preview);container.append(toggle,form);return container;
 }
+function linkedGoalFor(source){
+ return entries.find(g=>g.id===source.goalId&&g.created===source.goalCreated&&g.bucket==="long"&&!g.done);
+}
+function backToLinkedGoal(source){
+ const goal=linkedGoalFor(source);
+ const back=make("button",goal?"Back to goal":"Back to Long-term");
+ back.type="button";back.className="goal-ideas-return";back.id="goal-linked-return";
+ if(goal)back.setAttribute("aria-label","Back to goal: "+goal.text);
+ back.onclick=()=>{
+  if(goalReferenceReturn!==source||back.isConnected===false)return;
+  const latest=linkedGoalFor(source);
+  const task=entries.find(e=>e.id===source.itemId&&e.created===source.itemCreated&&e.goalId===source.goalId);
+  goalReferenceReturn=null;weeklyReturn=null;dateReturn=null;
+  view="long";goalOverviewOpen=source.overview;goalOverviewSelected=latest?.id??null;goalOverviewFilter=source.filter;
+  if(!source.overview)goalOverviewSelected=null;
+  searchReturnId=latest&&source.searchId===latest.id?latest.id:null;
+  render();
+  const linked=latest?get("related-tasks-summary-"+latest.id):null;
+  const completed=latest&&task?.done?get("completed-goal-summary-"+latest.id):null;
+  const summary=completed??linked;
+  if(summary)summary.parentNode.open=true;
+  const opener=task&&!task.done?get("goal-open-linked-"+task.id):null;
+  (opener??summary??(latest?get("entry-"+latest.id):null)??get("goal-overview-filter")??get("heading")).focus();
+  if(!latest)announce("The original goal is no longer active.");
+ };
+ return back;
+}
 function openGoalTasks(goal,steps,beforeChoose){
  const panel=make("details");panel.className="goal-history";
  const summary=make("summary","Open linked tasks · "+steps.length);summary.id="related-tasks-summary-"+goal.id;panel.append(summary);
@@ -3120,7 +3147,13 @@ function openGoalTasks(goal,steps,beforeChoose){
  for(const task of steps.sort((a,b)=>sortDate(a).localeCompare(sortDate(b))||b.created-a.created)){
   const item=make("li");
   const open=make("button",task.text);open.className="open-goal-task";
-  open.type="button";open.onclick=()=>openSavedItem(task);item.append(open);
+  open.type="button";open.id="goal-open-linked-"+task.id;
+  open.onclick=()=>{
+   if(view!=="long"||open.isConnected===false||!entries.includes(goal)||!entries.includes(task)||task.done)return;
+   openSavedItem(task,false,"all",{kind:"linked-task",goalId:goal.id,goalCreated:goal.created,
+    itemId:task.id,itemCreated:task.created,overview:goalOverviewOpen,filter:goalOverviewFilter,searchId:searchReturnId});
+  };
+  item.append(open);
   if(realDate(task.due))item.append(make("small",(task.due<dayKey()?"Overdue · ":"Due · ")+humanDate(task.due)));
   if(task===selected){
    item.append(make("small","Current next step"));
@@ -3254,9 +3287,9 @@ function goalProgressLog(goal){
  }
  return panel;
 }
-function goalHistory(steps){
+function goalHistory(goal,steps){
  const panel=make("details");panel.className="goal-history";
- panel.append(make("summary","Completed steps · "+steps.length));
+ const summary=make("summary","Completed steps · "+steps.length);summary.id="completed-goal-summary-"+goal.id;panel.append(summary);
  const list=make("ul");
  for(const step of steps.sort((a,b)=>(b.completedOn??"").localeCompare(a.completedOn??"")||b.created-a.created)){
   const item=make("li",step.text);
@@ -3685,7 +3718,12 @@ function renderLists(openNoteId){
  const goalCards=list.some(e=>e.bucket==="long");
  const refIndex=goalCards?new Map(entries.map(e=>[e.id,e])):null;
  const refIdeas=goalCards?entries.filter(e=>e.bucket==="ideas"&&!e.done&&e.id).sort((a,b)=>b.created-a.created):[];
- const displayedItems=doneWindow?[...groups.keys()]:taskWindow?taskWindow.items:view==="short"&&shortFilter==="event"?groups.keys():view==="long"&&goalOverviewSelected!==null?list.filter(e=>e.id===goalOverviewSelected):list;
+ const displayedItems=doneWindow?[...groups.keys()]:taskWindow?taskWindow.items:view==="short"&&shortFilter==="event"?[...groups.keys()]:view==="long"&&goalOverviewSelected!==null?list.filter(e=>e.id===goalOverviewSelected):list;
+ const linkedReturn=goalReferenceReturn?.kind==="linked-task"?goalReferenceReturn:null;
+ if(linkedReturn&&!displayedItems.some(e=>e.id===linkedReturn.itemId&&e.created===linkedReturn.itemCreated)){
+  const host=get("entries"),back=backToLinkedGoal(linkedReturn);
+  if(host.childNodes[0])host.insertBefore(back,host.childNodes[0]);else host.append(back);
+ }
  const doneNeighbors=doneWindow?new Map(displayedItems.map((e,i)=>[e,[displayedItems[i+1],displayedItems[i-1]]])):null;
  for(const e of displayedItems){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const shortTask=view==="short"&&!e.done&&e.kind!=="date",shortDue=shortTask&&realDate(e.due);
  const late=shortDue&&e.due<dayKey();
@@ -3694,7 +3732,8 @@ function renderLists(openNoteId){
  if(e.id===dateReturn?.id&&e.created===dateReturn.created)card.append(dateReturnButton());
  if(e.id===weeklyReturn?.id)card.append(weeklyBackButton());
  if(e.id===searchReturnId)card.append(searchReturnButton());
- if(e.id===goalReferenceReturn?.itemId){
+ if(linkedReturn&&e.id===linkedReturn.itemId&&e.created===linkedReturn.itemCreated)card.append(backToLinkedGoal(linkedReturn));
+ else if(!linkedReturn&&e.id===goalReferenceReturn?.itemId){
   const goal=entries.find(g=>g.id===goalReferenceReturn.goalId&&g.bucket==="long");
   if(goal)card.append(backToReferenceGoal(goal));
  }
@@ -3836,7 +3875,7 @@ function renderLists(openNoteId){
   };
   if(linked?.open.length)card.append(openGoalTasks(e,linked.open,canChooseLinked));
   card.append(relatedTaskEditor(e,canChooseLinked));
-  if(linked?.done.length)card.append(goalHistory(linked.done));
+  if(linked?.done.length)card.append(goalHistory(e,linked.done));
  }
  if(e.bucket==="long"){card.append(goalSearchShortcut(e));const progress=goalProgressLog(e);if(progress)card.append(progress)}
  if(e.bucket==="long"){const references=goalIdeaReferences(e,refIndex,refIdeas);if(references)card.append(references)}
