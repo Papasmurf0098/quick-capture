@@ -64,3 +64,5 @@ v185 synthetic What fits? case: 20 free and 5 wrap-up minutes remain unchanged a
 - v192, synthetic deferral review: from any of its existing three tools, one Back returns to the same review; none had a direct Back to that review before. Four regression tests cover context, return navigation, stale snapshots, and explicitly saving a first step. No device timing, VoiceOver, or iPhone claim.
 
 - v193: one action from a visible goal card to Focus on an existing linked task, even when all three Today priorities are in use. No direct route before. Synthetic DOM verifies one action back to the same launcher; not a timed session or physical iPhone result.
+
+- v194: one Back action returns from a linked Inbox or Short-term task to the originating goal and restores focus; before, no direct origin return existed. Synthetic suite also checks filtered overview, completion/Undo, missing identity, and bounded mounting (31 of 101 when the exact linked task is outside the first batch).

@@ -81,3 +81,6 @@ An unestimated task was counted but there was no direct input; users had to leav
 
 ### December 17: Focus on a goal’s next step (v193)
 Today previously showed a linked next step but required leaving the goal preview or adding the task to Today to work on it. Open the existing task in Focus, including its saved start cue, estimate, deadline and pause context. The action stays visible on Compact Today. Back restores the goal launcher, and completion is explicit and undoable. Standalone text, completed or missing steps and hidden goals gain no new action. No task is created, priorities and dates remain manual, and no storage format changed. Design follows the recognizable-navigation and memory-support guidance in RESEARCH.md; efficacy of this layout is untested.
+
+### December 17: return from linked work (v194)
+A linked task previously opened its original list but lost the originating goal, task row, and filtered Goal overview. Back now reopens the correct goal at the linked-row button, completed section, or remaining-task heading as appropriate. A missing/replaced goal routes to Long-term; changing tabs discards the temporary path. Kept the original task editor and bounded Short-term list. No changes to task relations, settings, plans or backups. W3C COGA navigation continuity rationale is in RESEARCH.md; no clinical claim.
