@@ -166,6 +166,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 #today-undated-form select{width:100%;min-width:0;min-height:44px;font-size:16px}
 #today-undated-form button,#tomorrow-pick-form button{min-height:44px}
  .done-group{margin:16px 0 22px}
+ #done-window-more{min-height:44px;margin-bottom:12px}
 #weekly-review>summary,.weekly-more>summary{min-height:44px;padding-block:10px}
 #today-plan-copy>summary{min-height:44px;padding-block:10px;overflow-wrap:anywhere}
 #today-plan-text{box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%;min-height:8em;max-height:55vh;font-size:16px;resize:vertical;overflow-wrap:anywhere}
@@ -252,7 +253,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=189">
+<link rel="stylesheet" href="./support.css?v=190">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -284,10 +285,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=189"></script>
-<script src="./routine-qr.js?v=189"></script>
-<script src="./extensions.js?v=189"></script>
-<script src="./support.js?v=189"></script>
+<script src="./planning.js?v=190"></script>
+<script src="./routine-qr.js?v=190"></script>
+<script src="./extensions.js?v=190"></script>
+<script src="./support.js?v=190"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -649,13 +650,12 @@ function markDone(e){
 }
 function restore(e){
  if(e.kind==="date"&&e.repeatYearly){
-  update(e.id,{done:false,completedOn:undefined},"Restored yearly date for "+restoredOccurrence(e)+".",null,"Couldn’t restore this date. It’s still archived.");
-  return;
+  return update(e.id,{done:false,completedOn:undefined},"Restored yearly date for "+restoredOccurrence(e)+".",null,"Couldn’t restore this date. It’s still archived.");
  }
  const today=dayKey(),full=canPlan(e)?planDays(e).filter(day=>day>=today&&todayIsFull(day)):[];
  const patch=Object.assign({},...full.map(day=>removePlan(e,day)));
  const reason=full.length===0?".":full.length===1&&full[0]===today?". Today is full, so this item wasn’t added to Today.":". A saved plan was full, so the item wasn’t added to that plan.";
- update(e.id,{done:false,completedOn:undefined,completedAt:undefined,confirmation:undefined,...patch},"Restored to "+labels[e.bucket]+reason);
+ return update(e.id,{done:false,completedOn:undefined,completedAt:undefined,confirmation:undefined,...patch},"Restored to "+labels[e.bucket]+reason,null,"Couldn’t restore this item. It’s still in Done.");
 }
 function plan(id,day=dayKey(),diskError=""){
  const item=entries.find(e=>e.id===id),today=dayKey(),tomorrow=tomorrowKey();
@@ -2436,7 +2436,8 @@ function openSavedItem(e,fromSearch=false,initialShortFilter="all",referenceGoal
  weeklyReturn=reviewSource;dateReturn=dateSource;
  goalReferenceReturn=referenceGoal?{goalId:referenceGoal,itemId:e.id}:null;
  searchReturnId=fromSearch?e.id:null;
- view=group(e);if(view==="short")shortFilter=initialShortFilter;
+ view=group(e);if(view==="done")doneTarget={id:e.id,created:e.created};
+ if(view==="short")shortFilter=initialShortFilter;
  if(reviewWaiting(e))reviewLaterOpen=true;
  if(view==="ideas"&&ideasTopicFilter&&ideaTopicValue(ideaTopicText(e))!==ideasTopicFilter)ideasTopicFilter="";
  render(view==="ideas"||view==="short"?e.id:null);(get("entry-"+e.id)??get("heading")).focus();
@@ -3205,6 +3206,8 @@ function goalHistory(steps){
  panel.append(list);
  return panel;
 }
+const DONE_BATCH=30;
+let doneLimit=DONE_BATCH,doneTarget=null;
 function groupDone(list,root){
  const days=new Map(),undated=[],archived=[],archivedIdeas=[];
  for(const e of list){
@@ -3221,14 +3224,35 @@ function groupDone(list,root){
  if(undated.length)buckets.push(["No completion date",undated]);
  if(archived.length)buckets.push(["Archived dates",archived]);
  if(archivedIdeas.length)buckets.push(["Archived ideas",archivedIdeas]);
- const target=new Map();
+ const target=new Map(),ordered=buckets.flatMap(([,items])=>items);
+ const normal=ordered.slice(0,doneLimit),shown=new Set(normal);
+ const requested=doneTarget&&ordered.find(e=>e.id===doneTarget.id&&e.created===doneTarget.created);
+ const extra=Boolean(requested&&!shown.has(requested));
+ if(extra)shown.add(requested);
+ if(normal.length<ordered.length){
+  const count=make("p","Showing "+normal.length+" of "+ordered.length+(extra?" · plus the item you opened":""));
+  count.id="done-window-count";count.className="quiet";root.append(count);
+ }
  for(const [title,items] of buckets){
+  const visible=items.filter(e=>shown.has(e));if(!visible.length)continue;
   const container=make("div");container.className="done-group";
   container.append(make("h3",title+" · "+items.length));root.append(container);
-  for(const e of items)target.set(e,container);
+  for(const e of visible)target.set(e,container);
  }
- return target;
+ return {target,finish(){
+  const remaining=ordered.length-normal.length;
+  if(remaining<=0)return;
+  const first=ordered[normal.length],more=make("button","Show "+Math.min(remaining,DONE_BATCH)+" more");
+  more.type="button";more.id="done-window-more";
+  more.onclick=()=>{
+   if(view!=="done"||more.isConnected===false)return;
+   doneLimit+=DONE_BATCH;render();
+   (get("entry-"+first.id)??get("done-window-more")??get("heading")).focus();
+  };
+  root.append(more);
+ }};
 }
+
 function groupShortDeadlines(list,root){
  const today=dayKey();
  const buckets=[
@@ -3520,6 +3544,7 @@ function render(openNoteId=null){
 }
 function renderLists(openNoteId){
  if(view!=="today")focusedTask=null;
+ if(view!=="done"){doneLimit=DONE_BATCH;doneTarget=null}
  if(view!=="inbox")inboxBatch=null;
  if(lastInboxFiling&&entries!==lastInboxFiling.after)lastInboxFiling=null;
  if(resumableFiling&&entries!==resumableFiling.revision)resumableFiling=null;
@@ -3534,7 +3559,7 @@ function renderLists(openNoteId){
  get("views").replaceChildren();get("entries").replaceChildren();get("heading").textContent=views[view]??labels[view];
  get("capture-label").textContent=view==="ideas"?"What idea do you want to save?":"What do you need to get done?";
  syncCaptureLines();
- for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"||support?.quiet()?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key&&(key!=="inbox"||!reviewWaiting(e,renderDay))).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}weeklyReturn=null;dateReturn=null;searchReturnId=null;goalReferenceReturn=null;focusedTask=null;goalOverviewOpen=false;goalOverviewSelected=null;view=key;render();get("heading").focus()};get("views").append(b)}
+ for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"||support?.quiet()?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key&&(key!=="inbox"||!reviewWaiting(e,renderDay))).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}if(key==="done"){doneLimit=DONE_BATCH;doneTarget=null}weeklyReturn=null;dateReturn=null;searchReturnId=null;goalReferenceReturn=null;focusedTask=null;goalOverviewOpen=false;goalOverviewSelected=null;view=key;render();get("heading").focus()};get("views").append(b)}
  if(view==="today"){
   const today=dayKey();
   const task=focusedTask?.day===today?entries.find(e=>e.id===focusedTask.id&&(isPriorityOn(e,today)||isCurrentTemporaryFocus(e,today))):null;
@@ -3568,9 +3593,10 @@ function renderLists(openNoteId){
  if(weeklyReturn&&!list.some(e=>e.id===weeklyReturn.id))get("entries").append(weeklyBackButton());
  if(searchReturnId!==null&&![...list,...waiting].some(e=>e.id===searchReturnId))get("entries").append(searchReturnButton());
  if(!list.length){const p=make("p",view==="inbox"?(waiting.length?"Nothing waiting for review now.":"Inbox is clear. Tap New capture to add a thought."):view==="short"?shortFilters[shortFilter].empty:"Nothing here yet.");p.className="empty";get("entries").append(p)}
- const groups=view==="done"?groupDone(list,get("entries")):
+ const doneWindow=view==="done"?groupDone(list,get("entries")):null;
+ const groups=doneWindow?.target??(
   view==="short"&&shortFilter==="deadline"?groupShortDeadlines(list,get("entries")):
-  view==="short"&&shortFilter==="event"?groupImportantDates(list,get("entries")):null;
+  view==="short"&&shortFilter==="event"?groupImportantDates(list,get("entries")):null);
  const linkedByGoal=view==="long"?stepsByGoal():null;
  const visibleGoals=view==="long"?list.filter(goal=>goal.hideGoalPreview!==true):[];
  const firstGoal=visibleGoals.find(goal=>goal.showGoalFirst===true);
@@ -3597,7 +3623,8 @@ function renderLists(openNoteId){
  const goalCards=list.some(e=>e.bucket==="long");
  const refIndex=goalCards?new Map(entries.map(e=>[e.id,e])):null;
  const refIdeas=goalCards?entries.filter(e=>e.bucket==="ideas"&&!e.done&&e.id).sort((a,b)=>b.created-a.created):[];
- const displayedItems=view==="short"&&shortFilter==="event"?groups.keys():view==="long"&&goalOverviewSelected!==null?list.filter(e=>e.id===goalOverviewSelected):list;
+ const displayedItems=doneWindow?[...groups.keys()]:view==="short"&&shortFilter==="event"?groups.keys():view==="long"&&goalOverviewSelected!==null?list.filter(e=>e.id===goalOverviewSelected):list;
+ const doneNeighbors=doneWindow?new Map(displayedItems.map((e,i)=>[e,[displayedItems[i+1],displayedItems[i-1]]])):null;
  for(const e of displayedItems){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const shortTask=view==="short"&&!e.done&&e.kind!=="date",shortDue=shortTask&&realDate(e.due);
  const late=shortDue&&e.due<dayKey();
  const meta=make("div",e.kind==="date"?(archivedYearlyLabel(e)||(e.done?"Archived date · ":"Important date · ")+humanDate(shownDate(e))+yearlyLabel(e)):shortDue?(late?"Overdue · ":"Due · ")+humanDate(e.due):"Captured "+new Date(e.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(e.due&&e.bucket!=="ideas"&&view!=="short"?" · Due "+e.due:""));
@@ -3621,7 +3648,12 @@ function renderLists(openNoteId){
  const ideaTopic=ideaTopicText(e);
  if(ideaTopic){const line=make("p","Topic: "+ideaTopic);line.className="quiet idea-topic-line";card.append(line)}
  if(shortDue){meta.textContent=late?"Overdue · ":"Due · ";meta.append(deadlineToggle(e,card,{source:"short"}));if(repeatName(e))meta.append(taskRepeatBadge(e))}
- const actions=make("div");actions.className="actions";{const kind=archiveKind(e);const done=make("button",e.done?"Restore":kind?"Archive "+kind:e.bucket==="long"?"Complete goal":"Mark done");if(kind==="idea")done.className="archive-idea";else if(!e.done&&e.bucket==="long")done.className="whole-goal-action";done.onclick=()=>{if(e.done){restore(e);get("heading").focus()}else markDone(e)};actions.append(done)}if(!shortTask)actions.append(editButton(e,card,!e.done&&e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")));
+ const actions=make("div");actions.className="actions";{const kind=archiveKind(e);const done=make("button",e.done?"Restore":kind?"Archive "+kind:e.bucket==="long"?"Complete goal":"Mark done");if(kind==="idea")done.className="archive-idea";else if(!e.done&&e.bucket==="long")done.className="whole-goal-action";done.onclick=()=>{
+   if(!e.done)return markDone(e);
+   if(!restore(e)){done.focus();return}
+   const nearby=(doneNeighbors?.get(e)??[]).map(item=>item&&get("entry-"+item.id)).find(Boolean);
+   (nearby??get("done-window-more")??get("heading")).focus();
+  };actions.append(done)}if(!shortTask)actions.append(editButton(e,card,!e.done&&e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")));
  if(!e.done&&e.kind==="date"){
   const displayed=shownDate(e);
   const date=make("input");date.type="date";date.value=displayed;date.required=true;date.setAttribute("aria-label","Change important date");
@@ -3748,6 +3780,7 @@ function renderLists(openNoteId){
  if(e.bucket==="long"){const references=goalIdeaReferences(e,refIndex,refIdeas);if(references)card.append(references)}
  if(e.bucket==="long"){const history=milestoneHistoryPanel(e);if(history)card.append(history)}
  (groups?.get(e)??get("entries")).append(card)}
+ doneWindow?.finish();
  if(waiting.length)get("entries").append(reviewLaterShelf(waiting));
  else if(view==="inbox")reviewLaterOpen=false;
 }
