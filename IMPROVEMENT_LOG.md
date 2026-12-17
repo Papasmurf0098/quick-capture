@@ -63,3 +63,8 @@ An unestimated task was counted but there was no direct input; users had to leav
 - Import preview shows destination counts and separates same-ID entries already present from repeats within the file. On request, it shows at most eight new item examples, in file order, without mounting the entire backup as a list.
 - Reports which entry first failed validation in a parsed backup; nothing is imported from an invalid file. Choosing a replacement file, canceling, or requiring a new preview clears old example text and closes the disclosure.
 - Preserves the original backup format, duplicate policy, priority caps, pause information, existing local entries and single guarded write. The app reports a failed storage write rather than implying those items are saved.
+
+### 2026-12-17 • Keep large completion histories easy to open (v190)
+- Done previously mounted every completion and archived item at once. It now opens with 30 cards, retains full group counts for visible groups, reveals up to 30 more per tap, and focuses the first revealed item. The full history remains searchable, and an explicit Search or review link can surface an older entry without mounting every item above it.
+- Restore stays in the visible window and focuses a nearby card. If a local storage write fails, the item stays in Done and focus returns to Restore, instead of treating the change as session-only.
+- No change to completion dates, sorting within a date group, archive policy, plan rules, stored history or backup format.

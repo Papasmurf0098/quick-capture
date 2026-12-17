@@ -56,3 +56,5 @@ v185 synthetic What fits? case: 20 free and 5 wrap-up minutes remain unchanged a
 - v188 date review: one Back action restores the original entry, month/day and focus; before, Today could restore the expanded view but did not restore the entry focus. Six navigation cases and one calendar copy case tested in the synthetic harness.
 
 - v189: with 2,500 valid synthetic items, preview starts with 0 mounted example rows and adds exactly 8 when expanded. Counts reflect the entire eligible import. This is a DOM count, not a timing or memory benchmark. Six backup review regressions cover skip breakdown, large samples, changing files, invalid rows, midnight, and duplicate-only backups.
+
+- v190 synthetic Done history (1,000 rows): 1,000 initial cards before, 30 after; an explicit link to an out-of-window item renders 31. Six new regression cases cover batch focus, direct links, archive groups and restore failure. DOM counts, not device timing or memory claims.

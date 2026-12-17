@@ -270,3 +270,5 @@ On Today, tap the morning counts to jump straight to deadlines and dates or the 
 After opening an item from **Week at a glance** or **Browse by month**, use **Back to week** or **Back to month** to return to your place. If the item or day is no longer there, focus falls back to the closest remaining calendar control.
 
 Backup preview shows where new entries will go and separates copies already on this device from repeats within the file. **Preview new items** shows up to eight examples in file order. Confirming still imports every eligible entry, not just the examples, and never replaces a saved entry.
+
+Done shows the first 30 items in completion-date order. **Show more** reveals older items without changing any history. Search still opens a particular completion directly, even if it’s outside the visible window.
