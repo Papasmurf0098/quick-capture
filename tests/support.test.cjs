@@ -689,3 +689,52 @@ test("an unplanned Focus session expires at midnight without completing or sched
  assert.match(ui.app.status(),/new day/);
  assert.equal(ui.app.entryNode("focus-task-panel"),undefined);
 });
+
+const listPause=(id,n)=>row(id,{text:"Synthetic pause "+id,checkpoint:{note:"Return to line "+n,at:n}});
+test("Focus opened from Paused & parked returns to the exact item in a long list",()=>{
+ const list=Array.from({length:15},(_,i)=>listPause("item"+i,i));
+ const ui=run(list);
+ ui.app.setActive(ui.get("plan"));
+ ui.plan("Paused & parked");
+ button(ui.body,"Synthetic pause item2");
+ ui.app.click("Back to Paused & parked");
+ assert.equal(ui.get("dialog").open,true);
+ const choice=tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent==="Synthetic pause item2");
+ assert.ok(choice.focused);
+ assert.deepEqual(ui.app.stored(),list);
+ ui.click("close");
+ assert.equal(ui.get("dialog").open,false);
+ assert.ok(ui.get("plan").focused);
+});
+test("a pause cleared in Focus returns to the paused-work heading, not a different task",()=>{
+ const list=[listPause("a",2),listPause("b",1)],ui=run(list);
+ ui.plan("Paused & parked");button(ui.body,"Synthetic pause a");
+ ui.click("clear-pause");ui.press("Clear note");
+ ui.app.click("Back to Paused & parked");
+ assert.ok(tree(ui.body).find(n=>n.textContent==="Paused work")?.focused);
+ assert.doesNotMatch(contents(ui.body),/Synthetic pause a/);
+ assert.match(contents(ui.body),/Synthetic pause b/);
+});
+test("opening a pause from home keeps Back to Today, without opening the list",()=>{
+ const ui=run([listPause("home",5)]);
+ button(ui.home,"Resume in Focus");ui.app.click("Back to Today");
+ assert.notEqual(ui.get("dialog").open,true);
+ assert.ok(ui.get("resume").focused);
+});
+test("midnight exits an old Focus return to Today rather than reopening its old picker",()=>{
+ const now=[2026,11,9,23,59],ui=run([listPause("late",5)],{now});
+ ui.plan("Paused & parked");button(ui.body,"Synthetic pause late");
+ now.splice(2,3,10,0,1);
+ ui.app.click("Back to Paused & parked");
+ assert.notEqual(ui.get("dialog").open,true);
+ assert.match(ui.app.status(),/new day/);
+});
+test("completion from paused review keeps Undo on Today and does not reopen the modal",()=>{
+ const original=listPause("test",5),ui=run([original]);
+ ui.plan("Paused & parked");button(ui.body,"Synthetic pause test");
+ ui.app.click("Mark done");
+ assert.notEqual(ui.get("dialog").open,true);
+ assert.equal(ui.app.undoVisible(),true);
+ ui.app.undo();
+ assert.deepEqual(ui.item("test"),original);
+});

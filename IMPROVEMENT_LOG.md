@@ -35,3 +35,7 @@ When dates rebuild on return after midnight, refocus the same unchanged checkbox
 ### December 17 · Resume paused work without replanning
 
 The paused note was already visible, but an unpicked task’s home action only opened its list. Add a deliberate Resume in Focus path from the home pause card with Open task still available; open paused entries from Paused & parked in the same view. The selected-priority action says Resume when a note exists and stays visible in Compact Today. Temporary Focus is scoped to the open task and local day, does not write a plan or start a timer, and supports completion and Undo on the original task. Five tests reproduced the missing behaviors before implementation; 586 passed in both time zones after. The existing ready-to-resume research in RESEARCH.md supports evaluating visible return cues; it does not establish app efficacy.
+
+### December 17 · Return to the paused task list
+
+Focus from Paused & parked now offers Back to Paused & parked (also Escape), reopens the list and focuses the original task by stable identity. If the pause was cleared, the paused-work heading replaces the missing row. Closing the reopened list restores its launcher; midnight returns to Today instead. Completion still exits to Today with Undo available. Three reproduced failures, two additional invariants, 591 tests passing per zone.

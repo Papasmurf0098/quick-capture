@@ -155,15 +155,16 @@ function createSupport(P) {
       get("focus-task-heading")?.focus();
     } else openSavedItem(current);
   }
-  function resumePaused(e,returnTo) {
+  function resumePaused(e,returnTo,fromList=false) {
     const current=find(e.id);
     if (!P.open(current)||current.created!==e.created||!P.checkpoint(current)) {
       if (box.open) return message("This pause changed. Reopen the task to continue.");
       render();get("heading").focus();return;
     }
+    const pausedList=fromList?{id:current.id,created:current.created,launcher:origin?.id}:null;
     if (box.open) close(false);
     view="today";
-    focusedTask={id:current.id,day:dayKey(),paused:current.created,returnTo};
+    focusedTask={id:current.id,day:dayKey(),paused:current.created,returnTo,pausedList};
     render();get("focus-task-heading")?.focus();
   }
   function itemButton(host,e,caption="") {
@@ -501,17 +502,19 @@ function createSupport(P) {
     if (draft.value) button(row,"Discard draft",()=>{draft.value="";if (persist()) {close();render();}});
     draft.focus();
   }
-  function returns() {
+  function returns(place) {
     sheet("Paused & parked","Review only what you want. Each thought is already saved.",hub);
     if (quickDraft?.text) button(body,"Resume parked draft",()=>park(find(quickDraft.id)));
     const drafts=draftItems();
     if (drafts.length) section(body,"Unfinished pause notes");
     for (const e of drafts) menu(body,label(e)+" · Draft",P.open(e)?"Finish editing":"Copy or discard",()=>pause(e,false));
-    section(body,"Paused work");
+    const pausedHeading=section(body,"Paused work");pausedHeading.tabIndex=-1;
+    let returnRow;
     const paused=P.paused(entries);
     if (!paused.length) hint(body,"No saved pause notes.");
     for (const e of paused) {
-      menu(body,label(e),e.checkpoint.note,()=>resumePaused(e,"qc-returns"));
+      const entry=menu(body,label(e),e.checkpoint.note,()=>resumePaused(e,"qc-returns",true));
+      if (place?.id===e.id&&place.created===e.created) returnRow=entry;
       if (dayKey(new Date(e.checkpoint.at))<dayKey()) button(body,"Finish late shift",()=>late(e),"qc-link");
     }
     const items=unreviewed();
@@ -522,6 +525,10 @@ function createSupport(P) {
       const ids=new Set(items.map(e=>e.id));
       commit(entries.map(e=>ids.has(e.id)?{...e,parkReviewed:true}:e),"Review complete. Your thoughts are still saved.",null,true);
     });
+    if (place) {
+      origin=(place.launcher&&get(place.launcher))||get("qc-plan");
+      (returnRow||pausedHeading).focus();
+    }
   }
   function stuck(e) {
     sheet("I’m stuck",label(e),taskMenu(e));
@@ -1222,7 +1229,7 @@ function createSupport(P) {
     message,close,fresh,commit,patch,openItem,itemButton,read,write,find,label,fmt,clockOf,numeric,hub,tools,
     fit,reminder,copy,stuck,tiny,waitEditor,opportunity,departure,taskMenu,
     refresh:fn=>{refreshFit=fn;tick();},timer:()=>localTimer,page:()=>currentPage});
-  return {beforeRender,afterRender,home,focus,cardTools,quiet,remember,saveCompact,compact:()=>pref("compact"),
+  return {beforeRender,afterRender,home,focus,returnToPaused:returns,cardTools,quiet,remember,saveCompact,compact:()=>pref("compact"),
     tomorrow,exported,previewImport,setup,tick,searchLocations:extra.searchLocations,completionNote:extra.completionNote,deferred:extra.deferred,
     weekly:panel=>{
       button(panel,"Weekly experiment",experiment,"qc-link","week");
