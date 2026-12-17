@@ -290,3 +290,5 @@ In **Today → Plan & review → Weekly review**, today's and near-term dates ap
 **Waiting & follow-ups** separates **Check now** from **Later**. When you save or resolve a check-in from that list, Quick Capture brings you back to it, so you can review another without reopening the menu. Check-in dates never move task deadlines.
 
 If a deployment is still reaching GitHub Pages, a previously installed copy can keep opening the last verified release until the new offline files are ready. This does not change saved entries or replace the need for backups.
+
+If a Focus task has a prerequisite, **Review prerequisites** shows where the chain starts, including a saved pause or a reply you’re waiting on. Opening that task doesn’t schedule it or change your chosen priorities.

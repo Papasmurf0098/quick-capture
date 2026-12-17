@@ -102,6 +102,18 @@ const Planning = (() => {
       if (cycle(e,e.needs)) return {warning:"Review circular prerequisite"};
       return {previous};
     }
+    function trace(e) {
+      const steps=[],seen=new Set([e.id]);
+      let step=e;
+      while (open(step)&&step.needs) {
+        const prior=index.get(step.needs);
+        if (!related(step,prior)) return {steps:steps.reverse(),repair:step,warning:"Review missing or unlinked prerequisite"};
+        if (prior.done) break;
+        if (seen.has(prior.id)) return {steps:[],repair:e,warning:"Review circular prerequisite"};
+        steps.push(prior);seen.add(prior.id);step=prior;
+      }
+      return {steps:steps.reverse()};
+    }
     const unlocks = new Map();
     for (const e of entries) {
       if (!open(e) || !e.needs || waiting(e)) continue;
@@ -110,7 +122,7 @@ const Planning = (() => {
       if (!unlocks.has(prior)) unlocks.set(prior,[]);
       unlocks.get(prior).push(e);
     }
-    return {cycle,state,unlocks,related};
+    return {cycle,state,trace,unlocks,related};
   }
   const series = e => text(e.seriesId,160) || e.id;
   function history(entries,id) {
