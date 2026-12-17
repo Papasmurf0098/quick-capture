@@ -266,3 +266,5 @@ A single capture can hold 4,000 characters. Longer pasted or dictated text stays
 Long notes in **Ideas** start with a short preview and a **Read full note** button. Opening a matching idea from **Search** shows its full text immediately.
 
 On Today, tap the morning counts to jump straight to deadlines and dates or the existing long-term goal previews. The shortcuts appear only when there is something to review, and stay out of Quiet view. They don’t pick priorities or mark anything done.
+
+After opening an item from **Week at a glance** or **Browse by month**, use **Back to week** or **Back to month** to return to your place. If the item or day is no longer there, focus falls back to the closest remaining calendar control.
