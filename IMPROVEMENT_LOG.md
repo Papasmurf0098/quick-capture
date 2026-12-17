@@ -53,3 +53,8 @@ An unestimated task was counted but there was no direct input; users had to leav
 - In a rushed morning with open Inbox review or full priorities, reaching urgent dates and goals required scrolling past task cards. A compact, conditional Today group now shows current-day/deadline counts and the number of visible goal previews, before the cards.
 - The two targets jump and focus the existing sections; no new panel, notifications, plan or data changes. Current and overdue task counts are separate from important dates. Quiet view keeps its original uncluttered behavior, and a clear morning gets no new controls.
 - Compared with the old scroll-only route, these destinations are one tap from the new strip. This is a deterministic navigation check, not an observed speed or accessibility benefit. WCAG target sizing and visible focus informed the controls; no claim of conformance or real-device validation.
+
+### 2026-12-17 • Preserve your place when reviewing dates (v188)
+- Week and month opened the original item but left Today as the only return route. The app now offers a direct Back action at the original item, restoring the expanded calendar and keyboard focus without choosing or changing priorities.
+- A changed or archived item falls back to the remaining day, calendar summary, or Deadlines & dates. Midnight returns to the current date section instead of reopening yesterday's selection. Archiving and Undo still work.
+- A local “No deadlines or important dates today” line separates a clear calendar day from overdue/next-seven-day commitments. No new controls at the top of Today. Navigation state is in memory only.

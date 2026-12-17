@@ -52,3 +52,5 @@ v185 synthetic What fits? case: 20 free and 5 wrap-up minutes remain unchanged a
 - v186 synthetic manual-window round trip (38 free, 6 wrap-up, include unplanned): 3 values to re-enter before, 0 after. A second visit to combinations preserves the previously entered transition minutes. Node DOM checks model keyboard focus and elapsed clock time; they are not real-device measurements.
 
 - v187 morning navigation: 0 context-specific shortcut controls before; 1 tap to an original date or goal section after, when applicable. Node DOM checks verify focus, calendar-day counts and preservation of task/plan data. Empty and Quiet Today add 0 controls. Not a real-world timing result.
+
+- v188 date review: one Back action restores the original entry, month/day and focus; before, Today could restore the expanded view but did not restore the entry focus. Six navigation cases and one calendar copy case tested in the synthetic harness.

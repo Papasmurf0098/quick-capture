@@ -5691,3 +5691,58 @@ test('choosing a different tab intentionally clears the weekly return link',()=>
  assert.equal(app.nodes('button').includes('Back to weekly review'),false);
  assert.deepEqual(app.writes,[]);
 });
+
+test('Back to week returns to the exact date without unselecting its day',()=>{
+ const data=weekFixtures(),app=load(data);openWeek(app);
+ app.entryNode('date-week-day-2026-12-10').onclick();app.entryNode('date-week-open-annual').onclick();
+ app.click('Back to week');assert.equal(app.heading(),'Today');
+ assert.ok(app.entryNode('date-week-open-annual').focused);
+ assert.deepEqual(app.stored(),data);assert.deepEqual(app.writes,[]);
+});
+test('calendar return after archiving focuses a remaining day, not the removed item',()=>{
+ const app=load(weekFixtures());openWeek(app);
+ app.entryNode('date-week-day-2026-12-10').onclick();app.entryNode('date-week-open-annual').onclick();
+ app.click('Archive date');app.click('Back to week');
+ assert.equal(app.entryNode('date-week-open-annual'),undefined);
+ assert.ok(app.entryNode('date-week-day-2026-12-10').focused);
+ assert.ok(app.entryNode('date-week-open-tomorrow-task'));
+});
+test('Back to week after midnight focuses the current date section, not a stale day',()=>{
+ const now=[2026,11,9,23,59],app=load(weekFixtures(),{now});openWeek(app);
+ app.entryNode('date-week-day-'+today).onclick();app.entryNode('date-week-open-today-task').onclick();
+ now.splice(0,5,2026,11,10,0,1);app.click('Back to week');
+ assert.ok(app.entryNode('today-deadlines-heading').focused);
+ assert.equal(app.entryNode('date-week-day-'+today),undefined);
+ assert.deepEqual(app.writes,[]);
+});
+test('a different tab intentionally clears calendar return',()=>{
+ const app=load(weekFixtures());openWeek(app);
+ app.entryNode('date-week-day-2026-12-10').onclick();app.entryNode('date-week-open-annual').onclick();
+ app.tab('Today');assert.equal(app.entryNode('date-navigation-back'),undefined);
+});
+test('Back to month preserves the original month, day and item focus',()=>{
+ const rows=[row('later',{bucket:'short',due:'2027-01-21'})],app=load(rows);
+ const dates=app.entryNode('later-dates'),month=app.entryNode('date-month');dates.open=true;dates.ontoggle();
+ month.open=true;month.ontoggle();app.entryNode('date-month-day-2027-01-21').onclick();
+ app.entryNode('date-month-open-later').onclick();app.click('Back to month');
+ assert.equal(app.entryNode('date-month-title').textContent,'January 2027');
+ assert.equal(app.entryNode('later-dates').open,true);
+ assert.ok(app.entryNode('date-month-open-later').focused);
+ assert.deepEqual(app.stored(),rows);assert.deepEqual(app.writes,[]);
+});
+test('the date section distinguishes a clear today from a clear horizon when a future event exists',()=>{
+ const data=[row('next event',{bucket:'short',kind:'date',due:'2026-12-10'})],app=load(data);
+ assert.equal(app.entryNode('today-date-horizon').textContent,'No deadlines or important dates today.');
+ assert.ok(app.nodes('h4').includes('Next 7 days'));
+ assert.equal(app.entryNode('today-jump-dates'),undefined);
+});
+
+test('Back to month falls back to Deadlines & dates when the last later event was archived',()=>{
+ const app=load([row('single',{bucket:'short',kind:'date',due:'2027-01-21'})]);
+ const dates=app.entryNode('later-dates'),month=app.entryNode('date-month');dates.open=true;dates.ontoggle();
+ month.open=true;month.ontoggle();app.entryNode('date-month-day-2027-01-21').onclick();
+ app.entryNode('date-month-open-single').onclick();app.click('Archive date');app.click('Back to month');
+ assert.equal(app.entryNode('date-month'),undefined);
+ assert.ok(app.entryNode('today-deadlines-heading').focused);
+ assert.ok(app.undoVisible());app.undo();assert.equal(app.stored()[0].done,false);
+});
