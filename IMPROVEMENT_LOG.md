@@ -68,3 +68,8 @@ An unestimated task was counted but there was no direct input; users had to leav
 - Done previously mounted every completion and archived item at once. It now opens with 30 cards, retains full group counts for visible groups, reveals up to 30 more per tap, and focuses the first revealed item. The full history remains searchable, and an explicit Search or review link can surface an older entry without mounting every item above it.
 - Restore stays in the visible window and focuses a nearby card. If a local storage write fails, the item stays in Done and focus returns to Restore, instead of treating the change as session-only.
 - No change to completion dates, sorting within a date group, archive policy, plan rules, stored history or backup format.
+
+### 2026-12-17 • Keep big Short-term lists navigable (v191)
+- All items, No deadline and With a deadline mount one 30-card batch first. With a deadline shares the initial space across overdue, due-today and upcoming groups, so a long overdue list does not consume the entire window. Later batches follow existing date order.
+- Search and calendar can open a specific item outside the window without mounting the entire list. The original Back action remains, and Undo restores both the item and focus. Filtered deadline edits still return to the filter when the edited task no longer qualifies.
+- The separate Important dates agenda, stored entries, plan choices and backup format are unchanged. No dependencies or new storage keys.

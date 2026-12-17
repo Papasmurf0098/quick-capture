@@ -272,3 +272,5 @@ After opening an item from **Week at a glance** or **Browse by month**, use **Ba
 Backup preview shows where new entries will go and separates copies already on this device from repeats within the file. **Preview new items** shows up to eight examples in file order. Confirming still imports every eligible entry, not just the examples, and never replaces a saved entry.
 
 Done shows the first 30 items in completion-date order. **Show more** reveals older items without changing any history. Search still opens a particular completion directly, even if it’s outside the visible window.
+
+Long Short-term task lists open in batches. **With a deadline** shows overdue, due-today and upcoming items in the first batch when those groups exist. **Show more** reveals more matches without changing the filter. The Important dates agenda is unchanged.

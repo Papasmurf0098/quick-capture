@@ -166,7 +166,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 #today-undated-form select{width:100%;min-width:0;min-height:44px;font-size:16px}
 #today-undated-form button,#tomorrow-pick-form button{min-height:44px}
  .done-group{margin:16px 0 22px}
- #done-window-more{min-height:44px;margin-bottom:12px}
+ #done-window-more,#short-window-more{min-height:44px;margin-bottom:12px}
 #weekly-review>summary,.weekly-more>summary{min-height:44px;padding-block:10px}
 #today-plan-copy>summary{min-height:44px;padding-block:10px;overflow-wrap:anywhere}
 #today-plan-text{box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%;min-height:8em;max-height:55vh;font-size:16px;resize:vertical;overflow-wrap:anywhere}
@@ -253,7 +253,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=190">
+<link rel="stylesheet" href="./support.css?v=191">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -285,10 +285,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=190"></script>
-<script src="./routine-qr.js?v=190"></script>
-<script src="./extensions.js?v=190"></script>
-<script src="./support.js?v=190"></script>
+<script src="./planning.js?v=191"></script>
+<script src="./routine-qr.js?v=191"></script>
+<script src="./extensions.js?v=191"></script>
+<script src="./support.js?v=191"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -1310,6 +1310,7 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false,c
    const repeatPatch=value?(mode==="Monthly"?{monthlyRepeatDay:monthDay(value)}:{}):
     {weeklyRepeat:undefined,monthlyRepeatDay:undefined};
    const repeatNote=mode?(!value?" "+mode+" repeat stopped.":mode==="Monthly"?" Monthly repeat now uses day "+monthDay(value)+".":""):"";
+   if(source==="short")shortWindowLastAction={id:e.id,created:e.created};
    if(!update(e.id,{due:value,...repeatPatch},
     (value?(e.due?"Deadline moved to ":"Deadline set for ")+humanDate(value)+".":"Deadline cleared.")+repeatNote,
     null,"Deadline not saved. Your original date is unchanged. Try again.")){
@@ -2437,7 +2438,7 @@ function openSavedItem(e,fromSearch=false,initialShortFilter="all",referenceGoal
  goalReferenceReturn=referenceGoal?{goalId:referenceGoal,itemId:e.id}:null;
  searchReturnId=fromSearch?e.id:null;
  view=group(e);if(view==="done")doneTarget={id:e.id,created:e.created};
- if(view==="short")shortFilter=initialShortFilter;
+ if(view==="short"){shortFilter=initialShortFilter;shortWindowTarget={id:e.id,created:e.created}}
  if(reviewWaiting(e))reviewLaterOpen=true;
  if(view==="ideas"&&ideasTopicFilter&&ideaTopicValue(ideaTopicText(e))!==ideasTopicFilter)ideasTopicFilter="";
  render(view==="ideas"||view==="short"?e.id:null);(get("entry-"+e.id)??get("heading")).focus();
@@ -2804,6 +2805,40 @@ const shortFilters={
  undated:{label:"No deadline",empty:"No short-term tasks without a deadline."},
  event:{label:"Important dates",empty:"No important dates in this list."}
 };
+const SHORT_BATCH=30;
+let shortLimit=SHORT_BATCH,shortWindowFilter=null,shortWindowTarget=null,shortWindowLastAction=null;
+function shortWindow(list,root){
+ if(shortWindowFilter!==shortFilter){shortLimit=SHORT_BATCH;shortWindowFilter=shortFilter;shortWindowLastAction=null}
+ const visible=new Set();
+ if(shortFilter==="deadline"){
+  const today=dayKey(),budget=[10,10,10];
+  for(const e of list){const i=e.due<today?0:e.due===today?1:2;if(budget[i]>0){budget[i]--;visible.add(e)}}
+ }
+ for(const e of list){if(visible.size>=shortLimit)break;visible.add(e)}
+ const remaining=list.filter(e=>!visible.has(e));
+ for(const ref of [shortWindowTarget,shortWindowLastAction]){
+  const item=ref&&list.find(e=>e.id===ref.id&&e.created===ref.created);
+  if(item)visible.add(item);
+ }
+ const unshown=remaining.filter(e=>!visible.has(e)),items=list.filter(e=>visible.has(e));
+ if(unshown.length){
+  const count=make("p","Showing "+items.length+" of "+list.length+" matching items");
+  count.className="quiet";count.id="short-window-count";root.append(count);
+ }
+ return {items,finish(){
+  if(!unshown.length)return;
+  const more=make("button","Show "+Math.min(SHORT_BATCH,unshown.length)+" more");
+  more.type="button";more.id="short-window-more";
+  more.onclick=()=>{
+   if(view!=="short"||more.isConnected===false)return;
+   // A previously opened card can sit outside the batch; don't count it as newly revealed.
+   shortLimit+=remaining.indexOf(unshown[Math.min(SHORT_BATCH,unshown.length)-1])+1;
+   render();
+   (get("entry-"+unshown[0].id)??get("short-window-more")??get("short-filter")).focus();
+  };
+  root.append(more);
+ }};
+}
 function showShortFilter(all,root){
  const shown=shortFilter==="all"?all:shortFilter==="event"?all.filter(e=>e.kind==="date"):
   all.filter(e=>e.kind!=="date"&&realDate(e.due)===(shortFilter==="deadline"));
@@ -3545,6 +3580,7 @@ function render(openNoteId=null){
 function renderLists(openNoteId){
  if(view!=="today")focusedTask=null;
  if(view!=="done"){doneLimit=DONE_BATCH;doneTarget=null}
+ if(view!=="short"){shortWindowFilter=null;shortWindowTarget=null;shortWindowLastAction=null}
  if(view!=="inbox")inboxBatch=null;
  if(lastInboxFiling&&entries!==lastInboxFiling.after)lastInboxFiling=null;
  if(resumableFiling&&entries!==resumableFiling.revision)resumableFiling=null;
@@ -3559,7 +3595,7 @@ function renderLists(openNoteId){
  get("views").replaceChildren();get("entries").replaceChildren();get("heading").textContent=views[view]??labels[view];
  get("capture-label").textContent=view==="ideas"?"What idea do you want to save?":"What do you need to get done?";
  syncCaptureLines();
- for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"||support?.quiet()?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key&&(key!=="inbox"||!reviewWaiting(e,renderDay))).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}if(key==="done"){doneLimit=DONE_BATCH;doneTarget=null}weeklyReturn=null;dateReturn=null;searchReturnId=null;goalReferenceReturn=null;focusedTask=null;goalOverviewOpen=false;goalOverviewSelected=null;view=key;render();get("heading").focus()};get("views").append(b)}
+ for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"||support?.quiet()?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key&&(key!=="inbox"||!reviewWaiting(e,renderDay))).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}if(key==="done"){doneLimit=DONE_BATCH;doneTarget=null}if(key==="short"){shortWindowFilter=null;shortWindowTarget=null;shortWindowLastAction=null}weeklyReturn=null;dateReturn=null;searchReturnId=null;goalReferenceReturn=null;focusedTask=null;goalOverviewOpen=false;goalOverviewSelected=null;view=key;render();get("heading").focus()};get("views").append(b)}
  if(view==="today"){
   const today=dayKey();
   const task=focusedTask?.day===today?entries.find(e=>e.id===focusedTask.id&&(isPriorityOn(e,today)||isCurrentTemporaryFocus(e,today))):null;
@@ -3594,8 +3630,9 @@ function renderLists(openNoteId){
  if(searchReturnId!==null&&![...list,...waiting].some(e=>e.id===searchReturnId))get("entries").append(searchReturnButton());
  if(!list.length){const p=make("p",view==="inbox"?(waiting.length?"Nothing waiting for review now.":"Inbox is clear. Tap New capture to add a thought."):view==="short"?shortFilters[shortFilter].empty:"Nothing here yet.");p.className="empty";get("entries").append(p)}
  const doneWindow=view==="done"?groupDone(list,get("entries")):null;
+ const taskWindow=view==="short"&&shortFilter!=="event"?shortWindow(list,get("entries")):null;
  const groups=doneWindow?.target??(
-  view==="short"&&shortFilter==="deadline"?groupShortDeadlines(list,get("entries")):
+  view==="short"&&shortFilter==="deadline"?groupShortDeadlines(taskWindow.items,get("entries")):
   view==="short"&&shortFilter==="event"?groupImportantDates(list,get("entries")):null);
  const linkedByGoal=view==="long"?stepsByGoal():null;
  const visibleGoals=view==="long"?list.filter(goal=>goal.hideGoalPreview!==true):[];
@@ -3623,7 +3660,7 @@ function renderLists(openNoteId){
  const goalCards=list.some(e=>e.bucket==="long");
  const refIndex=goalCards?new Map(entries.map(e=>[e.id,e])):null;
  const refIdeas=goalCards?entries.filter(e=>e.bucket==="ideas"&&!e.done&&e.id).sort((a,b)=>b.created-a.created):[];
- const displayedItems=doneWindow?[...groups.keys()]:view==="short"&&shortFilter==="event"?groups.keys():view==="long"&&goalOverviewSelected!==null?list.filter(e=>e.id===goalOverviewSelected):list;
+ const displayedItems=doneWindow?[...groups.keys()]:taskWindow?taskWindow.items:view==="short"&&shortFilter==="event"?groups.keys():view==="long"&&goalOverviewSelected!==null?list.filter(e=>e.id===goalOverviewSelected):list;
  const doneNeighbors=doneWindow?new Map(displayedItems.map((e,i)=>[e,[displayedItems[i+1],displayedItems[i-1]]])):null;
  for(const e of displayedItems){const card=make("article");card.className="entry";card.id="entry-"+e.id;card.tabIndex=-1;const shortTask=view==="short"&&!e.done&&e.kind!=="date",shortDue=shortTask&&realDate(e.due);
  const late=shortDue&&e.due<dayKey();
@@ -3780,12 +3817,13 @@ function renderLists(openNoteId){
  if(e.bucket==="long"){const references=goalIdeaReferences(e,refIndex,refIdeas);if(references)card.append(references)}
  if(e.bucket==="long"){const history=milestoneHistoryPanel(e);if(history)card.append(history)}
  (groups?.get(e)??get("entries")).append(card)}
- doneWindow?.finish();
+ doneWindow?.finish();taskWindow?.finish();
  if(waiting.length)get("entries").append(reviewLaterShelf(waiting));
  else if(view==="inbox")reviewLaterOpen=false;
 }
 get("undo-completion").onclick=()=>{
  const item=entries.find(e=>e.id===undoDoneId&&e.done);if(!item)return;
+ if(view==="short")shortWindowLastAction={id:item.id,created:item.created};
  if(undoRepeatId){
   const next=entries.find(e=>e.id===undoRepeatId);
   if(!next){announce("Couldn’t find the future occurrence. Nothing changed.");return}
