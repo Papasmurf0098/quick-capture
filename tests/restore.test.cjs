@@ -3833,7 +3833,7 @@ test('Weekly review summarizes real completions, upcoming dates and goals withou
  assert.equal(app.entryNode('weekly-review-progress'),undefined);
  panel.open=true;panel.ontoggle();
  assert.equal(app.entryNode('weekly-review-progress').textContent,'Finished in the past 7 days · 1');
- assert.equal(app.entryNode('weekly-review-dates').textContent,'Overdue & next 7 days · 3');
+ assert.equal(app.entryNode('weekly-review-dates').textContent,'Deadlines & important dates · 3');
  assert.equal(app.entryNode('weekly-review-goals').textContent,'Goals missing a next step · 1');
  for(const id of ['progress-finished','dates-overdue','dates-last-day','dates-birthday','goals-goal-no-step']) assert.ok(app.entryNode('weekly-open-'+id),id);
  for(const id of ['progress-old-finished','progress-unknown-finished','progress-future-finished','dates-beyond','dates-archive-date','goals-goal-with-step']) assert.equal(app.entryNode('weekly-open-'+id),undefined,id);

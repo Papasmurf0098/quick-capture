@@ -79,3 +79,7 @@ v185 synthetic What fits? case: 20 free and 5 wrap-up minutes remain unchanged a
 ### v198 task transfer (synthetic)
 - Export adds no confirmation tap: one Download tap after review. Before: selected field labels were scattered across the form. After: one status lists exactly the included fields; turning off all optional fields yields only task text and the random transfer ID.
 - A stale paired export previously requested one file; now it requests zero. A superseded read produced one preview when it finished first; it now produces zero, and the most recently selected valid file can still open its own preview. No Files, AirDrop or installed Safari performance claim.
+
+### v199 Weekly review (synthetic)
+- With nine overdue and six upcoming entries, opening Weekly review previously showed zero near-term dates until a second disclosure; it now shows the first three, including a due-today item, immediately. The overdue count and its three-item preview remain, and both groups can expand independently.
+- When a checked deadline leaves the date window, Back returns to the nearest visible date in the same group rather than jumping to an unrelated overdue item. Dates and priority selection do not change on navigation. Not a latency, retention or clinical measurement.
