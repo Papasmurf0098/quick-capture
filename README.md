@@ -55,7 +55,7 @@ For a first try, pick three tasks for Today and estimate 10, 15 and 20 minutes. 
 
 ### Continue on another device
 
-1. On the first device choose **Task tools → Work on this task → Transfer one task**. Review the task text and selected fields, then download the file. A working link, saved pause and reference text are optional. A reference is a plain copy.
+1. On the first device choose **Task tools → Work on this task → Transfer one task**. Review the task text and the “In this file” summary, then download the file. The summary changes as you select or clear fields. A working link, saved pause and reference text are optional. A reference is a plain copy.
 2. Move the JSON file yourself, for example with AirDrop. On the other device open the same app and choose **Plan my day → More tools → Import one task**. Preview it and add it to Inbox. Use this task for the return trip.
 3. Export it again after editing. When importing back, the transfer ID identifies the original. Read both versions and select the fields to apply. Unselected fields and local schedules stay intact. An unchanged file creates no duplicate.
 

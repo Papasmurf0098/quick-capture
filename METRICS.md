@@ -75,3 +75,7 @@ v185 synthetic What fits? case: 20 free and 5 wrap-up minutes remain unchanged a
 - Ordinary single capture: one Save tap before and after; opening the receipt still takes one tap. No new persisted fields.
 - Renamed/moved source with another tab editing: stale Open previously landed on the stale Inbox card; after repair three explicit taps (Open → Load latest → Open) land on the current card. A rejected priority save previously lost the saved-item shortcut after Load latest; it now survives and remains unplanned until another explicit choice.
 - This measures simulated interactions and saved-state invariants, not on-device latency, VoiceOver output or clinical outcomes.
+
+### v198 task transfer (synthetic)
+- Export adds no confirmation tap: one Download tap after review. Before: selected field labels were scattered across the form. After: one status lists exactly the included fields; turning off all optional fields yields only task text and the random transfer ID.
+- A stale paired export previously requested one file; now it requests zero. A superseded read produced one preview when it finished first; it now produces zero, and the most recently selected valid file can still open its own preview. No Files, AirDrop or installed Safari performance claim.
