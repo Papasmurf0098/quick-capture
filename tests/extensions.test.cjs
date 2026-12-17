@@ -472,3 +472,78 @@ test("missing optional tools still leave capture and core lists available",()=>{
   const app=load([],{omitExtensions:true});app.capture("Save this");
   assert.equal(app.stored()[0].text,"Save this");app.tab("Inbox · 1");assert.deepEqual(app.cardTitles(),["Save this"]);
 });
+
+test("returning from combinations keeps the manual window, buffer, inclusion and menu focus",()=>{
+  const rows=[task({estimateMinutes:8}),row("Spare",{estimateMinutes:11})],ui=run(rows);
+  ui.plan("What fits?");ui.set("Free minutes",38);ui.set("Wrap-up minutes",6);
+  ui.check("Include unplanned tasks");ui.press("Can all three fit?");ui.click("back");
+  assert.equal(fields(ui.body,"Free minutes")[0].value,"38");
+  assert.equal(fields(ui.body,"Wrap-up minutes")[0].value,"6");
+  assert.equal(checks(ui.body,"Include unplanned tasks")[0].checked,true);
+  assert.match(contents(ui.body),/Spare/);
+  assert.ok(tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent==="Can all three fit?").focused);
+  assert.deepEqual(ui.app.stored(),rows);
+});
+
+test("returning from combinations keeps stop-at mode and its entered date and time",()=>{
+  const ui=run([task({estimateMinutes:8})]);
+  ui.plan("What fits?");ui.set("Time available","until");ui.set("Stop day",today);
+  ui.set("Stop at","23:30");ui.set("Wrap-up minutes",0);
+  ui.press("Can all three fit?");ui.click("back");
+  for(const [label,value] of [["Time available","until"],["Stop day",today],["Stop at","23:30"],["Wrap-up minutes","0"]])
+    assert.equal(String(fields(ui.body,label)[0].value),value,label);
+  assert.match(contents(ui.body),/Choose a stop time/);
+});
+
+test("returning from deadline conflicts preserves a too-short manual window and its launcher",()=>{
+  const ui=run([task({estimateMinutes:8}),row("Urgent",{due:today,estimateMinutes:20})]);
+  ui.plan("What fits?");ui.set("Free minutes",10);ui.set("Wrap-up minutes",2);
+  ui.press("Due or overdue outside these matches · 1");ui.click("back");
+  assert.match(contents(ui.body),/10 min free − 2 min to finish = 8 usable minutes/);
+  assert.ok(tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent.startsWith("Due or overdue")).focused);
+});
+
+test("a nested preview does not discard a time estimate draft",()=>{
+  const ui=run([task()]);ui.plan("What fits?");ui.press("Add time estimate");
+  ui.set("Estimated minutes",13);ui.press("Can all three fit?");
+  assert.match(ui.note(),/Save or cancel/);
+  assert.equal(fields(ui.body,"Estimated minutes")[0].value,"13");
+  assert.equal(ui.item().estimateMinutes,undefined);
+});
+
+test("a fresh What fits window does not keep the previous session’s inputs",()=>{
+  const ui=run([task({estimateMinutes:8})]);ui.plan("What fits?");ui.set("Free minutes",38);
+  ui.press("Can all three fit?");ui.click("back");ui.click("close");ui.plan("What fits?");
+  assert.equal(String(fields(ui.body,"Free minutes")[0].value),"15");
+});
+
+test("a second visit to combinations keeps the transition minutes only within this window",()=>{
+  const ui=run([task({estimateMinutes:8}),row("b",{plannedFor:today,estimateMinutes:9})]);
+  ui.plan("What fits?");ui.set("Free minutes",30);ui.press("Can all three fit?");
+  ui.set("Minutes between tasks",6);ui.click("back");ui.press("Can all three fit?");
+  assert.equal(fields(ui.body,"Minutes between tasks")[0].value,"6");
+  assert.match(contents(ui.body),/23 min · 5 min left/);
+  ui.click("close");ui.plan("What fits?");ui.press("Can all three fit?");
+  assert.equal(String(fields(ui.body,"Minutes between tasks")[0].value),"3");
+});
+
+test("returning after the stop time recomputes rather than suggesting expired matches",()=>{
+  const now=[2026,11,9,12,0],ui=run([task({estimateMinutes:8})],{now});
+  ui.plan("What fits?");ui.set("Time available","until");ui.set("Stop at","12:20");
+  ui.press("Can all three fit?");now[4]=25;ui.click("back");
+  assert.equal(fields(ui.body,"Stop at")[0].value,"12:20");
+  assert.match(contents(ui.body),/This stop time has passed/);
+  assert.doesNotMatch(contents(ui.body),/Try first|Can all three fit/);
+  assert.ok(fields(ui.body,"Time available")[0].focused);
+});
+
+test("returning after a departure falls off the menu does not select a different event",()=>{
+  const now=[2026,11,9,12,0],event=(id,at)=>row(id,{bucket:"short",kind:"date",due:today,departure:{at,travel:5,buffer:0,prep:5}});
+  const ui=run([task({estimateMinutes:8}),event("First","12:30"),event("Later","13:00")],{now});
+  ui.plan("What fits?");ui.set("Time available","event-0");ui.set("Wrap-up minutes",4);
+  ui.press("Can all three fit?");now[4]=31;ui.click("back");
+  assert.equal(fields(ui.body,"Time available")[0].value,"until");
+  assert.equal(fields(ui.body,"Wrap-up minutes")[0].value,"4");
+  assert.match(ui.note(),/That departure has passed/);
+  assert.doesNotMatch(contents(ui.body),/Try first/);
+});

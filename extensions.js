@@ -130,9 +130,9 @@ function createExtensions(P,ui) {
   }
   const priorities=()=>prioritiesOn(dayKey());
   const join=items=>items.map(label).join(" → ");
-  function together(minutes,reserve,until) {
-    sheet("Can all three fit?","Preview only. Today’s order and picks stay as they are.",fit);
-    const gap=field(body,"Minutes between tasks","number",3,1440);
+  function together(minutes,reserve,until,back,transition) {
+    sheet("Can all three fit?","Preview only. Today’s order and picks stay as they are.",()=>back(gap.value));
+    const gap=field(body,"Minutes between tasks","number",transition,1440);
     const target=add(body,"div","qc-results");
     target.setAttribute("aria-live","polite");
     let last;
