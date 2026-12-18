@@ -243,3 +243,5 @@ Synthetic New York fall-back appointment: calculated departure was the second 01
 - v247 large-text baseline (synthetic desktop Chrome, 320 CSS px outer frame, 200% root text): Goal document client width 305 px, scroll width 325 px. Fix limits the common inline date control without shrinking its 32 px computed font. Two new regressions, 908 tests per zone. Not a native iOS Date picker or Dynamic Type measurement.
 
 - v248 synthetic desktop Chrome baseline: at 320 CSS px outer frame and 200% root text, the v247 Inbox document was 305 px wide with a 325 px scroll width, caused by the Move item select, not the resized date input. Keep the move control at a minimum 44 px target and full root text size. Two added regression tests; 910 per zone. No native iPhone menu or Dynamic Type claim.
+
+- v249 synthetic Goal workflow: two edited goals now recover both drafts after a list detour instead of only the last one. Zero disk writes from staging, navigation or discarding; one write for explicit save. A changed saved step produces a read-only draft instead of silently losing its wording. Three added regressions; 913 tests per zone.
