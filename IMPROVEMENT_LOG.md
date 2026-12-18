@@ -214,3 +214,7 @@ Previously the first obligation in the combined list could hide a different kind
 The service worker already fell back on connectivity failures, temporary server errors and mismatched HTML. A declared non-HTML 200 or an empty 204/205 on the exact app home instead appeared successful and could show a blank or placeholder page. Use the existing cached copy for these responses when available, without rewriting authentication errors, true 404/410 responses or unrelated paths. First-time users without the app cached still see the actual network response. No change to saved entries or backup format.
 
 Independent review identified an unused network body that could continue downloading after fallback. The worker now aborts it only if the saved copy actually replaces that response.
+
+### December 18: follow the system’s dark appearance (v221)
+
+Quick Capture’s default was locked to a light background. It now follows the phone’s current appearance in the main views and tool dialogs, with no settings screen, stored preference, or changes to capture or priorities. Used semantic colors so fields, active buttons, overdue text and keyboard focus are visible on dark surfaces. The original light colors are retained. The shared CSS and HTML still ship in the verified offline cache. The Home Screen launch splash and native iPhone behavior are separate from the site theme.
