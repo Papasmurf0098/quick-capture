@@ -244,3 +244,44 @@ test("backup read failure leaves Import ready to retry",async()=>{
  assert.equal(app.previewOpen(),true);
  assert.equal(app.writes.length,0);
 });
+
+test("backup confirmation asks for another review when loaded changes alter the plan",async()=>{
+ const sharedStore=new Map([["quick-capture-v1",JSON.stringify([row("local")])]]);
+ const app=load([],{sharedStore});
+ await app.previewRows([row("incoming"),row("other")]);
+ sharedStore.set("quick-capture-v1",JSON.stringify([row("local"),row("incoming")]));
+ app.refresh();
+ app.confirmImport();
+ assert.equal(app.previewOpen(),true);
+ assert.match(app.previewNotice(),/entries changed.*review/i);
+ assert.equal(app.stored().some(e=>e.id==="other"),false);
+ app.confirmImport();
+ assert.equal(app.stored().some(e=>e.id==="other"),true);
+});
+
+test("backup confirmation refreshes after midnight without writing before review",async()=>{
+ const now=[2026,11,9,23,59];
+ const app=load([], {now});
+ const rows=Array.from({length:4},(_,i)=>row("p"+i,{plannedFor:today}));
+ await app.previewRows(rows);
+ assert.match(app.previewText(),/won’t fit/);
+ now[2]=10; now[3]=0;
+ app.confirmImport();
+ assert.equal(app.previewOpen(),true);
+ assert.match(app.previewNotice(),/day changed.*review/i);
+ assert.doesNotMatch(app.previewText(),/won’t fit/);
+ assert.equal(app.writes.length,0);
+ app.confirmImport();
+ assert.deepEqual(app.stored().map(e=>e.plannedFor),rows.map(e=>e.plannedFor));
+});
+
+test("a reused backup preview still cannot overwrite changes saved by another tab",async()=>{
+ const sharedStore=new Map([["quick-capture-v1",JSON.stringify([row("local")])]]);
+ const app=load([],{sharedStore});
+ await app.previewRows([row("incoming")]);
+ sharedStore.set("quick-capture-v1",JSON.stringify([row("local"),row("other-tab")]));
+ app.confirmImport();
+ assert.deepEqual(app.stored().map(e=>e.id),["local","other-tab"]);
+ assert.match(app.previewNotice(),/load latest/i);
+ assert.equal(app.writes.length,0);
+});

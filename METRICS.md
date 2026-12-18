@@ -219,3 +219,7 @@ Synthetic New York fall-back appointment: calculated departure was the second 01
 
 ### v239 backup read
 - Pending cancel affordances: 0 → 1. In the deferred synthetic fixture, a superseded file previously reached the parse call; after the change it never reaches parse and cannot replace the current preview. This is a code-path observation, not an iPhone speed or memory measurement.
+
+### v240 backup confirmation
+- Synthetic Node 24.24.0 on desktop, 3,000 Inbox rows (4,821,781 JSON bytes, 60 repeats of `Synthetic backup sample. ` per note, plans across 336 dates), same DOM/in-memory storage harness: unchanged preview confirmation median 237 ms → 190 ms. Five measured runs per variant after two warm-ups, alternated order. Timing begins after preview and ends when the confirmation handler returns; all 3,000 rows verified after each run. Not a native iPhone, disk, Files or quota measurement.
+- Unchanged confirmation now does 0 extra plan recalculations and retains 0 full-plan signature strings (previously one of each per confirmation/preview, plus the new comparison signature). A changed plan instead requires an updated preview; storage mismatch still permits 0 writes.
