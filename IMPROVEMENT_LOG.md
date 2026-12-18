@@ -343,3 +343,7 @@ The published v247 fix sized the Inbox date field correctly but left a native li
 ### December 18 — next-step drafts for several goals (v249)
 
 One transient draft slot meant changing the next step of a second long-term goal silently replaced the first draft after a detour. Track drafts by goal ID and creation time instead. When a newer saved next step differs, the relevant goal shows the previous draft as a copy, not as the current action. Save or discard acts on one goal only. Compatible drafts are still available from the Today completion handoff. Drafts stay in the running tab and are excluded from storage and backups; no promise of recovery after reload, tab close, or deletion of the goal. Deadlines and manual priorities are unchanged by staging or discarding.
+
+### December 18 — compare conflicting copies within one backup (v250)
+
+The restore preview counted duplicate IDs in one file but only compared a skipped row against device entries, hiding changed wording or deadlines inside the same file. The existing Compare disclosure now shows these cases too, naming the first kept row and the skipped copy. Identical repeats still stay quiet. If a device entry shares the ID, it remains the baseline for every comparison. The existing first-row import policy, backup format, skip counts and explicit confirmation are unchanged. The disclosure compares its existing seven named fields, not all auxiliary metadata.

@@ -285,3 +285,39 @@ test("a reused backup preview still cannot overwrite changes saved by another ta
  assert.match(app.previewNotice(),/load latest/i);
  assert.equal(app.writes.length,0);
 });
+
+test("conflicting copies inside a backup show the exact kept and skipped rows before confirmation",async()=>{
+ const first=row("twice",{text:"Kept synthetic wording",bucket:"short",due:today});
+ const duplicate={...first,text:"Different synthetic wording",due:"2026-12-28"};
+ const app=load([]);
+ await app.previewRows([first,row("another"),duplicate]);
+ assert.match(get(app,"skipped").textContent,/1 repeated in this file/);
+ const disclosure=compare(app);
+ assert.match(deepText(disclosure),/Backup row 3/);
+ assert.match(deepText(disclosure),/First copy in this backup \(row 1\).*Kept synthetic wording.*Skipped copy.*Different synthetic wording/s);
+ assert.deepEqual(app.writes,[]);
+ app.confirmImport();assert.deepEqual(app.stored(),[first,row("another")]);
+});
+
+test("identical in-file duplicates stay quiet and a device copy takes precedence in comparisons",async()=>{
+ const x=row("same-in-file");
+ const fresh=load([]);await fresh.previewRows([x,x]);
+ assert.equal(compareHost(fresh).childNodes.length,0);
+ const local={...x,text:"Local synthetic copy"},app=load([local]);
+ await app.previewRows([x,{...x,text:"Second synthetic copy"},row("different-id")]);
+ const detail=deepText(compare(app));
+ assert.match(detail,/2 backup rows differ/);
+ assert.match(detail,/On this device.*Local synthetic copy.*Second synthetic copy/s);
+ assert.doesNotMatch(detail,/First copy in this backup/);
+});
+
+test("many conflicting copies in one file keep the comparison bounded and cancellation writes nothing",async()=>{
+ const a=row("repeat"), copies=Array.from({length:23},(_,i)=>({...a,text:"Copy variant "+i}));
+ const app=load([]);await app.previewRows([a,...copies]);
+ const summary=compareHost(app).childNodes[0];
+ assert.ok(summary);assert.equal(summary.childNodes.length,1);
+ const open=compare(app);
+ assert.match(deepText(open),/First 8 of 23/);
+ assert.equal(open.childNodes.at(-1).childNodes.length,8);
+ app.cancelImport();assert.deepEqual(app.writes,[]);
+});
