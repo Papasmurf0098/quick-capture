@@ -117,3 +117,38 @@ test('a retry that reads damaged bytes does not claim everything loaded',()=>{
  assert.deepEqual(app.stored(),[item,null]);
  assert.deepEqual(app.writes,[]);
 });
+
+test('backup cannot silently omit another tab’s newly saved entries',async()=>{
+ const original=row('sample'),added=row('another',{text:'New on the other tab'});
+ const sharedStore=new Map([[primary,JSON.stringify([original])]]);
+ const app=load([original],{sharedStore});
+ app.jumpToCapture();app.typeDraft('Unsaved thought');
+ sharedStore.set(primary,JSON.stringify([added,original]));
+ app.exportEntries();
+ assert.equal(app.downloads.length,0);
+ assert.equal(app.refreshVisible(),true);
+ assert.match(app.status(),/backup not downloaded.*load latest/i);
+ app.refresh();app.exportEntries();
+ assert.deepEqual(JSON.parse(await app.downloads[0].text()),[added,original]);
+ assert.equal(app.draft(),'Unsaved thought');
+});
+
+test('a storage read failure at export does not download an unverifiable backup',()=>{
+ let blocked=false;
+ const app=load([row('sample')],{failRead:k=>blocked&&k===primary});
+ blocked=true;app.exportEntries();
+ assert.equal(app.downloads.length,0);
+ assert.match(app.status(),/backup not downloaded.*try again/i);
+ blocked=false;app.exportEntries();
+ assert.equal(app.downloads.length,1);
+});
+
+test('backup explicitly identifies a partial export and keeps original recovery available',async()=>{
+ const item=row('sample'),raw=JSON.stringify([item,{}]);
+ const app=load([],{sharedStore:new Map([[primary,raw]])});
+ app.exportEntries();
+ assert.deepEqual(JSON.parse(await app.downloads[0].text()),[item]);
+ assert.match(app.status(),/readable entries only.*recovery/i);
+ app.exportRecovery();
+ assert.equal(await app.downloads[1].text(),raw);
+});

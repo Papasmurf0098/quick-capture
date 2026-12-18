@@ -42,15 +42,18 @@ test("same-tab draft notices distinguish reloading from closing",()=>{
  assert.match(reopened.draftNotice(),/restored.*save or copy.*before closing/i);
  assert.equal(reopened.draft(),"Separate synthetic thought");
 });
-test("backup download describes a request while preserving the current tab snapshot",async()=>{
- const stale=row("Synthetic old snapshot");
- const raw=JSON.stringify([stale]);
- const store=new Map([["quick-capture-v1",raw]]);
+test("backup download describes a request only after the current snapshot is confirmed",async()=>{
+ const stale=row("Synthetic old snapshot"),latest=row("Synthetic newer snapshot");
+ const store=new Map([["quick-capture-v1",JSON.stringify([stale])]]);
  const app=load([stale],{sharedStore:store});
- store.set("quick-capture-v1",JSON.stringify([row("Synthetic newer snapshot")]));
+ store.set("quick-capture-v1",JSON.stringify([latest]));
  app.exportEntries();
+ assert.match(app.status(),/backup not downloaded.*load latest/i);
+ assert.equal(app.downloads.length,0);
+ assert.equal(app.focused("refresh-entries"),true);
+ app.refresh();app.exportEntries();
  assert.match(app.status(),/backup download requested.*check/i);
- assert.deepEqual(JSON.parse(await app.downloads[0].text()),[stale]);
+ assert.deepEqual(JSON.parse(await app.downloads[0].text()),[latest]);
  assert.equal(app.writes.includes("quick-capture-v1"),false);
 });
 test("recovery download does not imply receipt and preserves unreadable bytes",async()=>{

@@ -165,3 +165,5 @@ In the service-worker simulator, declared plain-text, JSON, binary and empty 204
 ### v221 appearance checks
 
 The release checks 21 representative text/background token pairs at a 4.5:1 minimum in the dark palette and three focus or field boundary pairs at a 3:1 minimum, using the [W3C contrast guidance](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum). This is a palette check, not whole-app WCAG certification. The same actions take the same taps; the system preference selects the theme with no action in the app.
+
+**v222 backup completeness (synthetic).** In the two-tab case there was one entry in the older view and two on disk. The old path requested an incomplete one-entry file; the guarded path requested zero files until refresh, then exported both entries with the capture draft unchanged. The ordinary export remains one action. Read failure and partial-recovery receipts are also tested; this does not measure the native iPhone Files flow.
