@@ -55,3 +55,21 @@ test("clearing a deadline outside the first window leaves focus on the filter an
  assert.equal(app.stored()[42].due,"");
  app.shortFilter("undated");assert.deepEqual(app.cardTitles(),["Open task 42"]);
 });
+
+test("Back from a temporary first move preserves the expanded Short-term window and focus",()=>{
+ const rows=tasks(61,{due:today}),app=load(rows);
+ app.tab("Short-term · 61");app.shortFilter("deadline");app.entryNode("short-window-more").onclick();
+ const id="qc-tools-list-Open task 42",source=app.entryNode(id);
+ app.entryNode("short-options-Open task 42").open=true;app.setActive(source);source.onclick();
+ const body=app.receiptControl("qc-body"),walk=n=>[n,...n.childNodes.flatMap(walk)];
+ for(const label of ["I’m stuck","It feels too big","Try this","Try without saving"]){
+  const button=walk(body).find(n=>n.tag==="button"&&(n.textContent===label||n.childNodes[0]?.textContent===label));
+  assert.ok(button,label);button.onclick();
+ }
+ assert.ok(app.entryNode("focus-trial-step"));
+ app.click("Back to Short-term");
+ assert.equal(app.cardTitles().length,60);
+ assert.equal(app.shortFilterValue(),"deadline");
+ assert.ok(app.entryNode(id).focused);
+ assert.deepEqual(app.writes,[]);
+});
