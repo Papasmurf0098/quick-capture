@@ -379,7 +379,7 @@ function createSupport(P) {
   }
 
   // Focus actions keep the main capture draft completely independent.
-  function focus(card,e,done) {
+  function focus(card,e,done,goBack) {
     get("qc-controls").hidden=true;
     const saved=P.checkpoint(e);
     if (saved) {
@@ -401,11 +401,11 @@ function createSupport(P) {
     const row=actions(card);
     done.className="qc-button qc-main";
     row.append(done);
-    button(row,"Pause",()=>pause(e,true),"","pause");
+    button(row,"Pause",()=>pause(e,true,goBack),"","pause");
     button(row,"Park a thought",()=>park(e),"","park");
     const more=actions(card);
     button(more,"I’m stuck",()=>stuck(e,()=>close()),"qc-link","stuck");
-    if (localTimer?.id===e.id) timerView(card,e);
+    if (localTimer?.id===e.id) timerView(card,e,goBack);
     else button(more,"Focus timer",()=>timer(e),"qc-link","timer");
     button(more,"Take a detour",()=>extra.detour(e),"qc-link");
     button(more,"Task tools",()=>tools(e),"qc-link","focus-tools");
@@ -509,7 +509,7 @@ function createSupport(P) {
     }
     root.hidden=!root.childNodes.length;
   }
-  function pause(e,leave) {
+  function pause(e,leave,goBack) {
     const editable=P.open(e);
     sheet(editable?"Save my place":"Pause draft",label(e));
     const saved=P.checkpoint(e);
@@ -572,6 +572,18 @@ function createSupport(P) {
         (get("focus-task-heading")||get("qc-resume")||get("heading")).focus();
       });
     },"pause-save");
+    if (editable && goBack) {
+      button(row,"Leave Focus without a new note",()=>{
+        const draft=P.text(fieldNote.value);
+        if (draft && draft!==P.text(initial)) {
+          let stored;
+          try {stored=draftFor(e,currentPauseDrafts());} catch {return protect(unreadable,fieldNote.value);}
+          if (P.text(stored?.note)!==draft) return protect("This draft isn’t saved yet.",fieldNote.value);
+        }
+        close(false);goBack();
+      },"qc-link");
+      if (localTimer) hint(body,"Leaving Focus without a new note keeps the timer running.");
+    }
     const discard=button(row,"Discard draft",()=>{
       if (persist(null)) {close();announce("Draft discarded. No task changed.");}
     });
@@ -1247,14 +1259,14 @@ function createSupport(P) {
     if (box.open) close(false);
     render();get("qc-clock")?.focus();
   }
-  function timerView(host,e) {
+  function timerView(host,e,goBack) {
     const card=add(host,"div","qc-timer");
     card.id="qc-clock";card.tabIndex=-1;
     const phase=add(card,"strong","");phase.setAttribute("role","status");
     const remaining=add(card,"span","qc-time");remaining.setAttribute("role","timer");
     const prompt=hint(card,"");
     const row=actions(card);
-    button(row,"Save my place",()=>pause(e,true),"qc-link");
+    button(row,"Save my place",()=>pause(e,true,goBack),"qc-link");
     button(row,"5 min break",()=>setTimer(e,5,0,"break"),"qc-link");
     button(row,localTimer.mode==="break"?"Focus for 5 minutes":"5 more minutes",()=>setTimer(e,5,1,"work"),"qc-link");
     button(row,"End timer",()=>{clearTimer(e);render();(get("focus-task-heading")||get("heading")).focus();},"qc-link");

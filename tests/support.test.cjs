@@ -1384,3 +1384,44 @@ test("Fresh start keeps an overdue Today pick directly available without repeati
  assert.doesNotMatch(text,/Show one overdue task/);
  assert.deepEqual(ui.app.writes,[]);
 });
+
+test("leaving from Pause needs no note and does not write or end the current timer",()=>{
+ const rows=[task()],saved=store(rows),ui=run([],{sharedStore:saved});
+ ui.start();ui.app.click("Focus timer");ui.press("Start timer");
+ const timer=saved.get(pref+"timer");assert.ok(timer);
+ ui.app.click("Pause");const before=ui.app.writes.slice();ui.press("Leave Focus without a new note");
+ assert.equal(ui.get("dialog").open,false);
+ assert.equal(ui.app.entryNode("focus-task-panel"),undefined);
+ assert.ok(ui.app.focused("focus-today-a"));
+ assert.equal(saved.get(pref+"timer"),timer);
+ assert.deepEqual(ui.app.stored(),rows);assert.deepEqual(ui.app.writes,before);
+});
+
+test("leaving from Pause keeps the saved pause, unfinished draft and plans separate",()=>{
+ const rows=[task({checkpoint:{note:"Saved place",at:15}}),...active(2)],saved=store(rows),ui=run([],{sharedStore:saved});
+ ui.start();ui.app.click("Pause");ui.set("Where should you pick this up?","Separate unfinished thought");
+ const before=ui.app.writes.slice();ui.press("Leave Focus without a new note");
+ assert.deepEqual(ui.app.stored(),rows);
+ assert.equal(JSON.parse(saved.get(pref+"pauses"))[0].note,"Separate unfinished thought");
+ assert.deepEqual(ui.app.writes,before);
+});
+
+test("optional Pause exit will not dismiss an unsaved draft while its storage is unavailable",()=>{
+ const saved=store([task()]),set=saved.set.bind(saved);
+ saved.set=(k,v)=>{if(k===pref+"pauses")throw Error("quota");return set(k,v)};
+ const ui=run([],{sharedStore:saved,failTabDraft:true});
+ ui.start();ui.app.click("Pause");ui.set("Where should you pick this up?","Do not hide this text");
+ const before=ui.app.writes.slice();ui.press("Leave Focus without a new note");
+ assert.equal(ui.get("dialog").open,true);assert.match(ui.note(),/copy/i);
+ assert.equal(fields(ui.body,"Where should you pick this up?")[0].value,"Do not hide this text");
+ assert.ok(ui.app.entryNode("focus-task-panel"));assert.deepEqual(ui.app.writes,before);
+});
+
+test("optional Pause exit from an Inbox trial restores the original list and focus",()=>{
+ const e=row("a",{text:"Call garage"}),ui=run([e]);ui.app.tab("Inbox · 1");
+ ui.app.click("Clarify");ui.set("Start with","Try a sample step");ui.press("Try without saving");
+ ui.app.click("Pause");ui.press("Leave Focus without a new note");
+ assert.equal(ui.app.heading(),"Inbox");
+ assert.ok(ui.app.entryNode("qc-clarify-list-a").focused);
+ assert.deepEqual(ui.item(),e);assert.deepEqual(ui.app.writes,[]);
+});
