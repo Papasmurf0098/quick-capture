@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="232"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="233"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -291,7 +291,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=232">
+<link rel="stylesheet" href="./support.css?v=233">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -323,10 +323,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=232"></script>
-<script src="./routine-qr.js?v=232"></script>
-<script src="./extensions.js?v=232"></script>
-<script src="./support.js?v=232"></script>
+<script src="./planning.js?v=233"></script>
+<script src="./routine-qr.js?v=233"></script>
+<script src="./extensions.js?v=233"></script>
+<script src="./support.js?v=233"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -2906,10 +2906,39 @@ function searchType(e){
  if(e.bucket==="long")return "goal";
  return "task";
 }
-function searchPreview(e,query,words,body){
- const preview=compactNote(e);
+// Text-only cache for the loaded collection. Do not cache dates, ranking,
+// visibility, or search results. Bound the retained UTF-16 text and row count.
+const searchTextRevisions=new WeakMap();
+function searchTextFor(e){
+ let cache=searchTextRevisions.get(entries);
+ if(!cache){cache={rows:new Map(),remaining:3000000};searchTextRevisions.set(entries,cache)}
+ const cached=cache.rows.get(e);
+ if(cached)return cached;
+ const current=searchKey([e.text,goalStepText(e,e.nextStepTaskId?linkedStep(e):null),e.milestone||"",ideaTopicText(e),support?.completionNote(e)||""].join(" "));
+ const past=(readMilestoneHistory(e)??[]).map(m=>m.title);
+ const firstMove=searchType(e)==="task"||(e.done&&e.bucket!=="ideas"&&e.bucket!=="long"&&e.kind!=="date")?firstStepText(e):"";
+ const startsWith=firstMove?searchKey(firstMove):"";
+ const historyText=searchKey(past.join(" "));
+ const row={current,past,firstMove,startsWith,historyText};
+ const cost=current.length+historyText.length*2+firstMove.length+startsWith.length+past.length*16;
+ if(cache.rows.size<6000&&cost<=cache.remaining){
+  cache.remaining-=cost;row.cache=cache;cache.rows.set(e,row);
+ }
+ return row;
+}
+function searchTextPart(row,key,compute){
+ if(Object.hasOwn(row,key))return row[key];
+ const value=compute(),cost=value?.length??0;
+ if(!row.cache||row.cache.remaining>=cost){
+  if(row.cache)row.cache.remaining-=cost;
+  row[key]=value;
+ }
+ return value;
+}
+function searchPreview(e,query,words,body,lexical){
+ const preview=searchTextPart(lexical,"preview",()=>compactNote(e));
  if(!preview||!query)return preview||e.text;
- const head=searchKey(preview).replace(/\s+/g," ");
+ const head=searchTextPart(lexical,"head",()=>searchKey(preview).replace(/\s+/g," "));
  // Prefer the full phrase. If the words are scattered, show a matching word
  // rather than a large part of the note that might not explain the result.
  let term=query,offset=body.indexOf(term);
@@ -3080,17 +3109,15 @@ function searchView(root){
    const savedDay=filterSaved&&e.created>0?dayKey(new Date(e.created)):"";
    if(filterSaved&&(!realDate(savedDay)||(savedFrom&&savedDay<savedFrom)||(savedTo&&savedDay>savedTo)))continue;
    if(!query){matches.push({e,rank:0,savedDay,...(browseDates?{date:shownDate(e,today)}:{})});continue}
-   const current=searchKey([e.text,goalStepText(e,e.nextStepTaskId?linkedStep(e):null),e.milestone||"",ideaTopicText(e),support?.completionNote(e)||""].join(" "));
-   const past=(readMilestoneHistory(e)??[]).map(m=>m.title);
+   const lexical=searchTextFor(e);
+   const {current,past,firstMove,startsWith,historyText}=lexical;
    const missed=words.filter(word=>!current.includes(word));
    const pastMatch=missed.length?past.find(title=>missed.some(word=>searchKey(title).includes(word))):"";
-   const firstMove=searchType(e)==="task"||(e.done&&e.bucket!=="ideas"&&e.bucket!=="long"&&e.kind!=="date")?firstStepText(e):"";
-   const startsWith=firstMove?searchKey(firstMove):"";
-   const historyText=searchKey(past.join(" "));
    if(!words.every(word=>current.includes(word)||startsWith.includes(word)||historyText.includes(word)))continue;
-   const body=searchKey(e.text).replace(/\s+/g," "),title=body.trim();
+   const body=searchTextPart(lexical,"body",()=>searchKey(e.text).replace(/\s+/g," "));
+   const title=body.trim();
    const rank=title===query?3:title.includes(query)?2:words.every(word=>title.includes(word))?1:0;
-   matches.push({e,rank,savedDay,pastMatch,preview:searchPreview(e,query,words,body),matchedFirstMove:missed.some(word=>startsWith.includes(word))?firstMove:""});
+   matches.push({e,rank,savedDay,pastMatch,preview:searchPreview(e,query,words,body,lexical),matchedFirstMove:missed.some(word=>startsWith.includes(word))?firstMove:""});
   }
   showDateSensitiveResults=(filterSaved&&searchSavedWhen!=="custom")||matches.length>0&&(browseDates||matches.some(({e})=>e.repeatYearly===true||(!e.done&&e.reviewOn)));
   matches.sort((a,b)=>{
@@ -3110,14 +3137,17 @@ function searchView(root){
    :(query?"No matches in ":"No saved items in ")+searchFilters[searchFilter]+". Try All items.";
   // Reuse shared labels within this refresh, never across a date change or storage reload.
   const formatDate=searchMemo(humanDate),formatGoal=searchMemo(goal=>"Goal: "+(compactNote(goal,true)??goal.text));
-  const records=matches.map(record=>{
+  const records=matches;
+  for(const record of records){
    const {e,date,savedDay}=record;
    const goal=e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")?goals.get(e.goalId):null;
    const goalCaption=goal?formatGoal(goal):"";
    const meta=archivedYearlyLabel(e,today,formatDate)||((e.done&&e.bucket==="ideas"?"Archived idea":labels[group(e)])+(e.due&&e.bucket!=="ideas"?(e.kind==="date"?" · Important date: ":" · Due ")+formatDate(date??shownDate(e,today))+yearlyLabel(e):""));
    const reviewLabel=reviewWaiting(e,today)?" · Review later: "+formatDate(e.reviewOn):reviewReady(e,today)?" · Back for review":"";
-   return {...record,preview:record.preview??compactNote(e)??e.text,meta:meta+reviewLabel+(ideaTopicText(e)?" · Topic: "+ideaTopicText(e):"")+(savedDay?" · Saved "+formatDate(savedDay):""),goalCaption};
-  });
+   record.preview??=compactNote(e)??e.text;
+   record.meta=meta+reviewLabel+(ideaTopicText(e)?" · Topic: "+ideaTopicText(e):"")+(savedDay?" · Saved "+formatDate(savedDay):"");
+   record.goalCaption=goalCaption;
+  }
   const notes=searchResultNotes(records);
   const saved=make("div"),cards=make("div");cards.id="search-saved-results";results.append(saved);
   const previously=returnOrigin?records.findIndex(({e})=>e.id===returnOrigin.id&&e.created===returnOrigin.created):-1;
