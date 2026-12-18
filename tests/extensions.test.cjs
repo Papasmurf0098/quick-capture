@@ -826,3 +826,29 @@ test("editing an object's location retains an unlisted routine unless the user e
  ui.press("Spare key");ui.set("Linked routine","");ui.press("Save location");
  assert.equal(JSON.parse(saved.get(pref+"objects"))[0].routine,"");
 });
+
+test("a detour requires a deliberate choice and previews the complete chosen note",()=>{
+  const shared="Compare these synthetic notes "+"x".repeat(150), alternate=shared+"\nPick up the blue folder";
+  const rows=[task(),row("b",{text:shared+"\nPick up the red folder"}),row("c",{text:alternate})],saved=store(rows);
+  const ui=run([],{sharedStore:saved});ui.start();ui.app.click("Take a detour");
+  assert.equal(fields(ui.body,"Switch to")[0].value,"");
+  assert.equal(tree(ui.body).find(n=>n.textContent==="Save & switch").disabled,true);
+  assert.equal(saved.has(pref+"trail"),false);
+  ui.set("Switch to","b");assert.match(contents(ui.body),/Pick up the red folder/);
+  ui.set("Switch to","c");assert.ok(contents(ui.body).includes(alternate));
+  assert.doesNotMatch(contents(ui.body),/Pick up the red folder/);
+  assert.equal(saved.has(pref+"trail"),false);
+  ui.press("Save & switch");assert.equal(JSON.parse(saved.get(pref+"trail")).current.id,"c");
+  assert.deepEqual(ui.app.stored(),rows);
+});
+
+test("a detour cannot switch to a task whose saved identity changed in another tab",()=>{
+  const rows=[task(),row("b")],saved=store(rows);
+  const ui=run([],{sharedStore:saved});ui.start();ui.app.click("Take a detour");
+  ui.set("Return to this step","Synthetic return cue");ui.set("Switch to","b");
+  saved.set(key,JSON.stringify([task(),row("b",{created:99,text:"Different task"})]));
+  ui.press("Save & switch");
+  assert.match(ui.note(),/changed in another window/);
+  assert.equal(fields(ui.body,"Return to this step")[0].value,"Synthetic return cue");
+  assert.equal(saved.has(pref+"trail"),false);
+});

@@ -193,12 +193,30 @@ function createExtensions(P,ui) {
     if (!next.length) {hint(body,"Save another task in Inbox first.");return;}
     if (timer()) hint(body,"The running timer will keep going. End it or explicitly replace it in Focus.");
     const line=field(body,"Return to this step","text",focusedTask?.line || P.checkpoint(e)?.note || firstStepText(e));
-    const target=select(body,"Switch to",next.map(x=>[x.id,label(x)]));
-    main(actions(body),"Save & switch",()=>{
-      const chosen=next.find(x=>x.id===target.value);
-      if (!chosen || !entries.includes(e)) return message("Reopen this task.");
+    const target=select(body,"Switch to",[["","Choose a task"],...next.map(x=>[x.id,label(x)])]);
+    const preview=add(body,"div","qc-results");
+    const picked=()=>next.find(x=>x.id===target.value);
+    const confirm=main(actions(body),"Save & switch",()=>{
+      const chosen=picked();
+      if (!chosen || !entries.includes(e)) return message("Choose an open task.",target);
+      if (!fresh(true)) return;
       if (store("trail",raw,{stack:[...stack,{...ref(e),line:line.value.trim()}],current:ref(chosen)})) focusTask(chosen);
     });
+    function showChoice() {
+      const chosen=picked();
+      confirm.disabled=!chosen;
+      preview.replaceChildren();
+      if (!chosen) return;
+      const note=chosen.text;
+      if (note===label(chosen)) callout(preview,note);
+      else {
+        const full=add(preview,"details","");
+        add(full,"summary","","Read full task before switching");
+        callout(full,note);
+      }
+    }
+    target.onchange=showChoice;
+    showChoice();
   }
   function returnPath() {
     const raw=read("trail"), stack=trail(raw), current=resolve(raw?.current);
