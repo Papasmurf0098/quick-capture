@@ -18,6 +18,8 @@ After saving separate items, **Open first saved item** takes you to the first no
 
 In **Inbox → File several**, use **Read full note** to see the rest of a long saved thought without leaving the list. Expanding keeps your current choices. Both filing modes keep notes with active task details in task lists, including paused work, waiting notes, progress and workspaces. If you load an edit from another tab, **Resume filing** preserves unchanged choices and asks you to review any notes that changed. After filing, **Undo filing** puts the notes back exactly as they were, until the next saved change.
 
+Weekly and monthly tasks created from an idea keep their link to that idea when the next occurrence is created.
+
 ## What’s new in Quick Capture
 
 [Open the app](https://papasmurf0098.github.io/quick-capture/) while online once after an update. If an older installed copy is open, close and reopen it. Keep your browser data. **Export backup** before changing browsers or removing an installed copy.

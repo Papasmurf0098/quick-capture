@@ -5890,3 +5890,40 @@ test("Undo restores focus to an older Inbox item without mounting intervening ca
  assert.equal(app.cardTitles().length,31);
  assert.deepEqual(app.stored(),rows);
 });
+
+test('a weekly successor still links back to its idea and prevents creating a duplicate action',()=>{
+ const seed=seedIdea148(),app=load([seed]),text='Measure the balcony rail';
+ const task=makeIdeaAction148(app,text,'2026-12-10');
+ app.entryNode('weekly-toggle-'+task.id).onclick();
+ app.click('Mark done');
+ const saved=app.stored(),next=saved.find(e=>!e.done&&e.bucket==='short');
+ assert.equal(next.due,'2026-12-17');
+ assert.equal(next.seriesId,task.id);
+ assert.equal(next.sourceIdeaId,seed.id);
+ assert.equal(next.plannedFor,undefined);
+ assert.deepEqual(saved.find(e=>e.id===seed.id),seed);
+ const restored=load(saved);restored.tab('Short-term · 1');
+ restored.entryNode('idea-action-source-'+next.id).onclick();
+ assert.equal(restored.heading(),'Ideas');
+ const links=restored.entryNode('idea-action-links-'+seed.id);
+ assert.match(links.childNodes[0].textContent,/· 2/);
+ assert.match(restored.entryNode('idea-action-open-'+next.id).textContent,/^Open/);
+ const form=showIdeaAction148(restored);
+ restored.entryNode('idea-action-text-'+seed.id).value=text.toUpperCase();
+ form.onsubmit({preventDefault(){}});
+ assert.match(restored.entryNode('idea-action-status-'+seed.id).textContent,/already open/);
+ assert.deepEqual(restored.writes,[]);
+});
+
+test('weekly completion, backup and Undo preserve an idea reference even when the idea is not on this device',async()=>{
+ const task=row('weekly-source',{text:'Review the supply shelf',bucket:'short',due:today,weeklyRepeat:true,sourceIdeaId:'missing-idea'});
+ const app=load([task]);app.tab('Short-term · 1');app.click('Mark done');
+ const next=app.stored().find(e=>!e.done);
+ assert.equal(next.sourceIdeaId,task.sourceIdeaId);
+ app.exportEntries();
+ const imported=load([]);await imported.importRows(JSON.parse(await app.downloads.at(-1).text()));
+ assert.equal(imported.stored().find(e=>!e.done).sourceIdeaId,task.sourceIdeaId);
+ imported.tab('Short-term · 1');
+ assert.ok(imported.nodes('p').includes('Source idea isn’t in this copy.'));
+ app.undo();assert.deepEqual(app.stored(),[task]);
+});
