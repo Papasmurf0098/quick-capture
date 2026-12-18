@@ -5803,3 +5803,18 @@ test('a stale detached dates-only checkbox cannot change the current month view'
  openMonth(app);assert.equal(app.entryNode('date-month-list-mode').checked,false);
  assert.deepEqual(app.writes,[]);
 });
+
+test('Search typing reuses text without carrying linked or completion matches across a reload',()=>{
+ const goal=row('g',{bucket:'long',text:'Sample project',nextStep:'Legacy fallback',nextStepTaskId:'t',created:1});
+ const old=row('t',{bucket:'short',text:'Label the café box',firstStep:'Fold a paper tray',goalId:'g',done:true,confirmation:'Receipt signed',created:2});
+ const sharedStore=new Map([['quick-capture-v1',JSON.stringify([goal,old])]]);
+ const app=load([],{sharedStore});app.tab('Search');
+ app.search('cafe');assert.ok(app.entryNode('search-result-g'));assert.ok(app.entryNode('search-result-t'));
+ app.search('receipt signed');assert.ok(app.entryNode('search-result-t'));assert.equal(app.entryNode('search-result-g'),undefined);
+ app.search('paper tray');assert.ok(app.entryNode('search-result-t'));
+ sharedStore.set('quick-capture-v1',JSON.stringify([goal,{...old,text:'Label the pantry jar',firstStep:'Cut a card',confirmation:'Photo verified'}]));
+ app.resume('focus');app.refresh();
+ for(const phrase of ['cafe','receipt signed','paper tray']){app.search(phrase);assert.equal(app.entryNode('search-result-t'),undefined);assert.equal(app.entryNode('search-result-g'),undefined);}
+ app.search('pantry jar');assert.ok(app.entryNode('search-result-t'));assert.ok(app.entryNode('search-result-g'));
+ app.search('photo verified');assert.ok(app.entryNode('search-result-t'));assert.deepEqual(app.writes,[]);
+});

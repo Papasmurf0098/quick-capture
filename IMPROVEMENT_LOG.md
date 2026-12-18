@@ -272,3 +272,7 @@ Independent review also found that an unlisted code in a readable but partly dam
 ## Dec 18: Deliberate detour handoff (v232)
 
 The first eligible task was selected automatically, and long notes with a shared prefix could not be distinguished before switching. The chooser now starts empty, gives access to the selected task's exact wording, and checks saved entries again before recording the switch. The return cue, task references, running timer and both priority lists retain their existing behavior. Existing cognitive-accessibility guidance on recognizable labels and optional detail informed this choice; no user efficacy claim.
+
+## Dec 18: Reuse Search text while typing (v233)
+
+A bounded in-memory cache reuses normalized note text and reusable lexical fields only for the currently loaded entries array. A save/reload invalidates dependent text together, including linked steps. Result ranking, dates and visibility stay query-specific. The 5,000-note synthetic benchmark and results are recorded in METRICS.md. One new integration regression test verifies linked tasks, first steps and completion notes refresh without writing data. Both complete time-zone suites passed 860 tests.

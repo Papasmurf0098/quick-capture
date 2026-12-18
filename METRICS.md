@@ -193,3 +193,7 @@ The release checks 21 representative text/background token pairs at a 4.5:1 mini
 - Synthetic same-prefix tasks: no way to inspect text past the label before switching → one optional disclosure for the selected task.
 - Confirming without a deliberate selection: previously switched to the first eligible task → blocked until a selection. This adds one choice when the user would otherwise accept the default; selecting a different task already required that choice.
 - Stale saved task identity: now blocks the switch in the harness, preserves the editor text and writes no return trail.
+
+## v233 repeated Search queries
+
+Using `node --expose-gc scripts/measure-search-typing.cjs`, five sequentially measured runs per revision with 5,000 synthetic notes and an untimed first query: warm no-match median 85→5 ms, accent-insensitive 1,250 matches 169→102 ms, broad 5,000 matches 451→303 ms, first-step 715 matches 126→58 ms. Match counts and initial 30-card windows stayed identical. An earlier run overlapped the full test suite and was not used for this comparison. These are desktop Node harness timings, not cold-start, browser-frame, or iPhone measurements.
