@@ -109,3 +109,45 @@ test("a no-new comparison can be dismissed without leaving private text in the f
  assert.ok(app.receiptControl("import").focused);
  assert.deepEqual(app.writes,[]);
 });
+
+test("backup plan counts match a per-day reference for mixed plans and duplicate days",async()=>{
+ const datePool=['','2026-12-08','2026-12-09','2026-12-10','2027-01-01','2027-02-31'];
+ const days=e=>[...new Set([e.plannedFor,e.extraPlanFor].filter(Boolean))];
+ const planned=(e,d)=>!e.done&&e.bucket!=='ideas'&&e.kind!=='date'&&days(e).includes(d);
+ function expected(local,file){
+  const used=new Set(local.map(e=>e.id)),fresh=file.filter(e=>{if(used.has(e.id))return false;used.add(e.id);return true});
+  const total=(rows,day)=>rows.filter(e=>planned(e,day)).length;
+  return local.concat(fresh.map(item=>{
+   const e={...item};
+   for(const day of days(item)){
+    if(day<today||!planned(item,day))continue;
+    const count=total(local,day);
+    const primary=item.plannedFor===day;
+    if(count+total(fresh,day)>3){
+     if(item.plannedFor===day){e.plannedFor='';delete e.todayRank}
+     if(item.extraPlanFor===day){e.extraPlanFor='';delete e.extraPlanRank}
+    }else if(count){delete e[primary?'todayRank':'extraPlanRank']}
+   }
+   return e;
+  }));
+ }
+ let state=10273;
+ const pick=n=>((state=(Math.imul(state,1664525)+1013904223)>>>0)>>>8)%n;
+ const make=(id,i)=>{
+  const main=datePool[pick(datePool.length)], extra=datePool[pick(datePool.length-1)];
+  if(i%11===0)return row(id,{kind:'date',bucket:'short',due:today,plannedFor:main,extraPlanFor:extra});
+  return row(id,{
+   bucket:['inbox','short','long','ideas'][pick(4)],done:pick(5)===0,
+   plannedFor:main,extraPlanFor:extra,todayRank:pick(5),extraPlanRank:pick(5),reviewOn:'2026-12-22'
+  });
+ };
+ for(let round=0;round<18;round++){
+  const local=Array.from({length:round%8},(_,i)=>make('local-'+i,i+1));
+  const file=Array.from({length:5+round%11},(_,i)=>make(i===0&&local.length?'local-0':'file-'+i,i+1));
+  file.splice(2,0,{...file[1],text:'Mid-file duplicate of '+file[1].id});
+  const app=load(local);await app.previewRows(file);
+  assert.deepEqual(app.writes,[], 'preview is read-only');
+  app.confirmImport();
+  assert.deepEqual(app.stored(),expected(local,file),'fixture '+round);
+ }
+});
