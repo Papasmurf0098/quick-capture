@@ -1131,3 +1131,78 @@ test("Fresh start does not repeat a selected deadline as a resume suggestion wit
  assert.equal(text.match(/File the model plan/g)?.length,1);
  assert.deepEqual(ui.app.stored(),rows);
 });
+
+test("conflicting pause wording can be recovered after a reload of only that tab",()=>{
+  const saved=store([task({checkpoint:{note:"Saved checkpoint",at:15}})]), tabStore=new Map();
+  const one=run([],{sharedStore:saved}), two=run([],{sharedStore:saved,tabStore});
+  for(const ui of [one,two]){ui.start();ui.app.click("Pause");}
+  one.set("Where should you pick this up?","Newest shared draft");
+  two.set("Where should you pick this up?","Other tab wording\nLast line");
+  assert.match(two.note(),/another tab.*recover/i);
+  two.press("Select text to copy");
+  assert.equal(fields(two.body,"Where should you pick this up?")[0].focused,true);
+  const reopened=run([],{sharedStore:saved,tabStore});
+  button(reopened.home,"Recover pause text");
+  assert.equal(fields(reopened.body,"Recovered text")[0].value,"Other tab wording\nLast line");
+  assert.equal(fields(reopened.body,"Recovered text")[0].readOnly,true);
+  assert.equal(reopened.item().checkpoint.note,"Saved checkpoint");
+  assert.equal(JSON.parse(saved.get(pref+"pauses"))[0].note,"Newest shared draft");
+  const otherTab=run([],{sharedStore:saved});assert.doesNotMatch(contents(otherTab.home),/Recover pause text/);
+  reopened.press("Discard recovery copy");
+  const again=run([],{sharedStore:saved,tabStore});assert.doesNotMatch(contents(again.home),/Recover pause text/);
+  button(again.home,"Resume pause draft");
+  assert.equal(fields(again.body,"Where should you pick this up?")[0].value,"Newest shared draft");
+});
+
+test("an unreadable pause draft list is never treated as empty for saving",()=>{
+  const rows=[task()],saved=store(rows),tabStore=new Map();
+  saved.set(pref+"pauses",JSON.stringify([{id:"a",created:0,note:"Existing draft",at:1}]));
+  let blocked=true;
+  const ui=run([],{sharedStore:saved,tabStore,failRead:k=>blocked&&k===pref+"pauses"});
+  ui.start();ui.app.click("Pause");ui.set("Where should you pick this up?","Separate recovery text");ui.press("Save & pause");
+  assert.match(ui.note(),/couldn’t read.*drafts/i);
+  assert.equal(JSON.parse(saved.get(pref+"pauses"))[0].note,"Existing draft");
+  assert.deepEqual(ui.app.stored(),rows);
+  blocked=false;
+  const reopened=run([],{sharedStore:saved,tabStore});button(reopened.home,"Recover pause text");
+  assert.equal(fields(reopened.body,"Recovered text")[0].value,"Separate recovery text");
+});
+
+test("a failed pause draft write offers manual copy if same-tab storage also fails",()=>{
+  const saved=store([task()]);
+  const set=saved.set.bind(saved);saved.set=(k,v)=>{if(k===pref+"pauses")throw Error("quota");return set(k,v)};
+  const ui=run([],{sharedStore:saved,failTabDraft:true});
+  ui.start();ui.app.click("Pause");ui.set("Where should you pick this up?","Copy before reload");
+  assert.match(ui.note(),/copy.*reload/i);
+  ui.press("Select text to copy");
+  ui.click("close");ui.app.click("Back to Today");button(ui.home,"Recover pause text");
+  assert.equal(fields(ui.body,"Recovered text")[0].value,"Copy before reload");
+  assert.equal(ui.item().checkpoint,undefined);
+});
+
+test("unrelated damaged pause records are retained when editing a valid draft",()=>{
+  const saved=store([task()]),invalid=[null,{id:"b",created:0,note:"Unrecognized format",at:"legacy"}];
+  saved.set(pref+"pauses",JSON.stringify([...invalid,{id:"a",created:0,note:"Valid draft",at:1}]));
+  const ui=run([],{sharedStore:saved});
+  button(ui.home,"Resume pause draft");
+  assert.equal(fields(ui.body,"Where should you pick this up?")[0].value,"Valid draft");
+  ui.set("Where should you pick this up?","Updated draft");
+  assert.deepEqual(JSON.parse(saved.get(pref+"pauses")).slice(0,2),invalid);
+  ui.press("Save pause note");
+  assert.equal(ui.item().checkpoint.note,"Updated draft");
+  assert.deepEqual(JSON.parse(saved.get(pref+"pauses")),invalid);
+});
+
+test("an ambiguous matching pause record is not overwritten",()=>{
+  const saved=store([task()]),rows=[
+    {id:"a",created:0,note:"Recovery-worthy original",at:"unknown time"},
+    {id:"a",created:0,note:"Another original",at:10}
+  ];
+  const raw=JSON.stringify(rows);
+  saved.set(pref+"pauses",raw);
+  const ui=run([],{sharedStore:saved});
+  ui.start();ui.app.click("Pause");ui.set("Where should you pick this up?","Separate note");ui.press("Save & pause");
+  assert.equal(saved.get(pref+"pauses"),raw);
+  assert.equal(ui.item().checkpoint,undefined);
+  assert.match(ui.note(),/couldn’t read.*drafts/i);
+});
