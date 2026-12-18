@@ -416,7 +416,8 @@ test("Compact Today and Quiet view survive reload without reopening old options"
   assert.ok(!ui.app.entryNode("today-compact-actions-priority-a").open);
   ui.click("quiet");
   ui=run([],{sharedStore:saved});
-  assert.equal(ui.get("quiet").textContent,"Show counts");
+  assert.equal(ui.get("quiet").textContent,"Quiet view");
+  assert.equal(ui.get("quiet").getAttribute("aria-pressed"),"true");
   ui.app.tab("Inbox");
   assert.equal(ui.app.heading(),"Inbox");
   assert.deepEqual(ui.app.stored(),[task()]);
@@ -1205,4 +1206,33 @@ test("an ambiguous matching pause record is not overwritten",()=>{
   assert.equal(saved.get(pref+"pauses"),raw);
   assert.equal(ui.item().checkpoint,undefined);
   assert.match(ui.note(),/couldn’t read.*drafts/i);
+});
+
+test("Back from a direct Focus I’m stuck menu returns to its opener",()=>{
+ const ui=run([task()]);ui.start();
+ const opener=ui.get("stuck");ui.app.setActive(opener);
+ ui.app.click("I’m stuck");ui.press("It feels too big");
+ ui.click("back");assert.equal(ui.get("title").textContent,"I’m stuck");
+ ui.click("back");assert.equal(ui.get("dialog").open,false);
+ assert.equal(opener.focused,true);
+ assert.ok(ui.app.entryNode("focus-task-panel"));
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("a subtool backs up one level to I’m stuck without losing its Task tools origin",()=>{
+ const ui=run([task()]);ui.tools();ui.press("I’m stuck");ui.press("I’m unsure what done means");
+ ui.click("back");assert.equal(ui.get("title").textContent,"I’m stuck");
+ ui.click("back");assert.equal(ui.get("title").textContent,"Task tools");
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Quiet view keeps its name, pressed state and keyboard focus across both toggles",()=>{
+ const ui=run([task()]);
+ for(const state of [true,false]){
+  assert.equal(ui.get("quiet").textContent,"Quiet view");
+  ui.click("quiet");
+  assert.equal(ui.get("quiet").textContent,"Quiet view");
+  assert.equal(ui.get("quiet").getAttribute("aria-pressed"),String(state));
+  assert.equal(ui.get("quiet").focused,true);
+ }
 });

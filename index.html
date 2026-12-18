@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="225"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="226"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -291,7 +291,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=225">
+<link rel="stylesheet" href="./support.css?v=226">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -323,10 +323,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=225"></script>
-<script src="./routine-qr.js?v=225"></script>
-<script src="./extensions.js?v=225"></script>
-<script src="./support.js?v=225"></script>
+<script src="./planning.js?v=226"></script>
+<script src="./routine-qr.js?v=226"></script>
+<script src="./extensions.js?v=226"></script>
+<script src="./support.js?v=226"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -356,6 +356,8 @@ function clearCaptureReceipt(){
  capturePlanner.hidden=true;capturePlanner.onclick=null;closeCapturePlan();
 }
 const announce=(msg)=>{clearCaptureReceipt();get("status").textContent=msg};
+// Legacy WebKit can finish composition before dispatching the keydown.
+const composingKey=event=>event.isComposing||event.keyCode===229;
 function realDate(value){
  if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value)||value.startsWith("0000"))return false;
  const date=new Date(value+"T00:00:00Z");return Number.isFinite(+date)&&date.toISOString().slice(0,10)===value;
@@ -546,7 +548,7 @@ function editButton(e,card,allowFirstStep=false,formHost=card){
    discard.type=close.type="button";
    close.onclick=()=>{recovery.remove();edit.disabled=false;edit.focus()};
    discard.onclick=()=>{itemEditDrafts.delete(key);labelEdit();close.onclick();edit.onclick()};
-   recovery.onkeydown=event=>{if(event.key==="Escape"&&!event.isComposing){event.preventDefault();close.onclick()}};
+   recovery.onkeydown=event=>{if(event.key==="Escape"&&!composingKey(event)){event.preventDefault();close.onclick()}};
    actions.append(discard,close);recovery.append(label,content,help,actions);formHost.append(recovery);edit.disabled=true;content.focus();
    return;
   }
@@ -629,7 +631,7 @@ function editButton(e,card,allowFirstStep=false,formHost=card){
     ideasTopicFilter=previousFilter;warning.textContent="Your edits are still here. Try again or copy them before leaving.";
    }
   };
-  field.onkeydown=event=>{if(event.key==="Escape"&&!event.isComposing){event.preventDefault();cancel.onclick()}};
+  field.onkeydown=event=>{if(event.key==="Escape"&&!composingKey(event)){event.preventDefault();cancel.onclick()}};
   if(stepField)stepField.onkeydown=cueField.onkeydown=field.onkeydown;
   if(topicField)topicField.onkeydown=field.onkeydown;
   if(estimateField)estimateField.onkeydown=field.onkeydown;
@@ -953,7 +955,7 @@ function milestoneEditor(e){
    ...(previous?{milestoneHistory:[previous,...history]}:{})},
    replaceReached?"Milestone saved. The previous milestone is in history.":title?"Milestone saved.":"Milestone cleared.");
  };
- button.onclick=commit;field.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();commit()}};
+ button.onclick=commit;field.onkeydown=ev=>{if(ev.key==="Enter"&&!composingKey(ev)){ev.preventDefault();commit()}};
  row.append(field,button);
  if(e.milestone){
   const toggle=make("button",e.milestoneReached?"Reopen milestone":"Mark milestone reached");toggle.type="button";
@@ -1297,7 +1299,7 @@ function reviewLaterButton(note,card,reviewDay=null){
   const cancel=make("button","Cancel");cancel.type="button";
   const close=()=>{form.remove();button.disabled=false;button.focus()};
   cancel.onclick=close;
-  form.onkeydown=event=>{if(event.key==="Escape"&&!event.isComposing){event.preventDefault();close()}};
+  form.onkeydown=event=>{if(event.key==="Escape"&&!composingKey(event)){event.preventDefault();close()}};
   form.onsubmit=event=>{
    event.preventDefault();
    if(view!==source||form.isConnected===false)return;
@@ -1427,7 +1429,7 @@ function dateFileEditor(e,card,picker,review){
  const notice=make("p");notice.setAttribute("role","status");
  const close=()=>{form.remove();picker.disabled=false;picker.focus()};
  cancel.onclick=close;
- form.onkeydown=ev=>{if(ev.key==="Escape"&&!ev.isComposing){ev.preventDefault();close()}};
+ form.onkeydown=ev=>{if(ev.key==="Escape"&&!composingKey(ev)){ev.preventDefault();close()}};
  form.onsubmit=ev=>{
   ev.preventDefault();
   if(!realDate(date.value)){announce("Choose a valid date.");date.focus();return}
@@ -1555,7 +1557,7 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false,c
    if(!realDate(date.value)){notice.textContent=e.due?"Choose a valid deadline, or use Clear deadline.":"Choose a valid deadline.";date.focus();return}
    commit(date.value);
   };
-  editor.onkeydown=event=>{if(event.key==="Escape"){event.preventDefault();close()}};
+  editor.onkeydown=event=>{if(event.key==="Escape"&&!composingKey(event)){event.preventDefault();close()}};
   cancel.onclick=close;clear.onclick=()=>commit("");
   actions.append(confirm,cancel);if(e.due)actions.append(clear);
   editor.append(shortcuts,label,date,actions,notice);card.append(editor);nearToday.focus();
@@ -1608,7 +1610,7 @@ function importantDateEditor(e,card){
   const confirm=make("button","Save date");confirm.type="submit";confirm.className="primary";
   const cancel=make("button","Cancel");cancel.type="button";cancel.id="today-date-cancel-"+e.id;cancel.onclick=close;
   const notice=make("p");notice.setAttribute("role","status");
-  form.onkeydown=event=>{if(event.key==="Escape"&&!event.isComposing){event.preventDefault();close()}};
+  form.onkeydown=event=>{if(event.key==="Escape"&&!composingKey(event)){event.preventDefault();close()}};
   form.onsubmit=event=>{
    event.preventDefault();
    if(!realDate(input.value)){notice.textContent="Choose a valid date.";input.focus();return}
@@ -1694,7 +1696,7 @@ function swapTodayPriority(e,card,day,{source="review",inLater=false,overflowGro
   confirm.id=source+"-swap-confirm-"+e.id;confirm.type="submit";confirm.className="primary";confirm.disabled=true;
   cancel.id=source+"-swap-cancel-"+e.id;cancel.type="button";cancel.onclick=close;
   select.onchange=()=>{confirm.disabled=!order.some(task=>task.id===select.value)};
-  form.onkeydown=event=>{if(event.key==="Escape"&&!event.isComposing){event.preventDefault();close()}};
+  form.onkeydown=event=>{if(event.key==="Escape"&&!composingKey(event)){event.preventDefault();close()}};
   const notice=make("p");notice.setAttribute("role","status");
   form.onsubmit=event=>{
    event.preventDefault();
@@ -2249,7 +2251,7 @@ function goalNextHandoff(today){
    if(goalNextDraft?.id===goal.id)goalNextDraft=null;
    (get("today-priorities-heading")??get("heading")).focus();
   };
-  form.onkeydown=event=>{if(currentForm()&&event.key==="Escape"&&!event.isComposing){event.preventDefault();close()}};
+  form.onkeydown=event=>{if(currentForm()&&event.key==="Escape"&&!composingKey(event)){event.preventDefault();close()}};
   actions.append(apply,cancel);form.append(label,input,help,actions,notice);wrap.append(form);
   toggle.setAttribute("aria-expanded","true");input.focus();
  };
@@ -2888,7 +2890,7 @@ function ideaActionLauncher(idea,card){
    }
    openSavedItem(task);
   };
-  form.onkeydown=event=>{if(event.key==="Escape"&&!event.isComposing){event.preventDefault();close()}};
+  form.onkeydown=event=>{if(event.key==="Escape"&&!composingKey(event)){event.preventDefault();close()}};
   actions.append(apply,cancel,openExisting);form.append(actionLabel,field,dateLabel,date,hint,actions,status);
   launch.setAttribute("aria-expanded","true");card.append(form);field.focus();
  };
@@ -3432,7 +3434,7 @@ function relatedTaskEditor(goal,canChooseNext){
  toggle.onclick=()=>{setOpen(form.hidden);if(!form.hidden)field.focus()};
  const close=()=>{field.value="";field.oninput();setOpen(false);toggle.focus()};
  cancel.onclick=close;
- form.onkeydown=event=>{if(event.key==="Escape"&&!event.isComposing){event.preventDefault();close()}};
+ form.onkeydown=event=>{if(event.key==="Escape"&&!composingKey(event)){event.preventDefault();close()}};
  function revealTasks(){
   const summary=get("related-tasks-summary-"+goal.id);
   if(summary?.parentNode){summary.parentNode.open=true;summary.focus()}else get("heading").focus();
@@ -4221,7 +4223,7 @@ function renderLists(openNoteId){
    }
   };
   const button=make("button","Save next step");button.type="button";button.onclick=set;
-  input.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();set()}};
+  input.onkeydown=ev=>{if(ev.key==="Enter"&&!composingKey(ev)){ev.preventDefault();set()}};
   editor.append(input,button,discard);
   if(reuse){
    const note=make("p","Saved first step: "+priorCue);note.className="quiet goal-step-state";
@@ -4485,7 +4487,7 @@ captureToggle.onclick=()=>{
  showCapture(captureForm.hidden);
 };
 captureForm.onkeydown=event=>{
- if(event.key==="Escape"&&!event.isComposing){event.preventDefault();if(pendingLines)cancelCaptureLines();else showCapture(false)}
+ if(event.key==="Escape"&&!composingKey(event)){event.preventDefault();if(pendingLines)cancelCaptureLines();else showCapture(false)}
 };
 function draftStatus(message="",recoverable=false){
  get("draft-controls").hidden=!captureInput.value;
@@ -4657,7 +4659,7 @@ captureDeadlineButton.onclick=()=>{
  submitCapture("inbox",due);
 };
 get("capture-to-ideas").onclick=()=>{if(!get("capture-to-ideas").hidden)submitCapture("ideas")};
-get("thought").onkeydown=event=>{if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){event.preventDefault();get("capture").requestSubmit()}};
+get("thought").onkeydown=event=>{if(event.key==="Enter"&&!event.shiftKey&&!composingKey(event)){event.preventDefault();get("capture").requestSubmit()}};
 function download(contents,type,name){const url=URL.createObjectURL(new Blob([contents],{type}));const a=make("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 get("export").onclick=()=>{
  if(readBlocked)return;

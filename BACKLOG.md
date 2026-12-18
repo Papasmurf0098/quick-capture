@@ -58,3 +58,49 @@ Dec 18 adjustable field text: measured 32px label / 16px date fields at larger r
 Dec 18 preview ambiguous planning choices: harness-confirmed that two notes with identical first 100 characters needed a list round trip or a blind choice in Today or Tomorrow. Estimated 8/9/6/9/7/8/9/4 minus 0.2 (7.5 net). Reuse the collapsed read-only note design for one selected long/multiline candidate and show shorter selections as wrapping text. Acceptance: one disclose action, exact line breaks, no write before the Confirm action, zero extra controls for ordinary short notes, no silent plan mutations.
 
 Dec 18 pause draft continuity: source and synthetic failure tests confirmed loss after closing an unpersisted competing draft or silently replacing an unreadable list. Estimated 9/8/5/9/10/8/7/4 minus 0.4 (7.45 net). Protect shared data on read failure and keep a separate same-tab copy for text that cannot be stored; fallback to selectable memory only. Acceptance: no task mutation or stale overwrites on conflict, exact recovery after same-tab reload, separate discard, and clear limits when storage is unavailable.
+
+## December 18 major reassessment · v225
+
+Scope: current deployed app, source, and 830 baseline tests per time zone. Estimated vectors use the weights above. Size / added mental load / regression risk are L/M/H. All candidates fit static GitHub Pages and preserve on-device data; installed-device checks need physical iPhone access. Evidence here is source-checked, synthetic or hypothetical, not a measurement of user benefit.
+
+| Candidate | Vector − penalty = net | Size / load / risk | Finding and proposed change | Acceptance / measurement |
+| --- | --- | --- | --- | --- |
+| Validate impossible backup dates | 9/7/4/8/10/6/9/3 − 0.3 = 6.95 | L/L/M | Reproduced: impossible February dates and an empty ID pass new import. Separate calendar checks from legacy startup; define explicit repair first. | Real leap day and valid legacy files import; malformed optional dates are diagnosed without losing notes or overwriting tasks. |
+| Count planned dates once per backup | 8/7/4/8/9/6/8/3 − 0.4 = 6.45 | M/L/M | Source: restore scans existing and incoming rows once per distinct planned date. Pre-count dates while retaining exact plan semantics. | Randomized exact comparison; benchmark 10k synthetic entries with 100+ date windows. |
+| Recover competing parked thoughts | 9/8/5/9/10/7/7/4 − 0.4 = 7.35 | M/L/M | Source: Park a thought keeps conflicting text only in memory. Reuse the safety boundaries of pause and capture without touching the Inbox draft. | Both wordings survive the supported same-tab reload; normal Park remains one save and never creates duplicates. |
+| Measure backup file read limits | 7/6/3/7/9/6/7/3 − 0.5 = 5.60 | M/L/M | Source: main restore reads the complete file before parsing. Establish a supported export ceiling rather than imposing arbitrary truncation. | Large supported files import intact; reject truly oversized files before a read or write with no partial parse. |
+| Distinguish unavailable routine storage | 9/7/3/8/10/6/5/4 − 0.6 = 6.35 | H/L/H | Source: generic auxiliary reads conflate missing and unreadable. Reproduce loss in routines before changing shared storage abstractions. | Read failure plus available write cannot clear previous routines or progress. |
+| Profile Search normalization | 8/7/7/7/7/7/6/4 − 0.3 = 6.75 | M/L/M | Hypothesis: per-keystroke text folding may dominate after earlier goal lookup and bounded rendering work. Profile before indexing. | Benchmark 5k synthetic entries and verify accent, edit, and completion matches are unchanged. |
+| Protect keyboard composition shortcuts | 8/8/5/8/8/10/9/3 − 0.1 = 7.45 | L/L/L | Confirmed WebKit event shape and synthetic regression. Ignore composing keys in existing explicit Enter/Escape paths. Selected v226. | No unintended saves for isComposing or 229; plain Enter and Escape still work. |
+| Return from I’m stuck to the real opener | 8/9/7/9/7/9/8/4 − 0.2 = 7.75 | L/L/L | Source and synthetic case: direct Focus opened Task tools on Back; child menus bypassed I’m stuck. Preserve the true parent route. Selected v226. | Focus shortcut returns to Focus and keyboard opener; child screens return one level and Task tools still returns there. |
+| Keep the Quiet view toggle name stable | 7/8/8/8/5/10/10/3 − 0.1 = 7.40 | L/L/L | Source and W3C APG: changing both name and pressed state misdescribes a toggle. Preserve visible name and state. Selected v226. | Same visible/accessible name, correct persisted pressed state, no focus or preference lost. |
+| Balance urgent and overdue in Fresh start | 8/8/6/9/7/8/9/4 − 0.4 = 7.15 | L/L/M | Source: a same-day appointment suppresses an overdue task if none is due today. Validate the older-clutter tradeoff first. | No automatic picks; compare one appointment and one deadline against existing flow; full overdue list remains reachable. |
+| Exit an open pause sheet without re-entry | 7/8/6/7/5/8/8/5 − 0.4 = 6.50 | L/L/M | Source: blank Save & pause is blocked; exiting Focus is already possible after dismissal. A shortcut is only a hypothesis. | One fewer action if useful under interruption, with no cue lost, unchanged timer and plans. |
+| Require a deliberate detour target | 7/8/4/8/7/8/8/4 − 0.3 = 6.55 | M/L/M | Source: detour defaults to the first eligible task. Test mistaken activation when choices resemble one another. | Choose an explicit task ID before Save & switch; quantify additional decisions and preserve timer/return path. |
+| Check interrupted plans across midnight in Safari | 8/8/5/8/8/7/5/4 − 0.3 = 6.80 | M/L/L | Harness guards already exist; hardware hypothesis is page caching or suspension delaying focus refresh. | Installed synthetic midnight resume preserves draft and does not write a plan into a new day without consent. |
+| Verify one-handed capture with native inputs | 9/8/7/7/6/10/4/4 − 0.3 = 7.30 | M/L/L | Desktop 320px fixture does not measure the native keyboard, dictation or VoiceOver. Use an explicitly available test install. | Record native Save visibility, exact wording, focus and taps. Do not claim before hardware. |
+| Verify offline update on installed iPhone | 9/6/4/8/10/6/4/3 − 0.3 = 6.50 | M/L/L | Existing worker simulation verifies digests and bounded retention; actual Home Screen process lifecycle remains untested. | Open a synthetic test version offline, update online, verify correct shell and data offline using worker cache. |
+
+Three compatible low-risk input and navigation fixes are selected. Backup calendar validation stays near the top; do not reject a legacy file wholesale without preserving readable notes or giving a clear recovery path. The conditional daily nudge is still a platform limitation, not a feature to silently substitute.
+
+### Scenario pass at v225–226
+
+Use only synthetic fixtures. The full suite covered the relevant form/state behavior where indicated; it did not observe distracted or low-energy people using the app.
+
+| Situation | Existing entry point and remaining friction to test |
+| --- | --- |
+| Rushed morning | Today shows three manual choices plus dates; Fresh start’s one-deadline limit is worth comparing against buried overdue work. |
+| Too many unfinished items | Inbox has bounded lists and explicit filing; check that loading another batch keeps the current note’s place. |
+| Five minutes free | What fits already respects estimates and transitions; unknown estimates are visible rather than guessed. |
+| Interrupted mid-task | Focus Pause, detour and saved return cues exist; direct Back and competing draft protection were inspected. |
+| Motivation drops | I’m stuck suggests a small move or outcome without auto-planning; ensure Back does not open an unrelated panel. |
+| Deadline approaching | Today, calendar, and opportunity windows already exist; test backup dates before trusting an imported deadline. |
+| Forgotten obligation | Search and ready Inbox are explicit retrieval; no closed-app reminder assumed. |
+| Long absence | Fresh start limits clutter; test an appointment alone against an older overdue obligation. |
+| Unpredictable shift | Existing departure preview and What fits retain plans; real DST and phone suspension require separate rollout checks. |
+| Large project | Linked next steps and milestones exist; performance candidate is measuring larger Search, not another goal view. |
+| After-work exhaustion | Quiet hides counts and folds extras; stable name avoids making users decode a second label. |
+| Bedtime capture | Capture has one field, keyboard shortcut and split preview; native keyboard/IME/dictation remain device gaps. |
+| Repeated postponement | Existing deferral review uses neutral language and keeps dates/user priorities independent. |
+| Uncertain completion | Done and Undo exist; date validation and old-file restore should not re-label a completion. |
+| Switching iPhone and Mac | Explicit backup and task transfer are available; actual Files transfer and restoration are still unverified on iPhone. No sync promised. |

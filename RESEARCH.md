@@ -34,3 +34,7 @@ No evidence that the selected batch tools improve emotional regulation, reward s
 ### Larger print and narrow screens
 
 [W3C Resize Text](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html) addresses enlarging text up to 200% without losing information or functionality. [W3C Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) addresses avoiding unnecessary two-dimensional scrolling at narrow effective widths, including 320 CSS px for vertically scrolling content with exceptions. Quick Capture's optional browser fixture combines a larger root with a 320 px viewport as a stress check; these are not the same success criterion, the fixture is not a browser zoom conformance test, and pixel-based fonts may not resize.
+
+### Keyboard and navigation reliability
+
+[WebKit report 324380](https://bugs.webkit.org/show_bug.cgi?id=324380) documents a macOS Web App case where a composition-confirming Enter is exposed with keyCode 229 but isComposing false. The synthetic capture test replays those flags without claiming native input-method testing. Quick Capture leaves those events to the input method, not to its save or dismiss shortcuts. [W3C ARIA Button Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/button/) recommends a stable name for controls using a pressed state; Quiet view keeps its wording and reports the existing on/off state. [W3C COGA](https://www.w3.org/TR/coga-usable/) informs cutting unnecessary navigation while keeping an explicit Back path.

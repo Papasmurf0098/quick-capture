@@ -191,3 +191,27 @@ test("an isolated draft recovers its own review without writing over the shared 
  assert.equal(sharedStore.get("quick-capture-v1-draft"),"Owner synthetic draft");
  assert.deepEqual(reopened.stored(),[]);
 });
+
+test("composition-confirming Enter never saves an unfinished capture, including WebKit 229",()=>{
+ const app=load([]);app.jumpToCapture();app.typeDraft("試し書き");
+ const field=app.receiptControl("thought"),form=app.receiptControl("capture");
+ let submitted=0, prevented=0;
+ form.requestSubmit=()=>{submitted++;form.onsubmit({preventDefault(){}})};
+ for (const keys of [{isComposing:true},{isComposing:false,keyCode:229},{shiftKey:true}]){
+  field.onkeydown({key:"Enter",...keys,preventDefault(){prevented++}});
+ }
+ assert.equal(submitted,0);assert.equal(prevented,0);assert.deepEqual(app.stored(),[]);
+ field.onkeydown({key:"Enter",keyCode:13,isComposing:false,preventDefault(){prevented++}});
+ assert.equal(submitted,1);assert.equal(prevented,1);assert.equal(app.stored()[0].text,"試し書き");
+});
+
+test("an Escape belonging to composition does not close capture or split review",()=>{
+ const app=load([]);app.jumpToCapture();app.typeDraft("Line one\nLine two");app.batchOpen();
+ const press=keys=>app.receiptControl("capture").onkeydown({key:"Escape",...keys,preventDefault(){}});
+ press({keyCode:229,isComposing:false});
+ assert.equal(app.batchPreviewVisible(),true);
+ press({keyCode:27,isComposing:false});
+ assert.equal(app.batchPreviewVisible(),false);
+ assert.equal(app.captureOpen(),true);
+ assert.equal(app.draft(),"Line one\nLine two");
+});
