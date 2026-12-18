@@ -12,7 +12,7 @@ button{min-height:44px;margin:4px}
 <p>Desktop browser fixture. Use synthetic notes only. This frame has no access to saved app entries.</p>
 <p id="fixture-status" role="status">Loading the published build…</p>
 <button id="short-viewport" type="button" aria-pressed="false">Use a 300 px-tall frame</button>
-<iframe id="capture-check" title="Quick Capture at 320 CSS pixels" sandbox="allow-scripts"></iframe>
+<iframe id="capture-check" title="Quick Capture at 320 CSS pixels" sandbox="allow-scripts allow-forms"></iframe>
 <script>
 const frame=document.getElementById("capture-check"), statusOut=document.getElementById("fixture-status");
 const size=document.getElementById("short-viewport");
@@ -41,7 +41,9 @@ const storageShim=`<script>
   const version=/<meta name="quick-capture-release" content="(\d+)"/.exec(html)?.[1];
   if(!version||!html.includes("<head>"))throw Error();
   const base=new URL(".",app).href;
-  frame.srcdoc=html.replace("<head>","<head><base href=\""+base+"\">"+storageShim);
+  // Allow the form submit event for the app, but never let native form
+  // navigation send fixture text. The frame remains an opaque origin.
+  frame.srcdoc=html.replace("<head>",`<head><meta http-equiv="Content-Security-Policy" content="form-action 'none'"><base href="${base}">`+storageShim);
   statusOut.textContent="Build "+version+" · 320 CSS px wide · temporary test storage only";
  }catch{statusOut.textContent="Could not load the Quick Capture test copy."}
 })();
