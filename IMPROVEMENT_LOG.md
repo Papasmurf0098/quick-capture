@@ -190,3 +190,7 @@ Reproduced an offline-worker hole: its saved home was available after a rejectio
 ### December 18: keep the saved plan visible when storage fails (v215)
 
 Injected a failed browser write into the published v214 workflows for selecting, removing and reordering Today priorities and choosing a goal step. Previously the app changed the live view even when the change did not survive a reload. Entry mutations now commit to storage before changing the view, with existing specific messages or a clear fallback. Optional inline dates reset to the actual saved date on failure. Capture text, recovery downloads, the stale-tab guard, and the three manually chosen priorities are unchanged. No new storage, taps or controls in the successful path.
+
+### December 18: retry loading saved entries without leaving capture (v216)
+
+When the first browser storage read failed, the app showed a normal empty view, offered an empty backup, and had no in-app route to recover. Now the existing refresh panel explains that entries have not loaded, offers Retry loading entries, and keeps backup import/export unavailable until the original entries can be read. The capture draft remains editable and is never saved over an unseen collection. No change to data format, offline assets, or normal-use tap count.
