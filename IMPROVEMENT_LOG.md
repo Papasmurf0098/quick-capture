@@ -307,3 +307,7 @@ Departure and closing-time presets preserve the calculated instant until the day
 ### v240 — Reuse an unchanged backup preview
 - A normal confirmation retains the displayed plan instead of planning the same file again and retaining a serialized copy of the whole result. A saved-entry or day change recomputes the plan and asks for reconfirmation only if the result differs. The actual bytes are still checked before save to protect other tabs.
 - No input ceiling, file format, priority capacity, read cancellation or older backup behavior changed. The separate offline audit confirmed home-response cancellation already existed; no redundant worker logic was added.
+
+### v241 — Find Fresh start without searching the planning menu
+- At enlarged text, Fresh start was fourth and beyond the first screen. It now leads the existing Plan my day menu and has a shorter caption naming dates, goals and follow-ups. Removed the generic lead-in rather than adding another top-level control. What fits? still opens directly from Today, and every planning tool remains in the menu.
+- Back from Fresh start returns focus to its menu button; Close returns to Today’s launcher. No writing, plan selection, or new settings. Native Dynamic Type and VoiceOver remain untested.

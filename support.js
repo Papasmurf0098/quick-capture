@@ -261,18 +261,20 @@ function createSupport(P) {
     }
     menu(body,"Make a reminder","Copy one alert or open an installed Shortcut",()=>reminder(e));
   }
-  function hub() {
-    sheet("Plan my day","Choose what would help right now.");
+  function hub(returnToStart=false) {
+    sheet("Plan my day");
+    const start=menu(body,"Fresh start","Dates, goals and follow-ups",()=>restart());
+    start.id=fieldId("start-menu");
     menu(body,"What fits?","Choose a task for the time you have",fit);
     menu(body,"Routines","Run a checklist one step at a time",extra.routines);
     menu(body,"More tools","Choose, find, review or import a task",extra.utilities);
-    menu(body,"Fresh start","Today’s appointments, deadlines and a way back into work",restart);
     menu(body,"When this happens","Find an action by its start cue",triggers);
     menu(body,"Waiting & follow-ups","Check open replies and resolve them",waitingList);
     menu(body,"What unlocks the most?","Find tasks holding up other steps",unlocks);
     menu(body,"Paused & parked","Reopen an earlier task or review saved distractions",returns);
     menu(body,"Weekly experiment","Compare two approaches on this device",experiment);
     menu(body,"Display & privacy","Compact layout, quiet view and last task",settings);
+    if(returnToStart===true)start.focus({preventScroll:true});
   }
   function home(today) {
     const root=get("qc-home");
@@ -339,7 +341,7 @@ function createSupport(P) {
   }
   function restart(place) {
     if (box.open && openedDay!==dayKey()) close();
-    sheet("Fresh start","Pick one thing. Everything else stays where you left it.",hub);
+    sheet("Fresh start","Pick one thing. Everything else stays where you left it.",()=>hub(true));
     const today=dayKey(),now=new Date();
     const dates=entries.filter(e=>!e.done && e.bucket!=="ideas" && realDate(e.due))
       .map(e=>({e,day:shownDate(e,today)}))

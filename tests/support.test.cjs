@@ -1653,3 +1653,23 @@ test("Fresh start guards stale ready links and refreshes them after midnight",()
  assert.match(ui.note(),/list changed in another window/);
  assert.equal(ui.app.writes.length,0);
 });
+
+test("Plan my day puts Fresh start first, without hiding other planning tools",()=>{
+ const ui=run([task()]);ui.click("plan");
+ const labels=ui.body.childNodes.filter(n=>n.tag==="button").map(n=>n.childNodes[0].textContent);
+ assert.deepEqual(labels,["Fresh start","What fits?","Routines","More tools","When this happens",
+  "Waiting & follow-ups","What unlocks the most?","Paused & parked","Weekly experiment","Display & privacy"]);
+ assert.equal(ui.get("start-menu").childNodes[0].childNodes[0].textContent,"Dates, goals and follow-ups");
+ assert.equal(ui.app.writes.length,0);
+});
+
+test("Back restores the Fresh start launcher before Close returns to Today",()=>{
+ const ui=run([task()]);ui.app.setActive(ui.get("plan"));
+ ui.plan("Fresh start");ui.click("back");
+ assert.equal(ui.get("title").textContent,"Plan my day");
+ assert.equal(ui.get("start-menu").focused,true);
+ ui.click("close");
+ assert.equal(ui.get("plan").focused,true);
+ assert.equal(ui.item().plannedFor,today);
+ assert.equal(ui.app.writes.length,0);
+});
