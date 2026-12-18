@@ -218,3 +218,11 @@ Independent review identified an unused network body that could continue downloa
 ### December 18: follow the system’s dark appearance (v221)
 
 Quick Capture’s default was locked to a light background. It now follows the phone’s current appearance in the main views and tool dialogs, with no settings screen, stored preference, or changes to capture or priorities. Used semantic colors so fields, active buttons, overdue text and keyboard focus are visible on dark surfaces. The original light colors are retained. The shared CSS and HTML still ship in the verified offline cache. The Home Screen launch splash and native iPhone behavior are separate from the site theme.
+
+### December 18 · Verify the local snapshot before exporting (v222)
+
+The normal backup previously serialized the current tab's in-memory entries even if another tab had saved newer items or the primary storage read would fail. It now checks for the same saved snapshot before creating a file. On a cross-tab change it opens and focuses the existing Load latest entries control; users retry export explicitly. A failed read does not request a download. If parsing exposed only some entries, the readable-only backup remains available, but the receipt directs users to download the original recovery data too and does not record a fresh normal-export indicator. Export format and recovery bytes are unchanged. No extra step on the ordinary path.
+
+Three focused synthetic tests failed at v221 and were corrected. The previous live build's forced-dark capture in a 320 × 300 CSS px fixture was also checked in desktop Chrome: 305 px client and scroll widths, initial Save fully visible with the capture field focused, and keyboard focus landed on Save 2 items for synthetic split review. This is not a native iPhone keyboard, larger text, or VoiceOver check.
+
+The initial full run surfaced an older test that explicitly expected a stale file. Its receipt and no-primary-write checks remain; it now additionally requires zero stale downloads, focus on Load latest, and a current file after retry.
