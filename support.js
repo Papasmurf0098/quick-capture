@@ -684,8 +684,46 @@ function createSupport(P) {
     if(status)message(status);
   }
 
+  function estimateEditor(host,results,show,launcher) {
+    const editor=add(host,"div","qc-estimate-editor");
+    let mins=null;
+    const active=()=>editor.childNodes.length>0;
+    const guard=()=>!active()||message("Save or cancel your estimate before switching views.",mins);
+    function open(candidates) {
+      if(!fresh(true)||active()||!candidates.length)return;
+      const page=currentPage;
+      const task=select(editor,"Task to estimate",candidates.map(e=>[e.id,label(e)]),candidates[0].id);
+      task.parentNode.hidden=candidates.length===1;
+      if(candidates.length===1)section(editor,label(candidates[0]));
+      mins=field(editor,"Estimated minutes","number","",1440);
+      mins.min="1";mins.step="1";
+      const row=actions(editor);
+      main(row,"Save estimate",()=>{
+        if(page!==currentPage||!fresh(true))return;
+        const item=candidates.find(e=>e.id===task.value);
+        const value=numeric(mins);
+        if(!P.minutes(value,1))return message("Use whole minutes from 1 to 1,440.",mins);
+        if(!item||!entries.includes(item)||!P.open(item))return message("This task changed. Reopen What fits?");
+        const refresh=refreshFit;
+        refreshFit=null;
+        const saved=save(entries.map(e=>e===item?{...e,estimateMinutes:value}:e),
+          "Estimate saved.",undoDoneId,"Couldn’t save the estimate. Your minutes are still here.",undoAddedStep,undoRepeatId);
+        refreshFit=refresh;
+        if(!saved)return message(get("status").textContent,mins);
+        revision=entries;
+        editor.replaceChildren();mins=null;show();tick();results().focus();
+        message("Estimate saved. Matches updated.");
+      });
+      button(row,"Cancel estimate",()=>{
+        editor.replaceChildren();mins=null;notice.textContent="";show();
+        (launcher()||results()).focus();
+      });
+      show();mins.focus();
+    }
+    return {active,guard,open};
+  }
   function fit(single,returned,back=single?()=>stuck(single):hub) {
-    sheet("What fits?","Choose a window. Tasks stay in your chosen order.",back);
+    sheet("What fits?","Choose a window. Tasks stay in your chosen order.",()=>{if(editor.guard())back();});
     const plans=P.departures(entries,new Date(),e=>shownDate(e));
     const mode=select(body,"Time available",[
       ["minutes","Enter minutes"],["until","Stop at a specific time"],
@@ -699,12 +737,12 @@ function createSupport(P) {
     const available=field(grid,"Free minutes","number",15,1440);
     const buffer=field(grid,"Wrap-up minutes","number",2,1440);
     const also=check(body,"Include unplanned tasks",false);
-    const editor=add(body,"div","qc-estimate-editor");
+    const editor=estimateEditor(body,()=>results,()=>show(),()=>estimateButton);
     const results=add(body,"div","qc-results");
     results.tabIndex=-1;
     results.setAttribute("aria-live","polite");
     const choices=actions(body);
-    let combinationButton, conflictingButton, estimateInput;
+    let combinationButton, conflictingButton, estimateButton;
     const transition=returned?.transition??"3";
     let missingEvent=false;
     if (returned) {
@@ -718,48 +756,19 @@ function createSupport(P) {
     }
     function preview(which,open) {
       if (!fresh()) return;
-      const draft=editor.childNodes.length;
-      if (draft) return message("Save or cancel your estimate before switching views.",estimateInput);
+      if (!editor.guard()) return;
       const event=plans.find((_,i)=>mode.value==="event-"+i)?.event;
       const state={which,event,mode:mode.value,day:day.value,time:time.value,
         available:available.value,buffer:buffer.value,also:also.checked,transition};
       open(gap=>fit(single,{...state,transition:gap??state.transition},back));
-    }
-    function addEstimate(candidates) {
-      if(!fresh())return;
-      editor.replaceChildren();
-      const task=select(editor,"Task to estimate",candidates.map(e=>[e.id,label(e)]),candidates[0].id);
-      task.parentNode.hidden=candidates.length===1;
-      if(candidates.length===1)section(editor,label(candidates[0]));
-      const mins=estimateInput=field(editor,"Estimated minutes","number","",1440);
-      mins.min="1";mins.step="1";
-      const row=actions(editor);
-      main(row,"Save estimate",()=>{
-        if(!fresh())return;
-        const item=candidates.find(e=>e.id===task.value);
-        const value=numeric(mins);
-        if(!P.minutes(value,1))return message("Use whole minutes from 1 to 1,440.",mins);
-        if(!item||!entries.includes(item)||!P.open(item))return message("This task changed. Reopen What fits?");
-        const refresh=refreshFit;
-        refreshFit=null;
-        const saved=save(entries.map(e=>e===item?{...e,estimateMinutes:value}:e),
-          "Estimate saved.",undoDoneId,"Couldn’t save the estimate. Your minutes are still here.",undoAddedStep,undoRepeatId);
-        refreshFit=refresh;
-        if(!saved)return message(get("status").textContent,mins);
-        revision=entries;
-        editor.replaceChildren();show();tick();results.focus();
-        message("Estimate saved. Matches updated.");
-      });
-      button(row,"Cancel estimate",()=>{editor.replaceChildren();show();get("qc-fit-estimate")?.focus();});
-      mins.focus();
     }
     const clockMatters=()=>mode.value!=="minutes" || entries.some(e=>P.open(e) && e.windowEnd);
     let previousMinute;
     const show=()=>{
       if (!box.open) return;
       const now=new Date();
-      combinationButton=conflictingButton=null;
-      if(!editor.childNodes.length)notice.textContent="";
+      combinationButton=conflictingButton=estimateButton=null;
+      if(!editor.active())notice.textContent="";
       // The remaining whole-minute count changes immediately after a wall minute.
       previousMinute=Math.floor((+now-1)/60000);
       results.replaceChildren();
@@ -798,12 +807,12 @@ function createSupport(P) {
         for (const e of urgent) itemButton(body,e,humanDate(e.due));
       }));
       hint(results,counts);
-      if(r.unknown.length&&!editor.childNodes.length)
-        button(results,"Add time estimate",()=>{addEstimate(r.unknown);show();},"qc-link","fit-estimate");
+      if(r.unknown.length&&!editor.active())
+        estimateButton=button(results,"Add time estimate",()=>editor.open(r.unknown),"qc-link","fit-estimate");
       for (const e of r.conflicts) {
         const window=P.opportunity(e);
         const why=window && now<=window.start?"The estimate exceeds the time before closing.":timeText(e);
-        menu(results,"Review window · "+label(e),why,()=>opportunity(e));
+        menu(results,"Review window · "+label(e),why,()=>{if(editor.guard() && fresh(true))opportunity(e);});
       }
       if (r.fits.length) {
         section(results,"Try first");
@@ -812,7 +821,7 @@ function createSupport(P) {
           const cost=P.allowance(e);
           const duration=readableMinutes(cost)+(cost>e.estimateMinutes?" including the closing window allowance":"");
           menu(results,label(e),duration+(isPriorityOn(e,dayKey())?" · On Today":" · Open original"),()=>{
-            if (!fresh()) return;
+            if (!editor.guard() || !fresh(true)) return;
             if (clockMatters() && previousMinute!==Math.floor((Date.now()-1)/60000)) {
               show();return message("Time changed. Check the updated matches.");
             }
@@ -822,7 +831,7 @@ function createSupport(P) {
       } else {
         hint(results,"Nothing fits yet. Leave this time free, adjust the minutes or try one small step.");
         const e=r.tooLong[0]||r.unknown[0];
-        if (e) menu(results,"Start smaller",label(e),()=>tiny(e));
+        if (e) menu(results,"Start smaller",label(e),()=>{if(editor.guard() && fresh(true))tiny(e);});
       }
     };
     for (const n of [5,10,20,30]) button(choices,n+" min",()=>{mode.value="minutes";available.value=String(n);show();});
@@ -1378,7 +1387,7 @@ function createSupport(P) {
   }
   const extra=createExtensions(P,{body,sheet,add,button,main,menu,field,select,check,hint,callout,section,actions,
     message,close,fresh,commit,patch,openItem,itemButton,read,write,find,label,fmt,clockOf,numeric,hub,tools,
-    fit,reminder,copy,stuck,tiny,waitEditor,opportunity,departure,taskMenu,
+    fit,estimateEditor,reminder,copy,stuck,tiny,waitEditor,opportunity,departure,taskMenu,
     refresh:fn=>{refreshFit=fn;tick();},timer:()=>localTimer,page:()=>currentPage});
   return {beforeRender,afterRender,home,focus,returnToPaused:returns,returnToFreshStart:restart,cardTools,quiet,remember,saveCompact,compact:()=>pref("compact"),
     tomorrow,exported,previewImport,setup,tick,searchLocations:extra.searchLocations,completionNote:extra.completionNote,deferred:extra.deferred,

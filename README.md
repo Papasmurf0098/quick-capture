@@ -20,7 +20,7 @@ In **Inbox → File several**, use **Read full note** to see the rest of a long 
 
 [Open the app](https://papasmurf0098.github.io/quick-capture/) while online once after an update. If an older installed copy is open, close and reopen it. Keep your browser data. **Export backup** before changing browsers or removing an installed copy.
 
-For a first try, pick three tasks for Today and estimate 10, 15 and 20 minutes. In **What fits?**, enter 40 free minutes and zero wrap-up minutes. Open **Can all three fit?** With three minutes between tasks, the full plan needs 51 minutes. The last two fit in 38. Previewing leaves all three in place. If a ready task has no duration, use **Add time estimate** inside What fits? to enter whole minutes and refresh matches without re-entering the window or changing priorities.
+For a first try, pick three tasks for Today and estimate 10, 15 and 20 minutes. In **What fits?**, enter 40 free minutes and zero wrap-up minutes. Open **Can all three fit?** With three minutes between tasks, the full plan needs 51 minutes. The last two fit in 38. Previewing leaves all three in place. If a ready task has no duration, use **Add time estimate** inside What fits? or its combination preview to enter whole minutes and refresh matches without re-entering the window or changing priorities.
 
 ### Plan around interruptions
 

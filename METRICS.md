@@ -120,3 +120,5 @@ Independent review found that correctly typed, stale JavaScript could slip past 
 ### v208 slow home requests (simulated)
 - An indefinitely pending fetch or release-marker read no longer blocks navigation when the app shell is cached and the cache can respond: no prior deadline → cached fallback starts after a 2-second grace period. The mock confirms no extra cache read for a fast healthy load.
 - 741 tests pass per zone. No physical radio, installed iPhone, or real-world launch-time benchmark.
+
+- **v209, simulated:** Necessary view changes to fill a missing estimate and see the original Today combination again: previously at least two (out of and back to that preview), now zero. The tested 30-minute window with 4 minutes wrap-up and 5 minutes between tasks still reports a 24-minute combination after saving a 10-minute estimate beside a 9-minute task. No phone timing or user behavior measured.
