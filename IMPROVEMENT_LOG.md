@@ -186,3 +186,7 @@ Reproduced an offline-worker hole: its saved home was available after a rejectio
 ### v214 · Reuse a task as a goal’s next step
 - v213 handoff accepted free text after completing a step, requiring a separate trip to Long-term to reuse another linked task. The handoff can now select an existing open linked task, display its due or waiting context, and update only the parent goal. The original task, old completed step, Undo and both plans remain intact.
 - Eight regressions cover explicit selection and Undo, status/date context and scope, preservation of unsaved custom text, unavailable IDs, concurrent edits, detached and canceled controls, and local midnight. No new records are created by linking.
+
+### December 18: keep the saved plan visible when storage fails (v215)
+
+Injected a failed browser write into the published v214 workflows for selecting, removing and reordering Today priorities and choosing a goal step. Previously the app changed the live view even when the change did not survive a reload. Entry mutations now commit to storage before changing the view, with existing specific messages or a clear fallback. Optional inline dates reset to the actual saved date on failure. Capture text, recovery downloads, the stale-tab guard, and the three manually chosen priorities are unchanged. No new storage, taps or controls in the successful path.
