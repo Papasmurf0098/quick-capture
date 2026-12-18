@@ -215,3 +215,53 @@ test("an Escape belonging to composition does not close capture or split review"
  assert.equal(app.captureOpen(),true);
  assert.equal(app.draft(),"Line one\nLine two");
 });
+
+test("a split receipt opens the first saved Inbox note without editing or planning",()=>{
+ const app=load([]);
+ start(app,mixed);selectDate(app,1);app.batchSave();
+ const receipt=app.receiptControl("open-capture-receipt"),saved=app.stored();
+ assert.equal(app.heading(),"Today");assert.ok(app.focused("jump-capture"));
+ assert.equal(receipt.hidden,false);assert.equal(receipt.textContent,"Open first saved item");
+ assert.equal(app.receiptControl("plan-capture-receipt").hidden,true);
+ app.openCaptureReceipt();
+ assert.equal(app.heading(),"Inbox");
+ assert.ok(app.entryNode("entry-"+saved[0].id).focused);
+ assert.ok(app.entryNode("entry-"+saved[1].id));
+ assert.deepEqual(app.stored(),saved);assert.equal(app.writes.filter(k=>k==="quick-capture-v1").length,1);
+});
+
+test("a cross-tab edit requires refresh and retains the split receipt mode",()=>{
+ const sharedStore=new Map([["quick-capture-v1","[]"]]),app=load([],{sharedStore});
+ start(app,mixed);app.batchSave();
+ const [first,second]=app.stored(),changed=[{...first,bucket:"short"},second];
+ sharedStore.set("quick-capture-v1",JSON.stringify(changed));
+ app.openCaptureReceipt();assert.equal(app.heading(),"Today");assert.ok(app.refreshVisible());
+ app.refresh();assert.equal(app.receiptControl("open-capture-receipt").textContent,"Open first saved item");
+ assert.equal(app.receiptControl("plan-capture-receipt").hidden,true);
+ app.openCaptureReceipt();assert.equal(app.heading(),"Short-term");
+ assert.deepEqual(app.stored(),changed);assert.equal(app.writes.filter(k=>k==="quick-capture-v1").length,1);
+});
+
+test("a failed split shows no receipt and an ordinary capture still shows its own receipt",()=>{
+ const missing=load([],{failPrimary:true});
+ start(missing,mixed);missing.batchSave();
+ assert.equal(missing.receiptControl("open-capture-receipt").hidden,true);
+ assert.equal(missing.draft(),mixed);
+ const app=load([]);
+ start(app,mixed);app.batchSave();
+ app.jumpToCapture();app.capture("One new synthetic note");
+ assert.equal(app.receiptControl("open-capture-receipt").textContent,"Open saved item");
+ assert.equal(app.receiptControl("plan-capture-receipt").hidden,false);
+});
+
+test("a deleted first split item does not redirect to a different note or re-save the batch",()=>{
+ const sharedStore=new Map([["quick-capture-v1","[]"]]),app=load([],{sharedStore});
+ start(app,mixed);app.batchSave();
+ const [,second]=app.stored();
+ sharedStore.set("quick-capture-v1",JSON.stringify([second]));
+ app.openCaptureReceipt();app.refresh();
+ assert.equal(app.receiptControl("open-capture-receipt").hidden,true);
+ assert.match(app.status(),/saved item is no longer/i);
+ assert.ok(app.focused("heading"));
+ assert.deepEqual(app.stored(),[second]);assert.equal(app.writes.filter(k=>k==="quick-capture-v1").length,1);
+});
