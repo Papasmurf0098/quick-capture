@@ -10,7 +10,7 @@ An iPhone-first inbox for to-dos and ideas. Type or use the keyboard microphone,
 
 ## Review and recover captures
 
-In **Review separate items**, deadlines are optional and start unchecked. When dates are shown, keyboard focus starts before them. If dates change overnight, review changed choices before saving. A separate draft can survive reloading the same tab, but save or copy it before closing that tab. After exporting a backup or recovery file, check Downloads (Files on iPhone) before clearing anything. If Export asks you to load the latest entries, do that and export again. If only readable entries could be exported, download the separate recovery file as well.
+In **Review separate items**, deadlines are optional and start unchecked. When dates are shown, keyboard focus starts before them. If dates change overnight, review changed choices before saving. A separate draft can survive reloading the same tab, but save or copy it before closing that tab. After exporting a backup or recovery file, check Downloads (Files on iPhone) before clearing anything. If Export asks you to load the latest entries, do that and export again. If only readable entries could be exported, download the separate recovery file as well. If a backup preview flags impossible deadlines or planned days, you can cancel or import the readable notes without those dates. The original file stays unchanged.
 
 ## Batch-file longer captures
 

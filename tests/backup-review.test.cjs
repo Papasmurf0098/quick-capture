@@ -111,7 +111,7 @@ test("a no-new comparison can be dismissed without leaving private text in the f
 });
 
 test("backup plan counts match a per-day reference for mixed plans and duplicate days",async()=>{
- const datePool=['','2026-12-08','2026-12-09','2026-12-10','2027-01-01','2027-02-31'];
+ const datePool=['','2026-12-08','2026-12-09','2026-12-10','2027-01-01','2028-02-29'];
  const days=e=>[...new Set([e.plannedFor,e.extraPlanFor].filter(Boolean))];
  const planned=(e,d)=>!e.done&&e.bucket!=='ideas'&&e.kind!=='date'&&days(e).includes(d);
  function expected(local,file){
@@ -150,4 +150,50 @@ test("backup plan counts match a per-day reference for mixed plans and duplicate
   app.confirmImport();
   assert.deepEqual(app.stored(),expected(local,file),'fixture '+round);
  }
+});
+
+test("backup preview keeps readable notes and asks before leaving impossible calendar dates unset",async()=>{
+ const note=row("bad-calendar",{text:"Preserve this exact note\nincluding its second line",bucket:"short",
+  due:"2027-02-31",plannedFor:"2027-13-02",todayRank:2,extraPlanFor:"2028-02-29",extraPlanRank:1,firstStep:"Read the next line"});
+ const valid=row("leap-day",{due:"2028-02-29",plannedFor:"2028-02-29"});
+ const input=[note,valid],before=JSON.stringify(input);
+ const app=load([]);await app.previewRows(input);
+ assert.equal(app.previewOpen(),true);
+ assert.match(app.previewText(),/1 invalid deadline.*1 invalid planned day.*left unset.*original backup file/i);
+ assert.equal(app.importLabel(),"Import 2 items without invalid dates");
+ assert.deepEqual(app.writes,[]);
+ app.cancelImport();app.confirmImport();assert.deepEqual(app.writes,[]);
+ await app.previewRows(input);app.confirmImport();
+ const [fixed,leap]=app.stored();
+ const {todayRank,...withoutRank}=note;
+ assert.deepEqual(fixed,{...withoutRank,due:"",plannedFor:""});
+ assert.deepEqual(leap,valid);
+ assert.equal(JSON.stringify(input),before);
+ assert.match(app.importResult(),/Imported 2 items.*invalid deadline.*invalid planned day/i);
+});
+
+test("only new first copies count toward the invalid-date notice",async()=>{
+ const saved=row("existing",{due:"2027-02-31"}),winner=row("new",{text:"First copy",due:"2028-02-29"});
+ const app=load([saved]);await app.previewRows([{...saved,text:"Skip this old copy"},winner,
+  {...winner,text:"Ignore later duplicate",due:"2027-02-31",plannedFor:"2027-13-01"}]);
+ assert.doesNotMatch(app.previewText(),/invalid date|invalid deadline|invalid planned day/);
+ assert.equal(app.importLabel(),"Import 1 item");
+ app.confirmImport();assert.deepEqual(app.stored(),[saved,winner]);
+});
+
+test("a structurally malformed backup still imports nothing even beside a recoverable date",async()=>{
+ const app=load([]);await app.previewRows([row("valid-text",{due:"2027-02-29"}),row("invalid-event",{kind:"date",bucket:"short",due:"2027-02-29"})]);
+ assert.equal(app.previewOpen(),false);assert.match(app.importResult(),/Item 2.*Nothing imported/);
+ app.confirmImport();assert.deepEqual(app.writes,[]);
+});
+
+test("recovering dates does not roll a bad planned day forward or fabricate review and completion dates",async()=>{
+ const finished=row("old",{done:true,text:"Already completed",plannedFor:"0000-12-19",todayRank:0,completedOn:"2026-12-10"});
+ const inbox=row("waiting",{reviewOn:"2026-12-12",plannedFor:"2027-02-30"});
+ const app=load([]);await app.importRows([finished,inbox]);
+ const [old,waiting]=app.stored();
+ assert.equal(old.plannedFor,"");assert.equal(old.todayRank,undefined);
+ assert.equal(old.completedOn,"2026-12-10");assert.equal(old.done,true);
+ assert.equal(waiting.plannedFor,"");assert.equal(waiting.reviewOn,"2026-12-12");
+ assert.match(app.importResult(),/2 invalid planned days/i);
 });
