@@ -335,3 +335,7 @@ A weekly task from an idea lost its source when completed, unlike a monthly task
 ### December 18 — inline date reflow (v247)
 
 At 320 CSS px and 200% root text in desktop Chrome, opening a long-term goal created 20 px of sideways page overflow: the date control had a 295 px intrinsic width in a narrower card. Constrain the same inline date control on Goal, Inbox, and Important date cards to its container without reducing text or changing any save behavior. Add an isolated three-row browser fixture. Today, Tomorrow, Weekly review, add-date form, Plan my day, Display & privacy, split review, Short-term deadline editor and Search custom range did not show horizontal page overflow in the baseline checks; no redesign warranted there.
+
+### December 18 — move menu reflow (v248)
+
+The published v247 fix sized the Inbox date field correctly but left a native list-transfer select 20 px beyond the page at 320 CSS px and doubled root text. Apply the same sizing contract to the shared move control in Inbox, list cards, Short-term options and Today review. Keep the native menu, option wording, focus and move/write behavior; no extra decision or control added.

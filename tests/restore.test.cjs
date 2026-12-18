@@ -5927,3 +5927,17 @@ test('weekly completion, backup and Undo preserve an idea reference even when th
  assert.ok(imported.nodes('p').includes('Source idea isn’t in this copy.'));
  app.undo();assert.deepEqual(app.stored(),[task]);
 });
+
+test('Inbox card and its review keep their native move picker with the shared sizing class',()=>{
+ const a=row('reflow-move',{text:'Synthetic review note',bucket:'inbox'});
+ const app=load([a]);
+ app.tab('Inbox · 1');
+ const card=app.entryNode('entry-'+a.id);
+ const picker=card.childNodes.flatMap(n=>n.childNodes).find(n=>n.tag==='select');
+ assert.ok(picker);assert.match(picker.className,/\bmove-picker\b/);
+ app.tab('Today');
+ const review=app.entryNode('review-move-'+a.id);
+ assert.ok(review);assert.equal(review.tag,'select');assert.match(review.className,/\bmove-picker\b/);
+ app.reviewMove(a.id,'long');
+ assert.equal(app.stored()[0].bucket,'long');
+});
