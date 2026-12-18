@@ -315,3 +315,7 @@ Departure and closing-time presets preserve the calculated instant until the day
 ### v242 — Keep the available time when stepping out of What fits?
 - Review window and Start smaller previously sent Back to the task tools or I’m stuck instead of the existing time check, losing the entered window. Both now use the same in-memory return state as combination and conflict previews. Return restores inputs and the matching launcher, or falls back to Time available when the matching task is gone from the new results.
 - Crossing midnight or updating the in-memory list while in a preview rebuilds the time check against the current day. Opening these routes remains read-only; explicitly saving or trying a step is unchanged.
+
+### v243 — Review a goal link before it changes a task
+- The related-goal picker committed each selection immediately, even when long goal titles looked identical or linking stopped a repeating task. The selected goal’s exact wording is now readable before Save goal link. The existing repeat rule is disclosed before confirmation. Unlink also requires an explicit action.
+- Selection is read-only; save still respects the current task, active goal and saved-entry freshness guard. Deadlines, priorities and backups are unchanged. The extra tap is intentional for a link that can stop recurrence.

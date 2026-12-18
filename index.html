@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="242"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="243"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -83,7 +83,7 @@ input::placeholder,textarea::placeholder{color:var(--sub);opacity:1}
 
 .related-goal{margin-top:7px;min-width:0}
 .related-goal summary{color:var(--blue);font-size:.9rem;cursor:pointer;min-height:44px;padding-block:10px;overflow-wrap:anywhere}
-.related-goal select{width:100%;min-width:0;min-height:44px;font-size:max(1rem,16px)}
+.related-goal button{min-height:44px}.related-goal select{width:100%;min-width:0;min-height:44px;font-size:max(1rem,16px)}
 .start-cue-line{overflow-wrap:anywhere}
 .goal-overview-tools{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-block:4px 8px}
 .goal-overview-tools button,.goal-overview-tools select{min-height:44px;max-width:100%;min-width:0;overflow-wrap:anywhere}
@@ -291,7 +291,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=242">
+<link rel="stylesheet" href="./support.css?v=243">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -323,10 +323,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=242"></script>
-<script src="./routine-qr.js?v=242"></script>
-<script src="./extensions.js?v=242"></script>
-<script src="./support.js?v=242"></script>
+<script src="./planning.js?v=243"></script>
+<script src="./routine-qr.js?v=243"></script>
+<script src="./extensions.js?v=243"></script>
+<script src="./support.js?v=243"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -1093,19 +1093,19 @@ function shortTomorrowButton(task,day){
  return button;
 }
 function plannerTitle(e){return e.text.trim().replace(/\s+/g," ").slice(0,100)}
-function fullPlanningNote(e,id=""){
+function fullPlanningNote(e,id="",kind="task"){
  if(!e||e.text.trim().replace(/\s+/g," ").length<=100&&!/\r?\n/.test(e.text.trim()))return null;
  const note=make("details"), text=make("p",e.text);
  if(id)note.id=id;
  note.open=false;note.className="tomorrow-full-note";text.className="inbox-note-text";
  const summary=make("summary","Read full note");
- if(id)summary.setAttribute("aria-label","Read full note for selected task");
+ if(id)summary.setAttribute("aria-label","Read full note for selected "+kind);
  note.append(summary,text);
  return note;
 }
-function updatePlanningNote(host,e,id){
+function updatePlanningNote(host,e,id,kind="task"){
  if(!e){host.replaceChildren();return}
- const note=fullPlanningNote(e,id);
+ const note=fullPlanningNote(e,id,kind);
  if(note){host.replaceChildren(note);return}
  const selected=make("p",e.text);
  selected.id=id+"-text";selected.className="inbox-note-text";
@@ -3320,17 +3320,31 @@ function taskGoalControl(task,available){
  for(const goal of available){if(goal.id)option(goal.id,goalCaption(goal))}
  if(task.goalId&&!available.some(goal=>goal.id===task.goalId))option(task.goalId,goalCaption(current));
  select.value=task.goalId??"";
+ const preview=make("div");preview.id="related-goal-preview-"+task.id;
+ const warning=make("p");warning.id="related-goal-warning-"+task.id;warning.className="hint";warning.setAttribute("role","status");
+ const actions=make("div");actions.className="actions";
+ const commit=make("button","Save goal link");commit.id="related-goal-save-"+task.id;commit.type="button";commit.disabled=true;
+ const chosen=()=>available.find(goal=>goal.id===select.value);
  select.onchange=()=>{
-  const id=select.value;
-  if(id===(task.goalId??""))return;
-  if(id&&!available.some(goal=>goal.id===id)){select.value=task.goalId??"";return}
+  const id=select.value,selected=chosen();
+  const changed=id!==(task.goalId??"")&&(!id||Boolean(selected));
+  commit.disabled=!changed;
+  commit.textContent=id?"Save goal link":"Remove goal link";
+  updatePlanningNote(preview,changed?selected:null,"related-goal-candidate-"+task.id,"goal");
+  const repeat=changed&&id?repeatName(task):"";
+  warning.textContent=repeat?"Linking this task will stop its "+repeat.toLowerCase()+" repeat. Its deadline and priorities stay as they are.":"";
+ };
+ commit.onclick=()=>{
+  if(commit.disabled||commit.isConnected===false||!entries.includes(task))return;
+  const id=select.value,selected=chosen();
+  if(id===(task.goalId??"")||id&&(!selected||!entries.includes(selected)||selected.done||selected.bucket!=="long"))return;
   const stoppedRepeat=id?repeatName(task):"";
   const repeatPatch=stoppedRepeat?{weeklyRepeat:undefined,monthlyRepeatDay:undefined}:{};
   const saved=update(task.id,{goalId:id||undefined,...repeatPatch},stoppedRepeat?"Task linked to goal. "+stoppedRepeat+" repeat stopped.":id?"Task linked to goal.":"Task unlinked from goal.",null,stoppedRepeat?"Couldn’t link this task. "+stoppedRepeat+" repeat is unchanged.":"");
   if(saved)(get(summary.id)??get("entry-"+task.id))?.focus();
-  else select.value=task.goalId??"";
  };
- panel.append(summary,select);return panel;
+ actions.append(commit);
+ panel.append(summary,select,preview,warning,actions);return panel;
 }
 function stepsByGoal(){
  const groups=new Map();

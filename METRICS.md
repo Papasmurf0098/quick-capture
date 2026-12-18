@@ -229,3 +229,6 @@ Synthetic New York fall-back appointment: calculated departure was the second 01
 
 ### v242 returning to a time check
 - Previously two preview destinations sent Back outside What fits?. Now both return in one activation, with free time, buffer and scope restored. Synthetic focus checks include return after midnight when the prior matching row no longer exists. No device time savings are inferred.
+
+### v243 goal linking
+- Picking a candidate now causes 0 stored changes, down from 1 write. Saving takes one explicit additional activation. In a synthetic example with identical first 240+ characters, the selected goal’s unique last line was readable before save. A repeat warning was present, and the saved task’s due day and Today plan did not change.

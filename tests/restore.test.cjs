@@ -5818,3 +5818,36 @@ test('Search typing reuses text without carrying linked or completion matches ac
  app.search('pantry jar');assert.ok(app.entryNode('search-result-t'));assert.ok(app.entryNode('search-result-g'));
  app.search('photo verified');assert.ok(app.entryNode('search-result-t'));assert.deepEqual(app.writes,[]);
 });
+
+test("goal linking previews exact wording and the effect on a weekly repeat before saving",()=>{
+ const lead="Prepare the next delivery and gather the synthetic items listed for this bundle. ".repeat(3);
+ const g1=row("a-goal",{bucket:"long",text:lead+"\nBlue folder"}),g2=row("b-goal",{bucket:"long",text:lead+"\nRed folder"});
+ const task=row("shipment",{bucket:"short",due:today,plannedFor:today,weeklyRepeat:true});
+ const app=load([g1,g2,task]);app.tab("Short-term · 1");
+ const picker=app.entryNode("related-goal-shipment");picker.value=g2.id;picker.onchange();
+ assert.deepEqual(app.stored(),[g1,g2,task]);
+ assert.equal(app.writes.length,0);
+ const preview=app.entryNode("related-goal-preview-shipment").childNodes[0];
+ assert.equal(preview.open,false);
+ assert.equal(preview.childNodes[1].textContent,g2.text);
+ assert.doesNotMatch(preview.childNodes[1].textContent,/Blue folder/);
+ assert.match(app.entryNode("related-goal-warning-shipment").textContent,/stop.*weekly repeat/i);
+ const commit=app.entryNode("related-goal-save-shipment");assert.equal(commit.disabled,false);commit.onclick();
+ const saved=app.stored().find(e=>e.id===task.id);
+ assert.equal(saved.goalId,g2.id);
+ assert.equal(saved.weeklyRepeat,undefined);
+ assert.equal(saved.due,today);
+ assert.equal(saved.plannedFor,today);
+});
+
+test("a pending goal selection cannot overwrite a newer task or goal",()=>{
+ const task=row("sample",{bucket:"short",due:today,weeklyRepeat:true}),goal=row("destination",{bucket:"long"});
+ const key="quick-capture-v1", sharedStore=new Map([[key,JSON.stringify([task,goal])]]);
+ const app=load([],{sharedStore});app.tab("Short-term · 1");
+ const picker=app.entryNode("related-goal-sample");picker.value=goal.id;picker.onchange();
+ const newer=[task,{...goal,done:true}];sharedStore.set(key,JSON.stringify(newer));
+ app.entryNode("related-goal-save-sample").onclick();
+ assert.deepEqual(app.stored(),newer);
+ assert.equal(app.writes.length,0);
+ assert.match(app.status(),/load latest/i);
+});

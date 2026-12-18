@@ -137,3 +137,5 @@ Dec 18 backup confirmation: baseline 3dbd883, live v239 (886 tests/zone), Pages 
 Dec 18 morning menu: baseline 8441612, deployed v240 (889 tests/zone; Pages 50365413097). Branch `dot/fresh-start-menu-dec18` checkpoints v241. Verify exact Pages release; repeat 320 px enlarged-text menu geometry and Back focus. No native layout claims. Next choose a distinct workflow instead of adding a second morning dashboard.
 
 Dec 18 What fits continuity: baseline 42e8b2b, live v241 (891 tests/zone; Pages 50370981487). Branch `dot/keep-window-fit-inputs-dec18` checkpoints v242. Verify deployment and the synthetic Start smaller return with altered minutes. Window and day-change cases are covered in the harness; no native phone claim. Next choose a different workflow unless testing finds a distinct What fits gap.
+
+Dec 18 goal link confirmation: baseline ab0c6db, deployed v242 (894 tests/zone; Pages 50375966071). Branch `dot/confirm-goal-link-dec18` checkpoints v243. Verify exact deploy and synthetic goal picker; native iPhone long select behavior is not assumed. Next choose a different workflow or independently validate large-text navigation.
