@@ -5941,3 +5941,51 @@ test('Inbox card and its review keep their native move picker with the shared si
  app.reviewMove(a.id,'long');
  assert.equal(app.stored()[0].bucket,'long');
 });
+
+test('drafts for two goals survive the same detour and saving one does not discard the other',()=>{
+ const a=row('goal-a',{bucket:'long',nextStep:'A saved'}),b=row('goal-b',{bucket:'long',nextStep:'B saved'});
+ const app=load([a,b]);app.tab('Long-term · 2');
+ for(const [goal,text] of [[a,'A draft'],[b,'B draft']]){
+  const field=app.goalStepField(goal.id);field.value=text;field.oninput();
+ }
+ app.tab('Today');app.tab('Long-term · 2');
+ assert.equal(app.goalStepField(a.id).value,'A draft');
+ assert.equal(app.goalStepField(b.id).value,'B draft');
+ assert.deepEqual(app.writes,[]);
+ const buttons=app.entryNode('entry-'+a.id).childNodes.flatMap(n=>n.childNodes).filter(n=>n.textContent==='Save next step');
+ assert.equal(buttons.length,1);buttons[0].onclick();
+ assert.equal(app.goalStepField(b.id).value,'B draft');
+ assert.deepEqual(app.stored(),[{...a,nextStep:'A draft'},b]);
+});
+
+test('a cross-tab goal edit keeps the old draft as a copy instead of overwriting the new next step',()=>{
+ const a=row('goal-conflict',{bucket:'long',nextStep:'Original action'});
+ const storage=new Map([['quick-capture-v1',JSON.stringify([a])]]);
+ const app=load([a],{sharedStore:storage});app.tab('Long-term · 1');
+ const draft=app.goalStepField(a.id);draft.value='Unfinished wording';draft.oninput();
+ const newer={...a,nextStep:'A newer saved action'};
+ storage.set('quick-capture-v1',JSON.stringify([newer]));
+ app.click('Save next step');assert.ok(app.refreshVisible());
+ app.refresh();
+ assert.equal(app.goalStepField(a.id).value,newer.nextStep);
+ const copy=app.entryNode('next-recovery-'+a.id);
+ assert.ok(copy);assert.equal(copy.value,'Unfinished wording');assert.equal(copy.readOnly,true);
+ assert.deepEqual(app.stored(),[newer]);assert.deepEqual(app.writes,[]);
+ app.click('Discard next-step draft');
+ assert.equal(app.entryNode('next-recovery-'+a.id),undefined);
+ assert.equal(app.goalStepField(a.id).value,newer.nextStep);
+ assert.deepEqual(app.writes,[]);
+});
+
+test('reusing a goal ID never attaches an older next-step draft to the replacement',()=>{
+ const a=row('goal-replaced',{bucket:'long',nextStep:'Original action',created:111});
+ const storage=new Map([['quick-capture-v1',JSON.stringify([a])]]);
+ const app=load([a],{sharedStore:storage});app.tab('Long-term · 1');
+ const draft=app.goalStepField(a.id);draft.value='Old draft';draft.oninput();
+ const newer={...a,created:222,text:'A replacement goal'};
+ storage.set('quick-capture-v1',JSON.stringify([newer]));
+ app.refresh();
+ assert.equal(app.goalStepField(a.id).value,newer.nextStep);
+ assert.equal(app.entryNode('next-recovery-'+a.id),undefined);
+ assert.deepEqual(app.writes,[]);
+});

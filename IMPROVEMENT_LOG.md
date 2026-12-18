@@ -339,3 +339,7 @@ At 320 CSS px and 200% root text in desktop Chrome, opening a long-term goal cre
 ### December 18 — move menu reflow (v248)
 
 The published v247 fix sized the Inbox date field correctly but left a native list-transfer select 20 px beyond the page at 320 CSS px and doubled root text. Apply the same sizing contract to the shared move control in Inbox, list cards, Short-term options and Today review. Keep the native menu, option wording, focus and move/write behavior; no extra decision or control added.
+
+### December 18 — next-step drafts for several goals (v249)
+
+One transient draft slot meant changing the next step of a second long-term goal silently replaced the first draft after a detour. Track drafts by goal ID and creation time instead. When a newer saved next step differs, the relevant goal shows the previous draft as a copy, not as the current action. Save or discard acts on one goal only. Compatible drafts are still available from the Today completion handoff. Drafts stay in the running tab and are excluded from storage and backups; no promise of recovery after reload, tab close, or deletion of the goal. Deadlines and manual priorities are unchanged by staging or discarding.
