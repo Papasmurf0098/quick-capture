@@ -327,3 +327,7 @@ Departure and closing-time presets preserve the calculated instant until the day
 ### December 18 — split capture handoff (v245)
 
 Saving a split batch already produced a status but no direct way back to the notes from Today. Reused the existing receipt and navigation: Open first saved item focuses the first captured note, without leaving the capture flow automatically or offering priority actions for a batch. The local snapshot guard still asks for a refresh and opens the updated original only on a second tap. If the first note is gone, the receipt clears rather than opening a different item. Failed saves retain the draft. This is an observed workflow gap, not an estimate of clinical benefit.
+
+### December 18 — source ideas survive weekly repeats (v246)
+
+A weekly task from an idea lost its source when completed, unlike a monthly task. The next occurrence was missing under the idea and the duplicate-action check could not find it. Both frequencies now carry forward the same nonempty source ID, keeping the route in both directions. Nothing is inferred for older occurrences already missing a source. This does not change due-day math, the three manual priorities, or what completion and Undo write.

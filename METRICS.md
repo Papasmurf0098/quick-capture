@@ -237,3 +237,5 @@ Synthetic New York fall-back appointment: calculated departure was the second 01
 - Undo now lands on the restored visible item in the verified Inbox and unpicked-deadline workflows instead of making the user find it again. A synthetic 61-note Inbox restored the last note with 31 mounted cards. The stale-write case did not change stored data and retained Undo focus.
 
 - v245 split capture: from the successful save on Today, one explicit tap now navigates and focuses the first captured note. Previously Inbox navigation did not focus that note. One stored entry write per batch; zero additional writes for the receipt route. No measured iPhone latency or assistive-technology outcomes. Four added regression tests; 904 total per zone.
+
+- v246 synthetic weekly task lifecycle: before, the source idea showed zero open linked occurrences after completing the task and the new copy had no back-link. After, it shows exactly one open linked occurrence and one completed occurrence; duplicate submission writes nothing. A missing source still displays the existing on-device message. Two added tests; 906 total per zone.
