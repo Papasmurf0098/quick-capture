@@ -141,3 +141,7 @@ Independent review found that correctly typed, stale JavaScript could slip past 
 ### v215 write-failure consistency
 
 Synthetic Node DOM simulation with primary entry writes blocked: failed Today adds, removals and reorders, goal-step picks, and inline deadline changes now leave the visible data consistent with the persisted copy. Before: all five routes could display changes not saved on disk. After: zero of five did. This does not measure how often physical iPhones run out of storage.
+
+### v216 startup storage recovery
+
+In synthetic tests, a temporary primary-read failure previously required leaving or reloading the page to retry. There is now one in-app retry action, which restores the original priorities after access returns without clearing a capture draft. While the collection is unreadable, zero normal backup files are produced. No measured failure rate or installed-iPhone result.

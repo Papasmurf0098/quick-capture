@@ -52,3 +52,68 @@ test('failed optional deadline edit returns the date control to the saved value'
  assert.match(app.status(),/couldn’t save/i);
  assert.deepEqual(app.stored(),[item]);
 });
+
+const primary='quick-capture-v1';
+test('an unreadable startup cannot create a misleading empty backup',()=>{
+ const item=row('sample'),app=load([item],{failRead:k=>k===primary});
+ assert.equal(app.receiptControl('export').disabled,true);
+ assert.equal(app.receiptControl('import').disabled,true);
+ app.exportEntries();
+ assert.equal(app.downloads.length,0);
+ assert.deepEqual(app.stored(),[item]);
+});
+
+test('an in-app retry recovers saved priorities without losing capture text',()=>{
+ let blocked=true;
+ const item=row('sample',{text:'Keep this priority',plannedFor:today});
+ const app=load([item],{failRead:k=>blocked&&k===primary});
+ assert.equal(app.refreshVisible(),true);
+ assert.match(app.receiptControl('refresh-notice').textContent,/haven’t loaded/i);
+ app.jumpToCapture();app.typeDraft('Call after lunch');
+ blocked=false;app.refresh();
+ assert.deepEqual(app.order(),[item.text]);
+ assert.equal(app.draft(),'Call after lunch');
+ assert.equal(app.refreshVisible(),false);
+ assert.equal(app.receiptControl('export').disabled,false);
+ assert.equal(app.receiptControl('import').disabled,false);
+ assert.deepEqual(app.stored(),[item]);
+});
+
+test('retry stays available after a second read failure and distinguishes storage from emptiness',()=>{
+ const app=load([row('sample')],{failRead:k=>k===primary});
+ assert.equal(app.refreshVisible(),true);
+ app.refresh();
+ assert.equal(app.refreshVisible(),true);
+ assert.match(app.status(),/couldn’t load.*try again/i);
+ assert.doesNotMatch(app.status(),/export/i);
+});
+
+test('a recovered device must load existing entries before accepting a capture',()=>{
+ let blocked=true;
+ const item=row('sample'),app=load([item],{failRead:k=>blocked&&k===primary});
+ blocked=false;app.jumpToCapture();app.capture('A new synthetic note');
+ assert.equal(app.draft(),'A new synthetic note');
+ assert.deepEqual(app.stored(),[item]);
+ app.refresh();app.capture(app.draft());
+ assert.deepEqual(app.stored().map(x=>x.text),['A new synthetic note',item.text]);
+});
+
+test('inaccessible optional recovery data does not block reading intact primary entries',()=>{
+ let blocked=true;
+ const item=row('sample'),app=load([item],{failRead:k=>k===primary+'-recovery'||blocked&&k===primary});
+ blocked=false;app.refresh();
+ assert.equal(app.refreshVisible(),false);
+ assert.equal(app.receiptControl('export').disabled,false);
+ app.tab('Inbox · 1');assert.deepEqual(app.cardTitles(),[item.text]);
+ assert.deepEqual(app.writes,[]);
+});
+
+test('a retry that reads damaged bytes does not claim everything loaded',()=>{
+ let blocked=true;
+ const item=row('sample'),app=load([item],{raw:JSON.stringify([item,null]),failRead:k=>blocked&&k===primary});
+ blocked=false;app.refresh();
+ assert.match(app.status(),/some saved data couldn’t be read/i);
+ assert.equal(app.receiptControl('export-recovery').hidden,false);
+ assert.deepEqual(app.stored(),[item,null]);
+ assert.deepEqual(app.writes,[]);
+});
