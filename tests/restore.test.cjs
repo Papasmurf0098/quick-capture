@@ -5746,3 +5746,60 @@ test('Back to month falls back to Deadlines & dates when the last later event wa
  assert.ok(app.entryNode('today-deadlines-heading').focused);
  assert.ok(app.undoVisible());app.undo();assert.equal(app.stored()[0].done,false);
 });
+
+test('month dates-only view shows just upcoming marked days with exact counts and item previews',()=>{
+ const rows=[...monthFixtures(),row('another',{due:'2026-12-22'})],app=load(rows);openMonth(app);
+ const choose=app.entryNode('date-month-list-mode');
+ assert.equal(choose.checked,false);choose.checked=true;choose.onchange();
+ assert.equal(app.entryNode('date-month-day-2026-12-04'),undefined);
+ assert.equal(app.entryNode('date-month-day-2026-12-23'),undefined);
+ const day=app.entryNode('date-month-day-2026-12-22');
+ assert.equal(day.childNodes[1].textContent,'2 deadlines, 1 important date');
+ assert.match(day.childNodes[2].textContent,/report.*yearly.*1 more/);
+ assert.equal(day.getAttribute('aria-expanded'),'false');
+ assert.deepEqual(app.writes,[]);assert.deepEqual(app.stored(),rows);
+});
+
+test('month dates-only toggle keeps the open day and restores the grid on request',()=>{
+ const app=load(monthFixtures());openMonth(app);
+ app.entryNode('date-month-day-2026-12-22').onclick();
+ const choose=app.entryNode('date-month-list-mode');
+ choose.checked=true;choose.onchange();
+ assert.equal(app.entryNode('date-month-day-2026-12-22').getAttribute('aria-expanded'),'true');
+ assert.ok(app.entryNode('date-month-open-report'));
+ choose.checked=false;choose.onchange();
+ assert.ok(app.entryNode('date-month-day-2026-12-23'));
+ assert.equal(app.entryNode('date-month-day-2026-12-22').childNodes[1].textContent,'1D 1I');
+ assert.ok(app.entryNode('date-month-open-report'));
+});
+
+test('month dates-only keeps its mode when jumping through an empty month and to a leap day',()=>{
+ const app=load(monthFixtures());openMonth(app);
+ const choose=app.entryNode('date-month-list-mode');
+ choose.checked=true;choose.onchange();app.entryNode('date-month-next').onclick();
+ assert.match(app.entryNode('date-month-status').textContent,/No upcoming dates in January 2027/);
+ assert.equal(app.entryNode('date-month-day-2027-01-31'),undefined);
+ const jump=app.entryNode('date-month-jump');jump.value='2028-02';jump.onchange();
+ assert.equal(choose.checked,true);
+ assert.equal(app.entryNode('date-month-day-2028-02-29').childNodes[1].textContent,'1 deadline');
+ assert.deepEqual(app.writes,[]);
+});
+
+test('month dates-only returns to the original item with its day and mode still open',()=>{
+ const app=load(monthFixtures()),later=app.laterDates();later.open=true;later.ontoggle();openMonth(app);
+ const choose=app.entryNode('date-month-list-mode');choose.checked=true;choose.onchange();
+ app.entryNode('date-month-day-2026-12-22').onclick();
+ app.entryNode('date-month-open-yearly').onclick();
+ app.click('Back to month');
+ assert.equal(app.entryNode('date-month-list-mode').checked,true);
+ assert.equal(app.entryNode('date-month-open-yearly').focused,true);
+ assert.deepEqual(app.writes,[]);
+});
+
+test('a stale detached dates-only checkbox cannot change the current month view',()=>{
+ const now=[2026,11,9,23,59],app=load(monthFixtures(),{now});openMonth(app);
+ const choose=app.entryNode('date-month-list-mode');choose.checked=true;
+ now.splice(0,5,2026,11,10,0,1);choose.onchange();
+ openMonth(app);assert.equal(app.entryNode('date-month-list-mode').checked,false);
+ assert.deepEqual(app.writes,[]);
+});

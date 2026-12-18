@@ -18,3 +18,5 @@ Quick Capture is a personal organization tool, not a treatment or diagnostic ins
 ## Not yet validated
 
 No evidence that the selected batch tools improve emotional regulation, reward sensitivity, burnout, hyperfocus, habit formation or time estimation in practice. Avoid streaks and interruptions. Validate offloading, task switching and recovery with synthetic comparisons first; use opt-in hardware evaluation for dictation and VoiceOver.
+
+- **Calendar reflow and legibility:** [W3C Understanding WCAG 2.2 Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow) explains 320 CSS px and reflow without loss of content/functionality, with exceptions for meaningful two-dimensional layouts. Quick Capture keeps the normal calendar and offers a one-column alternative for the same pending dates. This is an accessibility design decision, not a claim of WCAG compliance or ADHD outcomes.

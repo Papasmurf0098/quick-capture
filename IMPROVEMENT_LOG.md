@@ -164,3 +164,7 @@ Reproduced an offline-worker hole: its saved home was available after a rejectio
 - **Baseline:** v208 / PR #32; 741 tests per zone. The combined time preview described missing durations but did not edit them. Individual What fits? already did.
 - **Decision:** Reuse the individual estimate editor in the combined preview. Keep the available time, wrap-up, switching time, both plans and task text unchanged. Only ready unestimated Today priorities can be selected. The Back button and other preview routes keep the draft until Save or Cancel.
 - **Checks:** Seven new simulated UI regressions: draft-safe navigation plus valid save and recomputation, scope and cancel/focus, stale storage, midnight, invalid/failed write and elapsed stop. Full suites in America/New_York and UTC. No hardware or real-world ADHD effects measured.
+
+### v210 · Scan a month as a list
+- v209 displays day number and compact codes in a seven-column calendar. Dates only is an optional one-column view with full counts and up to two abbreviated item names per marked day; tap for the original full day and entry. Keep the clear days in the default grid. The same in-memory month/selection model powers both.
+- Five simulated regressions check exact counts and previews, selection/calendar restoration, empty and leap months, exact Back focus, and a stale checkbox across midnight. No task, date, backup setting or priority writes.
