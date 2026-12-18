@@ -401,13 +401,64 @@ function createSupport(P) {
   }
   // A draft belongs to a specific creation of a task. Keep edits to separate
   // tasks independent and never put unfinished text in the exported array.
-  function draftList() {
-    const data=read("pauses");
-    return Array.isArray(data)?data.filter(d=>typeof d?.id==="string" &&
-      Number.isFinite(d.created) && Number.isSafeInteger(d.at) && P.text(d.note)):[];
+  const pauseRecoveryKey=storage("pause-recovery-tab");
+  const draftValid=d=>typeof d?.id==="string" && Number.isFinite(d.created) &&
+    Number.isSafeInteger(d.at) && P.text(d.note);
+  function readPauseDrafts() {
+    const raw=localStorage.getItem(storage("pauses"));
+    if (raw===null) return [];
+    const data=JSON.parse(raw);
+    if (!Array.isArray(data)) throw Error("Unavailable pause drafts");
+    return data;
   }
+  function draftList() {
+    try {return readPauseDrafts().filter(draftValid)} catch {return []}
+  }
+  function readPauseRecovery() {
+    try {
+      const data=JSON.parse(globalThis.sessionStorage?.getItem(pauseRecoveryKey)??"null");
+      if (Array.isArray(data)) return data.filter(d=>draftValid(d)&&typeof d.label==="string");
+    } catch {}
+    return [];
+  }
+  let pauseRecovery=readPauseRecovery(), lastStoredPauseRecovery=pauseRecovery;
+  function persistPauseRecovery(next) {
+    try {
+      const tab=globalThis.sessionStorage;
+      if (!tab) return false;
+      if (next.length) tab.setItem(pauseRecoveryKey,JSON.stringify(next));
+      else tab.removeItem(pauseRecoveryKey);
+      lastStoredPauseRecovery=next;
+      return true;
+    } catch {return false}
+  }
+  function rememberPauseRecovery(e,note) {
+    if (!P.text(note)) return false;
+    pauseRecovery=pauseRecovery.filter(d=>d.id!==e.id||d.created!==e.created);
+    pauseRecovery.unshift({id:e.id,created:e.created,label:label(e),note,at:Date.now()});
+    refreshDrafts=true;
+    return persistPauseRecovery(pauseRecovery);
+  }
+  function recoverPause(d) {
+    sheet("Recover pause text",d.label,()=>returns());
+    hint(body,"This is a separate copy. It won’t replace your saved pause note or another tab’s draft.");
+    const text=field(body,"Recovered text","textarea",d.note);
+    text.readOnly=true;
+    const row=actions(body);
+    button(row,"Select text to copy",()=>{text.focus();text.select()});
+    button(row,"Discard recovery copy",()=>{
+      const next=pauseRecovery.filter(copy=>copy!==d);
+      if (!persistPauseRecovery(next) && lastStoredPauseRecovery.some(copy=>copy.id===d.id&&copy.created===d.created)) return message("Couldn’t discard the stored copy. Your task hasn’t changed.");
+      pauseRecovery=next;
+      refreshDrafts=true;
+      close();
+      announce("Recovery copy discarded. Your task and other drafts are unchanged.");
+    });
+    text.focus();
+  }
+  const matchesPause=(d,e)=>d?.id===e.id && d.created===e.created;
   function draftFor(e,list=draftList()) {
-    return list.find(d=>d.id===e.id && d.created===e.created);
+    return list.find(d=>matchesPause(d,e)&&draftValid(d));
   }
   function draftItems() {
     const byId=new Map(entries.map(e=>[e.id,e]));
@@ -419,6 +470,7 @@ function createSupport(P) {
   function showDrafts(root) {
     refreshDrafts=false;
     draftBar?.remove();
+    draftBar=null;
     const drafts=draftItems().filter(P.open);
     if (drafts.length) {
       draftBar=actions(root);
@@ -426,6 +478,12 @@ function createSupport(P) {
         button(draftBar,"Resume pause draft",()=>pause(drafts[0],false),"qc-link","resume-draft");
         hint(draftBar,label(drafts[0]));
       } else button(draftBar,"Pause drafts · "+drafts.length,returns,"qc-link","resume-draft");
+    }
+    if (pauseRecovery.length) {
+      if (!draftBar) draftBar=actions(root);
+      const host=draftBar||root;
+      button(host,pauseRecovery.length===1?"Recover pause text":"Pause recovery copies · "+pauseRecovery.length,
+        ()=>pauseRecovery.length===1?recoverPause(pauseRecovery[0]):returns(),"qc-link","recover-pause");
     }
     root.hidden=!root.childNodes.length;
   }
@@ -442,17 +500,36 @@ function createSupport(P) {
       "This task is no longer open. Copy any text you want to keep before discarding the draft.");
     if (saved && previous) callout(body,"Last saved · "+saved.note);
     const row=actions(body);
-    const changed="Another tab changed this draft. Copy your text and reopen the note.";
+    const selectCopy=button(row,"Select text to copy",()=>{fieldNote.focus();fieldNote.select()});
+    selectCopy.hidden=editable;
+    const changed="Another tab changed this draft.";
+    const unreadable="Couldn’t read the saved pause drafts.";
     const differs=list=>JSON.stringify(draftFor(e,list))!==JSON.stringify(previous);
-    function persist(note) {
-      const list=draftList();
-      if (differs(list)) return message(changed);
+    function protect(reason,note) {
+      if (!P.text(note) || note===initial) return message(reason);
+      const kept=rememberPauseRecovery(e,note);
+      selectCopy.hidden=false;
+      guidance.textContent=kept?"Recovery is limited to this tab. Copy it before closing the tab.":
+        "The recovery copy is only in this open page. Copy your text before reloading or closing.";
+      return message(reason+(kept?" Recover your text in this tab without replacing the other draft.":
+        " Copy your text before you reload or close this page."));
+    }
+    function currentPauseDrafts() {
+      const list=readPauseDrafts(),matches=list.filter(d=>matchesPause(d,e));
+      if(matches.length>1||matches.some(d=>!draftValid(d)))throw Error("Ambiguous pause draft");
+      return list;
+    }
+    function persist(note,rescue=true) {
+      const fail=reason=>rescue?protect(reason,fieldNote.value):false;
+      let list;
+      try {list=currentPauseDrafts()} catch {return fail(unreadable)}
+      if (differs(list)) return fail(changed);
       if (!previous && !note) return true;
-      const rest=list.filter(d=>d.id!==e.id || d.created!==e.created);
+      const rest=list.filter(d=>!matchesPause(d,e));
       const next=note?{id:e.id,created:e.created,note,at:Date.now()}:null;
       if (next) rest.push(next);
       if (!write("pauses",rest.length?rest:null))
-        return message("Draft could not be saved on this device. Copy your text before closing.");
+        return fail("Draft could not be saved on this device.");
       previous=next||undefined;
       refreshDrafts=true;
       return true;
@@ -460,9 +537,13 @@ function createSupport(P) {
     if (editable) main(row,leave?"Save & pause":"Save pause note",()=>{
       const note=P.text(fieldNote.value);
       if (!note) return message("Write one short line for when you return.",fieldNote);
-      if (differs(draftList())) return message(changed);
+      let list;
+      try {list=currentPauseDrafts()} catch {return protect(unreadable,fieldNote.value)}
+      if (differs(list)) return protect(changed,fieldNote.value);
       patch(e,{checkpoint:{note,at:Date.now()}},"Your place is saved.",()=>{
-        const cleared=persist(null);
+        const cleared=persist(null,false);
+        const left=pauseRecovery.filter(d=>d.id!==e.id||d.created!==e.created||P.text(d.note)!==note);
+        if(left.length!==pauseRecovery.length&&persistPauseRecovery(left)){pauseRecovery=left;refreshDrafts=true;}
         if (leave) {clearTimer(e);focusedTask=null;}
         render();
         if (!cleared) announce("Pause saved. Check Paused & parked for a remaining draft.");
@@ -478,6 +559,7 @@ function createSupport(P) {
       if (!persist(P.text(note) && note!==initial?note:null)) return;
       discard.hidden=!previous;
       notice.textContent="";
+      selectCopy.hidden=true;
       guidance.textContent=previous?"Draft saved on this device. Confirm to update your pause note.":"Your saved task is unchanged.";
     };
     if (saved && editable) button(row,"Clear note",()=>removeCheckpoint(e));
@@ -542,6 +624,8 @@ function createSupport(P) {
     const drafts=draftItems();
     if (drafts.length) section(body,"Unfinished pause notes");
     for (const e of drafts) menu(body,label(e)+" · Draft",P.open(e)?"Finish editing":"Copy or discard",()=>pause(e,false));
+    if (pauseRecovery.length) section(body,"Pause recovery copies");
+    for (const d of pauseRecovery) menu(body,d.label+" · Recovery copy","Copy or discard in this tab",()=>recoverPause(d));
     const pausedHeading=section(body,"Paused work");pausedHeading.tabIndex=-1;
     let returnRow;
     const paused=P.paused(entries);
