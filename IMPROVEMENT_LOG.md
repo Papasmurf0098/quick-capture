@@ -194,3 +194,7 @@ Injected a failed browser write into the published v214 workflows for selecting,
 ### December 18: retry loading saved entries without leaving capture (v216)
 
 When the first browser storage read failed, the app showed a normal empty view, offered an empty backup, and had no in-app route to recover. Now the existing refresh panel explains that entries have not loaded, offers Retry loading entries, and keeps backup import/export unavailable until the original entries can be read. The capture draft remains editable and is never saved over an unseen collection. No change to data format, offline assets, or normal-use tap count.
+
+### December 18: avoid full-list scans for linked goal steps (v217)
+
+An explicit goal link used to scan every saved entry for each goal while searching. Build an index of candidate records grouped by goal the first time a lookup is needed for a loaded collection. Reuse it for Today, Search and goal detail. Keep the legacy first matching record, explicit-link eligibility, and current titles after save or refresh. Search still matches the same entries and initially shows 30 cards. No new controls, priority behavior or persisted fields.

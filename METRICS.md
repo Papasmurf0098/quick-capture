@@ -145,3 +145,7 @@ Synthetic Node DOM simulation with primary entry writes blocked: failed Today ad
 ### v216 startup storage recovery
 
 In synthetic tests, a temporary primary-read failure previously required leaving or reloading the page to retry. There is now one in-app retry action, which restores the original priorities after access returns without clearing a capture draft. While the collection is unreadable, zero normal backup files are produced. No measured failure rate or installed-iPhone result.
+
+### v217 linked-goal lookup cost
+
+Synthetic Desktop Node DOM harness: 1,200 goals, 1,200 linked tasks, 16,000 unrelated tasks. Query matches 2,400 records and initially mounts 30. Five warm samples for the search action: v216 median 317 ms (291–394 ms); v217 median 50 ms (48–53 ms). Reproduce with `node --expose-gc scripts/measure-goal-search.cjs [checkout]`. Start-up parsing, browser painting, VoiceOver and actual iPhone latency are not measured.
