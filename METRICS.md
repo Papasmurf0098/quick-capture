@@ -128,3 +128,5 @@ Independent review found that correctly typed, stale JavaScript could slip past 
 - v211: for one synthetic typed first move, visible cues from the temporary draft after tapping Try without saving went from 0 to 1. The flow uses zero entry writes and zero priority changes. This measures UI state, not how quickly a person starts work.
 
 - v212, simulated: after a reload of the same tab, unchanged checked deadlines restored from 0 of 1 to 1 of 1. The draft required zero entry writes until Save. With two selected suggestions and midnight changing one, one is restored and one requires a new choice.
+
+- v213, synthetic comparison: previous same-ID restores showed zero changed field values. An inspected restore now shows up to eight item comparisons (70 conflicting rows still render only eight examples) and neither inspecting nor dismissing writes any entry. Browser file-picker performance is unmeasured.

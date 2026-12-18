@@ -50,3 +50,62 @@ test("an already-restored backup explains the skip without requiring confirmatio
  assert.match(app.importResult(),/No new items.*1 already on this device/);
  assert.equal(app.previewOpen(),false);app.confirmImport();assert.deepEqual(app.stored(),[local]);assert.deepEqual(app.writes,[]);
 });
+
+const compareHost=(app,onlySkipped=false)=>get(app,onlySkipped?"result-differences":"differences");
+const compare=(app,onlySkipped=false)=>{
+ const details=compareHost(app,onlySkipped).childNodes[0];assert.ok(details,"difference disclosure");
+ details.open=true;details.ontoggle();return details;
+};
+const deepText=node=>[node.textContent,...node.childNodes.map(deepText)].filter(Boolean).join(" ");
+test("backup comparison shows changed saved fields and still imports only new IDs",async()=>{
+ const original=row("same",{text:"On this phone",bucket:"short",due:today,firstStep:"Open folder"});
+ const old={...original,text:"Old wording",bucket:"inbox",due:"",firstStep:"Call the office"};
+ const fresh=row("fresh"),app=load([original]);
+ await app.previewRows([old,fresh]);
+ let details=compare(app);assert.match(deepText(details),/1 backup row differs/i);
+ assert.match(deepText(details),/On this device.*On this phone.*In this backup.*Old wording/s);
+ assert.match(deepText(details),/Open folder.*Call the office/s);
+ assert.deepEqual(app.writes,[]);
+ app.confirmImport();
+ assert.deepEqual(app.stored(),[original,fresh]);assert.equal(compareHost(app).childNodes.length,0);
+});
+test("a backup with no new entries can still be compared without an import button",async()=>{
+ const local=row("same",{due:today}),app=load([local]);
+ await app.previewRows([{...local,due:"2026-12-28"}]);
+ assert.equal(app.previewOpen(),false);
+ assert.match(deepText(compare(app,true)),/deadline/i);
+ app.confirmImport();assert.deepEqual(app.writes,[]);assert.deepEqual(app.stored(),[local]);
+});
+test("identical backup rows do not produce a difference disclosure",async()=>{
+ const local=row("same"),app=load([local]);
+ await app.previewRows([local]);
+ assert.equal(compareHost(app,true).childNodes.length,0);
+ assert.match(app.importResult(),/No new items/);
+});
+test("differences past identical long prefixes are visible in the comparison",async()=>{
+ const prefix="A".repeat(2500),local=row("same",{text:prefix+"Check the red folder"}),app=load([local]);
+ await app.previewRows([{...local,text:prefix+"Look in the blue folder"}]);
+ assert.match(deepText(compare(app,true)),/Check the red folder.*Look in the blue folder/s);
+});
+test("large difference sets show eight comparisons on demand and clear on file change",async()=>{
+ const local=Array.from({length:70},(_,i)=>row("same-"+i)),app=load(local);
+ await app.previewRows(local.map(e=>({...e,text:e.text+" old"})));
+ const details=compareHost(app,true).childNodes[0];
+ assert.equal(details.open,false);assert.equal(details.childNodes.length,1);
+ const shown=compare(app,true);assert.match(deepText(shown),/First 8 of 70/i);
+ assert.equal(shown.childNodes.at(-1).childNodes.length,8);
+ await app.previewRows([row("new one")]);
+ assert.equal(compareHost(app,true).childNodes.length,0);
+ app.cancelImport();assert.equal(compareHost(app).childNodes.length,0);
+ assert.deepEqual(app.writes,[]);
+});
+
+test("a no-new comparison can be dismissed without leaving private text in the footer",async()=>{
+ const local=row("same",{text:"On-device synthetic"}),app=load([local]);
+ await app.previewRows([{...local,text:"Old synthetic version"}]);
+ const panel=compare(app,true),button=panel.childNodes.find(n=>n.textContent==="Dismiss comparison");
+ assert.ok(button);button.onclick();
+ assert.equal(compareHost(app,true).childNodes.length,0);
+ assert.ok(app.receiptControl("import").focused);
+ assert.deepEqual(app.writes,[]);
+});

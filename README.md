@@ -304,3 +304,5 @@ Under **Today → Later dates → Browse by month**, turn on **Dates only** to s
 In **Focus → I’m stuck → It feels too big**, type a small first move or pick the example. **Try without saving** keeps it visible in Focus for this visit only; your saved first step stays separate. Leaving Focus or reloading drops the trial. **Save first step** is the only way in this tool to keep it on the task. Trying a step from Inbox does not add a Today priority.
 
 If you reload or briefly close capture after checking deadlines in **Review separate items**, open your draft and choose **Resume split review**. Only choices whose draft text and suggested date still match are kept. Nothing is filed until you save. This uses temporary browser-tab storage; it is not a backup, and closing the browser tab can lose the choices.
+
+If a backup contains a copy of an item you already have, Quick Capture keeps the copy on your device. When the note text, list, status, deadline, first step, start cue or estimate differs, open **Compare** in the backup results to see what was skipped. Comparisons are read-only, show up to eight examples, and don’t check every piece of task history or metadata.
