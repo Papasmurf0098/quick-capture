@@ -187,3 +187,9 @@ The release checks 21 representative text/background token pairs at a 4.5:1 mini
 **v230 backup safety (synthetic).** A readable note with two impossible optional dates previously imported both; now preview flags both, cancel writes nothing, and confirm imports the exact text with zero impossible dates and one valid secondary date preserved. A structurally malformed file still imports zero rows. The large desktop backup case remained responsive (43 ms median in a follow-up run at v230); no real iPhone timing claimed.
 
 **v231 routine integrity (synthetic).** An unreadable-but-writable saved list previously let a new routine erase the existing checklist and its one completed step. It now exposes Retry and writes nothing until storage is verified; the resumed checklist keeps the step. Malformed bytes download unchanged, a mid-edit read failure preserves wording, and an object’s linked routine is retained. Ordinary checklist editing still uses the same actions.
+
+## v232 detour handoff
+
+- Synthetic same-prefix tasks: no way to inspect text past the label before switching → one optional disclosure for the selected task.
+- Confirming without a deliberate selection: previously switched to the first eligible task → blocked until a selection. This adds one choice when the user would otherwise accept the default; selecting a different task already required that choice.
+- Stale saved task identity: now blocks the switch in the harness, preserves the editor text and writes no return trail.
