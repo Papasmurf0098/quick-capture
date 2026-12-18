@@ -21,9 +21,11 @@ function createSupport(P) {
   const quiet = () => pref("quiet");
   const box = get("qc-dialog"), title = get("qc-title"), body = get("qc-body"), notice = get("qc-message");
   let origin, openedDay, fieldNumber=0, links, seriesIds, stamps=[], timerPanel;
-  let timerTimeout, lastPhase, localTimer=read("timer"), quickDraft=read("park");
+  let timerTimeout, lastPhase, localTimer=read("timer");
+  const parkRecoveryKey=storage("park-recovery-tab");
+  let parkRecovery=readParkRecovery(), parkRecoveryStored=Boolean(parkRecovery);
   let remembered=read("last"), trial=read("trial");
-  let revision=entries, currentPage=0, parkedDraftDirty=false;
+  let revision=entries, currentPage=0;
   let draftBar, refreshDrafts=false, refreshFit=null;
   const create = (tag,cls,content) => {
     const el=make(tag,content);
@@ -303,11 +305,11 @@ function createSupport(P) {
       stamps.push([b.childNodes[0].lastChild,task]);
     }
     const pending=entries.filter(x=>P.waiting(x)?.day<=today);
-    const parked=unreviewed();
-    if (pending.length || parked.length || quickDraft?.text || paused.some(item=>item!==e)) {
+    const parked=unreviewed(),parkedDraft=parkRecovery||readParkedDraft()?.data;
+    if (pending.length || parked.length || parkedDraft?.text || paused.some(item=>item!==e)) {
       const row=actions(root);
       if (pending.length) button(row,"Follow up · "+pending.length,()=>waitingList({launcher:"qc-waiting"}),"qc-link","waiting");
-      if (parked.length || quickDraft?.text || paused.some(item=>item!==e)) button(row,"Paused & parked",returns,"qc-link","returns");
+      if (parked.length || parkedDraft?.text || paused.some(item=>item!==e)) button(row,"Paused & parked",returns,"qc-link","returns");
     }
     const upcoming=entries.filter(x=>!x.done && x.kind==="date" && shownDate(x,today)>today)
       .map(x=>[x,P.trip(shownDate(x,today),x.departure)])
@@ -387,7 +389,7 @@ function createSupport(P) {
     else button(more,"Focus timer",()=>timer(e),"qc-link","timer");
     button(more,"Take a detour",()=>extra.detour(e),"qc-link");
     button(more,"Task tools",()=>tools(e),"qc-link","focus-tools");
-    if (unreviewed().length) button(more,"Review parked",returns,"qc-link","review-parked");
+    if (unreviewed().length||parkRecovery) button(more,"Review parked",returns,"qc-link","review-parked");
   }
   function clearTimer(e) {
     if (localTimer?.id!==e.id) return;
@@ -581,46 +583,99 @@ function createSupport(P) {
   function unreviewed() {
     return entries.filter(e=>!e.done && typeof e.parkedFrom==="string" && e.parkedFrom && !e.parkReviewed);
   }
-  function park(e) {
-    if (!parkedDraftDirty) quickDraft=read("park");
-    const original=find(quickDraft?.id);
-    const source=original || e;
-    sheet("Park a thought",source?"While working on “"+label(source)+"”":"Save this thought for later.");
-    const draft=field(body,"What came to mind?","textarea",P.text(quickDraft?.text,CAPTURE_LIMIT)?quickDraft.text:"",CAPTURE_LIMIT);
-    hint(body,"Your main draft stays untouched. Review saved thoughts when you’re ready.");
-    let stored=read("park");
-    function persist() {
-      const next=draft.value?{id:source?.id||"",text:draft.value}:null;
-      quickDraft=next;
-      if (JSON.stringify(stored)!==JSON.stringify(read("park")) || !write("park",next)) {
-        parkedDraftDirty=true;
-        return message("This draft is only in this tab. Save it or copy it before closing.");
-      }
-      parkedDraftDirty=false;stored=next;notice.textContent="";
-      return true;
+  function validParkedDraft(data) {
+    return data && typeof data.text==="string" && data.text.length<=CAPTURE_LIMIT &&
+      (data.id===undefined||typeof data.id==="string")&&
+      (data.created===undefined||Number.isFinite(data.created));
+  }
+  function readParkedDraft() {
+    try {
+      const raw=localStorage.getItem(storage("park"));
+      if (raw===null) return {raw,data:null};
+      const data=JSON.parse(raw);
+      return validParkedDraft(data)?{raw,data}:null;
+    } catch {return null}
+  }
+  function readParkRecovery() {
+    try {
+      const data=JSON.parse(globalThis.sessionStorage?.getItem(parkRecoveryKey)??"null");
+      return validParkedDraft(data)?data:null;
+    } catch {return null}
+  }
+  function updateParkRecovery(data) {
+    // Keep a fallback in memory when session storage is off or full.
+    try {
+      const tab=globalThis.sessionStorage;
+      if (!tab) throw Error();
+      if (data) tab.setItem(parkRecoveryKey,JSON.stringify(data));
+      else tab.removeItem(parkRecoveryKey);
+      parkRecoveryStored=Boolean(data);
+    } catch {
+      if (!data&&parkRecoveryStored) return false;
+      parkRecovery=data;return !data;
     }
-    draft.oninput=persist;
+    parkRecovery=data;
+    return true;
+  }
+  function park(e) {
+    let observed=readParkedDraft(), separate=Boolean(parkRecovery)||!observed;
+    const starting=parkRecovery||observed?.data;
+    const sourceId=starting?starting.id||"":e?.id||"";
+    const currentSource=find(sourceId), sourceCreated=starting?.created??currentSource?.created;
+    const source=currentSource?.created===sourceCreated?currentSource:null;
+    const makeDraft=()=>draft.value?{id:sourceId,text:draft.value,...(sourceCreated===undefined?{}:{created:sourceCreated})}:null;
+    sheet(separate&&starting?"Recover parked thought":"Park a thought",source?"While working on “"+label(source)+"”":"Save this thought for later.");
+    const draft=field(body,"What came to mind?","textarea",starting?.text||"",CAPTURE_LIMIT);
+    const guidance=hint(body,separate?"This copy is separate. Parking it won’t replace another draft.":
+      "Your main draft stays untouched. Review saved thoughts when you’re ready.");
+    const row=actions(body);
+    const selectCopy=button(row,"Select text to copy",()=>{draft.focus();draft.select()});
+    selectCopy.hidden=!separate;
+    function protect() {
+      separate=true;
+      selectCopy.hidden=false;
+      const current=makeDraft();
+      const kept=updateParkRecovery(current);
+      guidance.textContent=kept?"Open Recover parked thought in Paused & parked before closing this tab.":
+        "This wording may only be in this open page. Copy it before you reload or close.";
+      message(kept?"This is a separate draft. Recover parked thought is available in this tab.":
+        "Couldn’t update tab storage. Copy this text before you reload or close.");
+    }
+    const same=()=>{const latest=readParkedDraft();return observed&&latest&&observed.raw===latest.raw;};
+    draft.oninput=()=>{
+      discard.hidden=!draft.value;
+      const next=makeDraft();
+      if (separate||!same()||!write("park",next)){protect();return;}
+      observed={raw:next?JSON.stringify(next):null,data:next};
+      notice.textContent="";
+    };
     function submit(bucket) {
       const text=P.text(draft.value,CAPTURE_LIMIT);
       if (!text) return message("Enter a thought to save.",draft);
-      const item={id:newId(),text,bucket,done:false,created:Date.now(),due:"",parkedFrom:source?.id||"focus"};
+      const item={id:newId(),text,bucket,done:false,created:Date.now(),due:"",parkedFrom:source?.id||"focus",...(source?{parkedFromCreated:source.created}:{})};
       commit([item,...entries],"Saved to "+labels[bucket]+".",()=>{
-        if (JSON.stringify(stored)===JSON.stringify(read("park")) && !write("park",null))
-          announce("Thought saved. Couldn’t clear the parked draft.");
-        parkedDraftDirty=false;quickDraft=null;
+        const cleared=separate?updateParkRecovery(null):!same()||write("park",null);
+        if (!cleared) announce("Thought saved. Couldn’t clear the parked draft.");
         render();
         (get("focus-task-heading")||get("heading")).focus();
       });
     }
-    const row=actions(body);
     main(row,"Park in Inbox",()=>submit("inbox"),"park-save");
-    button(row,"Park in Ideas",()=>submit("ideas"),"","park-idea");
-    if (draft.value) button(row,"Discard draft",()=>{draft.value="";if (persist()) {close();render();}});
+    button(row,"Park in Ideas",()=>submit("ideas"),"park-idea");
+    const discard=button(row,"Discard draft",()=>{
+      const cleared=separate?updateParkRecovery(null):!same()||write("park",null);
+      if (!cleared) return message("Couldn’t discard your draft. No entries changed.",draft);
+      const opener=origin?.id;
+      close(false);render();
+      ((opener&&get(opener))||get("focus-task-heading")||get("heading")).focus();
+    });
+    discard.hidden=!draft.value;
     draft.focus();
   }
   function returns(place) {
     sheet("Paused & parked","Review only what you want. Each thought is already saved.",hub);
-    if (quickDraft?.text) button(body,"Resume parked draft",()=>park(find(quickDraft.id)));
+    if (parkRecovery?.text) button(body,"Recover parked thought",()=>park());
+    else if (readParkedDraft()?.data?.text) button(body,"Resume parked draft",()=>park());
     const drafts=draftItems();
     if (drafts.length) section(body,"Unfinished pause notes");
     for (const e of drafts) menu(body,label(e)+" · Draft",P.open(e)?"Finish editing":"Copy or discard",()=>pause(e,false));
@@ -638,7 +693,11 @@ function createSupport(P) {
     const items=unreviewed();
     section(body,"Parked thoughts · "+items.length);
     if (!items.length) hint(body,"All caught up.");
-    for (const e of items) itemButton(body,e,labels[e.bucket]+(find(e.parkedFrom)?" · From "+label(find(e.parkedFrom)):""));
+    for (const e of items) {
+      const candidate=e.parkedFrom!=="focus"?find(e.parkedFrom):null;
+      const source=candidate&&(e.parkedFromCreated===undefined||e.parkedFromCreated===candidate.created)?candidate:null;
+      itemButton(body,e,labels[e.bucket]+(source?" · From "+label(source):""));
+    }
     if (items.length) main(actions(body),"Mark all reviewed",()=>{
       const ids=new Set(items.map(e=>e.id));
       commit(entries.map(e=>ids.has(e.id)?{...e,parkReviewed:true}:e),"Review complete. Your thoughts are still saved.",null,true);

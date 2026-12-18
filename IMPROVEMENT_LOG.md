@@ -246,3 +246,9 @@ Major reassessment of v225 recorded fifteen scored candidates in BACKLOG.md, inc
 ### December 18 · One pass per collection for backup plan preview (v227)
 
 Before previewing a backup, plan capacity was computed by scanning saved and imported entries again for each distinct planned day. Count occupied days per collection instead, then apply the same overflow and rank rules. The date of the preview is captured once. Existing priorities retain order; the format, legacy date handling, all-or-nothing preview, duplicate rules, and write boundary stay unchanged. A seeded comparison used the old per-day rule as a reference across 18 mixed backup fixtures. The reproducible desktop benchmark covers 8,000 saved items, 4,000 backup items, and 480 planned days. See METRICS.md for limits.
+
+### December 18 · Recover interrupted parked thoughts (v228)
+
+Park a thought kept a competing draft in memory, then could reopen it against the other tab’s newer draft. Failed shared reads could look like a missing value, and the former Discard path could blank the editor without leaving it. The parked editor now tracks the exact observed shared value. On conflict or a failed write, its text remains separate, using same-tab storage where available; the user can select text to copy if even tab storage fails. Recover parked thought under Paused & parked offers the existing Inbox/Ideas choices for this separate copy without clearing the other draft. A failed or malformed shared read does not authorise overwrites. The main capture draft, priorities, backup format and normal one-save behavior are unchanged.
+
+Independent review also identified ID reuse: the recovered draft now checks the original task’s creation identity, using a generic Park when that task was replaced. Review labels on newly parked entries use the same check. Existing ID-only drafts remain readable.
