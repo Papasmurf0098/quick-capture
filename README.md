@@ -153,7 +153,7 @@ On Today, deadlines are grouped into **Due today**, **Overdue**, and **Next 7 da
 
 Use **Search** to find text and next steps across all four lists, including Done. For a long result list, Search shows the total and starts with 30 saved entries. Show more or Show all, and Back to results returns to the expanded list. Results show the list and due date, and **Open item** takes you to the original. Search only uses entries on this device; the query is not saved.
 
-On a long-term goal, open **Add a milestone** to name one outcome that would show progress, separate from the next action. Today shows it only when set. Mark it reached or reopen it from the goal without completing the goal or changing your Today picks.
+On a long-term goal, open **Add a milestone** to name one outcome that would show progress, separate from the next action. Today shows it only when set. **Open milestone** on a Today goal card takes you to its existing editor. Mark it reached or reopen it without completing the goal or changing your plans. **Back to Today** returns to the same goal, even if it was in the expanded goal list.
 
 If another tab has a newer capture draft, your separate text stays in this tab through a reload when tab storage is available. **Copy draft** is offered if ordinary storage couldn't keep the text; if clipboard access is denied, the app selects the text for manual copy. Saving or discarding the separate draft does not clear the other tab’s text. Save important text before closing the tab; drafts are not part of backups.
 
