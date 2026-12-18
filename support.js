@@ -326,31 +326,50 @@ function createSupport(P) {
       .sort((a,b)=>Number(b.day===today)-Number(a.day===today)||a.day.localeCompare(b.day));
     const when=section(body,"Due or overdue · "+dates.length);when.tabIndex=-1;
     const appointment=dates.find(({e})=>e.kind==="date");
-    const deadline=dates.find(({e,day})=>e.kind!=="date"&&(!appointment||day===today));
-    const visible=[appointment,deadline].filter(Boolean);
+    const deadline=dates.find(({e})=>e.kind!=="date");
+    const fallback=appointment&&deadline&&deadline.day!==today?deadline:null;
+    const visible=[appointment,fallback?null:deadline].filter(Boolean);
     const go=action=>()=>{
       if(dayKey()!==today)return restart(place);
       if(diskFresh())action();
     };
-    if(!visible.length)hint(body,"No deadlines or events due right now.");
-    for(const due of visible){
+    const showDue=(host,due)=>{
       const caption=due.day===today?(due.e.kind==="date"?"Today · Important date":"Due today"):"Overdue · "+humanDate(due.day);
-      menu(body,label(due.e),[caption,firstStepText(due.e)].filter(Boolean).join(" · "),
+      return menu(host,label(due.e),[caption,firstStepText(due.e)].filter(Boolean).join(" · "),
         go(()=>{if(entries.includes(due.e))openItem(due.e);else restart(place);}));
-    }
+    };
+    if(!visible.length)hint(body,"No deadlines or events due right now.");
+    for(const due of visible)showDue(body,due);
     const last=pref("remember")&&remembered?find(remembered):null;
     const recent=P.paused(entries)[0] || prioritiesOn(today)[0] || (P.open(last)?last:null);
     const saved=P.open(recent)?P.checkpoint(recent):null;
+    const overdueRecent=fallback&&fallback.e===recent&&!saved;
+    if(fallback&&!overdueRecent){
+      const preview=add(body,"details","qc-remember");
+      add(preview,"summary","","Show one overdue task");
+      let deferred;
+      preview.ontoggle=()=>{
+        if(preview.isConnected===false)return;
+        if(!preview.open){deferred?.remove();deferred=null;return;}
+        if(dayKey()!==today){restart(place);return;}
+        if(!deferred&&diskFresh())deferred=showDue(preview,fallback);
+      };
+    }
     let resumeRow;
     if(recent && (saved || !visible.some(({e})=>e===recent))){
       section(body,"Pick up here");
-      resumeRow=menu(body,label(recent),[saved?"Resume in Focus":null,saved?.note||firstStepText(recent)].filter(Boolean).join(" · "),
+      resumeRow=menu(body,label(recent),[saved?"Resume in Focus":null,overdueRecent?"Overdue · "+humanDate(fallback.day):null,saved?.note||firstStepText(recent)].filter(Boolean).join(" · "),
         go(()=>{if(!entries.includes(recent))return restart(place);
           if(saved&&P.open(recent))resumePaused(recent,"qc-plan","restart");else openItem(recent);
         }));
     }
     const row=actions(body);
-    button(row,"All dates",()=>{close(false);focusedTask=null;view="today";render();get("today-deadlines-heading")?.focus();});
+    const jumpTodaySection=id=>{
+      close(false);focusedTask=null;view="today";render();
+      (get(id)??get("heading")).focus();
+    };
+    button(row,"All dates",()=>jumpTodaySection("today-deadlines-heading"));
+    if(entries.some(isOpenGoalPreview)) button(row,"See long-term goals",go(()=>jumpTodaySection("today-goals-heading")));
     button(row,"Find something short",()=>fit(undefined,undefined,()=>restart()));
     if(place?.id){
       origin=(place.launcher&&get(place.launcher))||get("qc-plan");
