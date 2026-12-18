@@ -280,3 +280,7 @@ A bounded in-memory cache reuses normalized note text and reusable lexical field
 ## Dec 18: Leave Focus without composing a note (v234)
 
 An interruption does not always leave time to write a cue. Pause now offers an explicit exit using the existing Focus Back destination. It leaves any timer running, retains the saved checkpoint and stored draft separately, and does not change plans. If new text is not safely stored, the exit stays in the sheet and offers recovery or manual copy. This is a choice-reduction hypothesis, not a claim about clinical effectiveness. Editing a pause from a non-Focus view is unchanged.
+
+## Dec 18: Time windows in Fresh start (v235)
+
+Fresh start now shows saved preparation and closing cues next to already-visible items, or at most one additional open time window. A later appointment can require preparation today; a later formal deadline can have an earlier closing time. Both remain distinct from the due count and the manual plan. Back from the existing timing editor restores the same Fresh start row when still available. A stale, expired, or day-old cue is checked before opening. This is an evidence-informed visibility improvement, not a clinical claim.

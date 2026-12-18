@@ -318,9 +318,23 @@ function createSupport(P) {
     for (const [event] of upcoming) menu(root,label(event),"Preparation starts today or earlier · View departure",()=>departure(event));
     showDrafts(root);
   }
+  function restartTiming(e,today,now) {
+    if (!e.done && e.kind==="date") {
+      const trip=P.trip(shownDate(e,today),e.departure);
+      if (trip && trip.arrive>now && dayKey(trip.prepare)<=today)
+        return {start:trip.prepare,cutoff:trip.leave,caption:trip.leave<=now?
+          "Planned leave time passed · Arrive by "+fmt(trip.arrive):
+          "Get ready · "+fmt(trip.prepare)+" · Leave by "+fmt(trip.leave),open:departure};
+    }
+    const window=P.opportunity(e);
+    if (window && window.end>now && dayKey(window.start)<=today)
+      return {start:window.start,cutoff:window.end,caption:windowText(window),open:opportunity};
+    return null;
+  }
   function restart(place) {
+    if (box.open && openedDay!==dayKey()) close();
     sheet("Fresh start","Pick one thing. Everything else stays where you left it.",hub);
-    const today=dayKey();
+    const today=dayKey(),now=new Date();
     const dates=entries.filter(e=>!e.done && e.bucket!=="ideas" && realDate(e.due))
       .map(e=>({e,day:shownDate(e,today)}))
       .filter(({e,day})=>day<=today && (e.kind!=="date" || day===today))
@@ -336,7 +350,7 @@ function createSupport(P) {
     };
     const showDue=(host,due)=>{
       const caption=due.day===today?(due.e.kind==="date"?"Today · Important date":"Due today"):"Overdue · "+humanDate(due.day);
-      return menu(host,label(due.e),[caption,firstStepText(due.e)].filter(Boolean).join(" · "),
+      return menu(host,label(due.e),[caption,restartTiming(due.e,today,now)?.caption,firstStepText(due.e)].filter(Boolean).join(" · "),
         go(()=>{if(entries.includes(due.e))openItem(due.e);else restart(place);}));
     };
     if(!visible.length)hint(body,"No deadlines or events due right now.");
@@ -345,6 +359,23 @@ function createSupport(P) {
     const recent=P.paused(entries)[0] || prioritiesOn(today)[0] || (P.open(last)?last:null);
     const saved=P.open(recent)?P.checkpoint(recent):null;
     const overdueRecent=fallback&&fallback.e===recent&&!saved;
+    const covered=new Set([...visible.map(({e})=>e),fallback?.e,recent]);
+    let timingRow, timingId;
+    const nextWindow=entries.reduce((best,e)=>{
+      if (covered.has(e)) return best;
+      const timing=restartTiming(e,today,now);
+      return timing && timing.cutoff>now && (!best || timing.start<best.timing.start)?{e,timing}:best;
+    },null);
+    if (nextWindow) {
+      const {e,timing}=nextWindow;
+      section(body,"Time window");
+      timingId={id:e.id,created:e.created};
+      timingRow=menu(body,label(e),timing.caption,go(()=>{
+        const currentTime=new Date(),current=entries.includes(e)&&restartTiming(e,today,currentTime);
+        if (!current || current.cutoff<=currentTime) return restart({timing:timingId});
+        current.open(e,()=>restart({timing:timingId}));
+      }));
+    }
     if(fallback&&!overdueRecent){
       const preview=add(body,"details","qc-remember");
       add(preview,"summary","","Show one overdue task");
@@ -359,7 +390,7 @@ function createSupport(P) {
     let resumeRow;
     if(recent && (saved || !visible.some(({e})=>e===recent))){
       section(body,"Pick up here");
-      resumeRow=menu(body,label(recent),[saved?"Resume in Focus":null,overdueRecent?"Overdue · "+humanDate(fallback.day):null,saved?.note||firstStepText(recent)].filter(Boolean).join(" · "),
+      resumeRow=menu(body,label(recent),[saved?"Resume in Focus":null,overdueRecent?"Overdue · "+humanDate(fallback.day):null,saved?.note||firstStepText(recent),visible.some(({e})=>e===recent)?null:restartTiming(recent,today,now)?.caption].filter(Boolean).join(" · "),
         go(()=>{if(!entries.includes(recent))return restart(place);
           if(saved&&P.open(recent))resumePaused(recent,"qc-plan","restart");else openItem(recent);
         }));
@@ -372,6 +403,9 @@ function createSupport(P) {
     button(row,"All dates",()=>jumpTodaySection("today-deadlines-heading"));
     if(entries.some(isOpenGoalPreview)) button(row,"See long-term goals",go(()=>jumpTodaySection("today-goals-heading")));
     button(row,"Find something short",()=>fit(undefined,undefined,()=>restart()));
+    if(place?.timing){
+      (timingId?.id===place.timing.id&&timingId?.created===place.timing.created?timingRow:when).focus();
+    }
     if(place?.id){
       origin=(place.launcher&&get(place.launcher))||get("qc-plan");
       (recent?.id===place.id&&recent.created===place.created&&resumeRow?resumeRow:when).focus();
@@ -1053,8 +1087,8 @@ function createSupport(P) {
     }
   }
   const numeric = input => input.value===""?NaN:Number(input.value);
-  function opportunity(e) {
-    sheet("Last chance to act",label(e)+" · Due "+humanDate(e.due),taskMenu(e));
+  function opportunity(e,back=taskMenu(e)) {
+    sheet("Last chance to act",label(e)+" · Due "+humanDate(e.due),back);
     const w=e.windowEnd;
     const date=field(body,"Last available day","date",P.local(w?.day)?w.day:e.due);
     date.max=e.due;
@@ -1078,9 +1112,9 @@ function createSupport(P) {
     const now=new Date();
     return (now>=o.end?"Window closed":now>o.start?"Suggested start passed":"Start by")+" · "+fmt(o.start)+" · Closes "+fmt(o.end);
   }
-  function departure(e) {
+  function departure(e,back=taskMenu(e)) {
     const day=shownDate(e), d=P.trip(day,e.departure)?e.departure:null;
-    sheet("Plan my departure",label(e)+" · "+humanDate(day),taskMenu(e));
+    sheet("Plan my departure",label(e)+" · "+humanDate(day),back);
     const at=field(body,"Arrive at","time",d?.at||"");
     const prep=field(body,"Getting ready (minutes)","number",d?.prep??0,1440);
     const pair=add(body,"div","qc-pair");

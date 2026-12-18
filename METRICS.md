@@ -201,3 +201,7 @@ Using `node --expose-gc scripts/measure-search-typing.cjs`, five sequentially me
 ## v234 optional Pause exit
 
 Starting with Pause open and no new text, leaving Focus without replacing the saved cue takes one action instead of closing the sheet and then using Back (two). The no-note exit writes no entry, draft, or timer data. Synthetic tests covered an existing saved note plus draft, storage failure, active timer, and return to a temporary Inbox trial.
+
+## v235 preparation and closing cues
+
+Synthetic appointment with a future date and preparation today: time window not visible in Fresh start → visible without leaving the review. A task with a later deadline and earlier closing time behaves the same. Existing visible obligations remain single rows, and competing windows add a maximum of one more row. No additional inputs or storage writes unless the user explicitly edits an existing plan.
