@@ -101,7 +101,7 @@ function validTransfer(file) {
 function createExtensions(P,ui) {
   const {body,sheet,add,button,main,menu,field,select,check,hint,callout,section,actions,
     message,close,fresh,commit,patch,openItem,itemButton,read,write,find,label,fmt,clockOf,numeric,hub,tools,
-    fit,reminder,copy,stuck,tiny,waitEditor,opportunity,departure,taskMenu,refresh,timer,page}=ui;
+    fit,estimateEditor,reminder,copy,stuck,tiny,waitEditor,opportunity,departure,taskMenu,refresh,timer,page}=ui;
   const list=value=>Array.isArray(value)?value:[];
   const ref=e=>({id:e.id,created:e.created});
   const resolve=r=>{const e=find(r?.id);return P.open(e) && e.created===r?.created?e:null;};
@@ -135,13 +135,17 @@ function createExtensions(P,ui) {
   const priorities=()=>prioritiesOn(dayKey());
   const join=items=>items.map(label).join(" → ");
   function together(minutes,reserve,until,back,transition) {
-    sheet("Can all three fit?","Preview only. Today’s order and picks stay as they are.",()=>back(gap.value));
+    sheet("Can all three fit?","Preview only. Today’s order and picks stay as they are.",()=>{if(editor.guard())back(gap.value);});
     const gap=field(body,"Minutes between tasks","number",transition,1440);
+    let estimateButton;
+    const editor=estimateEditor(body,()=>target,()=>draw(),()=>estimateButton);
     const target=add(body,"div","qc-results");
+    target.tabIndex=-1;
     target.setAttribute("aria-live","polite");
     let last;
     const draw=()=>{
       target.replaceChildren();
+      estimateButton=null;
       const now=new Date(), free=until?P.freeMinutes(until,now):minutes;
       last=free;
       if (!fresh() || !P.minutes(numeric(gap)) || free===null) return hint(target,"Check the time and whole minutes.");
@@ -156,7 +160,11 @@ function createExtensions(P,ui) {
             (full.minutes-room)+" min over":(room-full.minutes)+" min left"));
       }
       if (unusable.length) section(target,"Outside this estimate");
-      for (const {item,reason} of unusable) itemButton(target,item,reason);
+      for (const {item,reason} of unusable)
+        menu(target,label(item),reason,()=>{if(editor.guard() && fresh(true))openItem(item);});
+      const missing=unusable.filter(({reason})=>reason==="Needs an estimate").map(({item})=>item);
+      if (missing.length&&!editor.active())
+        estimateButton=button(target,"Add time estimate",()=>editor.open(missing),"qc-link");
       const other=matches.filter(o=>o!==full);
       if (other.length) section(target,"Other combinations that fit");
       for (const o of other) hint(target,join(o.items)+" · "+o.minutes+" min · "+(room-o.minutes)+" min left");

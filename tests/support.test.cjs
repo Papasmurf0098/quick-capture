@@ -997,3 +997,12 @@ test("Focus leaves completed prerequisite links out of the way and previews save
  assert.doesNotMatch(contents(ui.body),/Start with · Open the shelf note/);
  assert.deepEqual(ui.app.writes,[]);
 });
+
+test("a pending What fits estimate survives Back and other matching task actions",()=>{
+  const e=task(), ui=run([e,row("other",{text:"Read notes",plannedFor:today,estimateMinutes:5})]);
+  ui.plan("What fits?");ui.press("Add time estimate");ui.set("Estimated minutes",9);
+  ui.click("back");assert.match(ui.note(),/Save or cancel/);
+  ui.press("Read notes");assert.match(ui.note(),/Save or cancel/);
+  assert.equal(fields(ui.body,"Estimated minutes")[0].value,"9");
+  assert.equal(ui.item().estimateMinutes,undefined);
+});

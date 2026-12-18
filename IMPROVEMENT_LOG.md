@@ -159,3 +159,8 @@ Reconstructed v206: Today showed milestone text but editing required finding and
 ## December 17: Slow connections no longer block a saved home screen (v208)
 
 Reproduced an offline-worker hole: its saved home was available after a rejection, but not while a weak connection hung before headers or during release-marker validation. A two-second network grace period offers the verified saved shell for the app home only; an uncached browser keeps waiting for the real page. Late cache reads cannot abort an already-returned online response; abort the pending fetch only if the cached shell wins. Six deterministic tests use a synthetic clock and stream, including cache races and unrelated paths. This does not bound the entire response body after a matching header is accepted, cache I/O, or physical device loading time.
+
+### v209 · Estimate within a Today combination
+- **Baseline:** v208 / PR #32; 741 tests per zone. The combined time preview described missing durations but did not edit them. Individual What fits? already did.
+- **Decision:** Reuse the individual estimate editor in the combined preview. Keep the available time, wrap-up, switching time, both plans and task text unchanged. Only ready unestimated Today priorities can be selected. The Back button and other preview routes keep the draft until Save or Cancel.
+- **Checks:** Seven new simulated UI regressions: draft-safe navigation plus valid save and recomputation, scope and cancel/focus, stale storage, midnight, invalid/failed write and elapsed stop. Full suites in America/New_York and UTC. No hardware or real-world ADHD effects measured.

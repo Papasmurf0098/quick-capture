@@ -673,3 +673,71 @@ test("Leaving task-import review before the file finishes cannot reopen it",asyn
  assert.doesNotMatch(contents(ui.body),/No longer requested|Add to Inbox/);
  assert.deepEqual(ui.app.stored(),[]);
 });
+
+test("combination preview estimates a missing priority in place and keeps both plans and the time window",()=>{
+  const rows=[task({todayRank:1,firstStep:"Open draft"}),row("Read notes",{plannedFor:today,todayRank:2,estimateMinutes:9}),row("Later",{extraPlanFor:next})];
+  const ui=run(rows);ui.plan("What fits?");ui.set("Free minutes",30);ui.set("Wrap-up minutes",4);
+  ui.check("Include unplanned tasks");ui.press("Can all three fit?");ui.set("Minutes between tasks",5);
+  ui.press("Add time estimate");ui.set("Estimated minutes",10);ui.press("Save estimate");
+  assert.match(contents(ui.body),/Write report → Read notes\s+24 min · 2 min left/);
+  assert.equal(fields(ui.body,"Minutes between tasks")[0].value,"5");
+  assert.deepEqual(ui.app.stored(),[{...rows[0],estimateMinutes:10},...rows.slice(1)]);
+  ui.click("back");
+  assert.equal(fields(ui.body,"Free minutes")[0].value,"30");
+  assert.equal(fields(ui.body,"Wrap-up minutes")[0].value,"4");
+  assert.ok(checks(ui.body,"Include unplanned tasks")[0].checked);
+});
+
+test("combination estimate only offers ready unestimated priorities and cancel restores the launcher",()=>{
+  const rows=[task(),row("Read notes",{plannedFor:today}),row("Waiting",{plannedFor:today,waiting:{on:"Reply",day:today}}),row("Unplanned")];
+  const ui=run(rows);ui.plan("What fits?");ui.check("Include unplanned tasks");ui.press("Can all three fit?");
+  ui.press("Add time estimate");
+  assert.deepEqual(fields(ui.body,"Task to estimate")[0].childNodes.map(n=>n.value),["a","Read notes"]);
+  ui.set("Task to estimate","Read notes");ui.set("Estimated minutes",7);
+  ui.click("back");assert.match(ui.note(),/Save or cancel/);
+  assert.equal(fields(ui.body,"Estimated minutes")[0].value,"7");
+  ui.press("Cancel estimate");
+  assert.ok(tree(ui.body).find(n=>n.tag==="button"&&n.textContent==="Add time estimate").focused);
+  assert.deepEqual(ui.app.stored(),rows);
+});
+
+test("combination estimate preserves the typed number on stale cross-tab save",()=>{
+  const e=task(),saved=store([e]),ui=run([],{sharedStore:saved});
+  ui.plan("What fits?");ui.press("Can all three fit?");ui.press("Add time estimate");
+  ui.set("Estimated minutes",6);saved.set(key,JSON.stringify([{...e,estimateMinutes:13}]));
+  ui.press("Save estimate");
+  assert.match(ui.note(),/load latest entries/i);
+  assert.equal(fields(ui.body,"Estimated minutes")[0].value,"6");
+  assert.equal(ui.item().estimateMinutes,13);
+});
+
+test("combination estimate cannot save after midnight even if the draft stays visible",()=>{
+  const now=[2026,11,9,23,59],ui=run([task()],{now});
+  ui.plan("What fits?");ui.press("Can all three fit?");ui.press("Add time estimate");
+  ui.set("Estimated minutes",7);now.splice(2,3,10,0,1);ui.press("Save estimate");
+  assert.match(ui.note(),/day or list changed/);
+  assert.equal(fields(ui.body,"Estimated minutes")[0].value,"7");
+  assert.equal(ui.item().estimateMinutes,undefined);
+});
+
+test("a combination estimate survives a failed write and leaves saved inputs alone",()=>{
+  const e=task(),ui=run([e],{failPrimary:true});
+  ui.plan("What fits?");ui.set("Free minutes",25);ui.press("Can all three fit?");
+  ui.set("Minutes between tasks",4);ui.press("Add time estimate");
+  ui.set("Estimated minutes",0);ui.press("Save estimate");assert.match(ui.note(),/whole minutes/);
+  ui.set("Estimated minutes",10);ui.press("Save estimate");
+  assert.match(ui.note(),/Couldn’t save/);
+  assert.equal(fields(ui.body,"Estimated minutes")[0].value,"10");
+  assert.equal(fields(ui.body,"Minutes between tasks")[0].value,"4");
+  assert.equal(ui.item().estimateMinutes,undefined);
+});
+
+test("saving an estimate after the stop time does not resurrect a fitting combination",()=>{
+  const now=[2026,11,9,12,0],ui=run([task()],{now});
+  ui.plan("What fits?");ui.set("Time available","until");ui.set("Stop at","12:20");
+  ui.press("Can all three fit?");ui.press("Add time estimate");ui.set("Estimated minutes",5);
+  now[4]=22;ui.press("Save estimate");
+  assert.equal(ui.item().estimateMinutes,5);
+  assert.match(contents(ui.body),/0 usable min/);
+  assert.match(contents(ui.body),/No complete combination fits/);
+});
