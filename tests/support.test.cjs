@@ -1236,3 +1236,73 @@ test("Quiet view keeps its name, pressed state and keyboard focus across both to
   assert.equal(ui.get("quiet").focused,true);
  }
 });
+
+test("a conflicting parked thought stays separate through a reload and can be parked without deleting the shared draft",()=>{
+ const saved=store([task()]),tabStore=new Map();
+ const first=run([],{sharedStore:saved}), second=run([],{sharedStore:saved,tabStore});
+ for(const ui of [first,second]){ui.start();ui.app.click("Park a thought");}
+ first.set("What came to mind?","Thought saved in the other tab");
+ second.set("What came to mind?","Keep this separate\nExact second line");
+ assert.match(second.note(),/Recover parked thought/i);
+ const reloaded=run([],{sharedStore:saved,tabStore});
+ button(reloaded.home,"Paused & parked");reloaded.press("Recover parked thought");
+ assert.equal(fields(reloaded.body,"What came to mind?")[0].value,"Keep this separate\nExact second line");
+ reloaded.press("Park in Ideas");
+ assert.equal(reloaded.app.stored()[0].text,"Keep this separate\nExact second line");
+ assert.equal(JSON.parse(saved.get(pref+"park")).text,"Thought saved in the other tab");
+ const reopened=run([],{sharedStore:saved,tabStore});button(reopened.home,"Paused & parked");
+ reopened.press("Resume parked draft");
+ assert.equal(fields(reopened.body,"What came to mind?")[0].value,"Thought saved in the other tab");
+});
+
+test("a failed parked-draft read is not mistaken for empty storage",()=>{
+ const saved=store([task()]),tabStore=new Map(),original=JSON.stringify({id:"a",text:"Original saved draft"});
+ saved.set(pref+"park",original);
+ const ui=run([],{sharedStore:saved,tabStore,failRead:k=>k===pref+"park"});
+ ui.start();ui.app.click("Park a thought");ui.set("What came to mind?","Recoverable new thought");
+ assert.equal(saved.get(pref+"park"),original);
+ const other=run([],{sharedStore:saved,tabStore});
+ button(other.home,"Paused & parked");other.press("Recover parked thought");
+ assert.equal(fields(other.body,"What came to mind?")[0].value,"Recoverable new thought");
+ other.press("Discard draft");
+ assert.equal(saved.get(pref+"park"),original);
+ assert.deepEqual(other.app.stored(),[task()]);
+});
+
+test("when both storage paths fail the parked editor offers selectable text and retains it until reload",()=>{
+ const saved=store([task()]),set=saved.set.bind(saved);saved.set=(k,v)=>{if(k===pref+"park")throw Error("quota");return set(k,v)};
+ const ui=run([],{sharedStore:saved,failTabDraft:true});ui.app.jumpToCapture();ui.app.typeDraft("Original Inbox draft");
+ ui.start();ui.app.click("Park a thought");ui.set("What came to mind?","Copy before reloading");
+ assert.match(ui.note(),/copy.*reload/i);ui.press("Select text to copy");
+ assert.equal(fields(ui.body,"What came to mind?")[0].focused,true);
+ ui.click("close");ui.app.click("Park a thought");
+ assert.equal(fields(ui.body,"What came to mind?")[0].value,"Copy before reloading");
+ assert.equal(ui.app.draft(),"Original Inbox draft");
+});
+
+test("discarding an older parked editor cannot clear a change saved by another tab",()=>{
+ const saved=store([task()]);
+ saved.set(pref+"park",JSON.stringify({id:"a",text:"Earlier draft"}));
+ const ui=run([],{sharedStore:saved});ui.start();ui.app.click("Park a thought");
+ const current=JSON.stringify({id:"a",text:"New shared draft"});saved.set(pref+"park",current);
+ ui.press("Discard draft");
+ assert.equal(saved.get(pref+"park"),current);
+ assert.equal(ui.get("dialog").open,false);
+ assert.deepEqual(ui.app.stored(),[task()]);
+});
+
+test("a parked recovery does not attach to a replacement that reused the source ID",()=>{
+ const original=task({created:11}), saved=store([original]), tabStore=new Map();
+ const a=run([],{sharedStore:saved}), b=run([],{sharedStore:saved,tabStore});
+ for (const ui of [a,b]){ui.start();ui.app.click("Park a thought");}
+ a.set("What came to mind?","Shared");
+ b.set("What came to mind?","Recovered elsewhere");
+ saved.set(key,JSON.stringify([task({created:12,text:"Replacement task"})]));
+ const reopened=run([],{sharedStore:saved,tabStore});
+ button(reopened.home,"Paused & parked");reopened.press("Recover parked thought");
+ assert.doesNotMatch(contents(reopened.body),/While working on.*Replacement task/);
+ reopened.press("Park in Ideas");
+ assert.equal(reopened.app.stored()[0].text,"Recovered elsewhere");
+ assert.equal(reopened.app.stored()[0].parkedFrom,"focus");
+ assert.equal(JSON.parse(saved.get(pref+"park")).text,"Shared");
+});
