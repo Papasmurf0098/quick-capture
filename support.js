@@ -198,7 +198,7 @@ function createSupport(P) {
     draftBar=null;
     root.hidden=true;
     get("qc-controls").hidden=view!=="today";
-    get("qc-quiet").textContent=quiet()?"Show counts":"Quiet view";
+    get("qc-quiet").textContent="Quiet view";
     get("qc-quiet").setAttribute("aria-pressed",String(quiet()));
     document.body.classList?.toggle("qc-quiet",quiet());
   }
@@ -382,7 +382,7 @@ function createSupport(P) {
     button(row,"Pause",()=>pause(e,true),"","pause");
     button(row,"Park a thought",()=>park(e),"","park");
     const more=actions(card);
-    button(more,"I’m stuck",()=>stuck(e),"qc-link","stuck");
+    button(more,"I’m stuck",()=>stuck(e,()=>close()),"qc-link","stuck");
     if (localTimer?.id===e.id) timerView(card,e);
     else button(more,"Focus timer",()=>timer(e),"qc-link","timer");
     button(more,"Take a detour",()=>extra.detour(e),"qc-link");
@@ -648,13 +648,14 @@ function createSupport(P) {
       (returnRow||pausedHeading).focus();
     }
   }
-  function stuck(e) {
-    sheet("I’m stuck",label(e),taskMenu(e));
-    menu(body,"It feels too big","Choose the first physical move",()=>tiny(e));
-    menu(body,"I’m unsure what done means","Picture a visible result",()=>outcome(e));
-    menu(body,"Something’s missing","Name a person or prerequisite",()=>waitEditor(e));
-    if (e.goalId) menu(body,"Another step comes first","Connect this to an existing task",()=>dependency(e));
-    menu(body,"I don’t have much time","Check what fits before you leave",()=>fit(e));
+  function stuck(e,back=taskMenu(e)) {
+    const returnHere=()=>stuck(e,back);
+    sheet("I’m stuck",label(e),back);
+    menu(body,"It feels too big","Choose the first physical move",()=>tiny(e,returnHere));
+    menu(body,"I’m unsure what done means","Picture a visible result",()=>outcome(e,returnHere));
+    menu(body,"Something’s missing","Name a person or prerequisite",()=>waitEditor(e,returnHere));
+    if (e.goalId) menu(body,"Another step comes first","Connect this to an existing task",()=>dependency(e,returnHere));
+    menu(body,"I don’t have much time","Check what fits before you leave",()=>fit(e,undefined,returnHere));
   }
   function tiny(e,back=()=>stuck(e),launcher="") {
     sheet("One small move","Keep “"+label(e)+"” open. Try the step in Focus or save it for later.",back);
@@ -690,8 +691,8 @@ function createSupport(P) {
     });
     f.focus();
   }
-  function outcome(e) {
-    sheet("Picture it finished",label(e),taskMenu(e));
+  function outcome(e,back=taskMenu(e)) {
+    sheet("Picture it finished",label(e),back);
     const f=field(body,"What will you see when this is done?","textarea",P.text(e.outcome));
     f.placeholder="The return receipt is in my inbox.";
     if (firstStepText(e)) callout(body,"Start with · "+firstStepText(e));
