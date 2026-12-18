@@ -53,3 +53,14 @@ test('the morning fixture has both ready and not-yet-ready synthetic items',asyn
  assert.ok(list.some(e=>e.reviewOn==="2000-01-01"));
  assert.ok(list.some(e=>e.reviewOn==="2099-01-01"&&e.waiting?.day==="2099-01-01"));
 });
+
+test('the reflow fixture seeds only synthetic rows for each inline date workflow',async()=>{
+ const result=await render('?scenario=inline-dates&text=200');
+ assert.match(result.status,/200% root text.*synthetic inline dates/);
+ const snippet=result.frame.match(/<script>\s+for\(const key of \["localStorage","sessionStorage"\]\)\{[\s\S]*?<\/script>/)?.[0];
+ const sandbox={window:{}};
+ vm.runInNewContext(snippet.replace(/^<script>|<\/script>$/g,''),sandbox);
+ const rows=JSON.parse(sandbox.window.localStorage.getItem('quick-capture-v1'));
+ assert.deepEqual(rows.map(r=>[r.bucket,r.kind??null,r.due]),[['long',null,'2026-12-21'],['inbox',null,''],['short','date','2026-12-23']]);
+ assert.ok(rows.every(r=>r.text.startsWith('Synthetic ')));
+});
