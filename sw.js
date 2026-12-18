@@ -1,6 +1,6 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const version=219;
+const version=220;
 const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
@@ -116,9 +116,13 @@ async function navigate(request){
    if(cached)return cached;
    throw error;
   }
-  if(response.status>=500&&response.status<600||
-     response.status===200&&mediaType(response)==="text/html"&&!await matchesActiveRelease(response)){
-   return await fallback()||response;
+  const type=mediaType(response);
+  // A successful status can still be a hosting placeholder instead of an app.
+  // Fall back only for the exact home and only when a saved release exists.
+  if(response.status>=500&&response.status<600||response.status===204||response.status===205||
+     response.status===200&&type!==undefined&&(type!=="text/html"||!await matchesActiveRelease(response))){
+   const cached=await fallback();
+   if(cached){abort();return cached}
   }
   return response;
  })();

@@ -208,3 +208,9 @@ Independent review caught an older Inbox card disappearing on return from a temp
 ### December 18: show same-day appointments and task deadlines together in Fresh start (v219)
 
 Previously the first obligation in the combined list could hide a different kind of obligation on the same date. Keep up to one appointment and one task due today in the existing Fresh start panel. Old overdue tasks stay out of the preview when a current obligation is shown; All dates still opens the full agenda. A visible task isn’t repeated under Pick up here unless there is a saved pause note that offers a distinct resume action. No automatic priority writes or new panel.
+
+### December 18: keep the saved app available when the host returns a blank page (v220)
+
+The service worker already fell back on connectivity failures, temporary server errors and mismatched HTML. A declared non-HTML 200 or an empty 204/205 on the exact app home instead appeared successful and could show a blank or placeholder page. Use the existing cached copy for these responses when available, without rewriting authentication errors, true 404/410 responses or unrelated paths. First-time users without the app cached still see the actual network response. No change to saved entries or backup format.
+
+Independent review identified an unused network body that could continue downloading after fallback. The worker now aborts it only if the saved copy actually replaces that response.

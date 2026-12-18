@@ -157,3 +157,7 @@ Synthetic DOM tests: 600 active notes initially mount 30 cards instead of 600; o
 ### v219 Fresh start coverage
 
 Synthetic case with an appointment and task both due today, plus an overdue task: current obligations visible within Fresh start increased from one to two. No extra tap required to see the other type, and no additional overdue rows or priority writes. The 1-tap All dates route remains. This measures preview coverage, not real user behavior.
+
+### v220 home recovery
+
+In the service-worker simulator, declared plain-text, JSON, binary and empty 204/205 home responses now return the saved shell if it exists. Before, these cases returned the unusable network result. Tests also prove that unrelated paths, access and removal errors, first visits, and normal matching HTML keep their existing behavior. This was not a physical iPhone outage test.
