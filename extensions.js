@@ -100,7 +100,7 @@ function validTransfer(file) {
 
 function createExtensions(P,ui) {
   const {body,sheet,add,button,main,menu,field,select,check,hint,callout,section,actions,
-    message,close,fresh,commit,patch,openItem,itemButton,read,write,find,label,fmt,clockOf,numeric,hub,tools,
+    message,close,fresh,commit,patch,openItem,itemButton,read,write,readRoutineBytes,find,label,fmt,clockOf,numeric,hub,tools,
     fit,estimateEditor,reminder,copy,stuck,tiny,waitEditor,opportunity,departure,taskMenu,refresh,timer,page}=ui;
   const list=value=>Array.isArray(value)?value:[];
   const ref=e=>({id:e.id,created:e.created});
@@ -226,22 +226,50 @@ function createExtensions(P,ui) {
   const templates=raw=>list(raw).filter(t=>P.text(t?.name,80) && validSteps(t.steps) && /^[a-f0-9]{16}$/.test(t.code));
   const runOf=t=>t.run && validSteps(t.run.steps) && Array.isArray(t.run.events) &&
     t.run.events.length<=t.run.steps.length ? t.run : null;
+  function routineSnapshot() {
+    let raw;
+    try {raw=readRoutineBytes()} catch {return {error:"unavailable"}}
+    if(raw===null)return {raw,items:[]};
+    try {
+      const items=JSON.parse(raw);
+      if(Array.isArray(items))return {raw,items};
+    } catch {}
+    return {raw,error:"damaged"};
+  }
+  function storeRoutine(snapshot,next) {
+    if(!fresh())return false;
+    const live=routineSnapshot();
+    if(live.error)return message("Couldn’t reload your routines. Your edits are still here. Try again before closing.");
+    if(live.raw!==snapshot.raw)return message("Changed in another window. Reopen before saving.");
+    return write("routines",next)||message("Couldn’t save on this device. Check available storage.");
+  }
   function routines() {
-    const raw=read("routines");
+    const snapshot=routineSnapshot();
     sheet("Routines","One step at a time. Progress stays here. Templates have their own export.",hub);
-    main(actions(body),"New routine",()=>editRoutine(raw));
-    for (const t of templates(raw)) {
+    if(snapshot.error){
+      hint(body,snapshot.error==="damaged"?"Couldn’t read the saved routines. Nothing was replaced.":
+        "Couldn’t load routines. Try again before editing.");
+      const row=actions(body);
+      main(row,"Retry loading routines",routines);
+      if(snapshot.error==="damaged")button(row,"Download routine recovery copy",()=>{
+        download(snapshot.raw,"text/plain","quick-capture-routines-recovery.txt");
+        message("Recovery download requested. Check your downloads for the file.");
+      });
+      return;
+    }
+    main(actions(body),"New routine",()=>editRoutine(snapshot));
+    for (const t of templates(snapshot.items)) {
       const run=runOf(t);
-      menu(body,t.name,run?run.events.length+" of "+run.steps.length+" reviewed · Resume":"Start a fresh run",()=>routine(raw,t));
+      menu(body,t.name,run?run.events.length+" of "+run.steps.length+" reviewed · Resume":"Start a fresh run",()=>routine(snapshot,t));
     }
     importFile("Import a routine",data=>{
       if (data?.type!=="quick-capture-routine" || data.version!==1 || !P.text(data.name,80) ||
           !Array.isArray(data.steps) || !data.steps.length || data.steps.length>40 ||
           !data.steps.every(s=>P.text(s,140) && !/[\r\n]/.test(s))) throw Error();
-      editRoutine(raw,null,data);
+      editRoutine(snapshot,null,data);
     });
   }
-  function editRoutine(raw,t,data) {
+  function editRoutine(snapshot,t,data) {
     sheet(t?"Edit routine":data?"Review routine":"New routine","One step per line, up to 40 steps of 140 characters. Edits apply to the next run.",routines);
     const name=field(body,"Routine name","text",t?.name||data?.name||"",80);
     const lines=field(body,"Steps","textarea",t?.steps.map(s=>s.text).join("\n")||data?.steps.join("\n")||"",5640);
@@ -251,23 +279,23 @@ function createExtensions(P,ui) {
       const steps=parts.map((text,i)=>({text,id:t?.steps[i]?.text===text?t.steps[i].id:newId()}));
       if (!P.text(name.value,80)||!validSteps(steps)) return message("Name the routine and check each step.");
       const value={...t,name:name.value.trim(),code:t?.code||token(),steps};
-      if (store("routines",raw,t?list(raw).map(x=>x===t?value:x):[value,...list(raw)])) routines();
+      if (storeRoutine(snapshot,t?snapshot.items.map(x=>x===t?value:x):[value,...snapshot.items])) routines();
     });
     if (t) {
       const remove=check(body,"Also erase any current run",false);
       button(body,"Delete routine",()=>{
         if (!remove.checked) return message("Confirm removal of this routine and its progress.",remove);
-        if (store("routines",raw,raw.filter(x=>x!==t))) routines();
+        if (storeRoutine(snapshot,snapshot.items.filter(x=>x!==t))) routines();
       },"qc-link");
     }
   }
-  function routine(raw,t) {
+  function routine(snapshot,t) {
     const run=runOf(t);
     sheet(t.name,run?"A running checklist uses the steps it started with.":"Ready when you are.",routines);
     const change=next=>{
       const update={...t,run:next};
-      const updated=raw.map(x=>x===t?update:x);
-      if (store("routines",raw,updated)) next?routine(updated,update):routines();
+      const updated=snapshot.items.map(x=>x===t?update:x);
+      if (storeRoutine(snapshot,updated)) next?routine({raw:JSON.stringify(updated),items:updated},update):routines();
     };
     if (!run) {
       for (const [i,s] of t.steps.entries()) hint(body,(i+1)+". "+s.text);
@@ -283,13 +311,13 @@ function createExtensions(P,ui) {
       } else main(controls,"Finish routine",()=>change(null));
       if (i) button(controls,"Back one step",()=>change({...run,events:run.events.slice(0,-1)}));
       if (step) button(body,"End run early",()=>{
-        sheet("End this run?","This clears progress and keeps the template.",()=>routine(raw,t));
+        sheet("End this run?","This clears progress and keeps the template.",()=>routine(snapshot,t));
         main(actions(body),"Clear this run",()=>change(null));
       },"qc-link");
     }
     const row=actions(body);
-    button(row,"Scan a place",()=>placeCode(raw,t));
-    button(row,"Edit routine",()=>editRoutine(raw,t));
+    button(row,"Scan a place",()=>placeCode(snapshot,t));
+    button(row,"Edit routine",()=>editRoutine(snapshot,t));
     button(row,"Export routine",()=>download(JSON.stringify({type:"quick-capture-routine",version:1,name:t.name,steps:t.steps.map(s=>s.text)},null,2),"application/json","quick-capture-routine.json"));
   }
 
@@ -535,8 +563,8 @@ function createExtensions(P,ui) {
     menu(body,"Next time we talk","Group topics by the name you choose",people);
     menu(body,"Where I left it","Record or find an object",locations);
   }
-  function placeCode(raw,t) {
-    sheet("Scan a place",t.name+" · Save the image to print a label. Scanning opens this routine only when this browser knows it.",()=>routine(raw,t));
+  function placeCode(snapshot,t) {
+    sheet("Scan a place",t.name+" · Save the image to print a label. Scanning opens this routine only when this browser knows it.",()=>routine(snapshot,t));
     const base=new URL("./",window.location.href);
     base.hash="routine-"+t.code;
     const svg=typeof routineSVG==="function" && routineSVG(base.href);
@@ -552,8 +580,10 @@ function createExtensions(P,ui) {
   function scan() {
     const hash=window.location?.hash||"";
     if (!hash.startsWith("#routine-") || get("qc-dialog").open) return;
-    const raw=read("routines"), t=templates(raw).find(x=>hash==="#routine-"+x.code);
-    if (t) routine(raw,t);
+    const snapshot=routineSnapshot();
+    if(snapshot.error){routines();return;}
+    const t=templates(snapshot.items).find(x=>hash==="#routine-"+x.code);
+    if (t) routine(snapshot,t);
     else {routines();message("This browser doesn’t recognize that code. Choose a local routine.");}
   }
   function setup() {
@@ -642,8 +672,13 @@ function createExtensions(P,ui) {
     if (o) callout(body,"Last recorded · "+fmt(new Date(o.at))+"\n"+o.place);
     const name=field(body,"Object","text",o?.name||"",80), place=field(body,"Last location","text",o?.place||"");
     const alias=field(body,"Other names (optional)","text",P.text(o?.alias,120),120);
-    const source=read("routines"), options=templates(source), selected=options.find(t=>t.code===o?.routine);
-    const related=select(body,"Linked routine",[["","None"],...options.map(t=>[t.code,t.name])],selected?.code||"");
+    const source=routineSnapshot(), options=templates(source.items), selected=options.find(t=>t.code===o?.routine);
+    const unresolved=!selected&&typeof o?.routine==="string"?o.routine:"";
+    const choices=[["",source.error?"Routines unavailable":"None"],...options.map(t=>[t.code,t.name])];
+    if(unresolved)choices.push([unresolved,"Current routine unavailable"]);
+    const related=select(body,"Linked routine",choices,selected?.code||unresolved);
+    if(source.error){related.disabled=true;hint(body,"Your current routine link will stay unchanged.");}
+    else if(unresolved)hint(body,"The current routine isn’t listed. Keep the link or choose a different option.");
     if (selected) button(body,"Open "+selected.name,()=>routine(source,selected),"qc-link");
     function saveObjects(next) {
       if (store("objects",raw,next)) {render();locations();}
@@ -651,7 +686,7 @@ function createExtensions(P,ui) {
     const row=actions(body);
     main(row,"Save location",()=>{
       if (!name.value.trim() || !place.value.trim()) return message("Enter both object and location.");
-      const value={name:name.value.trim(),place:place.value.trim(),alias:alias.value.trim(),at:Date.now(),routine:related.value};
+      const value={name:name.value.trim(),place:place.value.trim(),alias:alias.value.trim(),at:Date.now(),routine:source.error?o?.routine||"":related.value};
       if (o) value.previous={...o,previous:undefined};
       saveObjects(o?raw.map(x=>x===o?value:x):[value,...list(raw)]);
     });
