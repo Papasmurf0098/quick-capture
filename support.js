@@ -597,7 +597,7 @@ function createSupport(P) {
       if(page!==currentPage||!fresh(true)||!P.open(e)||!entries.includes(e))return;
       const text=step();if(!text)return;
       const day=dayKey(),already=view==="today"&&focusedTask?.id===e.id&&focusedTask.day===day;
-      const next=already?{...focusedTask}:{id:e.id,day,trialView:views[view]?view:"today",trialShortLimit:view==="short"?shortLimit:null,returnTo:launcher||origin?.id};
+      const next=already?{...focusedTask}:{id:e.id,day,trialView:views[view]?view:"today",trialShortLimit:view==="short"?shortLimit:null,trialInbox:view==="inbox"?{limit:inboxLimit,waiting:inboxWaitingLimit,target:inboxWindowTarget}:null,returnTo:launcher||origin?.id};
       close(false);view="today";focusedTask={...next,trial:e.created,trialStep:text};
       render();get("focus-task-heading")?.focus();
     });

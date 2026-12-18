@@ -149,3 +149,7 @@ In synthetic tests, a temporary primary-read failure previously required leaving
 ### v217 linked-goal lookup cost
 
 Synthetic Desktop Node DOM harness: 1,200 goals, 1,200 linked tasks, 16,000 unrelated tasks. Query matches 2,400 records and initially mounts 30. Five warm samples for the search action: v216 median 317 ms (291–394 ms); v217 median 50 ms (48–53 ms). Reproduce with `node --expose-gc scripts/measure-goal-search.cjs [checkout]`. Start-up parsing, browser painting, VoiceOver and actual iPhone latency are not measured.
+
+### v218 Inbox rendering
+
+Synthetic DOM tests: 600 active notes initially mount 30 cards instead of 600; one explicit action opens the next 30 and focuses the first new note. A direct jump to an older note initially mounts only one additional card. Review later has a separate 30-card window. Full counts and file eligibility are preserved; numbers are card counts, not measured iPhone latency.
