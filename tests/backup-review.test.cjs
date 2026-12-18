@@ -197,3 +197,50 @@ test("recovering dates does not roll a bad planned day forward or fabricate revi
  assert.equal(waiting.plannedFor,"");assert.equal(waiting.reviewOn,"2026-12-12");
  assert.match(app.importResult(),/2 invalid planned days/i);
 });
+
+test("a pending backup read can be canceled without parsing or changing entries",async()=>{
+ const app=load([row("existing")]);
+ const input=app.receiptControl("file");
+ let finish, parsed=0;
+ const read=input.onchange({target:{files:[{text:()=>new Promise(r=>{finish=r})}]}});
+ const cancel=app.receiptControl("cancel-backup-read");
+ assert.match(app.importResult(),/reading backup/i);
+ assert.equal(cancel.hidden,false);
+ assert.equal(cancel.focused,true);
+ cancel.onclick();
+ finish({toString(){parsed++;return '[{"id":"late","text":"Late"}]'}});
+ await read;
+ assert.equal(parsed,0);
+ assert.equal(app.previewOpen(),false);
+ assert.equal(cancel.hidden,true);
+ assert.match(app.importResult(),/canceled.*no entries changed/i);
+ assert.equal(app.receiptControl("import").focused,true);
+ assert.deepEqual(app.stored(),[row("existing")]);
+});
+
+test("only the latest file is parsed after a slow backup read is replaced",async()=>{
+ const app=load([]);
+ const input=app.receiptControl("file");
+ let finish,parsed=0;
+ const earlier=input.onchange({target:{files:[{text:()=>new Promise(r=>{finish=r})}]}});
+ await app.previewRows([row("latest")]);
+ finish({toString(){parsed++;return "not JSON"}});
+ await earlier;
+ assert.equal(parsed,0);
+ assert.equal(app.previewOpen(),true);
+ assert.equal(app.receiptControl("cancel-backup-read").hidden,true);
+ assert.equal(app.writes.length,0);
+ app.confirmImport();
+ assert.equal(app.stored()[0].id,"latest");
+});
+
+test("backup read failure leaves Import ready to retry",async()=>{
+ const app=load([]);
+ await app.receiptControl("file").onchange({target:{files:[{text:async()=>{throw Error("I/O")}}]}});
+ assert.equal(app.receiptControl("cancel-backup-read").hidden,true);
+ assert.equal(app.receiptControl("import").focused,true);
+ assert.match(app.importResult(),/couldn’t read/i);
+ await app.previewRows([row("retry")]);
+ assert.equal(app.previewOpen(),true);
+ assert.equal(app.writes.length,0);
+});
