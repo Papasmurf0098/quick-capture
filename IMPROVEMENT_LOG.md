@@ -331,3 +331,7 @@ Saving a split batch already produced a status but no direct way back to the not
 ### December 18 — source ideas survive weekly repeats (v246)
 
 A weekly task from an idea lost its source when completed, unlike a monthly task. The next occurrence was missing under the idea and the duplicate-action check could not find it. Both frequencies now carry forward the same nonempty source ID, keeping the route in both directions. Nothing is inferred for older occurrences already missing a source. This does not change due-day math, the three manual priorities, or what completion and Undo write.
+
+### December 18 — inline date reflow (v247)
+
+At 320 CSS px and 200% root text in desktop Chrome, opening a long-term goal created 20 px of sideways page overflow: the date control had a 295 px intrinsic width in a narrower card. Constrain the same inline date control on Goal, Inbox, and Important date cards to its container without reducing text or changing any save behavior. Add an isolated three-row browser fixture. Today, Tomorrow, Weekly review, add-date form, Plan my day, Display & privacy, split review, Short-term deadline editor and Search custom range did not show horizontal page overflow in the baseline checks; no redesign warranted there.

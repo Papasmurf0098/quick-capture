@@ -15,3 +15,9 @@ test('fields with an input-size floor still increase with root text',()=>{
  }
  assert.doesNotMatch(style,/font-size:\s*16px\b/);
 });
+
+test('inline goal, Inbox and important-date fields can shrink without reducing text size',()=>{
+ const rule=style.match(/\.entry\s*>\s*\.actions\s*>\s*input\[type=date\]\s*\{([^}]+)\}/)?.[1];
+ assert.ok(rule,'direct list date inputs need an explicit sizing rule');
+ for(const declaration of [/\bmin-width:\s*0\b/,/\bmax-width:\s*100%/,/\bmin-height:\s*44px/,/font-size:max\(1rem,16px\)/]) assert.match(rule,declaration);
+});
