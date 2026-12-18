@@ -741,3 +741,88 @@ test("saving an estimate after the stop time does not resurrect a fitting combin
   assert.match(contents(ui.body),/0 usable min/);
   assert.match(contents(ui.body),/No complete combination fits/);
 });
+
+test("unavailable routines cannot be replaced as if empty and Retry restores exact progress",()=>{
+ const saved=store([]), setup=run([],{sharedStore:saved});newRoutine(setup);setup.press("Start routine");setup.press("Step done");
+ const original=saved.get(pref+"routines");let blocked=true;
+ const ui=run([],{sharedStore:saved,failRead:k=>blocked&&k===pref+"routines"});
+ ui.plan("Routines");
+ assert.match(contents(ui.body),/Couldn’t load routines/i);
+ assert.doesNotMatch(contents(ui.body),/New routine|Import a routine/);
+ assert.equal(saved.get(pref+"routines"),original);
+ blocked=false;ui.press("Retry loading routines");ui.press("Door");
+ assert.match(contents(ui.body),/1 of 2 reviewed.*Wallet/);
+ assert.equal(saved.get(pref+"routines"),original);
+});
+
+test("a routine read error at Save keeps the typed edit for a retry",()=>{
+ const saved=store([]);let blocked=false;
+ const ui=run([],{sharedStore:saved,failRead:k=>blocked&&k===pref+"routines"});
+ newRoutine(ui);const original=saved.get(pref+"routines");ui.press("Edit routine");
+ ui.set("Steps","Coat\nKeyring");blocked=true;ui.press("Save routine");
+ assert.match(ui.note(),/couldn’t reload.*routines/i);
+ assert.equal(fields(ui.body,"Steps")[0].value,"Coat\nKeyring");
+ assert.equal(saved.get(pref+"routines"),original);
+ blocked=false;ui.press("Save routine");
+ assert.match(saved.get(pref+"routines"),/Coat/);
+});
+
+test("malformed routine storage can be copied byte-for-byte but not silently replaced",async()=>{
+ for (const raw of ['{"unfinished":  [','null','{"templates":[] }']){
+  const saved=store([]);saved.set(pref+"routines",raw);
+  const ui=run([],{sharedStore:saved});ui.plan("Routines");
+  assert.match(contents(ui.body),/couldn’t read the saved routines/i);
+  assert.doesNotMatch(contents(ui.body),/New routine|Import a routine/);
+  ui.press("Download routine recovery copy");
+  assert.equal(await ui.app.downloads[0].text(),raw);
+  assert.equal(saved.get(pref+"routines"),raw);
+  assert.deepEqual(ui.app.writes,[]);
+ }
+});
+
+test("an unavailable routine list cannot silently unlink an object while its location is edited",()=>{
+ const saved=store([]), setup=run([],{sharedStore:saved});newRoutine(setup);
+ const [routine]=JSON.parse(saved.get(pref+"routines"));
+ saved.set(pref+"objects",JSON.stringify([{name:"Sample key",place:"Desk",at:5,routine:routine.code}]));
+ const ui=run([],{sharedStore:saved,failRead:k=>k===pref+"routines"});
+ utilities(ui,"Where I left it");ui.press("Sample key");
+ assert.equal(fields(ui.body,"Linked routine")[0].disabled,true);
+ ui.set("Last location","Sample drawer");ui.press("Save location");
+ const [changed]=JSON.parse(saved.get(pref+"objects"));
+ assert.equal(changed.place,"Sample drawer");assert.equal(changed.routine,routine.code);
+});
+
+test("opening a routine address during a read failure does not claim the routine is unknown",()=>{
+ const saved=store([]), setup=run([],{sharedStore:saved});newRoutine(setup);
+ const [routine]=JSON.parse(saved.get(pref+"routines"));let blocked=true;
+ const ui=run([],{sharedStore:saved,hash:"#routine-"+routine.code,failRead:k=>blocked&&k===pref+"routines"});
+ assert.match(contents(ui.body),/couldn’t load routines/i);
+ assert.doesNotMatch(ui.note(),/recognize/);
+ blocked=false;ui.press("Retry loading routines");ui.press("Door");
+ assert.match(contents(ui.body),/Keys/);
+});
+
+test("updating a valid routine preserves unrelated unrecognized rows in a readable list",()=>{
+ const saved=store([]),setup=run([],{sharedStore:saved});newRoutine(setup);
+ const [original]=JSON.parse(saved.get(pref+"routines"));
+ const unknown={name:"From a different format",steps:null};
+ saved.set(pref+"routines",JSON.stringify([null,original,unknown],null,2));
+ const ui=run([],{sharedStore:saved});ui.plan("Routines");ui.press("Door");
+ ui.press("Start routine");ui.press("Step done");
+ const [first,edited,last]=JSON.parse(saved.get(pref+"routines"));
+ assert.equal(first,null);assert.deepEqual(last,unknown);assert.deepEqual(edited.run.events,["done"]);
+});
+
+test("editing an object's location retains an unlisted routine unless the user explicitly unlinks it",()=>{
+ const saved=store([]), code="0123456789abcdef";
+ saved.set(pref+"routines",JSON.stringify([null,{code,name:"Damaged routine",steps:null}]));
+ saved.set(pref+"objects",JSON.stringify([{name:"Spare key",place:"Desk",at:5,routine:code}]));
+ const ui=run([],{sharedStore:saved});
+ utilities(ui,"Where I left it");ui.press("Spare key");
+ const linked=fields(ui.body,"Linked routine")[0];
+ assert.equal(linked.value,code);assert.match(contents(linked),/Current routine unavailable/);
+ ui.set("Last location","Sample drawer");ui.press("Save location");
+ assert.equal(JSON.parse(saved.get(pref+"objects"))[0].routine,code);
+ ui.press("Spare key");ui.set("Linked routine","");ui.press("Save location");
+ assert.equal(JSON.parse(saved.get(pref+"objects"))[0].routine,"");
+});
