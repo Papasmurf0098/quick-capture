@@ -1306,3 +1306,81 @@ test("a parked recovery does not attach to a replacement that reused the source 
  assert.equal(reopened.app.stored()[0].parkedFrom,"focus");
  assert.equal(JSON.parse(saved.get(pref+"park")).text,"Shared");
 });
+
+test("Fresh start pairs today's appointment with one overdue task if no task is due today",()=>{
+ const rows=[
+  row("appointment",{bucket:"short",kind:"date",text:"Sample appointment",due:today}),
+  row("overdue",{bucket:"short",text:"Return the sample kit",due:"2026-12-04",firstStep:"Find its case"}),
+  row("second",{bucket:"short",text:"Review last week's notes",due:yesterday}),
+  row("future",{bucket:"short",text:"Pack the next kit",due:"2026-12-10"})
+ ];
+ const ui=run(rows); ui.plan("Fresh start");
+ const text=contents(ui.body);
+ assert.match(text,/Due or overdue · 3.*Sample appointment.*Today · Important date.*Show one overdue task/);
+ assert.doesNotMatch(text,/Return the sample kit|Review last week's notes|Pack the next kit/);
+ const preview=tree(ui.body).find(n=>n.tag==="details"&&n.childNodes[0].textContent==="Show one overdue task");
+ assert.ok(preview);
+ preview.open=true;preview.ontoggle();
+ assert.match(contents(preview),/Return the sample kit.*Overdue ·.*Find its case/);
+ assert.doesNotMatch(contents(preview),/Review last week's notes|Pack the next kit/);
+ ui.press("Return the sample kit");
+ assert.equal(ui.app.heading(),"Short-term");
+ assert.ok(ui.app.entryNode("entry-overdue").focused);
+ assert.deepEqual(ui.app.stored(),rows);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Fresh start links to the existing visible Today goals without choosing any task",()=>{
+ const rows=[row("goal",{bucket:"long",text:"Learn a song",nextStep:"Choose a song"}),
+   row("hidden",{bucket:"long",text:"Hidden example",hideGoalPreview:true}),
+   row("finished",{bucket:"long",done:true,text:"Completed example"})];
+ const ui=run(rows);
+ ui.plan("Fresh start");
+ assert.doesNotMatch(contents(ui.body),/Hidden example|Completed example|Learn a song/);
+ ui.press("See long-term goals");
+ assert.equal(ui.get("dialog").open,false);
+ assert.equal(ui.app.heading(),"Today");
+ assert.equal(ui.app.entryNode("today-goals-heading").focused,true);
+ assert.match(contents(ui.app.todaySections()[2]),/Learn a song.*Choose a song/);
+ assert.doesNotMatch(contents(ui.app.todaySections()[2]),/Hidden example|Completed example/);
+ assert.deepEqual(ui.app.writes,[]);
+ const hidden=run(rows.slice(1));hidden.plan("Fresh start");
+ assert.doesNotMatch(contents(hidden.body),/See long-term goals/);
+});
+
+test("a stale Fresh start goal link asks for the latest entries rather than disclosing a now-hidden preview",()=>{
+ const goal=row("goal",{bucket:"long",text:"Sample visible goal",nextStep:"Set aside paper"});
+ const saved=store([goal]), ui=run([],{sharedStore:saved});
+ ui.plan("Fresh start");
+ saved.set(key,JSON.stringify([{...goal,hideGoalPreview:true}]));
+ ui.press("See long-term goals");
+ assert.match(ui.note(),/Load latest entries/i);
+ assert.equal(ui.get("dialog").open,true);
+ assert.deepEqual(ui.app.writes,[]);
+ ui.click("close");ui.app.refresh();ui.plan("Fresh start");
+ assert.doesNotMatch(contents(ui.body),/See long-term goals/);
+});
+
+test("opening the optional overdue preview in a stale tab never shows the old task wording",()=>{
+ const due=row("dated",{bucket:"short",text:"Old obligation label",due:yesterday});
+ const saved=store([due,row("event",{bucket:"short",kind:"date",due:today})]);
+ const ui=run([],{sharedStore:saved});
+ ui.plan("Fresh start");
+ const preview=tree(ui.body).find(n=>n.tag==="details"&&n.childNodes[0].textContent==="Show one overdue task");
+ saved.set(key,JSON.stringify([{...due,text:"Changed elsewhere"},row("event",{bucket:"short",kind:"date",due:today})]));
+ preview.open=true;preview.ontoggle();
+ assert.match(ui.note(),/Load latest entries/i);
+ assert.doesNotMatch(contents(preview),/Old obligation label/);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Fresh start keeps an overdue Today pick directly available without repeating it in the new disclosure",()=>{
+ const ui=run([task({text:"Picked overdue task",due:yesterday,firstStep:"Open the folder"}),
+  row("event",{bucket:"short",kind:"date",due:today})]);
+ ui.plan("Fresh start");
+ const text=contents(ui.body);
+ assert.match(text,/Pick up here.*Picked overdue task.*Overdue ·.*Open the folder/);
+ assert.equal(text.match(/Picked overdue task/g)?.length,1);
+ assert.doesNotMatch(text,/Show one overdue task/);
+ assert.deepEqual(ui.app.writes,[]);
+});
