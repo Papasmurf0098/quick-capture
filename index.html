@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="238"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="239"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -114,7 +114,7 @@ input::placeholder,textarea::placeholder{color:var(--sub);opacity:1}
 #import-example-list{margin:0 0 8px;padding-inline-start:1.25em}
 #import-example-list li{padding-block:4px;overflow-wrap:anywhere;white-space:normal}
 #import-example-list small{display:block;color:var(--sub)}
-#import-preview button,footer .row button{min-height:44px}
+#import-preview button,#cancel-backup-read,footer .row button{min-height:44px}
 #import-note{color:var(--ink);font-weight:600}
 #later-dates{border-top:1px solid var(--line)}
 [id^="idea-action-"] button,.idea-action-control,.idea-action-links summary{min-height:44px;max-width:100%;overflow-wrap:anywhere}
@@ -291,7 +291,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=238">
+<link rel="stylesheet" href="./support.css?v=239">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -312,7 +312,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
  <details id="import-examples"><summary>Preview new items</summary><p id="import-examples-count" class="quiet"></p><ul id="import-example-list"></ul></details>
  <p id="import-note" role="status"></p>
  <div class="actions"><button id="confirm-import" class="primary" type="button">Import items</button><button id="cancel-import" type="button">Cancel</button></div>
-</section><p id="import-result" role="status"></p><div id="import-result-differences"></div></footer>
+</section><div class="actions"><button type="button" id="cancel-backup-read" hidden>Cancel reading backup</button></div><p id="import-result" role="status"></p><div id="import-result-differences"></div></footer>
 </main>
 <dialog id="qc-dialog" aria-labelledby="qc-title">
   <div class="qc-bar">
@@ -323,10 +323,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=238"></script>
-<script src="./routine-qr.js?v=238"></script>
-<script src="./extensions.js?v=238"></script>
-<script src="./support.js?v=238"></script>
+<script src="./planning.js?v=239"></script>
+<script src="./routine-qr.js?v=239"></script>
+<script src="./extensions.js?v=239"></script>
+<script src="./support.js?v=239"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -4860,7 +4860,7 @@ function showImportDifferences(host,plan){
  host.append(comparison);
 }
 function closeImport(message="",focus=false){
- pendingImport=null;importPreview.hidden=true;importNote.textContent="";importResult.textContent=message;
+ get("cancel-backup-read").hidden=true;pendingImport=null;importPreview.hidden=true;importNote.textContent="";importResult.textContent=message;
  resetImportExamples();importDifferences.replaceChildren();importResultDifferences.replaceChildren();get("import-routes").textContent="";get("import-skipped").textContent="";
  get("qc-restore").textContent="";
  if(focus)get("import").focus();
@@ -4886,16 +4886,25 @@ function showImport(data,plan,note=""){
  importPreview.hidden=false;importNote.textContent=note;get("import-heading").focus();
 }
 get("import").onclick=()=>{if(!readBlocked)get("file").click()};
-get("cancel-import").onclick=()=>{importRead++;closeImport("Import canceled. No entries changed.",true)};
+const cancelBackupRead=get("cancel-backup-read");
+const cancelBackup=()=>{importRead++;closeImport("Import canceled. No entries changed.",true)};
+get("cancel-import").onclick=cancelBackup;
+cancelBackupRead.onclick=()=>{if(!cancelBackupRead.hidden)cancelBackup()};
+cancelBackupRead.onkeydown=e=>{if(e.key==="Escape"&&!composingKey(e)){e.preventDefault();cancelBackupRead.onclick()}};
 importPreview.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();get("cancel-import").onclick()}};
 get("file").onchange=async(event)=>{
  const file=event.target.files[0];event.target.value="";
  if(!file)return;
  const read=++importRead;
- closeImport();
+ closeImport("Reading backup…");
+ cancelBackupRead.hidden=false;
+ cancelBackupRead.focus();
  try{
-  const data=JSON.parse(await file.text());
+  const contents=await file.text();
   if(read!==importRead)return;
+  cancelBackupRead.hidden=true;
+  importResult.textContent="";
+  const data=JSON.parse(contents);
   if(!Array.isArray(data))throw Error();
   const invalid=data.findIndex(e=>!valid(e));
   if(invalid!==-1){closeImport("Couldn’t read that Quick Capture backup. Item "+(invalid+1)+" isn’t a valid entry. Nothing imported.",true);return}

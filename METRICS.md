@@ -216,3 +216,6 @@ Synthetic New York fall-back appointment: calculated departure was the second 01
 
 ### v238 morning review routes
 - Before: Fresh start had no direct route to either due follow-ups or returned Inbox notes; leave the sheet and locate each existing Today control. After: open one short disclosure; each queue is one activation from it. Zero new visible controls when neither queue is ready; zero automatic entry or plan writes. These are observed interaction and implementation counts, not user completion times.
+
+### v239 backup read
+- Pending cancel affordances: 0 → 1. In the deferred synthetic fixture, a superseded file previously reached the parse call; after the change it never reaches parse and cannot replace the current preview. This is a code-path observation, not an iPhone speed or memory measurement.

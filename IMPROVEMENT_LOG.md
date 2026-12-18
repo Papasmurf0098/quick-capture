@@ -298,3 +298,8 @@ Departure and closing-time presets preserve the calculated instant until the day
 - Morning obligations already covered explicit deadlines, dates, and a resumption cue. Follow-up checks and returned Inbox notes were in different Today surfaces. One collapsed, conditional Ready to check disclosure brings the two routes together without a new queue or repeated task cards.
 - Follow-ups reuse Check now with the existing editor, date freshness and row return. Back returns to the same shortcut or nearest remaining section. Returned notes open the existing Today Inbox review with the first returned note focused. Counts refer to actions, not unique tasks across both routes. Neither click writes, changes manually selected priorities, or triggers reminders.
 - Tests cover mixed, future, empty, cross-tab, midnight, overlap and explicit resolution/return, plus the isolated browser fixture. Native phone verification is separate.
+
+### v239 — Cancel a slow backup read before preview
+- Selecting a backup previously removed the old preview but showed nothing while the file was loading. The pending read now shows a status and a Cancel button, with Escape support and focus returned to Import on cancel or read failure.
+- A replacement or canceled file is ignored before JSON parsing even if its browser read later completes. The app does not forcibly abort the browser read or interrupt parsing already in progress; the current accepted backup format and supported sizes are unchanged.
+- Synthetic regressions cover delayed/canceled reads, out-of-order replacement, and retry. The preview remains read-only until explicit confirmation.
