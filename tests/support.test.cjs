@@ -1484,3 +1484,50 @@ test("a passed departure cannot hide another actionable Fresh start window",()=>
  assert.match(contents(ui.body),/Still on today's calendar.*Planned leave time passed.*Open window.*Closes/);
  assert.deepEqual(ui.app.writes,[]);
 });
+
+test("departure presets export the exact later occurrence when the local hour repeats",async()=>{
+ const e=row("night",{text:"Synthetic appointment",bucket:"short",kind:"date",due:"2027-11-07",
+  departure:{at:"02:30",prep:0,travel:60,buffer:0}});
+ const ui=run([e],{now:[2027,10,7,0,30]});ui.tools("night","date");ui.press("Make a reminder");
+ const expected=new Date(2027,10,7,2,30).getTime()-3600000;
+ const later=new Date(expected), earlier=new Date(2027,10,7,1,30),repeats=+later!==+earlier;
+ if(repeats)assert.match(fields(ui.body,"Text to copy")[0].value,/UTC-05:00/);
+ const suffix=repeats?" (UTC-05:00)":"";
+ ui.press("Leave by · 01:30"+suffix);
+ ui.set("Reminder label","Synthetic departure reminder");
+ ui.press("Download calendar file");
+ const data=await ui.app.downloads[0].text();
+ const iso=d=>d.toISOString().replace(/[-:]/g,"").replace(".000","");
+ assert.match(data,new RegExp("DTSTART:"+iso(later)));
+ if(repeats){
+  ui.set("Time","01:30");assert.match(fields(ui.body,"Text to copy")[0].value,/UTC-04:00/);
+  ui.press("Download calendar file");
+  assert.match(await ui.app.downloads[1].text(),new RegExp("DTSTART:"+iso(earlier)));
+  ui.press("Use second 01:30");
+  ui.press("Download calendar file");
+  assert.match(await ui.app.downloads[2].text(),new RegExp("DTSTART:"+iso(later)));
+ }
+ assert.deepEqual(ui.app.stored(),[e]);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("a later repeated-hour departure remains selectable after the first occurrence",async()=>{
+ const ambiguous=+new Date(2027,10,7,2,30)-3600000!==+new Date(2027,10,7,1,30);
+ const e=row("night",{text:"Test late trip",kind:"date",bucket:"short",due:"2027-11-07",departure:{at:"02:30",prep:0,travel:60,buffer:0}});
+ const ui=run([e],{now:ambiguous?["2027-11-07T05:45:00Z"]:[2027,10,7,1,0]});
+ ui.tools("night","date");ui.press("Make a reminder");
+ assert.equal(ui.get("calendar").disabled,false);
+ ui.press("Download calendar file");
+ const cal=await ui.app.downloads[0].text();
+ if(ambiguous)assert.ok(cal.includes("DTSTART:20271107T063000Z"));
+ else assert.ok(cal.includes("DTSTART:20271107T013000Z"));
+});
+
+test("a departure reminder cannot copy or export a preset after its source changes in another tab",async()=>{
+ const e=row("shift",{bucket:"short",kind:"date",due:today,departure:{at:"16:00",prep:20,travel:25,buffer:10}});
+ const sharedStore=store([e]),clipboard={calls:0,writeText(){this.calls++;return Promise.resolve();}};
+ const ui=run([],{sharedStore,clipboard});ui.tools("shift","date");ui.press("Make a reminder");
+ sharedStore.set(key,JSON.stringify([{...e,departure:{...e.departure,at:"17:00"}}]));
+ await ui.press("Copy reminder");ui.press("Download calendar file");
+ assert.equal(clipboard.calls,0);assert.equal(ui.app.downloads.length,0);
+ assert.match(ui.note(),/changed in another window/);assert.deepEqual(ui.app.writes,[]);
+});

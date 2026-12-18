@@ -284,3 +284,7 @@ An interruption does not always leave time to write a cue. Pause now offers an e
 ## Dec 18: Time windows in Fresh start (v235)
 
 Fresh start now shows saved preparation and closing cues next to already-visible items, or at most one additional open time window. A later appointment can require preparation today; a later formal deadline can have an earlier closing time. Both remain distinct from the due count and the manual plan. Back from the existing timing editor restores the same Fresh start row when still available. A stale, expired, or day-old cue is checked before opening. This is an evidence-informed visibility improvement, not a clinical claim.
+
+## Dec 18: Calendar reminders keep the selected instant (v236)
+
+Departure and closing-time presets preserve the calculated instant until the day or time is edited. During a repeated hour, the preview and corresponding preset buttons identify the offset; either future occurrence is selectable. Download and preview share one clock validation and refuse stale disk entries. Restored the original dark notice color after the version edit touched a matching color value; the existing contrast test caught it before merge. No alert is scheduled by Quick Capture itself.

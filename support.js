@@ -1184,6 +1184,17 @@ function createSupport(P) {
       return false;
     }
   }
+  function reminderOccurrences(day,time) {
+    const first=P.local(day,time);
+    if (!first) return [];
+    const delta=new Date(+first+86400000).getTimezoneOffset()-first.getTimezoneOffset();
+    const second=new Date(+first+delta*60000);
+    return delta>0 && dayKey(second)===day && clockOf(second)===time?[first,second]:[first];
+  }
+  function reminderOffset(at) {
+    const minutes=-at.getTimezoneOffset(),abs=Math.abs(minutes);
+    return "UTC"+(minutes<0?"-":"+")+String(Math.floor(abs/60)).padStart(2,"0")+":"+String(abs%60).padStart(2,"0");
+  }
   function reminder(e,returnAt) {
     sheet("Make a reminder",label(e),taskMenu(e));
     const trip=e.kind==="date" && P.trip(shownDate(e),e.departure);
@@ -1191,17 +1202,23 @@ function createSupport(P) {
     const steps=trip?[["Get ready",trip.prepare],["Leave by",trip.leave],["Arrive",trip.arrive]]:
       window?[["Start by",window.start],["Closes",window.end]]:[];
     const future=steps.filter(([,at])=>at>new Date());
-    const when=returnAt||future[0]?.[1];
+    let preset=returnAt||future[0]?.[1];
     const presets=actions(body);
-    const date=field(body,"Day","date",when?dayKey(when):shownDate(e)||dayKey());
-    const time=field(body,"Time","time",when?clockOf(when):"");
-    for (const [caption,at] of future) button(presets,caption+" · "+clockOf(at),()=>{
-      date.value=dayKey(at);time.value=clockOf(at);refresh();
-    },"qc-link");
+    const date=field(body,"Day","date",preset?dayKey(preset):shownDate(e)||dayKey());
+    const time=field(body,"Time","time",preset?clockOf(preset):"");
+    const selectInstant=at=>{preset=at;date.value=dayKey(at);time.value=clockOf(at);refresh();};
+    for (const [caption,at] of future) {
+      const day=dayKey(at),clock=clockOf(at);
+      const offset=reminderOccurrences(day,clock).length>1?" ("+reminderOffset(at)+")":"";
+      button(presets,caption+" · "+clock+offset,()=>selectInstant(at),"qc-link");
+    }
     if (waiting) button(presets,"Use check-in day",()=>{
-      date.value=waiting.day;time.value="";refresh();time.focus();
+      preset=null;date.value=waiting.day;time.value="";refresh();time.focus();
     },"qc-link");
     presets.hidden=!presets.childNodes.length;
+    let alternateTime;
+    const alternate=button(body,"",()=>{if(alternateTime>new Date()){selectInstant(alternateTime);time.focus();}else refresh();},"qc-link");
+    alternate.hidden=true;
     const name=field(body,"Reminder label","text",label(e),120);
     const secret=check(body,"Use a private label instead",false);
     const preview=field(body,"Text to copy","textarea","");
@@ -1209,7 +1226,7 @@ function createSupport(P) {
     const row=actions(body);
     const approvedLabel=()=>secret.checked?"Check Quick Capture":name.value.trim();
     const copyBtn=main(row,"Copy reminder",async()=>{
-      if (!fresh() || !refresh()) return;
+      if (!fresh(true) || !refresh()) return;
       const value=preview.value, page=currentPage;
       const copied=await copy(value,preview);
       if (page!==currentPage || value!==preview.value) return;
@@ -1219,8 +1236,9 @@ function createSupport(P) {
     // No task ID or link in the file. Repeated clicks on the same preview reuse its UID.
     let exportedValue, exportId;
     const calendar=button(row,"Download calendar file",()=>{
-      if (!fresh() || !refresh()) return;
-      const when=P.local(date.value,time.value);
+      if (!fresh(true)) return;
+      const when=refresh();
+      if (!when) return;
       if (preview.value!==exportedValue) {exportedValue=preview.value;exportId=newId();}
       try {
         const file=P.calendarEvent(approvedLabel(),when,new Date(),exportId);
@@ -1241,15 +1259,23 @@ function createSupport(P) {
     hint(body,"A separate copy may sync through iCloud. Changes here won’t update it. Check for duplicates. Quick Capture cannot verify delivery.");
     function refresh() {
       launch.hidden=true;
-      const d=P.local(date.value,time.value);
-      const nameText=approvedLabel();
-      const ok=d && d>new Date() && nameText;
-      preview.value=ok?nameText+"\n"+date.value+" "+time.value+" (local)":"";
+      const candidates=reminderOccurrences(date.value,time.value);
+      // A dated preset carries an exact instant; wall time alone may repeat.
+      const d=preset && dayKey(preset)===date.value && clockOf(preset)===time.value?preset:candidates[0];
+      const nameText=approvedLabel(),now=new Date();
+      const ok=d && d>now && nameText;
+      const repeated=candidates.length>1;
+      const offset=repeated?", "+reminderOffset(d):"";
+      alternateTime=repeated?candidates.find(at=>+at!==+d&&at>now):null;
+      alternate.hidden=!alternateTime;
+      if (alternateTime) alternate.textContent="Use "+(+alternateTime===+candidates[0]?"first":"second")+" "+time.value;
+      preview.value=ok?nameText+"\n"+date.value+" "+time.value+" (local"+offset+")":"";
       name.disabled=secret.checked;copyBtn.disabled=calendar.disabled=!ok;
       notice.textContent=ok?"":"Choose a future time and a label.";
-      return !!ok;
+      return ok?d:null;
     }
-    date.oninput=time.oninput=name.oninput=secret.onchange=refresh;refresh();
+    date.oninput=time.oninput=()=>{preset=null;refresh()};
+    name.oninput=secret.onchange=refresh;refresh();
   }
   function timer(e) {
     sheet("Focus timer",label(e));
