@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="223"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="224"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -291,7 +291,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=223">
+<link rel="stylesheet" href="./support.css?v=224">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -323,10 +323,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=223"></script>
-<script src="./routine-qr.js?v=223"></script>
-<script src="./extensions.js?v=223"></script>
-<script src="./support.js?v=223"></script>
+<script src="./planning.js?v=224"></script>
+<script src="./routine-qr.js?v=224"></script>
+<script src="./extensions.js?v=224"></script>
+<script src="./support.js?v=224"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -1090,6 +1090,24 @@ function shortTomorrowButton(task,day){
  return button;
 }
 function plannerTitle(e){return e.text.trim().replace(/\s+/g," ").slice(0,100)}
+function fullPlanningNote(e,id=""){
+ if(!e||e.text.trim().replace(/\s+/g," ").length<=100&&!/\r?\n/.test(e.text.trim()))return null;
+ const note=make("details"), text=make("p",e.text);
+ if(id)note.id=id;
+ note.open=false;note.className="tomorrow-full-note";text.className="inbox-note-text";
+ const summary=make("summary","Read full note");
+ if(id)summary.setAttribute("aria-label","Read full note for selected task");
+ note.append(summary,text);
+ return note;
+}
+function updatePlanningNote(host,e,id){
+ if(!e){host.replaceChildren();return}
+ const note=fullPlanningNote(e,id);
+ if(note){host.replaceChildren(note);return}
+ const selected=make("p",e.text);
+ selected.id=id+"-text";selected.className="inbox-note-text";
+ host.replaceChildren(selected);
+}
 function tomorrowContext(tasks){
  function counts(values){
   const tally=new Map();
@@ -1137,11 +1155,7 @@ function tomorrowPanel(day){
    const display=context.get(e.id)??e.text;
    const item=make("li",display),remove=make("button","Remove "+display+" from tomorrow");
    item.id="tomorrow-order-"+e.id;item.tabIndex=-1;
-   if(e.text.trim().replace(/\s+/g," ").length>100||/\r?\n/.test(e.text.trim())){
-    const note=make("details"),text=make("p",e.text);
-    note.open=false;note.className="tomorrow-full-note";text.className="inbox-note-text";
-    note.append(make("summary","Read full note"),text);item.append(note);
-   }
+   const note=fullPlanningNote(e);if(note)item.append(note);
    appendStartCue(item,e);
    support?.tomorrow(item,e);
    const controls=make("div");controls.className="tomorrow-order-actions";
@@ -1175,9 +1189,12 @@ function tomorrowPanel(day){
   for(const e of candidates){const opt=make("option",(preferred.has(e)?"On Today · ":"")+(context.get(e.id)??plannerTitle(e)));opt.value=e.id;picker.append(opt)}
   const add=make("button","Add to tomorrow");add.type="submit";add.disabled=true;
   const move=make("button","Move from Today to tomorrow");move.type="button";move.id="tomorrow-move";move.className="tomorrow-move";move.hidden=true;
+  const preview=make("div");
   picker.onchange=()=>{
-   add.disabled=!picker.value;
-   move.hidden=!isPriorityOn(candidates.find(e=>e.id===picker.value),dayKey());
+   const choice=candidates.find(e=>e.id===picker.value);
+   add.disabled=!choice;
+   move.hidden=!isPriorityOn(choice,dayKey());
+   updatePlanningNote(preview,choice,"tomorrow-candidate-note");
   };
   function apply(moveOnly){
    const id=picker.value;if(!id)return;
@@ -1202,7 +1219,7 @@ function tomorrowPanel(day){
   form.onsubmit=event=>{event.preventDefault();apply(false)};
   move.onclick=()=>apply(true);
   const buttons=make("div");buttons.className="actions";buttons.append(add,move);
-  field.append(label,picker);form.append(field,buttons);body.append(form);
+  field.append(label,picker,preview);form.append(field,buttons);body.append(form);
  }else if(!picks.length){const empty=make("p","No saved tasks to pick yet.");empty.className="quiet";body.append(empty)}
  panel.append(summary,body);return panel;
 }
@@ -1225,7 +1242,12 @@ function undatedPicker(day){
   option.value=e.id;picker.append(option);
  }
  const add=make("button","Add to Today");add.type="submit";add.disabled=true;
- picker.onchange=()=>{add.disabled=!picker.value};
+ const preview=make("div");
+ picker.onchange=()=>{
+  const choice=candidates.find(item=>item.id===picker.value);
+  add.disabled=!choice;
+  updatePlanningNote(preview,choice,"today-undated-candidate-note");
+ };
  form.onsubmit=event=>{
   event.preventDefault();
   if(day!==dayKey()){render();(get(summary.id)??get("heading")).focus();return}
@@ -1234,7 +1256,7 @@ function undatedPicker(day){
   undatedPickOpen=true;plan(item.id,day);
   (get(picker.id)??get("priority-"+item.id)??get("heading")).focus();
  };
- field.append(label,picker);form.append(field,add);panel.append(summary,form);return panel;
+ field.append(label,picker,preview);form.append(field,add);panel.append(summary,form);return panel;
 }
 let reviewLaterOpen=false,viewedInboxDay=dayKey();
 function reviewEligible(e,today){
