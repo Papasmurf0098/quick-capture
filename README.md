@@ -12,6 +12,8 @@ An iPhone-first inbox for to-dos and ideas. Type or use the keyboard microphone,
 
 In **Review separate items**, deadlines are optional and start unchecked. When dates are shown, keyboard focus starts before them. If dates change overnight, review changed choices before saving. A separate draft can survive reloading the same tab, but save or copy it before closing that tab. After exporting a backup or recovery file, check Downloads (Files on iPhone) before clearing anything. If Export asks you to load the latest entries, do that and export again. If only readable entries could be exported, download the separate recovery file as well. If a backup preview flags impossible deadlines or planned days, you can cancel or import the readable notes without those dates. The original file stays unchanged.
 
+After saving separate items, **Open first saved item** takes you to the first note so you can review the batch in Inbox. It does not choose a priority or change a deadline.
+
 ## Batch-file longer captures
 
 In **Inbox → File several**, use **Read full note** to see the rest of a long saved thought without leaving the list. Expanding keeps your current choices. Both filing modes keep notes with active task details in task lists, including paused work, waiting notes, progress and workspaces. If you load an edit from another tab, **Resume filing** preserves unchanged choices and asks you to review any notes that changed. After filing, **Undo filing** puts the notes back exactly as they were, until the next saved change.

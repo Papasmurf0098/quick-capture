@@ -2782,7 +2782,7 @@ test('capture shortcut opens Ideas correctly and clears when starting another ca
  app.jumpToCapture();
  assert.equal(app.captureReceiptVisible(),false);
 });
-test('failed captures and split captures do not offer a single-item shortcut',()=>{
+test('failed captures have no receipt; split captures never offer ordinary single-item actions',()=>{
  const blocked=load([],{failPrimary:true});
  blocked.capture('Call the mechanic');
  assert.equal(blocked.captureReceiptVisible(),false);
@@ -2792,7 +2792,10 @@ test('failed captures and split captures do not offer a single-item shortcut',()
  app.typeDraft('Get brackets\nMeasure shelf');
  app.batchOpen(); app.batchSave();
  assert.equal(app.stored().length,2);
- assert.equal(app.captureReceiptVisible(),false);
+ assert.equal(app.captureReceiptVisible(),true);
+ assert.equal(app.receiptControl("open-capture-receipt").textContent,"Open first saved item");
+ assert.equal(app.receiptControl("plan-capture-receipt").hidden,true);
+ assert.equal(app.receiptControl("qc-review-saved"),null);
 });
 
 test('an unpicked deadline previews long notes without changing the date or plan',()=>{

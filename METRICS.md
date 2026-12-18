@@ -235,3 +235,5 @@ Synthetic New York fall-back appointment: calculated departure was the second 01
 
 ### v244 Undo navigation
 - Undo now lands on the restored visible item in the verified Inbox and unpicked-deadline workflows instead of making the user find it again. A synthetic 61-note Inbox restored the last note with 31 mounted cards. The stale-write case did not change stored data and retained Undo focus.
+
+- v245 split capture: from the successful save on Today, one explicit tap now navigates and focuses the first captured note. Previously Inbox navigation did not focus that note. One stored entry write per batch; zero additional writes for the receipt route. No measured iPhone latency or assistive-technology outcomes. Four added regression tests; 904 total per zone.

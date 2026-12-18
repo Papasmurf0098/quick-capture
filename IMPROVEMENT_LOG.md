@@ -323,3 +323,7 @@ Departure and closing-time presets preserve the calculated instant until the day
 ### v244 — Undo completion returns to the restored item
 - Inbox and unpicked Today deadlines previously sent focus to the page heading after Undo. Undo now focuses a restored card in the current view, including an older result pinned into the Inbox window rather than expanding the intervening list. If the existing save guard rejects the restore, focus stays on Undo.
 - No changes to completion history, repeating metadata, deadlines or priority rules. Synthetic regression cases cover ordinary/older Inbox, an unpicked Today deadline and cross-tab save refusal.
+
+### December 18 — split capture handoff (v245)
+
+Saving a split batch already produced a status but no direct way back to the notes from Today. Reused the existing receipt and navigation: Open first saved item focuses the first captured note, without leaving the capture flow automatically or offering priority actions for a batch. The local snapshot guard still asks for a refresh and opens the updated original only on a second tap. If the first note is gone, the receipt clears rather than opening a different item. Failed saves retain the draft. This is an observed workflow gap, not an estimate of clinical benefit.
