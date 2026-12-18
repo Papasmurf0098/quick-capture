@@ -126,3 +126,5 @@ Independent review found that correctly typed, stale JavaScript could slip past 
 - v210, synthetic December 2027 fixture (one annual important date): the grid represents 31 days, including 30 with no dates; Dates only displays one row. To see the one item’s short name from an already-open dates-only month takes zero day openings, compared with one in the grid. Not a completion-time or accessibility compliance measurement.
 
 - v211: for one synthetic typed first move, visible cues from the temporary draft after tapping Try without saving went from 0 to 1. The flow uses zero entry writes and zero priority changes. This measures UI state, not how quickly a person starts work.
+
+- v212, simulated: after a reload of the same tab, unchanged checked deadlines restored from 0 of 1 to 1 of 1. The draft required zero entry writes until Save. With two selected suggestions and midnight changing one, one is restored and one requires a new choice.

@@ -117,3 +117,74 @@ test("same-day resume leaves date controls in place",()=>{
  now[4]=59;app.resume("visibilitychange");
  assert.equal(app.batchDeadline(0),initial);
 });
+
+const resumeLabel=app=>app.receiptControl("review-capture-lines").textContent;
+const selectDate=(app,i)=>{const input=app.batchDeadline(i);input.checked=true;input.onchange();};
+test("reloading the same tab can resume chosen split dates without saving anything",()=>{
+ const sharedStore=new Map([["quick-capture-v1","[]"]]),tabStore=new Map(),draft=mixed;
+ const first=load([],{sharedStore,tabStore});start(first,draft);selectDate(first,1);
+ const reopened=load([],{sharedStore,tabStore});reopened.jumpToCapture();
+ assert.equal(reopened.batchPreviewVisible(),false);
+ assert.equal(resumeLabel(reopened),"Resume split review");
+ assert.deepEqual(reopened.stored(),[]);
+ reopened.batchOpen();
+ assert.equal(reopened.batchDeadline(0).checked,false);assert.equal(reopened.batchDeadline(1).checked,true);
+ assert.match(reopened.batchStatus(),/review before saving/i);assert.ok(reopened.focused("capture-lines-heading"));
+ reopened.batchSave();
+ assert.deepEqual(reopened.stored().map(e=>e.due),["","2026-12-15"]);
+ assert.equal(tabStore.size,0);
+});
+
+test("split review reload after midnight keeps only dates that still match the draft",()=>{
+ const sharedStore=new Map([["quick-capture-v1","[]"]]),tabStore=new Map(),now=[2026,11,9,23,59];
+ const first=load([],{sharedStore,tabStore,now});start(first,mixed);selectDate(first,0);selectDate(first,1);
+ now.splice(0,5,2026,11,10,0,1);
+ const reopened=load([],{sharedStore,tabStore,now});reopened.jumpToCapture();reopened.batchOpen();
+ assert.equal(reopened.batchDeadline(0).checked,false);assert.equal(reopened.batchDeadline(1).checked,true);
+ assert.match(reopened.batchStatus(),/dates changed/i);assert.deepEqual(reopened.stored(),[]);
+});
+
+test("an independently opened tab sees shared draft text but not another tab’s split choices",()=>{
+ const sharedStore=new Map([["quick-capture-v1","[]"]]),tabStore=new Map(),a=load([],{sharedStore,tabStore});
+ start(a,mixed);selectDate(a,1);
+ const b=load([],{sharedStore});b.jumpToCapture();
+ assert.equal(b.draft(),mixed);assert.notEqual(resumeLabel(b),"Resume split review");b.batchOpen();
+ assert.equal(b.batchDeadline(1).checked,false);
+});
+
+test("draft changes, canceling or discarding the split remove resumable choices",()=>{
+ for(const action of ["edit","cancel","discard"]){
+  const sharedStore=new Map([["quick-capture-v1","[]"]]),tabStore=new Map(),app=load([],{sharedStore,tabStore});
+  start(app,mixed);selectDate(app,1);
+  if(action==="edit"){app.typeDraft(mixed+" ");app.typeDraft(mixed);}
+  if(action==="cancel")app.batchCancel();
+  if(action==="discard")app.receiptControl("discard-draft").onclick();
+  assert.equal(tabStore.size,0,action);
+  const reopened=load([],{sharedStore,tabStore});reopened.jumpToCapture();
+  assert.notEqual(resumeLabel(reopened),"Resume split review",action);
+ }
+});
+
+test("session storage failure does not stop explicitly saving a split or advertise recovery",()=>{
+ const app=load([],{failTabDraft:true});start(app,mixed);selectDate(app,1);
+ assert.equal(app.batchDeadline(1).checked,true);app.batchSave();
+ assert.deepEqual(app.stored().map(e=>e.due),["","2026-12-15"]);
+});
+
+test("closing and reopening capture offers a resume instead of silently applying the split",()=>{
+ const app=load([]);start(app,mixed);selectDate(app,1);
+ app.jumpToCapture();app.jumpToCapture();assert.equal(app.batchPreviewVisible(),false);
+ assert.equal(resumeLabel(app),"Resume split review");app.batchOpen();assert.ok(app.batchDeadline(1).checked);
+ assert.deepEqual(app.stored(),[]);
+});
+
+test("an isolated draft recovers its own review without writing over the shared draft",()=>{
+ const sharedStore=new Map([["quick-capture-v1","[]"]]),tabStore=new Map();
+ const owner=load([],{sharedStore}),isolated=load([],{sharedStore,tabStore});
+ isolated.jumpToCapture();owner.typeDraft("Owner synthetic draft");isolated.typeDraft(mixed);isolated.batchOpen();selectDate(isolated,1);
+ const reopened=load([],{sharedStore,tabStore});reopened.jumpToCapture();
+ assert.equal(reopened.draft(),mixed);assert.equal(resumeLabel(reopened),"Resume split review");
+ reopened.batchOpen();assert.ok(reopened.batchDeadline(1).checked);
+ assert.equal(sharedStore.get("quick-capture-v1-draft"),"Owner synthetic draft");
+ assert.deepEqual(reopened.stored(),[]);
+});

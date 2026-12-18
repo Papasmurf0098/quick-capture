@@ -302,3 +302,5 @@ If a Focus task has a prerequisite, **Review prerequisites** shows where the cha
 Under **Today → Later dates → Browse by month**, turn on **Dates only** to see just the days with upcoming deadlines or important dates, with a short preview of each day. Tap a day for the full list, or turn the option off to see clear days on the calendar again. The choice stays in this open app session and does not change either plan.
 
 In **Focus → I’m stuck → It feels too big**, type a small first move or pick the example. **Try without saving** keeps it visible in Focus for this visit only; your saved first step stays separate. Leaving Focus or reloading drops the trial. **Save first step** is the only way in this tool to keep it on the task. Trying a step from Inbox does not add a Today priority.
+
+If you reload or briefly close capture after checking deadlines in **Review separate items**, open your draft and choose **Resume split review**. Only choices whose draft text and suggested date still match are kept. Nothing is filed until you save. This uses temporary browser-tab storage; it is not a backup, and closing the browser tab can lose the choices.
