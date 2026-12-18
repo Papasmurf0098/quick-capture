@@ -5851,3 +5851,39 @@ test("a pending goal selection cannot overwrite a newer task or goal",()=>{
  assert.equal(app.writes.length,0);
  assert.match(app.status(),/load latest/i);
 });
+
+test("undo completion returns to the restored Inbox note",()=>{
+ const task=row("Synthetic original note",{id:"undo-inbox",bucket:"inbox"});
+ const app=load([task,row("Other note",{created:9})]);app.tab("Inbox · 2");
+ app.clickInPriority(task.text,"Mark done");app.undo();
+ assert.equal(app.entryNode("entry-"+task.id).focused,true);
+ assert.deepEqual(app.stored()[0],task);
+});
+
+test("undoing an unpicked deadline returns to its Today deadline card",()=>{
+ const task=row("Synthetic due item",{id:"undo-deadline",bucket:"short",due:today});
+ const app=load([task]);app.clickDeadlineDone(task.text);app.undo();
+ assert.equal(app.entryNode("today-deadline-card-"+task.id).focused,true);
+ assert.deepEqual(app.stored(),[task]);
+});
+
+test("failed Undo keeps focus at Undo so a retry doesn't require navigation",()=>{
+ const key="quick-capture-v1",task=row("Synthetic note",{id:"undo-retry"}),store=new Map([[key,JSON.stringify([task])]]);
+ const app=load([],{sharedStore:store});app.tab("Inbox · 1");app.clickInPriority(task.text,"Mark done");
+ store.set(key,JSON.stringify([...app.stored(),row("From another tab")]));
+ const undo=app.undoControl();undo.focused=false;app.undo();
+ assert.equal(undo.focused,true);assert.equal(app.undoVisible(),true);
+ assert.equal(app.stored()[0].done,true);
+ assert.match(app.status(),/load latest/i);
+});
+
+test("Undo restores focus to an older Inbox item without mounting intervening cards",()=>{
+ const old=row("Old synthetic checkout",{id:"undo-old-inbox",created:0});
+ const rows=[...Array.from({length:60},(_,i)=>row("Recent note "+i,{created:i+1})),old];
+ const app=load(rows);app.tab("Search");app.search(old.text);
+ app.entryNode("search-result-"+old.id).onclick();
+ app.clickInPriority(old.text,"Mark done");app.undo();
+ assert.equal(app.entryNode("entry-"+old.id).focused,true);
+ assert.equal(app.cardTitles().length,31);
+ assert.deepEqual(app.stored(),rows);
+});

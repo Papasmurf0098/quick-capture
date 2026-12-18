@@ -232,3 +232,6 @@ Synthetic New York fall-back appointment: calculated departure was the second 01
 
 ### v243 goal linking
 - Picking a candidate now causes 0 stored changes, down from 1 write. Saving takes one explicit additional activation. In a synthetic example with identical first 240+ characters, the selected goal’s unique last line was readable before save. A repeat warning was present, and the saved task’s due day and Today plan did not change.
+
+### v244 Undo navigation
+- Undo now lands on the restored visible item in the verified Inbox and unpicked-deadline workflows instead of making the user find it again. A synthetic 61-note Inbox restored the last note with 31 mounted cards. The stale-write case did not change stored data and retained Undo focus.

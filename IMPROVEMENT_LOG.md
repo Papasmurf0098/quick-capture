@@ -319,3 +319,7 @@ Departure and closing-time presets preserve the calculated instant until the day
 ### v243 — Review a goal link before it changes a task
 - The related-goal picker committed each selection immediately, even when long goal titles looked identical or linking stopped a repeating task. The selected goal’s exact wording is now readable before Save goal link. The existing repeat rule is disclosed before confirmation. Unlink also requires an explicit action.
 - Selection is read-only; save still respects the current task, active goal and saved-entry freshness guard. Deadlines, priorities and backups are unchanged. The extra tap is intentional for a link that can stop recurrence.
+
+### v244 — Undo completion returns to the restored item
+- Inbox and unpicked Today deadlines previously sent focus to the page heading after Undo. Undo now focuses a restored card in the current view, including an older result pinned into the Inbox window rather than expanding the intervening list. If the existing save guard rejects the restore, focus stays on Undo.
+- No changes to completion history, repeating metadata, deadlines or priority rules. Synthetic regression cases cover ordinary/older Inbox, an unpicked Today deadline and cross-tab save refusal.

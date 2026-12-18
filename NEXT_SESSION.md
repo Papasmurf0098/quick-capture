@@ -139,3 +139,5 @@ Dec 18 morning menu: baseline 8441612, deployed v240 (889 tests/zone; Pages 5036
 Dec 18 What fits continuity: baseline 42e8b2b, live v241 (891 tests/zone; Pages 50370981487). Branch `dot/keep-window-fit-inputs-dec18` checkpoints v242. Verify deployment and the synthetic Start smaller return with altered minutes. Window and day-change cases are covered in the harness; no native phone claim. Next choose a different workflow unless testing finds a distinct What fits gap.
 
 Dec 18 goal link confirmation: baseline ab0c6db, deployed v242 (894 tests/zone; Pages 50375966071). Branch `dot/confirm-goal-link-dec18` checkpoints v243. Verify exact deploy and synthetic goal picker; native iPhone long select behavior is not assumed. Next choose a different workflow or independently validate large-text navigation.
+
+Dec 18 completion navigation: baseline 6d0e0f1, live v243 (896 tests/zone; Pages 50381210997). Branch `dot/restore-completion-focus-dec18` checkpoints v244. Verify deploy and synthetic Inbox Undo focus in the published fixture. Next choose a different workflow; do not expand the Undo scope without a distinct issue.
