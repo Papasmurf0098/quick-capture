@@ -226,3 +226,7 @@ The normal backup previously serialized the current tab's in-memory entries even
 Three focused synthetic tests failed at v221 and were corrected. The previous live build's forced-dark capture in a 320 × 300 CSS px fixture was also checked in desktop Chrome: 305 px client and scroll widths, initial Save fully visible with the capture field focused, and keyboard focus landed on Save 2 items for synthetic split review. This is not a native iPhone keyboard, larger text, or VoiceOver check.
 
 The initial full run surfaced an older test that explicitly expected a stale file. Its receipt and no-primary-write checks remain; it now additionally requires zero stale downloads, focus on Load latest, and a current file after retry.
+
+### December 18 · Make editable text grow (v223)
+
+The first cycle published a synthetic 320px fixture with 200% root-text stress and added a VM test for isolation. The second used it to find a concrete mismatch: date labels and capture text grew to 32px; date title and day remained 16px. Use the browser base size instead of overriding it with 16px, and let date/search/planning/editor controls that had a fixed 16px font grow with the root while keeping 16px as their minimum. Default 16px sizing remains the same. No app settings, required taps, data changes, or dependencies. Verify larger and standard text on the published build before claiming a visual result.
