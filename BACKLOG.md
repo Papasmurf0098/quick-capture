@@ -46,3 +46,5 @@ December 17 initiation gap: “Try without saving” closed the small-move edito
 December 17 capture continuity: the draft text survives a reload but checked dates in split review did not. Estimated 8/9/6/9/8/8/8/4 minus 0.3 (7.5 net). Resume on request in the existing control, only when exact draft text and dates agree. No shared choices, orders, or automatic writes; browsers that duplicate a tab can copy its temporary storage.
 
 December 17 backup comparison: an old or divergent same-ID copy was skipped with only an aggregate count. Estimated 8/8/4/8/9/8/8/4 minus 0.2 (7.1 net). Add an optional read-only, bounded comparison of major visible fields without allowing overwrites. Check no-new results, locally clearable previews, zero write regressions and differing text after a long identical prefix.
+
+December 17 goal continuity: the completion handoff only accepted newly typed wording, though the existing Long-term panel could choose an open linked task. Estimated 8/8/7/10/8/8/9/5 minus 0.2 (7.75 net). Let the existing handoff reuse the exact task with its deadline unchanged; preserve the option to write and keep that draft while comparing.
