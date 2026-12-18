@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quick Capture browser layout check</title>
+<style>
+body{margin:8px;font:16px system-ui;color:#133447;background:#fff}
+iframe{display:block;width:320px;height:568px;border:1px solid #74909f;box-sizing:content-box}
+button{min-height:44px;margin:4px}
+</style>
+<h1>Capture layout check</h1>
+<p>Desktop browser fixture. Use synthetic notes only. This frame has no access to saved app entries.</p>
+<p id="fixture-status" role="status">Loading the published build…</p>
+<button id="short-viewport" type="button" aria-pressed="false">Use a 300 px-tall frame</button>
+<iframe id="capture-check" title="Quick Capture at 320 CSS pixels" sandbox="allow-scripts"></iframe>
+<script>
+const frame=document.getElementById("capture-check"), statusOut=document.getElementById("fixture-status");
+const size=document.getElementById("short-viewport");
+size.onclick=()=>{
+ const short=size.getAttribute("aria-pressed")!=="true";
+ size.setAttribute("aria-pressed",String(short));
+ size.textContent=short?"Use a 568 px-tall frame":"Use a 300 px-tall frame";
+ frame.style.height=short?"300px":"568px";
+};
+const storageShim=`<script>
+ for(const key of ["localStorage","sessionStorage"]){
+  const map=new Map();
+  Object.defineProperty(window,key,{value:{
+   getItem:key=>map.has(String(key))?map.get(String(key)):null,
+   setItem:(key,value)=>map.set(String(key),String(value)),removeItem:key=>map.delete(String(key))
+  }});
+ }
+<\/script>`;
+(async()=>{
+ try{
+  const app=new URL("../../index.html",location.href);
+  if(app.origin!==location.origin)throw Error();
+  const response=await fetch(app,{cache:"no-store"});
+  if(!response.ok)throw Error();
+  const html=await response.text();
+  const version=/<meta name="quick-capture-release" content="(\d+)"/.exec(html)?.[1];
+  if(!version||!html.includes("<head>"))throw Error();
+  const base=new URL(".",app).href;
+  frame.srcdoc=html.replace("<head>","<head><base href=\""+base+"\">"+storageShim);
+  statusOut.textContent="Build "+version+" · 320 CSS px wide · temporary test storage only";
+ }catch{statusOut.textContent="Could not load the Quick Capture test copy."}
+})();
+</script>
+</html>
