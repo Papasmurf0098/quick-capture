@@ -6,3 +6,5 @@ Open [the isolated capture fixture](https://papasmurf0098.github.io/quick-captur
 2. Open New capture and enter two lines: “Print the sample due tomorrow” and “Bring a blank folder”. Open Review separate items. Check which element gets focus, verify the optional date starts unchecked, check it, cancel the review, and verify both exact lines remain in the draft and focus returns to the review button.
 3. Repeat at 300 CSS px frame height using the fixture button; record which controls remain visible without vertical scrolling. This is a reduced-height layout stress check, not a simulation of the iOS keyboard.
 4. On a real iPhone only, repeat typing and native dictation in a disposable test installation; test the actual keyboard, larger text, and VoiceOver separately. A desktop result does not verify those cases or WCAG conformance.
+
+For dark-theme QA, append `?scheme=dark` to the fixture URL. This activates the published dark palette inside the isolated frame without changing system settings. Verify the normal app follows the actual device scheme separately; the forced palette does not test browser chrome or the launch screen.

@@ -161,3 +161,7 @@ Synthetic case with an appointment and task both due today, plus an overdue task
 ### v220 home recovery
 
 In the service-worker simulator, declared plain-text, JSON, binary and empty 204/205 home responses now return the saved shell if it exists. Before, these cases returned the unusable network result. Tests also prove that unrelated paths, access and removal errors, first visits, and normal matching HTML keep their existing behavior. This was not a physical iPhone outage test.
+
+### v221 appearance checks
+
+The release checks 21 representative text/background token pairs at a 4.5:1 minimum in the dark palette and three focus or field boundary pairs at a 3:1 minimum, using the [W3C contrast guidance](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum). This is a palette check, not whole-app WCAG certification. The same actions take the same taps; the system preference selects the theme with no action in the app.

@@ -1,10 +1,4 @@
 /* Keep the original capture form and lists fast. Extra choices open on demand. */
-:root {
-  --spruce: #006354;
-  --wash: #e4f5ef;
-  --rule: #b8d6cf;
-  --slate: #264757;
-}
 [hidden] {display:none!important}
 button, summary, a.qc-button {touch-action:manipulation}
 #qc-controls, .qc-actions, .qc-bar {
@@ -36,7 +30,7 @@ button, summary, a.qc-button {touch-action:manipulation}
   align-items:center;
   justify-content:center;
   gap:7px;
-  color:white;
+  color:var(--on-spruce);
   background:var(--spruce);
 }
 .qc-command svg {width:1.15em;height:1.15em;stroke:currentColor;fill:var(--spruce);stroke-width:1.6;stroke-linecap:round}
@@ -51,8 +45,8 @@ button, summary, a.qc-button {touch-action:manipulation}
 }
 .qc-button {font-size:.94rem;border-radius:10px;padding:8px 12px}
 .qc-button:disabled {opacity:.55;cursor:default}
-.qc-link {color:var(--spruce);background:none;border:0;padding-inline:6px;text-decoration:underline;text-underline-offset:.2em;text-decoration-color:#73a399}
-.qc-main, .qc-main:enabled:active {color:white;background:var(--spruce);border-color:var(--spruce)}
+.qc-link {color:var(--spruce);background:none;border:0;padding-inline:6px;text-decoration:underline;text-underline-offset:.2em;text-decoration-color:var(--link-underline)}
+.qc-main, .qc-main:enabled:active {color:var(--on-spruce);background:var(--spruce);border-color:var(--spruce)}
 .qc-button:enabled:active {filter:brightness(.94)}
 .qc-quiet #views button:not([aria-pressed=true]) {border-color:transparent;background:transparent}
 .qc-quiet #focus-task-panel .qc-actions {gap:4px}
@@ -74,7 +68,7 @@ button, summary, a.qc-button {touch-action:manipulation}
 .qc-hint,.entry .qc-hint {font-size:.91rem;color:var(--sub);line-height:1.45;margin:5px 0;overflow-wrap:anywhere}
 .qc-note,.entry .qc-note {
   background:var(--wash);
-  color:#124e44;
+  color:var(--note-ink);
   font-size:.96rem;
   padding:10px 12px;
   border-radius:8px;
@@ -87,7 +81,7 @@ button, summary, a.qc-button {touch-action:manipulation}
 #focus-task-panel .qc-resume {border-width:0 0 0 3px;background:var(--wash);padding:10px 14px}
 #focus-task-panel .qc-resume .qc-note {padding:0}
 #focus-task-panel .qc-main {flex:1}
-.qc-timer {background:#eff6fa;border:1px solid var(--line);margin-top:13px;padding:11px}
+.qc-timer {background:var(--timer-wash);border:1px solid var(--line);margin-top:13px;padding:11px}
 .qc-timer .qc-actions {margin-top:3px;gap:4px}
 .qc-time {font-variant-numeric:tabular-nums}
 .qc-remember {margin:12px 0;border-block-start:1px solid var(--line)}
@@ -95,12 +89,13 @@ button, summary, a.qc-button {touch-action:manipulation}
 #qc-dialog {
   color:var(--ink);
   width:min(32rem,calc(100% - 24px));
-  border:1px solid #c7d9e2;
+  border:1px solid var(--dialog-edge);
   border-radius:21px;
   padding:0;
   overflow:hidden;
-  background:#fbfdff;
-  box-shadow:0 24px 70px #071e3940;
+  background:var(--paper);
+  color:var(--ink);
+  box-shadow:0 24px 70px var(--dialog-shadow);
   max-height:88vh;
   max-height:88dvh;
   overscroll-behavior:contain;
@@ -113,7 +108,7 @@ body:has(#qc-dialog[open]) {overflow:hidden}
   padding:10px 16px;
   border-bottom:1px solid var(--line);
   color:var(--blue);
-  background:white;
+  background:var(--field);
 }
 .qc-bar h2 {font:600 1.25rem/1.25 Georgia,serif;margin:0;flex:1;letter-spacing:-.02em;overflow-wrap:anywhere}
 .qc-bar .qc-link {text-decoration:none;padding-inline:3px}
@@ -126,7 +121,7 @@ body:has(#qc-dialog[open]) {overflow:hidden}
   gap:10px;
   background:transparent;
   border:0;
-  border-bottom:1px solid #d7e3e9;
+  border-bottom:1px solid var(--dialog-rule);
   border-radius:0;
   text-align:left;
   padding:13px 2px;
@@ -150,19 +145,19 @@ body:has(#qc-dialog[open]) {overflow:hidden}
   padding:9px;
   min-height:46px;
   border-radius:10px;
-  border:1px solid #7e99ad;
+  border:1px solid var(--tool-field-edge);
   color:var(--ink);
-  background:white;
+  background:var(--field);
 }
 .qc-field textarea.qc-input {min-height:94px}
-.qc-field .qc-input:read-only:not(select) {background:#f1f6fa}
+.qc-field .qc-input:read-only:not(select) {background:var(--readonly)}
 .qc-check {min-height:48px;display:flex;gap:10px;align-items:center;margin-block:8px;cursor:pointer}
 .qc-check input {flex:none;width:21px;height:21px;accent-color:var(--spruce)}
 .qc-check input:disabled + span {color:var(--sub)}
 .qc-subtitle {font-size:1rem;color:var(--blue);margin:20px 0 7px}
 .qc-part {padding:14px 0;border-top:1px solid var(--line);margin-top:12px}
-.qc-quote {white-space:pre-wrap;margin:0 0 7px;background:#fff1d3;padding:9px;border-radius:7px}
-#qc-message {background:#e7f3f6;padding:10px 18px;font-size:.9rem;margin:0;overflow-wrap:anywhere}
+.qc-quote {white-space:pre-wrap;margin:0 0 7px;background:var(--quote);padding:9px;border-radius:7px}
+#qc-message {background:var(--notice);padding:10px 18px;font-size:.9rem;margin:0;overflow-wrap:anywhere}
 #qc-message:empty,#qc-restore:empty {display:none}
 #qc-dialog a.qc-button {display:inline-flex;align-items:center;color:var(--blue);font-weight:600}
 #qc-backup {margin:0 0 6px}
