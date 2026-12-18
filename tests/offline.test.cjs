@@ -12,11 +12,11 @@ const marker=n=>'<meta name="quick-capture-release" content="'+n+'">';
 const crypto=require("node:crypto").webcrypto;
 const assetFile=url=>new Response(fs.readFileSync(require("node:path").join(__dirname,"..",new URL(url).pathname.split("/").at(-1))),{headers:{"Content-Type":url.includes(".css?")?"text/css":"application/javascript"}});
 
-function worker({fetch,cached=saved,cacheError=false}){
+function worker({fetch,cached=saved,cacheError=false,timers={setTimeout,clearTimeout}}){
  const listeners={};
  const reads=[];
  vm.runInNewContext(script,{
-  URL,fetch,TextDecoder,
+  URL,fetch,TextDecoder,AbortController,...timers,
   self:{registration:{scope:base},addEventListener(type,handler){listeners[type]=handler}},
   caches:{async open(){if(cacheError)throw Error("Cache unavailable");return {match(url){reads.push(url);return cached}}}}
  });
@@ -97,7 +97,7 @@ function updatingWorker({previous=[175,174],fetch=async()=>{throw Error("Offline
  const caches={async keys(){return [...live.keys()]},async delete(k){deleted.push(k);return live.delete(k)},
   async open(k){if(cacheError)throw Error("Cache disabled");return {match:q=>match(live.get(k),q)}},
   async match(q,options){if(cacheError)throw Error("Cache disabled");return match(live.get(options.cacheName),q)}};
- vm.runInNewContext(script,{URL,fetch,caches,self:{registration:{scope:base},clients:{async claim(){claimed=true}},addEventListener(type,handler){listeners[type]=handler}}});
+ vm.runInNewContext(script,{URL,fetch,caches,AbortController,setTimeout,clearTimeout,self:{registration:{scope:base},clients:{async claim(){claimed=true}},addEventListener(type,handler){listeners[type]=handler}}});
  return {v,deleted,differentScope,foreign,empty(n){live.get(prefix+"v"+n).clear()},claimed:()=>claimed,async activate(){
   let job;listeners.activate({waitUntil(p){job=p}});await job;
  },request(path,method="GET",mode="cors"){
@@ -208,4 +208,71 @@ test("correctly typed but older script bytes cannot be committed into the curren
  await assert.rejects(mixed.install(),/asset does not match this release/);
  assert.equal(mixed.stats.skipped,false);
  assert.deepEqual(mixed.stats.deleted,["quick-capture:"+base+":v"+release]);
+});
+
+function homeClock(){
+ let pending=null,delay=null;
+ return {timers:{setTimeout(fn,ms){pending=fn;delay=ms;return 1},clearTimeout(){pending=null}},
+  fire(){assert.ok(pending,"home fallback timer");const fn=pending;pending=null;fn()},
+  pending:()=>Boolean(pending),delay:()=>delay};
+}
+function pendingNetwork(){
+ let resolve,reject,signal;
+ const promise=new Promise((yes,no)=>{resolve=yes;reject=no});
+ return {fetch(_request,options){signal=options?.signal;signal?.addEventListener("abort",()=>reject(Error("Aborted")),{once:true});return promise},resolve,reject,signal:()=>signal};
+}
+test("an indefinitely pending home fetch falls back to the saved app and cancels network work",async()=>{
+ const net=pendingNetwork(),clock=homeClock();
+ const w=worker({fetch:net.fetch,timers:clock.timers});
+ const result=w.resolve(base+"?view=home");
+ assert.equal(clock.delay(),2000);
+ clock.fire();
+ assert.equal(await result,saved);
+ assert.equal(net.signal().aborted,true);
+ assert.deepEqual(w.reads,[base+"index.html"]);
+});
+test("the timeout includes reading a stalled HTML head",async()=>{
+ const clock=homeClock();
+ let readHead;
+ const reading=new Promise(resolve=>{readHead=resolve});
+ const online={status:200,headers:new Headers(mimeHtml),clone(){
+  return {body:{getReader(){return {read(){readHead();return new Promise(()=>{})},async cancel(){}}}}};
+ }};
+ const w=worker({timers:clock.timers,fetch:async()=>online});
+ const result=w.resolve();
+ await reading;clock.fire();
+ assert.equal(await result,saved);
+});
+test("a healthy home response clears its timer without consulting the cache",async()=>{
+ const clock=homeClock(),online=responseHTML(marker(release)+"matching shell");
+ const w=worker({timers:clock.timers,fetch:async()=>online});
+ assert.equal(await w.resolve(),online);
+ assert.equal(clock.pending(),false);assert.deepEqual(w.reads,[]);
+});
+test("without a saved copy, slow first connections keep waiting for the real page",async()=>{
+ const clock=homeClock(),net=pendingNetwork(),online=responseHTML(marker(release));
+ const w=worker({timers:clock.timers,fetch:net.fetch,cached:null});
+ const result=w.resolve();clock.fire();await Promise.resolve();
+ assert.equal(net.signal().aborted,false);
+ net.resolve(online);assert.equal(await result,online);
+ assert.deepEqual(w.reads,[base+"index.html"]);
+});
+test("other navigation stays network-only without creating a home timer",async()=>{
+ const clock=homeClock(),net=pendingNetwork(),w=worker({timers:clock.timers,fetch:net.fetch});
+ const result=w.resolve(base+"other.html");
+ assert.equal(clock.pending(),false);
+ net.resolve({status:404});
+ assert.equal((await result).status,404);assert.deepEqual(w.reads,[]);
+});
+
+test("a slow cache lookup cannot abort the online page once that page has won the race",async()=>{
+ const clock=homeClock(),net=pendingNetwork(),cache=pendingNetwork();
+ const w=worker({timers:clock.timers,fetch:net.fetch,cached:cache.fetch()});
+ const result=w.resolve();clock.fire();
+ const online=responseHTML(marker(release)+"healthy body");net.resolve(online);
+ assert.equal(await result,online);
+ cache.resolve(saved);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(net.signal().aborted,false);
+ assert.equal(await online.text(),marker(release)+"healthy body");
 });

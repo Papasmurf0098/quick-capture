@@ -128,6 +128,8 @@ Deploy the repository root unchanged. No build, account, server or API key is re
 node --test tests/*.test.cjs
 ```
 
+On a slow connection, the installed offline worker can open the saved app home after a short network grace period. If no saved copy exists yet, it still waits for the online page.
+
 The tests exercise local calendar rules, browser-like interactions, storage failures and the offline shell. For an iPhone release, also check Safari and the Home Screen installation with VoiceOver, larger text, reduced motion, dictation and the software keyboard. Test a cold offline launch, returning from lock, midnight, an interrupted draft, manual copying and cancelling the optional Shortcut. Use disposable test entries for restore checks.
 
 

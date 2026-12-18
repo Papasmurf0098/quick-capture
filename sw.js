@@ -1,6 +1,6 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const version=207;
+const version=208;
 const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
@@ -99,20 +99,47 @@ async function matchesActiveRelease(response){
  }
  return false;
 }
+const homeNetworkGraceMs=2000;
 async function navigate(request){
  const url=new URL(request.url);url.search="";url.hash="";
- const home=url.href===base||url.href===shell;
- let response;
- try{response=await fetch(request)}catch(error){
-  const fallback=home?await cachedShell():undefined;
-  if(fallback)return fallback;
-  throw error;
+ if(url.href!==base&&url.href!==shell)return fetch(request);
+ const controller=new AbortController();
+ const abort=()=>controller.abort();
+ if(request.signal?.aborted)abort();
+ else request.signal?.addEventListener("abort",abort,{once:true});
+ let timer,cacheLookup;
+ const fallback=()=>cacheLookup??=cachedShell();
+ const online=(async()=>{
+  let response;
+  try{response=await fetch(request,{signal:controller.signal})}catch(error){
+   const cached=await fallback();
+   if(cached)return cached;
+   throw error;
+  }
+  if(response.status>=500&&response.status<600||
+     response.status===200&&mediaType(response)==="text/html"&&!await matchesActiveRelease(response)){
+   return await fallback()||response;
+  }
+  return response;
+ })();
+ const network=online.then(response=>({response}));
+ const delayed=new Promise(resolve=>{
+  timer=setTimeout(()=>{
+   // No saved release: keep waiting for the actual page, not a blank offline substitute.
+   resolve(fallback().then(cached=>cached?{cached}:network));
+  },homeNetworkGraceMs);
+ });
+ try{
+  const winner=await Promise.race([network,delayed]);
+  // Cancel only if the cache won; a slow cache lookup can finish after the
+  // real response was already returned and must not interrupt its body.
+  if(winner.cached){abort();return winner.cached}
+  return winner.response;
  }
- if(home&&(response.status>=500&&response.status<600||
-   response.status===200&&mediaType(response)==="text/html"&&!await matchesActiveRelease(response))){
-  return await cachedShell()||response;
+ finally{
+  clearTimeout(timer);
+  request.signal?.removeEventListener("abort",abort);
  }
- return response;
 }
 self.addEventListener("fetch",event=>{
  if(event.request.method!=="GET")return;
