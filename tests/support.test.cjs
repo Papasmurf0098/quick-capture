@@ -1673,3 +1673,39 @@ test("Back restores the Fresh start launcher before Close returns to Today",()=>
  assert.equal(ui.item().plannedFor,today);
  assert.equal(ui.app.writes.length,0);
 });
+
+test("Back from a closing-window preview restores the exact What fits controls and row",()=>{
+ const e=task({estimateMinutes:5,due:"2026-12-13",windowEnd:{day:today,time:"11:00",cost:15,due:"2026-12-13"}});
+ const ui=run([e]);ui.click("fit");ui.set("Free minutes","21");ui.set("Wrap-up minutes","4");ui.check("Include unplanned tasks");
+ ui.press("Review window · Write report");ui.click("back");
+ assert.equal(ui.get("title").textContent,"What fits?");
+ assert.equal(String(fields(ui.body,"Free minutes")[0].value),"21");
+ assert.equal(String(fields(ui.body,"Wrap-up minutes")[0].value),"4");
+ assert.equal(checks(ui.body,"Include unplanned tasks")[0].checked,true);
+ const launcher=tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent==="Review window · Write report");
+ assert.equal(launcher.focused,true);
+ assert.deepEqual(ui.item(),e);
+ assert.equal(ui.app.writes.length,0);
+});
+
+test("Back from Start smaller returns to What fits before the original parent",()=>{
+ const e=task({estimateMinutes:40});
+ const ui=run([e]);ui.plan("What fits?");ui.set("Free minutes","8");
+ ui.press("Start smaller");assert.equal(ui.get("title").textContent,"One small move");
+ ui.click("back");
+ assert.equal(ui.get("title").textContent,"What fits?");
+ assert.equal(String(fields(ui.body,"Free minutes")[0].value),"8");
+ assert.ok(tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent==="Start smaller").focused);
+ ui.click("back");assert.equal(ui.get("title").textContent,"Plan my day");
+ assert.deepEqual(ui.item(),e);
+});
+
+test("What fits returns focus to Time available when the reviewed option disappears",()=>{
+ const now=[2026,11,9,12,0];
+ const e=task({estimateMinutes:5,due:today,windowEnd:{day:today,time:"11:00",cost:15,due:today}});
+ const ui=run([e],{now});ui.click("fit");ui.press("Review window · Write report");
+ now[2]=10;ui.click("back");
+ assert.equal(ui.get("title").textContent,"What fits?");
+ assert.equal(fields(ui.body,"Time available")[0].focused,true);
+ assert.equal(ui.app.writes.length,0);
+});

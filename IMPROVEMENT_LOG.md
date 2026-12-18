@@ -311,3 +311,7 @@ Departure and closing-time presets preserve the calculated instant until the day
 ### v241 — Find Fresh start without searching the planning menu
 - At enlarged text, Fresh start was fourth and beyond the first screen. It now leads the existing Plan my day menu and has a shorter caption naming dates, goals and follow-ups. Removed the generic lead-in rather than adding another top-level control. What fits? still opens directly from Today, and every planning tool remains in the menu.
 - Back from Fresh start returns focus to its menu button; Close returns to Today’s launcher. No writing, plan selection, or new settings. Native Dynamic Type and VoiceOver remain untested.
+
+### v242 — Keep the available time when stepping out of What fits?
+- Review window and Start smaller previously sent Back to the task tools or I’m stuck instead of the existing time check, losing the entered window. Both now use the same in-memory return state as combination and conflict previews. Return restores inputs and the matching launcher, or falls back to Time available when the matching task is gone from the new results.
+- Crossing midnight or updating the in-memory list while in a preview rebuilds the time check against the current day. Opening these routes remains read-only; explicitly saving or trying a step is unchanged.

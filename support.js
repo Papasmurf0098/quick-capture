@@ -984,6 +984,7 @@ function createSupport(P) {
     return {active,guard,open};
   }
   function fit(single,returned,back=single?()=>stuck(single):hub) {
+    if(returned&&box.open&&(openedDay!==dayKey()||revision!==entries))close();
     sheet("What fits?","Choose a window. Tasks stay in your chosen order.",()=>{if(editor.guard())back();});
     const plans=P.departures(entries,new Date(),e=>shownDate(e));
     const mode=select(body,"Time available",[
@@ -1004,6 +1005,7 @@ function createSupport(P) {
     results.setAttribute("aria-live","polite");
     const choices=actions(body);
     let combinationButton, conflictingButton, estimateButton;
+    const returnButtons=new Map();
     const transition=returned?.transition??"3";
     let missingEvent=false;
     if (returned) {
@@ -1015,8 +1017,8 @@ function createSupport(P) {
       day.value=returned.day;time.value=returned.time;
       available.value=returned.available;buffer.value=returned.buffer;also.checked=returned.also;
     }
-    function preview(which,open) {
-      if (!fresh()) return;
+    function preview(which,open,checkDisk=false) {
+      if (!fresh(checkDisk)) return;
       if (!editor.guard()) return;
       const event=plans.find((_,i)=>mode.value==="event-"+i)?.event;
       const state={which,event,mode:mode.value,day:day.value,time:time.value,
@@ -1029,6 +1031,7 @@ function createSupport(P) {
       if (!box.open) return;
       const now=new Date();
       combinationButton=conflictingButton=estimateButton=null;
+      returnButtons.clear();
       if(!editor.active())notice.textContent="";
       // The remaining whole-minute count changes immediately after a wall minute.
       previousMinute=Math.floor((+now-1)/60000);
@@ -1073,7 +1076,9 @@ function createSupport(P) {
       for (const e of r.conflicts) {
         const window=P.opportunity(e);
         const why=window && now<=window.start?"The estimate exceeds the time before closing.":timeText(e);
-        menu(results,"Review window · "+label(e),why,()=>{if(editor.guard() && fresh(true))opportunity(e);});
+        const key="window:"+JSON.stringify([e.id,e.created]);
+        const launch=menu(results,"Review window · "+label(e),why,()=>preview(key,back=>opportunity(e,()=>back()),true));
+        returnButtons.set(key,launch);
       }
       if (r.fits.length) {
         section(results,"Try first");
@@ -1092,7 +1097,11 @@ function createSupport(P) {
       } else {
         hint(results,"Nothing fits yet. Leave this time free, adjust the minutes or try one small step.");
         const e=r.tooLong[0]||r.unknown[0];
-        if (e) menu(results,"Start smaller",label(e),()=>{if(editor.guard() && fresh(true))tiny(e);});
+        if (e) {
+          const key="smaller:"+JSON.stringify([e.id,e.created]);
+          const launch=menu(results,"Start smaller",label(e),()=>preview(key,back=>tiny(e,()=>back()),true));
+          returnButtons.set(key,launch);
+        }
       }
     };
     for (const n of [5,10,20,30]) button(choices,n+" min",()=>{mode.value="minutes";available.value=String(n);show();});
@@ -1114,7 +1123,7 @@ function createSupport(P) {
     tick();
     if (returned) {
       if(missingEvent && openedDay===dayKey() && revision===entries) message("That departure has passed. Choose another window.");
-      ((returned.which==="combination"?combinationButton:conflictingButton)||mode).focus();
+      ((returned.which==="combination"?combinationButton:returned.which==="conflicts"?conflictingButton:returnButtons.get(returned.which))||mode).focus();
     }
   }
   const numeric = input => input.value===""?NaN:Number(input.value);

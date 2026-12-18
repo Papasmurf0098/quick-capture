@@ -226,3 +226,6 @@ Synthetic New York fall-back appointment: calculated departure was the second 01
 
 ### v241 morning menu
 - v240 isolated 320 × 568 CSS px Chrome fixture at 32 px root text: Fresh start was menu option 4 at y=755–1,026. At 300 px frame height it was y=739–1,009. No part was initially in the visible vertical range. v241 option order is 1. Verify both fixture heights after publication; no iPhone timing claim.
+
+### v242 returning to a time check
+- Previously two preview destinations sent Back outside What fits?. Now both return in one activation, with free time, buffer and scope restored. Synthetic focus checks include return after midnight when the prior matching row no longer exists. No device time savings are inferred.
