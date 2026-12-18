@@ -276,3 +276,7 @@ The first eligible task was selected automatically, and long notes with a shared
 ## Dec 18: Reuse Search text while typing (v233)
 
 A bounded in-memory cache reuses normalized note text and reusable lexical fields only for the currently loaded entries array. A save/reload invalidates dependent text together, including linked steps. Result ranking, dates and visibility stay query-specific. The 5,000-note synthetic benchmark and results are recorded in METRICS.md. One new integration regression test verifies linked tasks, first steps and completion notes refresh without writing data. Both complete time-zone suites passed 860 tests.
+
+## Dec 18: Leave Focus without composing a note (v234)
+
+An interruption does not always leave time to write a cue. Pause now offers an explicit exit using the existing Focus Back destination. It leaves any timer running, retains the saved checkpoint and stored draft separately, and does not change plans. If new text is not safely stored, the exit stays in the sheet and offers recovery or manual copy. This is a choice-reduction hypothesis, not a claim about clinical effectiveness. Editing a pause from a non-Focus view is unchanged.
