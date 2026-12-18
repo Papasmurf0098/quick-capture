@@ -257,7 +257,7 @@ function createSupport(P) {
     menu(body,"What fits?","Choose a task for the time you have",fit);
     menu(body,"Routines","Run a checklist one step at a time",extra.routines);
     menu(body,"More tools","Choose, find, review or import a task",extra.utilities);
-    menu(body,"Fresh start","One deadline, one way back into your work",restart);
+    menu(body,"Fresh start","Today’s appointments, deadlines and a way back into work",restart);
     menu(body,"When this happens","Find an action by its start cue",triggers);
     menu(body,"Waiting & follow-ups","Check open replies and resolve them",waitingList);
     menu(body,"What unlocks the most?","Find tasks holding up other steps",unlocks);
@@ -323,21 +323,24 @@ function createSupport(P) {
       .filter(({e,day})=>day<=today && (e.kind!=="date" || day===today))
       .sort((a,b)=>Number(b.day===today)-Number(a.day===today)||a.day.localeCompare(b.day));
     const when=section(body,"Due or overdue · "+dates.length);when.tabIndex=-1;
-    const due=dates[0];
+    const appointment=dates.find(({e})=>e.kind==="date");
+    const deadline=dates.find(({e,day})=>e.kind!=="date"&&(!appointment||day===today));
+    const visible=[appointment,deadline].filter(Boolean);
     const go=action=>()=>{
       if(dayKey()!==today)return restart(place);
       if(diskFresh())action();
     };
-    if(due){
+    if(!visible.length)hint(body,"No deadlines or events due right now.");
+    for(const due of visible){
       const caption=due.day===today?(due.e.kind==="date"?"Today · Important date":"Due today"):"Overdue · "+humanDate(due.day);
       menu(body,label(due.e),[caption,firstStepText(due.e)].filter(Boolean).join(" · "),
         go(()=>{if(entries.includes(due.e))openItem(due.e);else restart(place);}));
-    }else hint(body,"No deadlines or events due right now.");
+    }
     const last=pref("remember")&&remembered?find(remembered):null;
     const recent=P.paused(entries)[0] || prioritiesOn(today)[0] || (P.open(last)?last:null);
     const saved=P.open(recent)?P.checkpoint(recent):null;
     let resumeRow;
-    if(recent && (recent!==due?.e || saved)){
+    if(recent && (saved || !visible.some(({e})=>e===recent))){
       section(body,"Pick up here");
       resumeRow=menu(body,label(recent),[saved?"Resume in Focus":null,saved?.note||firstStepText(recent)].filter(Boolean).join(" · "),
         go(()=>{if(!entries.includes(recent))return restart(place);

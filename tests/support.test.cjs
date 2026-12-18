@@ -1092,3 +1092,42 @@ test("a temporary Focus trial returns to the expanded Inbox and the same older l
  assert.deepEqual(ui.app.stored(),rows);
  assert.deepEqual(ui.app.writes,[]);
 });
+
+test("Fresh start keeps a same-day appointment and a task deadline visible together",()=>{
+ const rows=[
+  row("appointment",{bucket:"short",kind:"date",text:"Library visit",due:today}),
+  row("deadline",{bucket:"short",text:"Send the sample form",due:today,firstStep:"Attach the sample"}),
+  row("overdue",{bucket:"short",text:"Old sample task",due:yesterday}),
+  row("later",{bucket:"short",kind:"date",text:"Visit tomorrow",due:"2026-12-10"})
+ ];
+ const ui=run(rows);ui.plan("Fresh start");
+ const text=contents(ui.body);
+ assert.match(text,/Library visit.*Today · Important date.*Send the sample form.*Due today.*Attach the sample/);
+ assert.doesNotMatch(text,/Old sample task|Visit tomorrow/);
+ ui.press("Send the sample form");
+ assert.equal(ui.app.heading(),"Short-term");
+ assert.equal(ui.app.entryNode("entry-deadline").focused,true);
+ assert.deepEqual(ui.app.stored(),rows);
+});
+test("Fresh start shows at most one appointment and one current deadline when several compete",()=>{
+ const rows=[
+  row("event",{bucket:"short",kind:"date",text:"Lab visit",due:today}),
+  row("oldest",{bucket:"short",text:"Oldest deadline",due:"2026-12-06"}),
+  row("newer",{bucket:"short",text:"Current deadline",due:today}),
+  row("second-event",{bucket:"short",kind:"date",text:"Second appointment",due:today})
+ ];
+ const ui=run(rows);ui.plan("Fresh start");
+ const text=contents(ui.body);
+ assert.match(text,/Due or overdue · 4.*Lab visit.*Today · Important date.*Current deadline.*Due today/);
+ assert.doesNotMatch(text,/Second appointment|Oldest deadline/);
+ assert.deepEqual(ui.app.writes,[]);
+});
+test("Fresh start does not repeat a selected deadline as a resume suggestion without a pause note",()=>{
+ const rows=[row("event",{bucket:"short",kind:"date",text:"Local appointment",due:today}),
+  task({text:"File the model plan",due:today})];
+ const ui=run(rows);ui.plan("Fresh start");
+ const text=contents(ui.body);
+ assert.doesNotMatch(text,/Pick up here/);
+ assert.equal(text.match(/File the model plan/g)?.length,1);
+ assert.deepEqual(ui.app.stored(),rows);
+});
