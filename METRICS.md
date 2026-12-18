@@ -116,3 +116,7 @@ Independent review found that correctly typed, stale JavaScript could slip past 
 
 ### v207 milestone handoff (synthetic)
 - Visible Today goal to open milestone editor: at least two activations → one; return focuses the same card/launcher. Route navigation writes zero entries. 735 tests per zone.
+
+### v208 slow home requests (simulated)
+- An indefinitely pending fetch or release-marker read no longer blocks navigation when the app shell is cached and the cache can respond: no prior deadline → cached fallback starts after a 2-second grace period. The mock confirms no extra cache read for a fast healthy load.
+- 741 tests pass per zone. No physical radio, installed iPhone, or real-world launch-time benchmark.

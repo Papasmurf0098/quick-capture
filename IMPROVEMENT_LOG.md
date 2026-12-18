@@ -155,3 +155,7 @@ Verified baseline: switching views, midnight and explicit storage refresh could 
 ## December 17: Milestone handoff from Today (v207)
 
 Reconstructed v206: Today showed milestone text but editing required finding and opening the goal’s disclosure. A direct route opens the existing editor on the correct goal. Back focuses its original card/launcher and reopens overflow when needed. It refuses to discard a changed field silently. Stale storage prompts a refresh; a missing or hidden origin returns to the Today goal heading. No change to either plan, milestone schema or completion rules. Seven tests cover direct access, focus, return across midnight, removed/hidden origins, changed wording and stale tabs. This is a navigation improvement, not a claim about goal attainment.
+
+## December 17: Slow connections no longer block a saved home screen (v208)
+
+Reproduced an offline-worker hole: its saved home was available after a rejection, but not while a weak connection hung before headers or during release-marker validation. A two-second network grace period offers the verified saved shell for the app home only; an uncached browser keeps waiting for the real page. Late cache reads cannot abort an already-returned online response; abort the pending fetch only if the cached shell wins. Six deterministic tests use a synthetic clock and stream, including cache races and unrelated paths. This does not bound the entire response body after a matching header is accepted, cache I/O, or physical device loading time.
