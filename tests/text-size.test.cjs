@@ -21,3 +21,10 @@ test('inline goal, Inbox and important-date fields can shrink without reducing t
  assert.ok(rule,'direct list date inputs need an explicit sizing rule');
  for(const declaration of [/\bmin-width:\s*0\b/,/\bmax-width:\s*100%/,/\bmin-height:\s*44px/,/font-size:max\(1rem,16px\)/]) assert.match(rule,declaration);
 });
+
+test('move pickers can fit their card without scaling down or losing native menus',()=>{
+ const rule=style.match(/\.move-picker\s*\{([^}]+)\}/)?.[1];
+ assert.ok(rule,'move picker needs its own reflow rule across lists and review');
+ for(const declaration of [/\bmin-width:\s*0\b/,/\bmax-width:\s*100%/,/\bmin-height:\s*44px/,/font-size:max\(1rem,16px\)/]) assert.match(rule,declaration);
+ assert.doesNotMatch(rule,/appearance|overflow:\s*hidden/);
+});
