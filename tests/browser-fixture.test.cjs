@@ -40,3 +40,16 @@ test('the backup layout fixture seeds exactly 30 synthetic notes only when reque
  assert.ok(notes.every(n=>n.bucket==='inbox'&&n.text.startsWith('Synthetic backup note ')));
  assert.equal(sandbox.window.sessionStorage.getItem('quick-capture-v1'),null);
 });
+
+test('the morning fixture has both ready and not-yet-ready synthetic items',async()=>{
+ const result=await render('?scenario=ready');
+ assert.match(result.status,/synthetic morning review/);
+ const snippet=result.frame.match(/<script>\s+for\(const key of \["localStorage","sessionStorage"\]\)\{[\s\S]*?<\/script>/)?.[0];
+ const sandbox={window:{}};
+ vm.runInNewContext(snippet.replace(/^<script>|<\/script>$/g,''),sandbox);
+ const list=JSON.parse(sandbox.window.localStorage.getItem('quick-capture-v1'));
+ assert.equal(list.length,3);
+ assert.ok(list.some(e=>e.waiting?.day==="2000-01-01"));
+ assert.ok(list.some(e=>e.reviewOn==="2000-01-01"));
+ assert.ok(list.some(e=>e.reviewOn==="2099-01-01"&&e.waiting?.day==="2099-01-01"));
+});

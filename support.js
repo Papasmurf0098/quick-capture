@@ -401,11 +401,34 @@ function createSupport(P) {
           if(saved&&P.open(recent))resumePaused(recent,"qc-plan","restart");else openItem(recent);
         }));
     }
-    const row=actions(body);
-    const jumpTodaySection=id=>{
+    const jumpTodaySection=(id,fallbackId="heading")=>{
       close(false);focusedTask=null;view="today";render();
-      (get(id)??get("heading")).focus();
+      (get(id)??get(fallbackId)??get("heading")).focus();
     };
+    const followups=entries.filter(e=>P.waiting(e)?.day<=today).length;
+    const returned=inboxReviewItems(today,true);
+    if(followups||returned.length){
+      const ready=add(body,"details","qc-remember");ready.id=fieldId("restart-ready");
+      const summary=add(ready,"summary","","Ready to check");summary.id=fieldId("restart-ready-summary");
+      const links=actions(ready),page=currentPage;
+      const check=action=>()=>{
+        if(page!==currentPage||!diskFresh())return;
+        if(dayKey()!==today||revision!==entries)return restart({ready:"summary"});
+        action();
+      };
+      const follow=followups?button(links,"Follow-ups to check · "+followups,check(()=>{
+        waitingList({returnTo:()=>restart({ready:"followups"})});
+      }),"","restart-ready-followups"):null;
+      if(returned.length)button(links,"Returned Inbox notes · "+returned.length,check(()=>{
+        inboxReviewOpen=true;
+        jumpTodaySection("review-entry-"+returned[0].id,"review-inbox-summary");
+      }),"","restart-ready-inbox");
+      if(place?.ready){
+        ready.open=true;
+        (place.ready==="followups"&&follow?follow:summary).focus();
+      }
+    } else if(place?.ready)when.focus();
+    const row=actions(body);
     button(row,"All dates",()=>jumpTodaySection("today-deadlines-heading"));
     if(entries.some(isOpenGoalPreview)) button(row,"See long-term goals",go(()=>jumpTodaySection("today-goals-heading")));
     button(row,"Find something short",()=>fit(undefined,undefined,()=>restart()));
@@ -860,12 +883,12 @@ function createSupport(P) {
       for (const e of list) itemButton(body,e,[firstStepText(e),P.waiting(e)?"Waiting":""].filter(Boolean).join(" · "));
     });
   }
-  function waitEditor(e,back=taskMenu(e),fromList=null) {
+  function waitEditor(e,back=taskMenu(e),afterSave=null) {
     sheet("Waiting on a reply",label(e),back);
     const page=currentPage;
     function saveWait(fields,status) {
       if (page!==currentPage || !fresh(true)) return;
-      patch(e,fields,status,fromList?()=>waitingList(fromList,status):null);
+      patch(e,fields,status,afterSave?()=>afterSave(status):null);
     }
     const w=P.waiting(e);
     const who=field(body,"Waiting for","text",w?.on||"",100);
@@ -888,7 +911,7 @@ function createSupport(P) {
     if (w) button(body,"Stop waiting without changing step",()=>saveWait({waiting:undefined},"Follow-up cleared."),"qc-link");
   }
   function waitingList(place=null,status="") {
-    sheet("Waiting & follow-ups","Check dates never turn into overdue tasks.",hub);
+    sheet("Waiting & follow-ups","Check dates never turn into overdue tasks.",place?.returnTo||hub);
     const today=dayKey(),page=currentPage;
     openedDay=today; // A review has no unfinished inputs. Editors still have a freshness gate.
     const launcher=place?.launcher||origin?.id||"qc-plan";
@@ -904,19 +927,19 @@ function createSupport(P) {
       if(!list.length)hint(body,queue.length?"No check-ins due right now.":"No open follow-ups to check. Use Task tools → Waiting on a reply to add one.");
       if(place?.group===group)neighbor=heading;
       list.forEach(({e,w},index)=>{
-        const where={id:e.id,created:e.created,group,index,launcher};
+        const where={id:e.id,created:e.created,group,index,launcher,returnTo:place?.returnTo};
         const entry=menu(body,label(e),w.on+" · Check "+humanDate(w.day)+(e.due?" · Due "+humanDate(e.due):""),()=>{
           if(page!==currentPage || !diskFresh())return;
           if(dayKey()!==today)return waitingList(where,"The day changed. Check-ins are updated.");
           if(!entries.includes(e))return waitingList(where);
-          waitEditor(e,()=>waitingList(where),where);
+          waitEditor(e,()=>waitingList(where),status=>waitingList(where,status));
         });
         entry.id=fieldId("wait-row-"+e.id);
         if(place?.id===e.id&&place.created===e.created)targetRow=entry;
         if(place?.group===group&&index===Math.min(place.index,list.length-1))neighbor=entry;
       });
     }
-    if(place?.id)(targetRow||neighbor||firstHeading)?.focus();
+    if(place?.id||place?.returnTo)(targetRow||neighbor||firstHeading)?.focus();
     if(status)message(status);
   }
 

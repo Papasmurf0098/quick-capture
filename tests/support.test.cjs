@@ -1578,3 +1578,78 @@ test("backup navigation leaves the normal preview and Cancel return intact",asyn
   assert.equal(ui.app.receiptControl("import").focused,true);
   assert.deepEqual(ui.app.stored(),rows);
 });
+
+test("Fresh start offers separate ready queues without repeating a task name or selecting priorities",()=>{
+ const rows=[
+  row("both",{text:"A synthetic reply and returned note",reviewOn:today,waiting:{on:"Sample response",day:yesterday}}),
+  row("returned",{text:"A returned note",reviewOn:yesterday}),
+  row("future",{text:"Future note and reply",reviewOn:"2026-12-10",waiting:{on:"Later response",day:"2026-12-10"}}),
+  row("finished",{done:true,reviewOn:today,waiting:{on:"Old response",day:today}}),
+  row("dated",{bucket:"short",text:"Sample date task",due:today})
+ ];
+ const ui=run(rows);ui.plan("Fresh start");
+ const panel=ui.get("restart-ready");
+ assert.equal(Boolean(panel.open),false);
+ assert.equal(ui.get("restart-ready-summary").textContent,"Ready to check");
+ assert.match(contents(panel),/Follow-ups to check · 1/);
+ assert.match(contents(panel),/Returned Inbox notes · 2/);
+ assert.doesNotMatch(contents(panel),/synthetic reply|Future note/);
+ assert.match(contents(ui.body),/Due or overdue · 1/);
+ assert.deepEqual(ui.app.stored(),rows);
+ assert.equal(ui.app.writes.length,0);
+});
+
+test("Fresh start follow-ups reuse Check now, restore Back focus and keep explicit edits in context",()=>{
+ const latest=row("ready",{bucket:"short",text:"Check on sample delivery",plannedFor:today,waiting:{on:"Sample reply",day:today}});
+ const future=row("future",{bucket:"short",waiting:{on:"Not yet",day:"2026-12-10"}});
+ const ui=run([latest,future]);ui.app.setActive(ui.get("plan"));ui.plan("Fresh start");
+ ui.press("Follow-ups to check · 1");
+ assert.equal(ui.get("title").textContent,"Waiting & follow-ups");
+ assert.equal(ui.get("wait-now-heading").focused,true);
+ ui.press("Check on sample delivery");
+ ui.click("back");
+ assert.equal(ui.get("wait-row-ready").focused,true);
+ ui.click("back");
+ assert.equal(ui.get("title").textContent,"Fresh start");
+ assert.equal(ui.get("restart-ready").open,true);
+ assert.equal(ui.get("restart-ready-followups").focused,true);
+ ui.press("Follow-ups to check · 1");
+ ui.press("Check on sample delivery");ui.press("It arrived");
+ assert.equal(ui.get("wait-now-heading").textContent,"Check now · 0");
+ ui.click("back");
+ assert.equal(ui.get("title").textContent,"Fresh start");
+ assert.equal(ui.get("restart-ready-summary").textContent,undefined);
+ assert.equal(ui.item("ready").plannedFor,today);
+ assert.equal(ui.item("ready").waiting,undefined);
+});
+
+test("Fresh start opens existing Today Inbox review at the first returned note without writing",()=>{
+ const rows=[row("ordinary",{created:30}),row("today",{reviewOn:today,created:20}),row("earlier",{reviewOn:yesterday,created:10})];
+ const ui=run(rows);ui.plan("Fresh start");ui.press("Returned Inbox notes · 2");
+ assert.equal(ui.get("dialog").open,false);
+ assert.equal(ui.app.review().open,true);
+ assert.equal(ui.app.entryNode("review-entry-earlier").focused,true);
+ assert.equal(ui.app.writes.length,0);
+ assert.deepEqual(ui.app.stored(),rows);
+});
+
+test("Fresh start does not present an empty Ready to check disclosure",()=>{
+ const ui=run([row("later",{reviewOn:"2026-12-10",waiting:{on:"Future reply",day:"2026-12-10"}})]);
+ ui.plan("Fresh start");assert.doesNotMatch(contents(ui.body),/Ready to check/);
+});
+
+test("Fresh start guards stale ready links and refreshes them after midnight",()=>{
+ const saved=store([row("current",{reviewOn:today}),row("next",{reviewOn:"2026-12-10"})]);
+ const now=[2026,11,9,23,59];const ui=run([],{sharedStore:saved,now});
+ ui.plan("Fresh start");now[2]=10;now[3]=0;
+ ui.press("Returned Inbox notes · 1");
+ assert.equal(ui.get("title").textContent,"Fresh start");
+ assert.equal(ui.get("restart-ready-summary").focused,true);
+ assert.equal(ui.get("restart-ready").open,true);
+ assert.match(contents(ui.body),/Returned Inbox notes · 2/);
+ saved.set(key,JSON.stringify([]));
+ ui.press("Returned Inbox notes · 2");
+ assert.equal(ui.get("dialog").open,true);
+ assert.match(ui.note(),/list changed in another window/);
+ assert.equal(ui.app.writes.length,0);
+});

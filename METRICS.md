@@ -213,3 +213,6 @@ Synthetic New York fall-back appointment: calculated departure was the second 01
 ### v237 backup navigation
 - v236 baseline, isolated desktop Chrome: in a 320 × 568 CSS px frame (305 px client width), Export began at y=1,240 CSS px on empty Today at a 16 px root; y=3,293 CSS px at a 32 px root. This is document distance, not time or a measured iPhone gesture count.
 - Acceptance: from Device data, one activation focuses the Backup tools heading and scrolls to the existing actions. Confirm at standard and larger text in the 30-note fixture, and confirm that Tab reaches Export. Do not extrapolate to iPhone Files/VoiceOver.
+
+### v238 morning review routes
+- Before: Fresh start had no direct route to either due follow-ups or returned Inbox notes; leave the sheet and locate each existing Today control. After: open one short disclosure; each queue is one activation from it. Zero new visible controls when neither queue is ready; zero automatic entry or plan writes. These are observed interaction and implementation counts, not user completion times.
