@@ -113,3 +113,6 @@ Independent review found that correctly typed, stale JavaScript could slip past 
 ### v206 ordinary edits (synthetic)
 - Interrupted edit test: four fields re-entered before → zero with Resume edit, and zero disk writes until Save.
 - Concurrent saved wording is not overwritten; unrelated deadline edits can remain in place. 728 tests per zone. No claim of persistence across reload or close.
+
+### v207 milestone handoff (synthetic)
+- Visible Today goal to open milestone editor: at least two activations → one; return focuses the same card/launcher. Route navigation writes zero entries. 735 tests per zone.
