@@ -202,3 +202,5 @@ An explicit goal link used to scan every saved entry for each goal while searchi
 ### December 18: open large Inboxes in manageable batches (v218)
 
 Inbox and Review later now independently show up to 30 notes initially, then offer another batch. Returned notes retain their existing precedence. Opening an older result shows that note and preserves Back to results without rendering the whole collection; bringing a note back early focuses it in the active list. Batch filing still covers all eligible notes. No automatic filing, reminders or priority changes.
+
+Independent review caught an older Inbox card disappearing on return from a temporary Focus trial. Back now restores the expanded window and returns keyboard focus to the original launcher.

@@ -1079,3 +1079,16 @@ test("explicitly saving a trial as the first step removes the temporary duplicat
   assert.equal(ui.app.entryNode("focus-trial-step"),undefined);
   assert.match(contents(ui.app.entryNode("focus-task-panel")),/Start with: Find the file/);
 });
+
+test("a temporary Focus trial returns to the expanded Inbox and the same older launch control",()=>{
+ const rows=Array.from({length:70},(_,i)=>row("older-"+i,{text:"Capture "+i,created:1000-i}));
+ const ui=run(rows);ui.app.tab("Inbox · 70");
+ ui.app.entryNode("inbox-window-more").onclick();
+ ui.app.entryNode("qc-clarify-list-older-51").onclick();
+ ui.set("Start with","Collect two papers");ui.press("Try without saving");
+ ui.app.click("Back to Inbox");
+ assert.equal(ui.app.nodes("article").length,60);
+ assert.equal(ui.app.entryNode("qc-clarify-list-older-51").focused,true);
+ assert.deepEqual(ui.app.stored(),rows);
+ assert.deepEqual(ui.app.writes,[]);
+});

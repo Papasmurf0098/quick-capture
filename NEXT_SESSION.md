@@ -84,4 +84,4 @@ Dec 18 startup storage recovery: baseline `12df807`, deployed v215 (787 tests/zo
 
 Dec 18 goal lookup: baseline `9e04766`, deployed v216 (793 tests/zone). Branch `dot/index-goal-links-dec18` checkpoints v217 (796 tests per zone). Measured a synthetic goal-heavy search and preserved legacy/current links and cross-tab refresh. Verify merge, published bytes and actual devices separately. Next assess a distinct workflow; no sustained work on speculative speedups unless measured.
 
-Dec 18 Inbox size cycle: baseline `4c88387`, deployed v217 (796 tests/zone). Branch `dot/inbox-windows-dec18` checkpoints v218 (802 tests per zone). Both Inbox shelves open in batches and deep links keep old hits visible; batch filing remains list-wide. Verify deployment and iPhone separately. No further list-size work without measured friction.
+Dec 18 Inbox size cycle: baseline `4c88387`, deployed v217 (796 tests/zone). Branch `dot/inbox-windows-dec18` checkpoints v218 (803 tests per zone). Both Inbox shelves open in batches and deep links keep old hits visible; batch filing remains list-wide. Verify deployment and iPhone separately. No further list-size work without measured friction.
