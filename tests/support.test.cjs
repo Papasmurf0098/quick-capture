@@ -1006,3 +1006,76 @@ test("a pending What fits estimate survives Back and other matching task actions
   assert.equal(fields(ui.body,"Estimated minutes")[0].value,"9");
   assert.equal(ui.item().estimateMinutes,undefined);
 });
+
+test("try without saving shows a temporary first move in Focus without replacing a saved one",()=>{
+  const e=task({firstStep:"Open the report",due:today}),ui=run([e]);ui.start();ui.app.click("I’m stuck");ui.press("It feels too big");
+  ui.set("Start with","Find the file");ui.press("Try without saving");
+  const panel=ui.app.entryNode("focus-task-panel");
+  assert.match(contents(panel),/Try for now.*Find the file/);
+  assert.match(contents(panel),/Open the report/);
+  assert.deepEqual(ui.item(),e);assert.deepEqual(ui.app.writes,[]);
+  assert.ok(ui.app.entryNode("focus-task-heading").focused);
+  ui.app.click("Stop trying this step");
+  assert.doesNotMatch(contents(ui.app.entryNode("focus-task-panel")),/Find the file/);
+  assert.match(contents(ui.app.entryNode("focus-task-panel")),/Open the report/);
+});
+
+test("an unplanned Inbox trial opens Focus and Back returns to its original control",()=>{
+  const e=row("a",{text:"Call garage"}),ui=run([e]);ui.app.tab("Inbox · 1");
+  ui.app.click("Clarify");ui.set("Start with","Find the number");ui.press("Try without saving");
+  assert.match(contents(ui.app.entryNode("focus-task-panel")),/Find the number.*not a Today priority/i);
+  ui.app.click("Back to Inbox");
+  assert.equal(ui.app.heading(),"Inbox");
+  assert.ok(ui.app.entryNode("qc-clarify-list-a").focused);
+  assert.deepEqual(ui.item(),e);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("a trial step is not carried into another Focus session or a reloaded app",()=>{
+  const e=task(),shared=store([e]),ui=run([],{sharedStore:shared});ui.start();
+  ui.app.click("I’m stuck");ui.press("It feels too big");ui.set("Start with","Collect two papers");ui.press("Try without saving");
+  ui.app.click("Back to Today");ui.start();
+  assert.doesNotMatch(contents(ui.app.entryNode("focus-task-panel")),/Collect two papers/);
+  const reload=run([],{sharedStore:shared});reload.start();
+  assert.doesNotMatch(contents(reload.app.entryNode("focus-task-panel")),/Collect two papers/);
+  assert.deepEqual(reload.item(),e);
+});
+
+test("a trial guards the draft against blank input and a stale saved task",()=>{
+  const e=task(),shared=store([e]),ui=run([],{sharedStore:shared});ui.start();
+  ui.app.click("I’m stuck");ui.press("It feels too big");ui.press("Try without saving");
+  assert.match(ui.note(),/Add one concrete move/);
+  ui.set("Start with","Collect two papers");
+  shared.set(key,JSON.stringify([{...e,done:true}]));
+  ui.press("Try without saving");
+  assert.match(ui.note(),/load latest entries/i);
+  assert.equal(fields(ui.body,"Start with")[0].value,"Collect two papers");
+  assert.doesNotMatch(contents(ui.app.entryNode("focus-task-panel")),/Collect two papers/);
+});
+
+test("a trial closes at midnight without creating a Today priority or a saved first step",()=>{
+  const now=[2026,11,9,23,59],e=task(),ui=run([e],{now});ui.start();
+  ui.app.click("I’m stuck");ui.press("It feels too big");ui.set("Start with","Collect two papers");ui.press("Try without saving");
+  now.splice(0,5,2026,11,10,0,1);ui.app.resume("visibilitychange");
+  assert.equal(ui.app.entryNode("focus-task-panel"),undefined);
+  assert.deepEqual(ui.item(),e);
+});
+
+test("an unplanned trial uses no priority slot and still allows explicit completion and Undo",()=>{
+  const e=row("a",{text:"Call garage"}),rows=[e,...active(3)],ui=run(rows);
+  ui.app.tab("Inbox · 4");ui.app.entryNode("qc-clarify-list-a").onclick();ui.set("Start with","Find the number");ui.press("Try without saving");
+  assert.deepEqual(ui.app.stored(),rows);
+  ui.app.click("Mark done");assert.equal(ui.item().done,true);
+  assert.equal(ui.item().firstStep,undefined);
+  ui.app.undo();
+  assert.deepEqual(ui.app.stored(),rows);assert.equal(ui.app.entryNode("focus-trial-step"),undefined);
+});
+
+test("explicitly saving a trial as the first step removes the temporary duplicate",()=>{
+  const e=task({firstStep:"Open the report"}),ui=run([e]);ui.start();
+  ui.app.click("I’m stuck");ui.press("It feels too big");ui.set("Start with","Find the file");ui.press("Try without saving");
+  ui.app.click("I’m stuck");ui.press("It feels too big");assert.equal(fields(ui.body,"Start with")[0].value,"Find the file");
+  ui.press("Save first step");
+  assert.equal(ui.item().firstStep,"Find the file");
+  assert.equal(ui.app.entryNode("focus-trial-step"),undefined);
+  assert.match(contents(ui.app.entryNode("focus-task-panel")),/Start with: Find the file/);
+});

@@ -168,3 +168,8 @@ Reproduced an offline-worker hole: its saved home was available after a rejectio
 ### v210 · Scan a month as a list
 - v209 displays day number and compact codes in a seven-column calendar. Dates only is an optional one-column view with full counts and up to two abbreviated item names per marked day; tap for the original full day and entry. Keep the clear days in the default grid. The same in-memory month/selection model powers both.
 - Five simulated regressions check exact counts and previews, selection/calendar restoration, empty and leap months, exact Back focus, and a stale checkbox across midnight. No task, date, backup setting or priority writes.
+
+### v211 · Try a first move without changing the task
+- **Baseline:** v210; the existing Try without saving button dismissed the only display of a typed step. It now displays that step above the saved cue in the existing Focus view and provides an explicit way to stop trying it.
+- The short-lived cue is held in the current Focus state, not storage. Original first step, priority rank, deadlines, backup and note stay unchanged. Returning from an Inbox Clarify trial restores the launcher. Save remains explicit.
+- Seven simulated regressions cover temporary and saved cues, Back/reload, stale/blank inputs, local midnight, plan cap/completion/Undo, and explicitly keeping a cue. Physical iPhone and actual initiation outcomes remain unverified.

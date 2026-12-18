@@ -124,3 +124,5 @@ Independent review found that correctly typed, stale JavaScript could slip past 
 - **v209, simulated:** Necessary view changes to fill a missing estimate and see the original Today combination again: previously at least two (out of and back to that preview), now zero. The tested 30-minute window with 4 minutes wrap-up and 5 minutes between tasks still reports a 24-minute combination after saving a 10-minute estimate beside a 9-minute task. No phone timing or user behavior measured.
 
 - v210, synthetic December 2027 fixture (one annual important date): the grid represents 31 days, including 30 with no dates; Dates only displays one row. To see the one item’s short name from an already-open dates-only month takes zero day openings, compared with one in the grid. Not a completion-time or accessibility compliance measurement.
+
+- v211: for one synthetic typed first move, visible cues from the temporary draft after tapping Try without saving went from 0 to 1. The flow uses zero entry writes and zero priority changes. This measures UI state, not how quickly a person starts work.

@@ -569,9 +569,10 @@ function createSupport(P) {
     if (e.goalId) menu(body,"Another step comes first","Connect this to an existing task",()=>dependency(e));
     menu(body,"I don’t have much time","Check what fits before you leave",()=>fit(e));
   }
-  function tiny(e,back=()=>stuck(e)) {
-    sheet("One small move","Keep “"+label(e)+"” open. The new step is just a way to begin.",back);
-    const f=field(body,"Start with","text",firstStepText(e),120);
+  function tiny(e,back=()=>stuck(e),launcher="") {
+    sheet("One small move","Keep “"+label(e)+"” open. Try the step in Focus or save it for later.",back);
+    const currentTrial=focusedTask?.id===e.id&&focusedTask.trialStep;
+    const f=field(body,"Start with","text",currentTrial||firstStepText(e),120);
     const prompts=[
       [/\b(call|phone|contact|text)\b/i,"Find the number and open the contact."],
       [/\b(clean|wash|tidy|organize)\b/i,"Put away just one thing."],
@@ -582,8 +583,24 @@ function createSupport(P) {
     const guess=prompts.find(([re])=>re.test(e.text))?.[1] || "Gather one thing you need for "+label(e).slice(0,72)+".";
     menu(body,"Try this",guess,()=>{f.value=guess;f.focus();});
     const row=actions(body);
-    main(row,"Save first step",()=>P.text(f.value,120)?patch(e,{firstStep:f.value.trim()},"First step saved. Task still open."):message("Add one concrete move.",f));
-    button(row,"Try without saving",()=>close());
+    const step=()=>P.text(f.value,120)||message("Add one concrete move.",f);
+    const page=currentPage;
+    main(row,"Save first step",()=>{
+      if(page!==currentPage||!fresh(true))return;
+      const text=step();if(!text)return;
+      patch(e,{firstStep:text},"First step saved. Task still open.",currentTrial?()=>{
+        if(focusedTask?.id===e.id)delete focusedTask.trialStep;
+        render();(get("focus-task-heading")??get("heading")).focus();
+      }:null);
+    });
+    button(row,"Try without saving",()=>{
+      if(page!==currentPage||!fresh(true)||!P.open(e)||!entries.includes(e))return;
+      const text=step();if(!text)return;
+      const day=dayKey(),already=view==="today"&&focusedTask?.id===e.id&&focusedTask.day===day;
+      const next=already?{...focusedTask}:{id:e.id,day,trialView:views[view]?view:"today",returnTo:launcher||origin?.id};
+      close(false);view="today";focusedTask={...next,trial:e.created,trialStep:text};
+      render();get("focus-task-heading")?.focus();
+    });
     f.focus();
   }
   function outcome(e) {
@@ -941,7 +958,7 @@ function createSupport(P) {
     details(card,e);
     button(row,e.kind==="date"?"Date tools":"Task tools",()=>tools(e),"qc-link","tools-"+location+"-"+e.id);
     if (e.bucket==="inbox" && e.text.trim().split(/\s+/).length<3 && !firstStepText(e))
-      button(row,"Clarify",()=>tiny(e),"qc-link","clarify-"+location+"-"+e.id);
+      button(row,"Clarify",()=>tiny(e,undefined,fieldId("clarify-"+location+"-"+e.id)),"qc-link","clarify-"+location+"-"+e.id);
     if (e.sourceCapture && find(e.sourceCapture))
       button(row,"Original note",()=>openItem(find(e.sourceCapture)),"qc-link");
   }
