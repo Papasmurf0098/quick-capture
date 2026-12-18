@@ -182,3 +182,7 @@ Reproduced an offline-worker hole: its saved home was available after a rejectio
 ### v213 · Explain differing copies skipped during restore
 - v212 told the user how many same-ID items were skipped, not why the copies might look different. This cycle compares seven visible fields, preserves local versions, and shows the first eight differences on request, including at the first changed portion of a long note.
 - A backup with no new items can still be inspected without an import action. A reviewer noted that this separate comparison needed a dismiss path, so Dismiss comparison and Escape remove it and refocus Import backup. No schema, import rules or backups change. Six simulated tests cover mixed and zero-new imports, identical copies, long text, large lists/reset and dismissal.
+
+### v214 · Reuse a task as a goal’s next step
+- v213 handoff accepted free text after completing a step, requiring a separate trip to Long-term to reuse another linked task. The handoff can now select an existing open linked task, display its due or waiting context, and update only the parent goal. The original task, old completed step, Undo and both plans remain intact.
+- Eight regressions cover explicit selection and Undo, status/date context and scope, preservation of unsaved custom text, unavailable IDs, concurrent edits, detached and canceled controls, and local midnight. No new records are created by linking.

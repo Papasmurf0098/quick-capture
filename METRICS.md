@@ -130,3 +130,5 @@ Independent review found that correctly typed, stale JavaScript could slip past 
 - v212, simulated: after a reload of the same tab, unchanged checked deadlines restored from 0 of 1 to 1 of 1. The draft required zero entry writes until Save. With two selected suggestions and midnight changing one, one is restored and one requires a new choice.
 
 - v213, synthetic comparison: previous same-ID restores showed zero changed field values. An inspected restore now shows up to eight item comparisons (70 conflicting rows still render only eight examples) and neither inspecting nor dismissing writes any entry. Browser file-picker performance is unmeasured.
+
+- v214 synthetic goal handoff: additional view changes after opening the next-step editor to reuse a linked task went from at least one (open the goal’s Long-term card) to zero. Check confirms goal pointer only, existing task content retained, zero duplicate entries and zero plan changes. No actual completion-time improvement measured.

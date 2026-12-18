@@ -73,3 +73,93 @@ test("Goal Focus remembers the task only when the existing privacy preference is
   assert.equal(saved.get(key+"-support-last"),remember?JSON.stringify(step.id):undefined);
  }
 });
+
+function finishAndOpen(app){
+ app.entryNode(id).onclick();app.click("Mark done");app.entryNode("focus-goal-next-toggle").onclick();
+}
+const reuse=app=>app.entryNode("focus-goal-next-existing");
+const submit=app=>app.entryNode("focus-goal-next-form").onsubmit({preventDefault(){}});
+const nextTask=row("other",{bucket:"short",goalId:"g",text:"Check hinge",due:next,extraPlanFor:next,extraPlanRank:0,estimateMinutes:8});
+test("after finishing a goal step, reuse an open linked task without making a duplicate or changing plans",()=>{
+ const rows=[goal,step,nextTask,...["a","b","c"].map(id=>row(id,{plannedFor:today}))];
+ const app=load(rows);finishAndOpen(app);
+ assert.equal(reuse(app).value,"");assert.deepEqual(app.stored()[0],goal);
+ reuse(app).value=nextTask.id;reuse(app).onchange();assert.equal(app.entryNode("focus-goal-next-value").disabled,true);
+ submit(app);
+ assert.equal(app.stored().length,rows.length);
+ assert.deepEqual(app.stored()[0],{...goal,nextStep:"Check hinge",nextStepTaskId:"other"});
+ assert.deepEqual(app.stored().slice(2),rows.slice(2));
+ assert.equal(app.entryNode(id)?.getAttribute("aria-label"),"Focus on next step for g: Check hinge");
+ assert.equal(app.undoVisible(),true);
+ app.undo();assert.deepEqual(app.stored()[1],step);assert.equal(app.stored()[0].nextStepTaskId,"other");
+});
+
+test("existing next-step choices are limited to open linked tasks and show date context",()=>{
+ const waiting=row("wait",{bucket:"inbox",goalId:"g",waiting:{on:"Delivery",day:next}});
+ const rows=[goal,step,nextTask,waiting,row("off",{bucket:"short"}),row("done",{done:true,bucket:"short",goalId:"g"}),
+   row("idea",{bucket:"ideas",goalId:"g"}),row("date",{bucket:"short",kind:"date",goalId:"g",due:next})];
+ const app=load(rows);finishAndOpen(app);
+ assert.deepEqual(reuse(app).childNodes.map(o=>o.value),["","other","wait"]);
+ assert.match(reuse(app).childNodes[1].textContent,/Check hinge.*Due.*Dec 10/i);
+ assert.match(reuse(app).childNodes[2].textContent,/waiting/i);
+ assert.deepEqual(app.stored()[0],goal);
+});
+
+test("switching back from an existing task preserves the unsaved custom text",()=>{
+ const app=load([goal,step,nextTask]);finishAndOpen(app);
+ const input=app.entryNode("focus-goal-next-value");input.value="Write a new test action";
+ reuse(app).value=nextTask.id;reuse(app).onchange();
+ reuse(app).value="";reuse(app).onchange();
+ assert.equal(input.disabled,false);assert.equal(input.value,"Write a new test action");
+ submit(app);assert.equal(app.stored()[0].nextStep,"Write a new test action");
+ assert.equal(app.stored()[0].nextStepTaskId,undefined);
+});
+
+test("the handoff rejects unavailable or fabricated task IDs, rather than saving typed text instead",()=>{
+ const app=load([goal,step,nextTask]);finishAndOpen(app);
+ app.entryNode("focus-goal-next-value").value="This should not save either";
+ reuse(app).value="nonexistent";
+ submit(app);
+ assert.match(app.entryNode("focus-goal-next-notice").textContent,/no longer available/i);
+ assert.deepEqual(app.stored()[0],goal);
+});
+
+test("a stale linked choice cannot overwrite another tab's changes or schedule anything",()=>{
+ const key="quick-capture-v1",store=new Map([[key,JSON.stringify([goal,step,nextTask])]]);
+ const app=load([],{sharedStore:store});finishAndOpen(app);
+ reuse(app).value=nextTask.id;reuse(app).onchange();
+ const latest=app.stored().map(e=>e.id===nextTask.id?{...e,done:true}:e);
+ store.set(key,JSON.stringify(latest));submit(app);
+ assert.deepEqual(app.stored(),latest);
+ assert.equal(reuse(app).value,nextTask.id);
+ assert.match(app.entryNode("focus-goal-next-notice").textContent,/load latest/i);
+});
+
+test("submitting a detached goal handoff does not commit a next-step change",()=>{
+ const app=load([goal,step,nextTask]);finishAndOpen(app);
+ reuse(app).value=nextTask.id;reuse(app).onchange();
+ const form=app.entryNode("focus-goal-next-form");
+ app.tab("Short-term · 1");
+ form.onsubmit({preventDefault(){}});
+ assert.deepEqual(app.stored()[0],goal);
+});
+
+test("an existing next-step selection cannot be saved after midnight",()=>{
+ const now=[2026,11,9,23,59],app=load([goal,step,nextTask],{now});
+ finishAndOpen(app);reuse(app).value=nextTask.id;reuse(app).onchange();
+ const form=app.entryNode("focus-goal-next-form");
+ now.splice(0,5,2026,11,10,0,1);form.onsubmit({preventDefault(){}});
+ assert.equal(app.entryNode("focus-goal-next-toggle"),undefined);
+ assert.deepEqual(app.stored()[0],goal);
+});
+
+test("a canceled handoff cannot submit an old choice after opening a fresh form",()=>{
+ const app=load([goal,step,nextTask]);finishAndOpen(app);
+ reuse(app).value=nextTask.id;reuse(app).onchange();
+ const old=app.entryNode("focus-goal-next-form");
+ app.entryNode("focus-goal-next-cancel").onclick();
+ app.entryNode("focus-goal-next-toggle").onclick();
+ old.onsubmit({preventDefault(){}});
+ assert.deepEqual(app.stored()[0],goal);
+ assert.equal(reuse(app).value,"");
+});
