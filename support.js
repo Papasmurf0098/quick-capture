@@ -229,6 +229,12 @@ function createSupport(P) {
     });
     section(body,"Device data");
     hint(body,"Backups include saved tasks, dates, pause notes, parked thoughts and recorded times. Backups also include workspaces, references, conversation names, confirmations and transfer IDs. Drafts, layout, clocks, detours, location records, duplicate links, deferral history and experiments stay here. Export routines separately.");
+    button(actions(body),"Go to backup tools",()=>{
+      close(false);
+      const heading=get("backup-tools-heading");
+      heading.focus({preventScroll:true});
+      heading.scrollIntoView?.({block:"center"});
+    });
     if (remembered) button(body,"Forget last task",()=>{if (write("last",null)) {remembered=null;render();close();}});
   }
   function tools(e) {

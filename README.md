@@ -116,6 +116,8 @@ Open **Focus** on an Inbox or Short-term priority. **Mark done** stays a separat
 
 ### Display, privacy and backups
 
+From **Plan my day → Display & privacy → Device data**, choose **Go to backup tools** to reach the existing Export and Import buttons. The shortcut itself does not open a file, export data, or save preferences.
+
 Use **Compact Today** to fold secondary actions. **Quiet view** also hides list counts. Both preferences survive reloading. **Plan my day → Display & privacy** can hide the timer countdown or opt in to remembering the last Focus task after an unexpected close. A saved pause has priority over a remembered task.
 
 **Export backup** includes saved entries and their optional fields, including pause notes, parked entries, follow-ups, linked ideas, original quotes and recorded times. Keep the JSON private. Drafts, preferences, the last opened task, timer and experiment log stay on the device. The footer shows when a download was requested. Check for the actual file. The import preview identifies open pause notes on new entries and preserves existing IDs. Older backups remain readable.

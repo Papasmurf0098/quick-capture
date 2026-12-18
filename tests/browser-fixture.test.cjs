@@ -25,3 +25,18 @@ test('the opted-in rem scale is scoped to the isolated test frame and combines w
  assert.match(large.frame,/form-action 'none'/);
  assert.match(fixture,/<iframe[^>]*sandbox="allow-scripts allow-forms"/);
 });
+
+test('the backup layout fixture seeds exactly 30 synthetic notes only when requested',async()=>{
+ const baseline=await render(''), seeded=await render('?inbox=30&text=200');
+ assert.doesNotMatch(baseline.frame,/qa-backup-note-/);
+ assert.match(seeded.status,/30 synthetic Inbox notes.*200% root text|200% root text.*30 synthetic Inbox notes/);
+ const init=seeded.frame.match(/<script>\s+for\(const key of \["localStorage","sessionStorage"\]\)\{[\s\S]*?<\/script>/)?.[0];
+ assert.ok(init,'the seed must live inside the sandbox storage shim');
+ const sandbox={window:{}};
+ vm.runInNewContext(init.replace(/^<script>|<\/script>$/g,''),sandbox);
+ const notes=JSON.parse(sandbox.window.localStorage.getItem('quick-capture-v1'));
+ assert.equal(notes.length,30);
+ assert.equal(new Set(notes.map(n=>n.id)).size,30);
+ assert.ok(notes.every(n=>n.bucket==='inbox'&&n.text.startsWith('Synthetic backup note ')));
+ assert.equal(sandbox.window.sessionStorage.getItem('quick-capture-v1'),null);
+});

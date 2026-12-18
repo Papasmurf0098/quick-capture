@@ -288,3 +288,8 @@ Fresh start now shows saved preparation and closing cues next to already-visible
 ## Dec 18: Calendar reminders keep the selected instant (v236)
 
 Departure and closing-time presets preserve the calculated instant until the day or time is edited. During a repeated hour, the preview and corresponding preset buttons identify the offset; either future occurrence is selectable. Download and preview share one clock validation and refuse stale disk entries. Restored the original dark notice color after the version edit touched a matching color value; the existing contrast test caught it before merge. No alert is scheduled by Quick Capture itself.
+
+### v237 — Find backup tools from Device data
+- The empty v236 Today view already placed Export below the first screen; Device data explained backups but had no direct route. One button there closes the sheet and moves visual and keyboard position to a labeled destination at the existing controls. Neither export nor import starts, and unconfirmed preferences are not saved.
+- Considered a permanent top-level backup action and a second pair of controls in settings; rejected both because backup is occasional and the existing guard, preview and Cancel behavior should have one implementation. The new route is navigation only, available offline with the verified shell.
+- Added synthetic checks for data and preference preservation, read failure, normal Cancel focus and 30-note layout fixture isolation. Native iPhone Files and VoiceOver are separate checks.

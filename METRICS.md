@@ -209,3 +209,7 @@ Synthetic appointment with a future date and preparation today: time window not 
 ## v236 reminder precision
 
 Synthetic New York fall-back appointment: calculated departure was the second 01:30 (06:30 UTC). v235 re-parsed the wall time as the first 01:30 (05:30 UTC), one hour early; v236 exports 06:30 UTC. The later preset stays usable between the two occurrences. UTC ordinary export remains unchanged. Automated tests inspect the file bytes; native iPhone Calendar import and delivery were not measured.
+
+### v237 backup navigation
+- v236 baseline, isolated desktop Chrome: in a 320 × 568 CSS px frame (305 px client width), Export began at y=1,240 CSS px on empty Today at a 16 px root; y=3,293 CSS px at a 32 px root. This is document distance, not time or a measured iPhone gesture count.
+- Acceptance: from Device data, one activation focuses the Backup tools heading and scrolls to the existing actions. Confirm at standard and larger text in the 30-note fixture, and confirm that Tab reaches Export. Do not extrapolate to iPhone Files/VoiceOver.

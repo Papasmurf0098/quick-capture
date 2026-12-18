@@ -1531,3 +1531,50 @@ test("a departure reminder cannot copy or export a preset after its source chang
  assert.equal(clipboard.calls,0);assert.equal(ui.app.downloads.length,0);
  assert.match(ui.note(),/changed in another window/);assert.deepEqual(ui.app.writes,[]);
 });
+
+test("Device data jumps to a backup heading without reading or changing saved data",()=>{
+  const rows=[task(),...Array.from({length:30},(_,i)=>row("n-"+i,{text:"Sample note "+i}))];
+  const saved=store(rows), tabStore=new Map();
+  const ui=run(rows,{sharedStore:saved,tabStore});
+  const destination=ui.app.receiptControl("backup-tools-heading");
+  const chooser=ui.app.receiptControl("file");
+  let opened=0, scrolled=0;
+  chooser.click=()=>{opened++};
+  destination.scrollIntoView=()=>{scrolled++};
+  ui.plan("Display & privacy");
+  ui.check("Keep Today compact");
+  const before=[...saved], tabBefore=[...tabStore];
+  ui.press("Go to backup tools");
+  assert.equal(ui.get("dialog").open,false);
+  assert.equal(destination.focused,true);
+  assert.equal(scrolled,1);
+  assert.equal(opened,0);
+  assert.equal(ui.app.downloads.length,0);
+  assert.deepEqual([...saved],before);
+  assert.deepEqual([...tabStore],tabBefore);
+  assert.equal(ui.app.heading(),"Today");
+  assert.equal(ui.item().plannedFor,today);
+});
+
+test("backup navigation preserves the unreadable-storage guard",()=>{
+  const ui=run([],{failRead:k=>k===key});
+  ui.plan("Display & privacy");
+  ui.press("Go to backup tools");
+  assert.equal(ui.app.receiptControl("backup-tools-heading").focused,true);
+  assert.equal(ui.app.receiptControl("export").disabled,true);
+  assert.equal(ui.app.receiptControl("import").disabled,true);
+  assert.equal(ui.app.downloads.length,0);
+});
+
+test("backup navigation leaves the normal preview and Cancel return intact",async()=>{
+  const rows=[task()];
+  const ui=run(rows);
+  ui.plan("Display & privacy");
+  ui.press("Go to backup tools");
+  await ui.app.previewRows([row("new-sample")]);
+  assert.equal(ui.app.previewOpen(),true);
+  ui.app.receiptControl("cancel-import").onclick();
+  assert.equal(ui.app.previewOpen(),false);
+  assert.equal(ui.app.receiptControl("import").focused,true);
+  assert.deepEqual(ui.app.stored(),rows);
+});
