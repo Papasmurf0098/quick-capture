@@ -276,3 +276,49 @@ test("a slow cache lookup cannot abort the online page once that page has won th
  assert.equal(net.signal().aborted,false);
  assert.equal(await online.text(),marker(release)+"healthy body");
 });
+
+test("an installed app uses its verified copy if the exact home returns non-HTML content",async()=>{
+ for(const type of ["text/plain; charset=utf-8","application/json","application/octet-stream"]){
+  for(const url of [base,base+"index.html?from=shortcut"]){
+   const response=new Response("Not the Quick Capture app",{headers:{"Content-Type":type}});
+   const {reads,resolve}=worker({fetch:async()=>response});
+   assert.equal(await resolve(url),saved);
+   assert.deepEqual(reads,[base+"index.html"]);
+  }
+ }
+});
+test("successful no-content and reset-content responses cannot substitute for the saved home",async()=>{
+ for(const status of [204,205]){
+  const response=new Response(null,{status});
+  const {resolve}=worker({fetch:async()=>response});
+  assert.equal(await resolve(),saved);
+ }
+});
+test("a first visit keeps an unexpected home response when a saved app is unavailable",async()=>{
+ const response=new Response("Hosting fallback",{headers:{"Content-Type":"text/plain"}});
+ for(const state of [{cached:null},{cacheError:true}]){
+  const {resolve}=worker({...state,fetch:async()=>response});
+  assert.equal(await resolve(),response);
+ }
+});
+test("new fallback does not replace denied, missing, or retired homes, or any unrelated page",async()=>{
+ for(const status of [401,403,404,410]){
+  const response=new Response("Not available",{status,headers:{"Content-Type":"text/plain"}});
+  const {reads,resolve}=worker({fetch:async()=>response});
+  assert.equal(await resolve(),response);
+  assert.deepEqual(reads,[]);
+ }
+ const response=new Response("Fixture",{headers:{"Content-Type":"text/plain"}});
+ const {reads,resolve}=worker({fetch:async()=>response});
+ assert.equal(await resolve(base+"tests/fixture.txt"),response);
+ assert.deepEqual(reads,[]);
+});
+test("a replaced home response cancels the unused network body, but a first visit does not",async()=>{
+ for(const cached of [saved,null]){
+  let signal;
+  const response=new Response("Wrong content",{headers:{"Content-Type":"text/plain"}});
+  const {resolve}=worker({cached,fetch:async(_request,options)=>{signal=options.signal;return response}});
+  assert.equal(await resolve(),cached??response);
+  assert.equal(signal.aborted,Boolean(cached));
+ }
+});
