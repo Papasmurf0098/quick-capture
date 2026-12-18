@@ -105,3 +105,7 @@ Independent review found that correctly typed, stale JavaScript could slip past 
 ### v204 Search work (synthetic)
 - 1,200 matching tasks sharing one deadline: 1,200 → 1 localized deadline formatter calls per refresh, with 30 cards initially and 60 after Show more. Reveal causes no new formatting for the shared label.
 - Three identical captures on two local days: 2 formatter calls; dates still distinguish results. Tests: 717 passing per zone. No iPhone response-time or memory claim.
+
+### v205 Today Inbox review (synthetic)
+- Closed disclosure: zero taps to see how many deferred notes are back, down from opening the summary first.
+- For a visible returned note: no list switch to pick another review day. Unchanged date confirmation, zero writes before Save, and zero priority changes in either plan. 722 tests passed per zone.
