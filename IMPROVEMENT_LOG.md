@@ -173,3 +173,8 @@ Reproduced an offline-worker hole: its saved home was available after a rejectio
 - **Baseline:** v210; the existing Try without saving button dismissed the only display of a typed step. It now displays that step above the saved cue in the existing Focus view and provides an explicit way to stop trying it.
 - The short-lived cue is held in the current Focus state, not storage. Original first step, priority rank, deadlines, backup and note stay unchanged. Returning from an Inbox Clarify trial restores the launcher. Save remains explicit.
 - Eight simulated regressions cover temporary and saved cues, Back/reload, stale/blank inputs, local midnight, plan cap/completion/Undo, and explicitly keeping a cue, and a reviewer-found return gap in an expanded Short-term window. Physical iPhone and actual initiation outcomes remain unverified.
+
+### v212 · Resume a split capture review
+- v211 recovered text after reload, but previously checked optional deadlines started unchecked again. The existing review button offers Resume split review when there are recoverable selections. Matching dates are kept; shifted dates are unchecked and the review heading is focused. Cancelling, editing, filing, or discarding clears the saved choices.
+- Checkpoint is browser session storage only and not part of backups. Independently opened tabs don't share it, but a browser's Duplicate Tab may copy temporary state. Actual saves and atomic batch behavior are unchanged.
+- Seven simulated regressions cover same-tab reload/explicit save, local midnight, independent tabs, cancel/edit/discard, storage failure, closing the capture form, and an isolated competing draft. Physical iPhone/dictation remains unverified.
