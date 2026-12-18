@@ -5,7 +5,7 @@ const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
 const files=["planning.js","routine-qr.js","extensions.js","support.js","support.css"];
-const assetDigests={"planning.js":"ee86f1ba65023b2e2ba22d6bf3303e0f6188715c097bad8ddcf42564184dc982","routine-qr.js":"f1b76a4e261a2884c3f387fb24b9b23f15c676ea32aba5ca905f857a9463a6b0","extensions.js":"743c06981efd81dde88c79726184ccec12029723fd205205e8513ae16ce05aba","support.js":"9c2910bb0358653a06de5f702220631d8dffe4f26f9e28c9c53b984f5b16c10b","support.css":"59dcd31de522868ce969c0b8e2f553f5b2268022447d7c70811013966092b070"};
+const assetDigests={"planning.js":"ee86f1ba65023b2e2ba22d6bf3303e0f6188715c097bad8ddcf42564184dc982","routine-qr.js":"f1b76a4e261a2884c3f387fb24b9b23f15c676ea32aba5ca905f857a9463a6b0","extensions.js":"743c06981efd81dde88c79726184ccec12029723fd205205e8513ae16ce05aba","support.js":"67e7e62afe9ed94cfe773e5ebe53866bafd0ddc1ecc8c4ff1c411f4c82ce4a36","support.css":"59dcd31de522868ce969c0b8e2f553f5b2268022447d7c70811013966092b070"};
 const versionedPaths=new Set(files.map(path=>new URL(path,base).href));
 const marker='<meta name="quick-capture-release" content="'+version+'">';
 const headLimit=4096;

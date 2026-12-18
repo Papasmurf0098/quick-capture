@@ -172,4 +172,4 @@ Reproduced an offline-worker hole: its saved home was available after a rejectio
 ### v211 · Try a first move without changing the task
 - **Baseline:** v210; the existing Try without saving button dismissed the only display of a typed step. It now displays that step above the saved cue in the existing Focus view and provides an explicit way to stop trying it.
 - The short-lived cue is held in the current Focus state, not storage. Original first step, priority rank, deadlines, backup and note stay unchanged. Returning from an Inbox Clarify trial restores the launcher. Save remains explicit.
-- Seven simulated regressions cover temporary and saved cues, Back/reload, stale/blank inputs, local midnight, plan cap/completion/Undo, and explicitly keeping a cue. Physical iPhone and actual initiation outcomes remain unverified.
+- Eight simulated regressions cover temporary and saved cues, Back/reload, stale/blank inputs, local midnight, plan cap/completion/Undo, and explicitly keeping a cue, and a reviewer-found return gap in an expanded Short-term window. Physical iPhone and actual initiation outcomes remain unverified.

@@ -1986,9 +1986,15 @@ function renderFocusedTask(root,e,today){
  const pausedList=focusedTask?.pausedList,trialView=focusedTask?.trialView,trialStep=focusedTask?.trialStep;
  const back=make("button",trialView&&trialView!=="today"?"Back to "+views[trialView]:pausedList?.source==="restart"?"Back to Fresh start":pausedList?"Back to Paused & parked":"Back to Today");back.type="button";
  const goBack=()=>{
-  const jump=focusedTask?.returnTo, fromGoal=focusedTask?.goalStep===e.created;
+  const jump=focusedTask?.returnTo, fromGoal=focusedTask?.goalStep===e.created,trialShortLimit=focusedTask?.trialShortLimit;
   focusedTask=null;
-  if(trialView&&dayKey()===today)view=trialView;
+  if(trialView&&dayKey()===today){
+   view=trialView;
+   if(trialView==="short"){
+    shortWindowFilter=shortFilter;shortLimit=trialShortLimit??SHORT_BATCH;
+    shortWindowTarget={id:e.id,created:e.created};
+   }
+  }
   render();
   if(trialView&&trialView!=="today"&&view===trialView){
    const target=(jump&&get(jump))||get("heading");
