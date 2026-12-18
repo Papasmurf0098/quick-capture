@@ -223,3 +223,6 @@ Synthetic New York fall-back appointment: calculated departure was the second 01
 ### v240 backup confirmation
 - Synthetic Node 24.24.0 on desktop, 3,000 Inbox rows (4,821,781 JSON bytes, 60 repeats of `Synthetic backup sample. ` per note, plans across 336 dates), same DOM/in-memory storage harness: unchanged preview confirmation median 237 ms → 190 ms. Five measured runs per variant after two warm-ups, alternated order. Timing begins after preview and ends when the confirmation handler returns; all 3,000 rows verified after each run. Not a native iPhone, disk, Files or quota measurement.
 - Unchanged confirmation now does 0 extra plan recalculations and retains 0 full-plan signature strings (previously one of each per confirmation/preview, plus the new comparison signature). A changed plan instead requires an updated preview; storage mismatch still permits 0 writes.
+
+### v241 morning menu
+- v240 isolated 320 × 568 CSS px Chrome fixture at 32 px root text: Fresh start was menu option 4 at y=755–1,026. At 300 px frame height it was y=739–1,009. No part was initially in the visible vertical range. v241 option order is 1. Verify both fixture heights after publication; no iPhone timing claim.
