@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="239"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="240"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -291,7 +291,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=239">
+<link rel="stylesheet" href="./support.css?v=240">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -323,10 +323,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=239"></script>
-<script src="./routine-qr.js?v=239"></script>
-<script src="./extensions.js?v=239"></script>
-<script src="./support.js?v=239"></script>
+<script src="./planning.js?v=240"></script>
+<script src="./routine-qr.js?v=240"></script>
+<script src="./extensions.js?v=240"></script>
+<script src="./support.js?v=240"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -4737,7 +4737,7 @@ function compareBackupRow(device,file,details){
   return [{name,device:display(current),file:display(incoming)}];
  });
 }
-function planImport(data){
+function planImport(data,today){
  const existing=new Map(entries.map(e=>[e.id,e])),seen=new Set(),differences=[];
  let already=0,repeated=0,differenceCount=0,invalidDeadlines=0,invalidPlanDays=0;
  const fresh=data.filter((e,index)=>{
@@ -4762,7 +4762,6 @@ function planImport(data){
   if(badPlan)invalidPlanDays++;
   return {...e,...(badDue?{due:""}:{}),...(badPlan?{plannedFor:"",todayRank:undefined}:{})};
  });
- const today=dayKey();
  const futurePlans=e=>!e.done&&canPlan(e,today)?planDays(e).filter(day=>day>=today):[];
  function countsByDay(list,relevant=null){
   const counts=new Map();
@@ -4865,12 +4864,12 @@ function closeImport(message="",focus=false){
  get("qc-restore").textContent="";
  if(focus)get("import").focus();
 }
-function showImport(data,plan,note=""){
+function showImport(data,plan,day,note=""){
  if(!plan.imported.length){
   closeImport(["No new items in that backup.",skippedImportNote(plan)].filter(Boolean).join(" "),true);
   showImportDifferences(importResultDifferences,plan);return;
  }
- pendingImport={data,signature:JSON.stringify(plan)};
+ pendingImport={data,plan,day,revision:entries};
  support?.previewImport(plan);
  const counts=new Map();
  for(const e of plan.imported){const route=importTarget(e);counts.set(route,(counts.get(route)??0)+1)}
@@ -4908,13 +4907,24 @@ get("file").onchange=async(event)=>{
   if(!Array.isArray(data))throw Error();
   const invalid=data.findIndex(e=>!valid(e));
   if(invalid!==-1){closeImport("Couldn’t read that Quick Capture backup. Item "+(invalid+1)+" isn’t a valid entry. Nothing imported.",true);return}
-  showImport(data,planImport(data));
+  const day=dayKey();
+  showImport(data,planImport(data,day),day);
  }catch{if(read===importRead)closeImport("Couldn’t read that Quick Capture backup.",true)}
 };
 get("confirm-import").onclick=()=>{
  if(!pendingImport)return;
- const {data,signature}=pendingImport, next=planImport(data);
- if(JSON.stringify(next)!==signature){showImport(data,next,"Entries changed. Review this preview before importing.");return}
+ const {data,plan,day:previewDay,revision}=pendingImport,day=dayKey();
+ let next=plan;
+ if(revision!==entries||day!==previewDay){
+  const why=revision!==entries?"Entries changed.":"The day changed.";
+  next=planImport(data,day);
+  if(JSON.stringify(next)!==JSON.stringify(plan)){
+   showImport(data,next,day,why+" Review this preview before importing.");
+   return;
+  }
+ }
+ // The displayed plan is still current in this tab. save() compares the actual
+ // on-device bytes again before writing, so a newer tab can never be overwritten.
  const notes=importOverflowNote(next.overflowDays,"didn’t")+(next.overflowDays.length?" Find those items in their original lists and choose their priorities yourself.":"");
  const message="Imported "+itemCount(next.imported.length)+"."+notes+importDateRepairNote(next,true);
  if(save([...entries,...next.imported],message,null,"Backup not saved. Check available storage or export your existing entries, then try again."))

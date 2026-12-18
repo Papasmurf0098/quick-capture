@@ -303,3 +303,7 @@ Departure and closing-time presets preserve the calculated instant until the day
 - Selecting a backup previously removed the old preview but showed nothing while the file was loading. The pending read now shows a status and a Cancel button, with Escape support and focus returned to Import on cancel or read failure.
 - A replacement or canceled file is ignored before JSON parsing even if its browser read later completes. The app does not forcibly abort the browser read or interrupt parsing already in progress; the current accepted backup format and supported sizes are unchanged.
 - Synthetic regressions cover delayed/canceled reads, out-of-order replacement, and retry. The preview remains read-only until explicit confirmation.
+
+### v240 — Reuse an unchanged backup preview
+- A normal confirmation retains the displayed plan instead of planning the same file again and retaining a serialized copy of the whole result. A saved-entry or day change recomputes the plan and asks for reconfirmation only if the result differs. The actual bytes are still checked before save to protect other tabs.
+- No input ceiling, file format, priority capacity, read cancellation or older backup behavior changed. The separate offline audit confirmed home-response cancellation already existed; no redundant worker logic was added.
