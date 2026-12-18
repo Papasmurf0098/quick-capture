@@ -204,3 +204,7 @@ An explicit goal link used to scan every saved entry for each goal while searchi
 Inbox and Review later now independently show up to 30 notes initially, then offer another batch. Returned notes retain their existing precedence. Opening an older result shows that note and preserves Back to results without rendering the whole collection; bringing a note back early focuses it in the active list. Batch filing still covers all eligible notes. No automatic filing, reminders or priority changes.
 
 Independent review caught an older Inbox card disappearing on return from a temporary Focus trial. Back now restores the expanded window and returns keyboard focus to the original launcher.
+
+### December 18: show same-day appointments and task deadlines together in Fresh start (v219)
+
+Previously the first obligation in the combined list could hide a different kind of obligation on the same date. Keep up to one appointment and one task due today in the existing Fresh start panel. Old overdue tasks stay out of the preview when a current obligation is shown; All dates still opens the full agenda. A visible task isn’t repeated under Pick up here unless there is a saved pause note that offers a distinct resume action. No automatic priority writes or new panel.

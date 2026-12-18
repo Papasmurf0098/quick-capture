@@ -153,3 +153,7 @@ Synthetic Desktop Node DOM harness: 1,200 goals, 1,200 linked tasks, 16,000 unre
 ### v218 Inbox rendering
 
 Synthetic DOM tests: 600 active notes initially mount 30 cards instead of 600; one explicit action opens the next 30 and focuses the first new note. A direct jump to an older note initially mounts only one additional card. Review later has a separate 30-card window. Full counts and file eligibility are preserved; numbers are card counts, not measured iPhone latency.
+
+### v219 Fresh start coverage
+
+Synthetic case with an appointment and task both due today, plus an overdue task: current obligations visible within Fresh start increased from one to two. No extra tap required to see the other type, and no additional overdue rows or priority writes. The 1-tap All dates route remains. This measures preview coverage, not real user behavior.
