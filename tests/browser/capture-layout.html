@@ -38,15 +38,17 @@ const storageShim=`<script>
   const response=await fetch(app,{cache:"no-store"});
   if(!response.ok)throw Error();
   const html=await response.text();
-  const dark=new URLSearchParams(location.search).get("scheme")==="dark";
+  const modes=new URLSearchParams(location.search);
+  const dark=modes.get("scheme")==="dark", largeText=modes.get("text")==="200";
   const version=/<meta name="quick-capture-release" content="(\d+)"/.exec(html)?.[1];
   if(!version||!html.includes("<head>"))throw Error();
   const base=new URL(".",app).href;
   // Allow the form submit event for the app, but never let native form
   // navigation send fixture text. The frame remains an opaque origin.
   const fixtureHtml=dark?html.replace("@media (prefers-color-scheme: dark)","@media (min-width: 0px)"):html;
-  frame.srcdoc=fixtureHtml.replace("<head>",`<head><meta http-equiv="Content-Security-Policy" content="form-action 'none'"><base href="${base}">`+storageShim);
-  statusOut.textContent="Build "+version+" · 320 CSS px wide · temporary test storage only"+(dark?" · forced dark palette":"");
+  const textStyle=largeText?'<style id="qa-root-text-scale">html{font-size:200% !important}</style>':"";
+  frame.srcdoc=fixtureHtml.replace("<head>",`<head><meta http-equiv="Content-Security-Policy" content="form-action 'none'"><base href="${base}">`+storageShim+textStyle);
+  statusOut.textContent="Build "+version+" · 320 CSS px wide · temporary test storage only"+(dark?" · forced dark palette":"")+(largeText?" · 200% root text":"");
  }catch{statusOut.textContent="Could not load the Quick Capture test copy."}
 })();
 </script>
