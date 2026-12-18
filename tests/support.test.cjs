@@ -1425,3 +1425,62 @@ test("optional Pause exit from an Inbox trial restores the original list and foc
  assert.ok(ui.app.entryNode("qc-clarify-list-a").focused);
  assert.deepEqual(ui.item(),e);assert.deepEqual(ui.app.writes,[]);
 });
+
+test("Fresh start surfaces tonight's preparation before a tomorrow appointment and returns to the same item",()=>{
+ const e=row("trip",{text:"Sample appointment",bucket:"short",kind:"date",due:"2026-12-10",
+  departure:{at:"00:30",prep:30,travel:60,buffer:30}});
+ const ui=run([e],{now:[2026,11,9,22,15]});ui.plan("Fresh start");
+ assert.match(contents(ui.body),/Due or overdue · 0/);
+ assert.match(contents(ui.body),/Time window.*Sample appointment.*Get ready.*Leave by/);
+ ui.press("Sample appointment");assert.equal(ui.get("title").textContent,"Plan my departure");
+ ui.click("back");assert.equal(ui.get("title").textContent,"Fresh start");
+ assert.equal(tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent==="Sample appointment").focused,true);
+ assert.deepEqual(ui.app.stored(),[e]);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Fresh start shows the soonest open time window without turning it into a deadline",()=>{
+ const e=row("office",{text:"Sample errand",bucket:"short",due:"2026-12-13",windowEnd:{day:today,time:"18:00",cost:15,due:"2026-12-13"}});
+ const later=row("trip",{text:"Later appointment",bucket:"short",kind:"date",due:"2026-12-10",departure:{at:"00:30",prep:30,travel:60,buffer:30}});
+ const ui=run([later,e]);ui.plan("Fresh start");
+ assert.match(contents(ui.body),/Due or overdue · 0.*Time window.*Sample errand.*Closes/);
+ assert.doesNotMatch(contents(ui.body),/Later appointment/);
+ ui.press("Sample errand");assert.equal(ui.get("title").textContent,"Last chance to act");
+ ui.click("back");assert.match(contents(ui.body),/Sample errand/);
+ assert.deepEqual(ui.app.stored(),[later,e]);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Fresh start adds timing to visible obligations without repeating the task",()=>{
+ const e=task({due:today,windowEnd:{day:today,time:"18:00",cost:15,due:today}});
+ const a=row("appt",{text:"Sample event",bucket:"short",kind:"date",due:today,departure:{at:"18:00",prep:30,travel:30,buffer:0}});
+ const ui=run([e,a]);ui.plan("Fresh start");const out=contents(ui.body);
+ assert.equal(out.match(/Write report/g)?.length,1);assert.match(out,/Write report.*Closes/);
+ assert.equal(out.match(/Sample event/g)?.length,1);assert.match(out,/Sample event.*Get ready.*Leave by/);
+ assert.doesNotMatch(out,/Time window/);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Fresh start checks a time window again before opening it after closing time",()=>{
+ const now=[2026,11,9,16,10],e=row("office",{text:"Sample errand",bucket:"short",due:"2026-12-13",
+  windowEnd:{day:today,time:"18:00",cost:15,due:"2026-12-13"}});
+ const ui=run([e],{now});ui.plan("Fresh start");assert.match(contents(ui.body),/Sample errand/);
+ now[3]=18;ui.press("Sample errand");assert.equal(ui.get("title").textContent,"Fresh start");
+ assert.doesNotMatch(contents(ui.body),/Sample errand/);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Fresh start does not open a time window edited in another tab",()=>{
+ const e=row("office",{text:"Sample errand",bucket:"short",due:"2026-12-13",windowEnd:{day:today,time:"18:00",cost:15,due:"2026-12-13"}});
+ const sharedStore=store([e]),ui=run([],{sharedStore});ui.plan("Fresh start");
+ sharedStore.set(key,JSON.stringify([{...e,windowEnd:undefined}]));
+ ui.press("Sample errand");
+ assert.equal(ui.get("title").textContent,"Fresh start");
+ assert.match(ui.note(),/changed in another window/);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("a passed departure cannot hide another actionable Fresh start window",()=>{
+ const trip=row("trip",{text:"Past departure",bucket:"short",kind:"date",due:"2026-12-10",departure:{at:"00:30",prep:30,travel:60,buffer:0}});
+ const work=row("work",{text:"Open window",bucket:"short",due:"2026-12-13",windowEnd:{day:today,time:"23:55",cost:10,due:"2026-12-13"}});
+ const shown=row("appt",{text:"Still on today's calendar",bucket:"short",kind:"date",due:today,departure:{at:"23:55",prep:0,travel:20,buffer:0}});
+ const ui=run([trip,work,shown],{now:[2026,11,9,23,40]});ui.plan("Fresh start");
+ assert.doesNotMatch(contents(ui.body),/Past departure/);
+ assert.match(contents(ui.body),/Still on today's calendar.*Planned leave time passed.*Open window.*Closes/);
+ assert.deepEqual(ui.app.writes,[]);
+});
