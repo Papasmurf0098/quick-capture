@@ -294,3 +294,5 @@ In **Today → Plan & review → Weekly review**, today's and near-term dates ap
 If a deployment is still reaching GitHub Pages, a previously installed copy can keep opening the last verified release until the new offline files are ready. This does not change saved entries or replace the need for backups.
 
 If a Focus task has a prerequisite, **Review prerequisites** shows where the chain starts, including a saved pause or a reply you’re waiting on. Opening that task doesn’t schedule it or change your chosen priorities.
+
+**Resume edit** brings back unfinished text and optional fields after switching lists or refreshing entries *inside* the app on the same open tab. If the saved version changed, you can copy your unsaved wording before editing the newer copy. Ordinary item edits are not saved to the backup and do not survive closing or reloading the tab. This is separate from the quick capture draft.

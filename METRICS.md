@@ -109,3 +109,7 @@ Independent review found that correctly typed, stale JavaScript could slip past 
 ### v205 Today Inbox review (synthetic)
 - Closed disclosure: zero taps to see how many deferred notes are back, down from opening the summary first.
 - For a visible returned note: no list switch to pick another review day. Unchanged date confirmation, zero writes before Save, and zero priority changes in either plan. 722 tests passed per zone.
+
+### v206 ordinary edits (synthetic)
+- Interrupted edit test: four fields re-entered before → zero with Resume edit, and zero disk writes until Save.
+- Concurrent saved wording is not overwritten; unrelated deadline edits can remain in place. 728 tests per zone. No claim of persistence across reload or close.
