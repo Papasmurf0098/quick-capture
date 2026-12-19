@@ -517,3 +517,7 @@ A pending clipboard failure could select a newer label, and a previously reveale
 ### v297 — Protect a next occurrence edited before Undo
 - Reproduced loss: What fits? kept completion Undo active while saving an estimate on the newly generated occurrence; Undo deleted the edited occurrence. Undo now verifies the original generated copy is unchanged before removing it. If edited, both occurrences stay and the message points to Done.
 - Unchanged weekly/monthly completion Undo still works; edits to unrelated tasks stay intact. Cross-tab save protection and old backups are unchanged.
+
+### v298 — Protect saved completion notes
+- Reproduced three silent losses in v297: Undo on a repeating task with a newly saved confirmation; Undo on a generated completed goal step with a confirmation; and Restore on a historical task with a confirmation. All three failed on exact data comparison before the fix.
+- Undo or Restore now leaves every record unchanged if that completion has a saved note. The status directs the user to the existing Clear confirmation action in Done. A task without a confirmation still reopens in one action. No data format, plan assignment, or offline architecture change.

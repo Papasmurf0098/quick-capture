@@ -1069,3 +1069,32 @@ test("a replaced return time cannot open an old reminder or clear the new record
   ui.press("Clear return time");assert.match(ui.note(),/changed in another window/i);
   assert.equal(saved.get(pref+"machine"),newer);
 });
+
+test("completion Undo leaves an occurrence and its newly saved confirmation intact",()=>{
+  const ui=run([task({bucket:"short",due:today,weeklyRepeat:true})]);
+  finish(ui);ui.set("Confirmation (optional)","Synthetic pickup receipt");ui.press("Save confirmation");
+  const prior=ui.app.stored(),writes=ui.app.writes.length;
+  ui.app.undo();
+  assert.deepEqual(ui.app.stored(),prior);assert.equal(ui.app.writes.length,writes);
+  assert.match(ui.app.status(),/Clear the confirmation in Done.*before undoing/i);
+});
+
+test("Undo does not remove a completed standalone goal step with a saved confirmation",()=>{
+  const ui=run([row("g",{bucket:"long",nextStep:"Collect the sample"})]);
+  ui.app.tab("Long-term · 1");ui.app.click("Mark next step done");
+  ui.app.tab("Done · 1");ui.app.click("Completion details");
+  ui.set("Confirmation (optional)","Synthetic goal receipt");ui.press("Save confirmation");
+  const prior=ui.app.stored(),writes=ui.app.writes.length;
+  ui.app.undo();
+  assert.deepEqual(ui.app.stored(),prior);assert.equal(ui.app.writes.length,writes);
+  assert.match(ui.app.status(),/Clear the confirmation in Done.*before undoing/i);
+});
+
+test("restoring from Done protects a confirmation until it is explicitly cleared",()=>{
+  const saved=task({done:true,completedOn:yesterday,confirmation:"Synthetic retained receipt"});
+  const ui=run([saved]);ui.app.tab("Done · 1");ui.app.click("Restore");
+  assert.deepEqual(ui.app.stored(),[saved]);assert.deepEqual(ui.app.writes,[]);
+  assert.match(ui.app.status(),/Clear the confirmation in Done.*before restoring/i);
+  ui.app.click("Completion details");ui.press("Clear confirmation");ui.app.click("Restore");
+  assert.equal(ui.item().done,false);assert.equal(ui.item().confirmation,undefined);
+});
