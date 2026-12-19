@@ -1318,7 +1318,7 @@ test('a failed batch save leaves the original draft and all entries untouched',(
 test('a one-line draft and an Ideas draft do not show a task split action',()=>{
  const app=load([]);app.jumpToCapture();app.typeDraft('A sentence. Another sentence.');
  assert.equal(app.batchButtonVisible(),false);
- app.tab('Inbox · 0');app.click('Ideas · 0');app.typeDraft('Idea A\nIdea B');
+ app.discard();app.jumpToCapture();app.tab('Inbox · 0');app.click('Ideas · 0');app.jumpToCapture();app.typeDraft('Idea A\nIdea B');
  assert.equal(app.batchButtonVisible(),false);
 });
 
@@ -4060,7 +4060,7 @@ test('capture deadline suggestions accept clear weekdays and ISO dates, not ambi
  for(const note of ['Check tomorrow','Receipt not due tomorrow','First due today, other due tomorrow','Submit due Wednesday','Due tomorrow','Call the shop\nSend the estimate due Friday','Due on 2026-02-30','Check amount due tomorrow or Friday','Jot the words “due tomorrow”']){
   app.typeDraft(note);assert.equal(app.deadlineCapture().hidden,true,note);
  }
- app.typeDraft('Make a note due tomorrow');app.tab('Inbox · 0');app.click('Ideas · 0');
+ app.discard();app.jumpToCapture();app.tab('Inbox · 0');app.click('Ideas · 0');app.jumpToCapture();app.typeDraft('Make a note due tomorrow');
  assert.equal(app.deadlineCapture().hidden,true);
 });
 

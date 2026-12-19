@@ -265,3 +265,46 @@ test("a deleted first split item does not redirect to a different note or re-sav
  assert.ok(app.focused("heading"));
  assert.deepEqual(app.stored(),[second]);assert.equal(app.writes.filter(k=>k==="quick-capture-v1").length,1);
 });
+
+const browseIdeas=app=>{app.tab("Inbox · 0");app.click("Ideas · 0")};
+test("browsing Ideas leaves an open Inbox split and its checked deadline intact",()=>{
+ const app=load([]);start(app,mixed);const original=app.batchDeadline(0);original.checked=true;original.onchange();
+ const before=app.writes.slice();browseIdeas(app);
+ assert.equal(app.captureSubmit(),"Save as one Inbox item");
+ assert.equal(app.batchDeadline(0),original);assert.equal(original.checked,true);
+ assert.deepEqual(app.writes,before);assert.equal(app.draft(),mixed);
+ app.batchSave();
+ assert.deepEqual(app.stored().map(e=>[e.bucket,e.due]),[["inbox","2026-12-10"],["inbox",""]]);
+});
+test("primary submit and the deadline shortcut stay tied to an open Inbox draft",()=>{
+ const app=load([]);app.jumpToCapture();app.typeDraft("Collect the parcel due tomorrow");browseIdeas(app);
+ assert.equal(app.captureSubmit(),"Save to Inbox");assert.equal(app.deadlineCapture().hidden,false);
+ app.deadlineCapture().onclick();assert.deepEqual(app.stored().map(e=>[e.bucket,e.due]),[["inbox","2026-12-10"]]);
+ const single=load([]);single.jumpToCapture();single.typeDraft("Remember the blue folder");browseIdeas(single);
+ single.receiptControl("capture").onsubmit({preventDefault(){}});assert.equal(single.stored()[0].bucket,"inbox");
+});
+test("a new Ideas composer stays Ideas across navigation, while Inbox allows an explicit Ideas save",()=>{
+ const app=load([]);browseIdeas(app);app.jumpToCapture();app.typeDraft(mixed);app.tab("Today");
+ assert.equal(app.captureSubmit(),"Save to Ideas");assert.equal(app.deadlineCapture().hidden,true);
+ assert.equal(app.receiptControl("review-capture-lines").hidden,true);
+ app.receiptControl("capture").onsubmit({preventDefault(){}});
+ assert.deepEqual(app.stored().map(e=>[e.bucket,e.text,e.due]),[["ideas",mixed,""]]);
+ const explicit=load([]);explicit.jumpToCapture();explicit.typeDraft("A separate idea");browseIdeas(explicit);
+ assert.equal(explicit.receiptControl("capture-to-ideas").hidden,false);explicit.receiptControl("capture-to-ideas").onclick();assert.equal(explicit.stored()[0].bucket,"ideas");
+});
+test("closing a nonempty draft keeps its destination this page; discarding starts a fresh composer in the current list",()=>{
+ const app=load([]);app.jumpToCapture();app.typeDraft("Synthetic thought");app.jumpToCapture();browseIdeas(app);app.jumpToCapture();
+ assert.equal(app.captureSubmit(),"Save to Inbox");
+ app.discard();app.jumpToCapture();app.jumpToCapture();
+ assert.equal(app.captureSubmit(),"Save to Ideas");
+});
+
+test("a date that rolls over while browsing Ideas still requires reviewing the split again",()=>{
+ const now=[2026,11,9,23,59],app=load([],{now});start(app,mixed);
+ const relative=app.batchDeadline(0),absolute=app.batchDeadline(1);
+ relative.checked=true;relative.onchange();absolute.checked=true;absolute.onchange();
+ browseIdeas(app);overnight(app,now);
+ assert.equal(app.batchDeadline(0).checked,false);
+ assert.equal(app.batchDeadline(1).checked,true);
+ assert.match(app.batchStatus(),/review.*before saving/i);assert.deepEqual(app.stored(),[]);
+});

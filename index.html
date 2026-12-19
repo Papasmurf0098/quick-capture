@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="285"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="286"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -303,7 +303,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=285">
+<link rel="stylesheet" href="./support.css?v=286">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -336,10 +336,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=285"></script>
-<script src="./routine-qr.js?v=285"></script>
-<script src="./extensions.js?v=285"></script>
-<script src="./support.js?v=285"></script>
+<script src="./planning.js?v=286"></script>
+<script src="./routine-qr.js?v=286"></script>
+<script src="./extensions.js?v=286"></script>
+<script src="./support.js?v=286"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -4590,7 +4590,6 @@ function renderLists(openNoteId){
  if(lastTodaySwap&&(lastTodaySwap.after!==entries||lastTodaySwap.day!==renderDay))lastTodaySwap=null;
  if(view==="inbox")viewedInboxDay=renderDay;
  get("views").replaceChildren();get("entries").replaceChildren();get("heading").textContent=views[view]??labels[view];
- get("capture-label").textContent=view==="ideas"?"What idea do you want to save?":"What do you need to get done?";
  syncCaptureLines();
  for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"||support?.quiet()?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key&&(key!=="inbox"||!reviewWaiting(e,renderDay))).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}if(key==="inbox"){inboxLimit=INBOX_BATCH;inboxWaitingLimit=INBOX_BATCH;inboxWindowTarget=null;inboxActionTarget=null}if(key==="done"){doneLimit=DONE_BATCH;doneTarget=null}if(key==="short"){shortWindowFilter=null;shortWindowTarget=null;shortWindowLastAction=null}weeklyReturn=null;dateReturn=null;searchReturnId=null;goalReferenceReturn=null;focusedTask=null;todayMilestoneOrigin=null;goalOverviewOpen=false;goalOverviewSelected=null;view=key;render();get("heading").focus()};get("views").append(b)}
  const captureUndo=todaySwapReceipt(renderDay,true);if(captureUndo)get("entries").append(captureUndo);
@@ -4907,7 +4906,9 @@ function keepTabDraft(text){
 const captureForm=get("capture"), captureToggle=get("jump-capture");
 const lineToggle=get("review-capture-lines"), linePreview=get("capture-lines-preview"), lineList=get("capture-lines-list");
 const lineSave=get("save-capture-lines"), lineNote=get("capture-lines-status");
-let pendingLines=null,resumableLines=null;
+let pendingLines=null,resumableLines=null,captureBucket=null;
+const defaultCaptureBucket=()=>view==="ideas"?"ideas":"inbox";
+const captureDestination=()=>captureBucket??defaultCaptureBucket();
 const SPLIT_REVIEW_KEY=DRAFT_KEY+"-split-review";
 function forgetSplitReview(){
  if(!resumableLines)return;
@@ -4954,7 +4955,7 @@ function explicitCaptureDate(text,today=dayKey()){
  const offset=(weekday-new Date(today+"T12:00:00").getDay()+7)%7;
  return offset?shiftLocalDay(today,offset):"";
 }
-function captureDeadline(text){return view==="ideas"||pendingLines?"":explicitCaptureDate(text)}
+function captureDeadline(text){return captureDestination()==="ideas"||pendingLines?"":explicitCaptureDate(text)}
 function syncCaptureDeadline(){
  const raw=captureInput.value, due=captureDeadline(raw);
  shownCaptureDeadline=due?{raw,due}:null;
@@ -4963,7 +4964,7 @@ function syncCaptureDeadline(){
 }
 
 function splitCaptureLines(text=""){
- if(view==="ideas"||text.length>30*(CAPTURE_LIMIT+2))return [];
+ if(captureDestination()==="ideas"||text.length>30*(CAPTURE_LIMIT+2))return [];
  const lines=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
  return lines.length>=2&&lines.length<=30&&lines.every(line=>line.length<=CAPTURE_LIMIT)?lines:[];
 }
@@ -5005,8 +5006,10 @@ function refreshCaptureLineDates(){
  return true;
 }
 function syncCaptureLines(){
- if(resumableLines&&(resumableLines.raw!==captureInput.value||view==="ideas"))forgetSplitReview();
- if(pendingLines&&(pendingLines.raw!==captureInput.value||view==="ideas")){
+ const forIdeas=captureDestination()==="ideas";
+ get("capture-label").textContent=forIdeas?"What idea do you want to save?":"What do you need to get done?";
+ if(resumableLines&&resumableLines.raw!==captureInput.value)forgetSplitReview();
+ if(pendingLines&&(pendingLines.raw!==captureInput.value||captureDestination()==="ideas")){
   pendingLines=null;
  }
  const canSplit=splitCaptureLines(captureInput.value).length>0;
@@ -5018,8 +5021,8 @@ function syncCaptureLines(){
  if(limit.textContent!==message)limit.textContent=message;
  lineToggle.setAttribute("aria-expanded",String(pendingLines!==null));
  linePreview.hidden=pendingLines===null;
- get("capture-submit").textContent=view==="ideas"?"Save to Ideas":pendingLines?"Save as one Inbox item":"Save to Inbox";
- get("capture-to-ideas").hidden=view==="ideas"||pendingLines!==null||!captureInput.value.trim();
+ get("capture-submit").textContent=forIdeas?"Save to Ideas":pendingLines?"Save as one Inbox item":"Save to Inbox";
+ get("capture-to-ideas").hidden=forIdeas||pendingLines!==null||!captureInput.value.trim();
  if(!pendingLines){lineList.replaceChildren();lineNote.textContent="";batchDateHint.hidden=true}
  syncCaptureDeadline();
 }
@@ -5049,7 +5052,7 @@ lineToggle.onclick=()=>{
 function cancelCaptureLines(){closeCaptureLines();lineToggle.focus()}
 get("cancel-capture-lines").onclick=cancelCaptureLines;
 lineSave.onclick=()=>{
- if(!pendingLines||pendingLines.raw!==captureInput.value||view==="ideas"){closeCaptureLines();return}
+ if(!pendingLines||pendingLines.raw!==captureInput.value||captureDestination()==="ideas"){closeCaptureLines();return}
  if(refreshCaptureLineDates()){get("capture-lines-heading").focus();return;}
  const {lines,dates,chosen}=pendingLines,now=Date.now();
  const batch=lines.map((text,i)=>({id:newId(),text,bucket:"inbox",done:false,created:now,due:chosen.has(i)?dates[i]:""}));
@@ -5063,6 +5066,12 @@ lineSave.onclick=()=>{
 };
 function showCapture(show,focus=true){
  if(draftNeedsRetry)rememberDraft();
+ if(show&&captureBucket===null){
+  // Browse anywhere without changing what this composer will save.
+  // A restored split review already explicitly targeted Inbox.
+  captureBucket=resumableLines?.raw===captureInput.value?"inbox":defaultCaptureBucket();
+ }
+ if(!show&&!captureInput.value.trim())captureBucket=null;
  captureForm.hidden=!show;
  if(!show)closeCaptureLines(true);else{clearCaptureReceipt();syncCaptureLines()}
  captureToggle.setAttribute("aria-expanded",String(show));
@@ -5086,7 +5095,7 @@ function syncSharedDraft(){
  try{
   const latest=localStorage.getItem(DRAFT_KEY);
   if(latest===savedDraft)return false;
-  savedDraft=latest;captureInput.value=latest??"";
+  savedDraft=latest;captureBucket=null;captureInput.value=latest??"";
   draftStatus(latest?"Draft restored.":"");
   return true;
  }catch{return false}
@@ -5150,6 +5159,7 @@ get("discard-draft").onclick=()=>{
  if(writeDraft("")==="error"){draftStatus("Couldn’t discard this draft. Try again.",true);return}
  if(tabDraft!==null&&!keepTabDraft("")){draftStatus("Couldn’t discard the tab’s copy. Try again.",true);return}
  isolatedDraft=false;draftNeedsRetry=false;captureInput.value="";draftStatus();
+ captureBucket=captureForm.hidden?null:defaultCaptureBucket();
  closeCaptureLines();announce("Draft discarded.");captureInput.focus();
 };
 function finishCapture(clearWarning){
@@ -5251,7 +5261,7 @@ function submitCapture(bucket,due=""){
   showCapture(true);
  }
 }
-captureForm.onsubmit=event=>{event.preventDefault();submitCapture(view==="ideas"?"ideas":"inbox")};
+captureForm.onsubmit=event=>{event.preventDefault();submitCapture(captureDestination())};
 captureDeadlineButton.onclick=()=>{
  if(captureForm.hidden||captureDeadlineButton.hidden||!shownCaptureDeadline)return;
  const raw=captureInput.value,due=captureDeadline(raw);
