@@ -2022,3 +2022,49 @@ test("Back to Fresh start after another tab changes an obligation never reopens 
  assert.match(ui.note(),/load latest/i);assert.doesNotMatch(contents(ui.body),/Older test wording/);
  assert.deepEqual(ui.app.writes,[]);
 });
+
+test("unreadable timer storage does not let an apparently empty timer overwrite saved bytes",()=>{
+ const saved=store([task()]),bytes=JSON.stringify({id:"a",mode:"work",wrap:1,end:Date.now()+600000});
+ saved.set(pref+"timer",bytes);
+ let blocked=true;
+ const ui=run([],{sharedStore:saved,failRead:key=>blocked&&key===pref+"timer"});
+ ui.start();ui.app.click("Focus timer");
+ assert.match(contents(ui.body),/couldn’t read.*timer/i);
+ assert.doesNotMatch(contents(ui.body),/Start timer/);
+ assert.equal(saved.get(pref+"timer"),bytes);assert.deepEqual(ui.app.writes,[]);
+ blocked=false;ui.press("Retry loading timer");
+ assert.ok(ui.app.entryNode("qc-clock"));
+ assert.equal(saved.get(pref+"timer"),bytes);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("a damaged timer is downloadable and cannot be cleared by a stale recovery dialog",async()=>{
+ const saved=store([task()]),broken='{"id":';
+ saved.set(pref+"timer",broken);
+ const ui=run([],{sharedStore:saved});ui.start();ui.app.click("Focus timer");
+ assert.match(contents(ui.body),/damaged/i);assert.doesNotMatch(contents(ui.body),/Start timer/);
+ ui.press("Download timer recovery copy");assert.equal(await ui.app.downloads.at(-1).text(),broken);
+ ui.check("Clear only the damaged timer");
+ const latest=JSON.stringify({id:"a",mode:"work",wrap:1,end:Date.now()+600000});
+ saved.set(pref+"timer",latest);ui.press("Clear damaged timer");
+ assert.equal(saved.get(pref+"timer"),latest);assert.match(ui.note(),/another window/i);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("ending a timer when deletion fails keeps the current clock visible and announces the failure",()=>{
+ const saved=store([task()]),ui=run([],{sharedStore:saved});
+ ui.start();ui.app.click("Focus timer");ui.press("Start timer");
+ const before=saved.get(pref+"timer");const remove=saved.delete.bind(saved);
+ saved.delete=k=>{if(k===pref+"timer")throw Error("write blocked");return remove(k)};
+ ui.app.click("End timer");
+ assert.ok(ui.app.entryNode("qc-clock"));assert.equal(saved.get(pref+"timer"),before);
+ assert.match(ui.app.status(),/couldn’t end.*timer/i);
+});
+
+test("explicitly clearing the same damaged timer restores Start without touching the plan",()=>{
+ const rows=[task()],saved=store(rows);saved.set(pref+"timer",'{"mode":"not a timer"}');
+ const ui=run([],{sharedStore:saved});ui.start();ui.app.click("Focus timer");
+ ui.press("Clear damaged timer");assert.equal(saved.has(pref+"timer"),true);
+ ui.check("Clear only the damaged timer");ui.press("Clear damaged timer");
+ assert.equal(saved.has(pref+"timer"),false);assert.match(ui.note(),/damaged timer cleared/i);
+ ui.press("Start timer");assert.equal(JSON.parse(saved.get(pref+"timer")).id,"a");assert.deepEqual(ui.app.stored(),rows);
+});

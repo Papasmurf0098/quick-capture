@@ -311,3 +311,5 @@ Previous preview missed a difference when two copies differed only in a progress
 - v277 return after reviewing a morning obligation: one Back action instead of reopening Today → Plan my day → Fresh start → More due today and finding the row again. This is a scripted path count, not observed behavior. 1,031 tests per zone.
 
 - v278 bulk filing (synthetic): 1,200 → 30 initial route selectors; first reveal gives 60 without rebuilding the selected first field. File/Undo still operate on the complete saved set. DOM counts, not physical-device timing. 1,034 tests per zone.
+
+- v279 synthetic timer failure checks: canceled/unreadable/stale recovery writes zero task or plan records; failed deletion leaves the exact clock and its visible controls. Four new tests; 1,038 tests per zone. No Windows or iPhone hardware timing measured.
