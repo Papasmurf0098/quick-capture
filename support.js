@@ -1050,7 +1050,12 @@ function createSupport(P) {
     results.setAttribute("aria-live","polite");
     const choices=actions(body);
     let combinationButton, conflictingButton, estimateButton;
-    const returnButtons=new Map();
+    const returnButtons=new Map(), notePreviews=new Map();
+    const openNotes=new Set(returned?.openNotes);
+    function rememberOpenNotes(){
+      for(const [key,details] of notePreviews)
+        if(details.open) openNotes.add(key); else openNotes.delete(key);
+    }
     const transition=returned?.transition??"3";
     let missingEvent=false;
     if (returned) {
@@ -1064,8 +1069,9 @@ function createSupport(P) {
     }
     function fitState(which) {
       const event=plans.find((_,i)=>mode.value==="event-"+i)?.event;
+      rememberOpenNotes();
       return {which,event,mode:mode.value,day:day.value,time:time.value,
-        available:available.value,buffer:buffer.value,also:also.checked,transition};
+        available:available.value,buffer:buffer.value,also:also.checked,transition,openNotes:[...openNotes]};
     }
     function preview(which,open,checkDisk=false) {
       if (!fresh(checkDisk) || !editor.guard()) return;
@@ -1090,6 +1096,9 @@ function createSupport(P) {
       const now=new Date();
       combinationButton=conflictingButton=estimateButton=null;
       returnButtons.clear();
+      rememberOpenNotes();
+      const noteFocus=[...notePreviews].find(([,details])=>details.childNodes[0]===document.activeElement)?.[0];
+      notePreviews.clear();
       if(!editor.active())notice.textContent="";
       // The remaining whole-minute count changes immediately after a wall minute.
       previousMinute=Math.floor((+now-1)/60000);
@@ -1140,6 +1149,12 @@ function createSupport(P) {
       }
       if (r.fits.length) {
         section(results,"Try first");
+        const firstText=new Map(), ambiguousTitles=new Set();
+        for(const entry of r.fits){
+          const name=label(entry);
+          if(!firstText.has(name)) firstText.set(name,entry.text);
+          else if(firstText.get(name)!==entry.text) ambiguousTitles.add(name);
+        }
         for (const [i,e] of r.fits.entries()) {
           if (i===1) section(results,"Other options");
           const cost=P.allowance(e);
@@ -1147,13 +1162,24 @@ function createSupport(P) {
           const key="match:"+JSON.stringify([e.id,e.created]);
           const onToday=isPriorityOn(e,dayKey());
           const action=!single&&view==="today"&&!focusedTask?"Start Focus"+(onToday?" · On Today":" · Not on Today"):onToday?"On Today":"Open original";
-          const launch=menu(results,label(e),duration+" · "+action,()=>{
+          const name=label(e), ambiguous=ambiguousTitles.has(name);
+          const host=ambiguous?add(results,"div","qc-fit-match"):results;
+          const matchLabel="Match "+(i+1);
+          const launch=menu(host,name,(ambiguous?matchLabel+" · ":"")+duration+" · "+action,()=>{
             if (!editor.guard() || !fresh(true)) return;
             if (clockMatters() && previousMinute!==Math.floor((Date.now()-1)/60000)) {
               show();return message("Time changed. Check the updated matches.");
             }
             startMatch(e,key);
           });
+          if(ambiguous){
+            const details=add(host,"details","qc-fit-note");
+            const summary=add(details,"summary","","Read full note · "+matchLabel);
+            callout(details,e.text);
+            details.open=openNotes.has(key);
+            notePreviews.set(key,details);
+            if(noteFocus===key) summary.focus({preventScroll:true});
+          }
           returnButtons.set(key,launch);
         }
       } else {

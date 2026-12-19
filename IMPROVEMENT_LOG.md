@@ -397,3 +397,6 @@ Fresh start previously had no Inbox route when all captures were plain notes. Re
 ## v263 · Resume a routine from Fresh start
 
 A routine already in progress can reopen at its saved step from Fresh start. One active run gets one shortcut; multiple active runs share one chooser. The shortcut does not start or modify a run. It checks for changes in another tab before opening and Back returns to the cue. The existing Routines list, routine exports, and manual priorities are unchanged. No added cue when no run is active or readable.
+
+### v264 — Distinguish similar What fits? matches
+Two long synthetic notes had identical 100-character match labels, so choosing the intended one required entering and leaving Focus to see the difference. Only collisions with differing exact text now receive numbered matches and optional full notes. The preview preserves line breaks and survives the Focus round trip; distinct matches retain their direct action. No app data or priority change is required to preview.

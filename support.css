@@ -192,3 +192,7 @@ body:has(#qc-dialog[open]) {overflow:hidden}
 .qc-compare {align-items:stretch}
 .qc-compare .qc-resume {min-width:0;padding:10px}
 .search-results .qc-option {display:flex;justify-content:space-between;align-items:center;text-align:left;background:var(--paper);width:100%;gap:10px;margin-block:6px}
+
+/* Only ambiguous What fits? titles need a separate reading affordance. */
+.qc-fit-match {margin-block-end:12px}
+.qc-fit-note summary {padding:10px 8px;min-height:44px;box-sizing:border-box;cursor:pointer}

@@ -271,3 +271,6 @@ Synthetic New York fall-back appointment: calculated departure was the second 01
 - v262 (synthetic): Fresh start offered zero direct Inbox review routes with 30 ordinary captures on live v261 at 320 CSS px / 200% root text. v262 adds one route using the existing Today review; there is no new queue or automatic write. 972 tests per time zone. Physical iPhone and native text scaling not measured.
 
 - v263 (synthetic workflow): Fresh start offered no route to a running routine in v262. It now opens the saved step in one tap for a single active routine, with zero writes until an explicit checklist action. 976 tests per time zone. No physical iPhone timings.
+
+### v264 — Synthetic match selection
+Before: two different long notes had the same clipped label and zero in-place full previews. After: two numbered in-place previews, each one tap to reveal, with no extra controls for distinct labels. Synthetic regression tests cover exact text, no entry writes, and restoration from Focus. Not measured on physical iPhone.
