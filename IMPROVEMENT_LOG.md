@@ -498,3 +498,8 @@ A pending clipboard failure could select a newer label, and a previously reveale
 - Reproduced edits replacing unseen storage when a read failed but a write still succeeded. The return-time, capture-group and deferral preferences tools now distinguish empty, inaccessible and damaged storage. Unreadable saves retain the open form; changed records are not overwritten. Damaged bytes can be downloaded without modifying storage, in a separate recovery file (not a task backup).
 - An older return-time screen no longer opens a reminder or clears data after another window replaces that return time. No background timer, task or priority behavior changes.
 - Synthetic regression tests and the established offline manifest checks passed; no claim about native iPhone recovery or alert delivery.
+
+### v294 — Keep an unconfirmed plan choice while browsing
+- Reproduced both priority pickers discarding a selected task on view rebuild. An exact, eligible task is now staged in page memory for the same planning date. Open long-note previews come back too. Navigation never adds a priority, changes a date or writes a new draft to disk.
+- Rebuild clears the draft if the task changed, is no longer eligible, or the plan is full; midnight still blocks stale submits. Existing cross-tab save protections remain active.
+- Design is consistent with W3C cognitive accessibility guidance to preserve context through multi-step interactions. No user outcomes or native iPhone behavior measured.
