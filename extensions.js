@@ -261,6 +261,43 @@ function createExtensions(P,ui) {
     if(live.raw!==snapshot.raw)return message("Changed in another window. Reopen before saving.");
     return write("routines",next)||message("Couldn’t save on this device. Check available storage.");
   }
+  const activeRoutines=snapshot=>templates(snapshot.items).filter(runOf);
+  const runSummary=t=>{const run=runOf(t);return run.events.length+" of "+run.steps.length+" reviewed";};
+  function openActiveRoutine(snapshot,back,open){
+    if(!fresh(true))return;
+    const current=routineSnapshot();
+    if(current.error||current.raw!==snapshot.raw){
+      back();
+      return message("Routine progress changed or is unavailable. Check the updated choices.");
+    }
+    open();
+  }
+  function activeRoutineList(back){
+    const snapshot=routineSnapshot(),active=activeRoutines(snapshot);
+    sheet("Routines in progress","Resume where you left off. No new run starts here.",back);
+    if(!active.length)return hint(body,snapshot.error?"Couldn’t load routine progress.":"No routines are in progress.");
+    const pageNumber=page();
+    for(const t of active){
+      menu(body,t.name,runSummary(t),()=>{
+        if(pageNumber!==page())return;
+        openActiveRoutine(snapshot,back,()=>{
+          const list=()=>activeRoutineList(back);
+          routine(snapshot,t,list,list);
+        });
+      });
+    }
+  }
+  function routineCue(host,back){
+    const snapshot=routineSnapshot(),active=activeRoutines(snapshot);
+    if(!active.length)return null;
+    const t=active[0],single=active.length===1,pageNumber=page();
+    const cue=menu(host,single?"Resume routine":"Routines in progress · "+active.length,
+      single?t.name+" · "+runSummary(t):"Choose a routine to resume",()=>{
+       if(pageNumber!==page())return;
+       openActiveRoutine(snapshot,back,()=>single?routine(snapshot,t,back,back):activeRoutineList(back));
+      });
+    cue.id="qc-restart-routine";return cue;
+  }
   function routines() {
     const snapshot=routineSnapshot();
     sheet("Routines","One step at a time. Progress stays here. Templates have their own export.",hub);
@@ -307,13 +344,13 @@ function createExtensions(P,ui) {
       },"qc-link");
     }
   }
-  function routine(snapshot,t) {
+  function routine(snapshot,t,back=routines,afterRun=routines) {
     const run=runOf(t);
-    sheet(t.name,run?"A running checklist uses the steps it started with.":"Ready when you are.",routines);
+    sheet(t.name,run?"A running checklist uses the steps it started with.":"Ready when you are.",back);
     const change=next=>{
       const update={...t,run:next};
       const updated=snapshot.items.map(x=>x===t?update:x);
-      if (storeRoutine(snapshot,updated)) next?routine({raw:JSON.stringify(updated),items:updated},update):routines();
+      if (storeRoutine(snapshot,updated)) next?routine({raw:JSON.stringify(updated),items:updated},update,back,afterRun):afterRun();
     };
     if (!run) {
       for (const [i,s] of t.steps.entries()) hint(body,(i+1)+". "+s.text);
@@ -329,7 +366,7 @@ function createExtensions(P,ui) {
       } else main(controls,"Finish routine",()=>change(null));
       if (i) button(controls,"Back one step",()=>change({...run,events:run.events.slice(0,-1)}));
       if (step) button(body,"End run early",()=>{
-        sheet("End this run?","This clears progress and keeps the template.",()=>routine(snapshot,t));
+        sheet("End this run?","This clears progress and keeps the template.",()=>routine(snapshot,t,back,afterRun));
         main(actions(body),"Clear this run",()=>change(null));
       },"qc-link");
     }
@@ -1075,6 +1112,6 @@ function createExtensions(P,ui) {
     if (focusedTask?.line) callout(card,"Return here · "+focusedTask.line);
     if (read("trail")) button(actions(card),"Return from a detour",returnPath,"qc-link");
   }
-  return {routines,detour,home,focus,together,more,shift,updateWait,utilities,setup,searchLocations,deferred,setbacks,doneCard,source,completionNote};
+  return {routines,routineCue,detour,home,focus,together,more,shift,updateWait,utilities,setup,searchLocations,deferred,setbacks,doneCard,source,completionNote};
 }
 if (typeof module!=="undefined") module.exports={priorityOptions,latestStarts,unitValue,safeLink,validTransfer};

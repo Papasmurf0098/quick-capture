@@ -62,12 +62,13 @@ document.querySelector("footer").prepend(qaBackupTools);
   const modes=new URLSearchParams(location.search);
   const seedReady=modes.get("scenario")==="ready", seedDates=modes.get("scenario")==="inline-dates";
   const seedWaiting=modes.get("scenario")==="followups";
+  const seedRoutine=modes.get("scenario")==="resume-routine";
   const seedFit=modes.get("scenario")==="fit-focus";
   const seedGoal=modes.get("scenario")==="today-goal-draft";
   const seedLater=modes.get("scenario")==="later-dates";
   const seedParked=modes.get("scenario")==="parked-review";
   const backupTest=modes.get("scenario")==="backup-compare";
-  const seedInbox=!seedFit&&!backupTest&&!seedParked&&!seedLater&&!seedReady&&!seedDates&&!seedWaiting&&!seedGoal&&modes.get("inbox")==="30";
+  const seedInbox=!seedRoutine&&!seedFit&&!backupTest&&!seedParked&&!seedLater&&!seedReady&&!seedDates&&!seedWaiting&&!seedGoal&&modes.get("inbox")==="30";
   const note=(i,text,fields={})=>({id:"qa-backup-note-"+i,text,bucket:"inbox",done:false,created:i+1,due:"",...fields});
   const localDay=new Date();
   const day=[localDay.getFullYear(),String(localDay.getMonth()+1).padStart(2,"0"),String(localDay.getDate()).padStart(2,"0")].join("-");
@@ -92,6 +93,10 @@ document.querySelector("footer").prepend(qaBackupTools);
    note(2,"Synthetic parked thought two",{bucket:"ideas",parkedFrom:"qa-backup-note-0",parkedFromCreated:1})
   ]:seedLater?Array.from({length:65},(_,i)=>note(i,"Synthetic later date "+(i+1),{bucket:"short",due:i<35?"2099-01-12":"2099-02-16"})):seedWaiting?Array.from({length:44},(_,i)=>note(i,"Synthetic "+(i<22?"ready":"later")+" follow-up "+(i%22+1),{bucket:"short",waiting:{on:"Sample only",day:i<22?"2000-01-01":"2099-01-01"}})):seedInbox?Array.from({length:30},(_,i)=>note(i,"Synthetic backup note "+(i+1))):[];
   const seed=rows.length?[["quick-capture-v1",JSON.stringify(rows)]]:[];
+  if(seedRoutine){
+   const steps=[{id:"qa-routine-1",text:"Find the sample bag"},{id:"qa-routine-2",text:"Put the synthetic key inside"}];
+   seed.push(["quick-capture-v1-support-routines",JSON.stringify([{name:"Synthetic leaving routine",code:"9876543210abcdef",steps,run:{steps,events:["done"]}}])]);
+  }
   const dark=modes.get("scheme")==="dark", largeText=modes.get("text")==="200";
   const version=/<meta name="quick-capture-release" content="(\d+)"/.exec(html)?.[1];
   if(!version||!html.includes("<head>"))throw Error();
@@ -101,7 +106,7 @@ document.querySelector("footer").prepend(qaBackupTools);
   const fixtureHtml=dark?html.replace("@media (prefers-color-scheme: dark)","@media (min-width: 0px)"):html;
   const textStyle=largeText?'<style id="qa-root-text-scale">html{font-size:200% !important}</style>':"";
   frame.srcdoc=(backupTest?fixtureHtml.replace("</body>",backupFixtureScript+"</body>"):fixtureHtml).replace("<head>",`<head><meta http-equiv="Content-Security-Policy" content="form-action 'none'"><base href="${base}">`+storageShim(seed)+textStyle);
-  statusOut.textContent="Build "+version+" · 320 CSS px wide · temporary test storage only"+(dark?" · forced dark palette":"")+(largeText?" · 200% root text":"")+(seedInbox?" · 30 synthetic Inbox notes":"")+(seedReady?" · synthetic morning review":"")+(seedDates?" · synthetic inline dates":"")+(seedWaiting?" · 44 synthetic follow-ups":"")+(seedFit?" · synthetic What fits matches":"")+(seedGoal?" · synthetic goal handoff":"")+(seedLater?" · 65 synthetic later dates":"")+(seedParked?" · synthetic parked-thought review":"")+(backupTest?" · synthetic backup preview":"");
+  statusOut.textContent="Build "+version+" · 320 CSS px wide · temporary test storage only"+(dark?" · forced dark palette":"")+(largeText?" · 200% root text":"")+(seedInbox?" · 30 synthetic Inbox notes":"")+(seedReady?" · synthetic morning review":"")+(seedDates?" · synthetic inline dates":"")+(seedWaiting?" · 44 synthetic follow-ups":"")+(seedFit?" · synthetic What fits matches":"")+(seedRoutine?" · synthetic routine in progress":"")+(seedGoal?" · synthetic goal handoff":"")+(seedLater?" · 65 synthetic later dates":"")+(seedParked?" · synthetic parked-thought review":"")+(backupTest?" · synthetic backup preview":"");
  }catch{statusOut.textContent="Could not load the Quick Capture test copy."}
 })();
 </script>

@@ -403,6 +403,8 @@ function createSupport(P) {
           if(saved&&P.open(recent))resumePaused(recent,"qc-plan","restart");else openItem(recent);
         }));
     }
+    const routine=extra.routineCue(body,()=>restart({routine:true}));
+    if(place?.routine)(routine||when).focus();
     const jumpTodaySection=(id,fallbackId="heading")=>{
       close(false);focusedTask=null;view="today";render();
       (get(id)??get(fallbackId)??get("heading")).focus();
