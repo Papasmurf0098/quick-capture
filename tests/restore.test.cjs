@@ -6061,3 +6061,62 @@ test('failed single-task save retains the exact draft on returning to the goal',
  toggle.onclick();assert.equal(app.entryNode('related-task-text-g').value,wording);
  assert.deepEqual(app.stored(),[goal]);assert.deepEqual(app.writes,[]);
 });
+
+function stageTodayDeadline(app,id,date){
+ app.openDeadline(id);app.deadlineDate(id,date);
+ app.entryNode('deadline-day-'+id).oninput();
+}
+
+test('two staged deadlines survive a detour and saving one preserves the other and both plans',()=>{
+ const a=row('a',{due:today,bucket:'short',plannedFor:today}),b=row('b',{due:today,bucket:'short',plannedFor:'2026-12-10'});
+ const app=load([a,b]);stageTodayDeadline(app,'a','2026-12-11');stageTodayDeadline(app,'b','2026-12-12');
+ app.tab('Search');app.tab('Today');assert.deepEqual(app.writes,[]);
+ app.openDeadline('a');assert.equal(app.deadlineValue('a'),'2026-12-11');
+ app.saveDeadline('a');assert.deepEqual(app.stored(),[{...a,due:'2026-12-11'},b]);
+ app.openDeadline('b');assert.equal(app.deadlineValue('b'),'2026-12-12');
+ app.saveDeadline('b');assert.deepEqual(app.stored(),[{...a,due:'2026-12-11'},{...b,due:'2026-12-12'}]);
+});
+
+test('a staged deadline is not carried to a replacement entry with the same id and date',()=>{
+ const original=row('a',{bucket:'short',created:12,due:today});
+ const store=new Map([['quick-capture-v1',JSON.stringify([original])]]),app=load([original],{sharedStore:store});
+ stageTodayDeadline(app,'a','2026-12-11');
+ const replacement={...original,created:42,text:'Replacement'};
+ store.set('quick-capture-v1',JSON.stringify([replacement]));app.refresh();
+ app.openDeadline('a');assert.equal(app.deadlineValue('a'),today);
+ assert.deepEqual(app.stored(),[replacement]);assert.deepEqual(app.writes,[]);
+});
+
+test('closing one temporary deadline editor cannot erase another task’s staged date',()=>{
+ const a=row('a',{due:today,bucket:'short'}),b=row('b',{due:today,bucket:'short'}),app=load([a,b]);
+ stageTodayDeadline(app,'a','2026-12-11');stageTodayDeadline(app,'b','2026-12-12');
+ app.entryNode('deadline-change-b').onclick();
+ app.tab('Search');app.tab('Today');
+ app.openDeadline('a');assert.equal(app.deadlineValue('a'),'2026-12-11');
+ app.openDeadline('b');assert.equal(app.deadlineValue('b'),today);
+ assert.deepEqual(app.writes,[]);
+});
+
+test('skipping overdue review drops its private date choice but leaves the ordinary editor draft',()=>{
+ const rows=pastDueReviewRows(),app=load(rows);
+ stageTodayDeadline(app,'oldest-task','2026-12-10');startOverdueReview(app);
+ app.entryNode('overdue-review-deadline-change-oldest-task').onclick();
+ const field=app.entryNode('overdue-review-deadline-day-oldest-task');
+ assert.equal(field.value,'2026-12-05');
+ field.value='2026-12-11';field.oninput();
+ app.entryNode('overdue-review-skip').onclick();
+ app.entryNode('overdue-review-toggle').onclick();
+ app.openDeadline('oldest-task');assert.equal(app.deadlineValue('oldest-task'),'2026-12-10');
+ assert.deepEqual(app.writes,[]);
+});
+
+test('a staged date follows the same task to Short-term but not over a newer saved deadline',()=>{
+ const a=row('a',{due:today,bucket:'short'}),store=new Map([['quick-capture-v1',JSON.stringify([a])]]);
+ const app=load([a],{sharedStore:store});stageTodayDeadline(app,'a','2026-12-11');
+ app.tab('Short-term · 1');app.openShortDeadline('a');
+ assert.equal(app.entryNode('short-deadline-day-a').value,'2026-12-11');
+ const latest={...a,due:'2026-12-13'};
+ store.set('quick-capture-v1',JSON.stringify([latest]));app.refresh();
+ app.openShortDeadline('a');assert.equal(app.entryNode('short-deadline-day-a').value,latest.due);
+ assert.deepEqual(app.stored(),[latest]);assert.deepEqual(app.writes,[]);
+});

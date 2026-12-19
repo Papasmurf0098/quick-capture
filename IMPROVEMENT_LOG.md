@@ -381,3 +381,7 @@ Preview now shows the selected filename as text, keeps it when a preview needs e
 ## v259 · Resume an interrupted related-task list
 
 Switching from a Long-term goal to Today previously discarded unsaved decomposition text. The existing button now reopens exact wording for that goal in the running tab, including after Load latest or a failed write. New duplicate checks run on explicit review; no previous next-step choice is replayed. Review still does not create tasks, and neither single nor batch save picks a priority. Explicit Cancel or successful write clears only that goal's draft. Tests cover goal identity reuse, separate drafts, failed save, and stale duplicates. This does not persist text across app reloads or change backups.
+
+## v260 · Preserve separate unfinished deadline changes
+
+When two tasks had their date edited, staging the second date replaced the first unsaved date. Ordinary deadline drafts now follow the same item across views using ID and creation time and are reusable only while the original saved date still matches. Quick overdue review keeps independent temporary drafts, preserving its existing Skip, Close and midnight rules. Cancel affects only the current draft, and save still requires confirmation without moving priorities. No changes to saved-data format, repeat rules, or backup contents.
