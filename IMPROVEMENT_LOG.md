@@ -385,3 +385,7 @@ Switching from a Long-term goal to Today previously discarded unsaved decomposit
 ## v260 · Preserve separate unfinished deadline changes
 
 When two tasks had their date edited, staging the second date replaced the first unsaved date. Ordinary deadline drafts now follow the same item across views using ID and creation time and are reusable only while the original saved date still matches. Quick overdue review keeps independent temporary drafts, preserving its existing Skip, Close and midnight rules. Cancel affects only the current draft, and save still requires confirmation without moving priorities. No changes to saved-data format, repeat rules, or backup contents.
+
+## v261 · Go straight from a matching task to Focus
+
+An unplanned match selected from What fits? on Today previously opened its full source card. Now its existing button starts temporary Focus without using a priority slot. Back recomputes results with the same minutes, wrap-up, mode and include-unplanned choice and refocuses the match if still available. Saved deadlines, estimated duration and ranking stay as they were. A stale list still blocks opening the old item. Completion and Undo retain their existing behavior. Nested single-task What fits? is unchanged.
