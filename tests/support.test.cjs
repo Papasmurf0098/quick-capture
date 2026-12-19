@@ -2068,3 +2068,32 @@ test("explicitly clearing the same damaged timer restores Start without touching
  assert.equal(saved.has(pref+"timer"),false);assert.match(ui.note(),/damaged timer cleared/i);
  ui.press("Start timer");assert.equal(JSON.parse(saved.get(pref+"timer")).id,"a");assert.deepEqual(ui.app.stored(),rows);
 });
+
+test("saving a pause never ends a timer that began in another tab after opening Pause",()=>{
+ const rows=[task()],saved=store(rows),ui=run([],{sharedStore:saved});
+ ui.start();ui.app.click("Pause");
+ const bytes=JSON.stringify({id:"a",mode:"work",wrap:1,end:Date.now()+600000});
+ saved.set(pref+"timer",bytes);
+ ui.set("Where should you pick this up?","Open the blue binder");ui.press("Save & pause");
+ assert.equal(saved.get(pref+"timer"),bytes);assert.equal(ui.item().checkpoint.note,"Open the blue binder");
+ assert.match(ui.app.status(),/Place saved.*newer timer was left unchanged/i);
+ assert.equal(ui.item().plannedFor,rows[0].plannedFor);
+});
+test("a pause message distinguishes saved wording from a clock that could not be stopped",()=>{
+ const saved=store([task()]),ui=run([],{sharedStore:saved});
+ ui.start();ui.app.click("Focus timer");ui.press("Start timer");
+ const bytes=saved.get(pref+"timer"),remove=saved.delete.bind(saved);
+ saved.delete=k=>{if(k===pref+"timer")throw Error("write blocked");return remove(k)};
+ ui.app.click("Pause");ui.set("Where should you pick this up?","Open the red binder");ui.press("Save & pause");
+ assert.equal(saved.get(pref+"timer"),bytes);assert.equal(ui.item().checkpoint.note,"Open the red binder");
+ assert.match(ui.app.status(),/Place saved.*couldn’t end the timer/i);
+ assert.ok(ui.app.entryNode("focus-task-panel")===undefined);
+});
+test("a damaged timer is not silently treated as stopped when a pause is saved",()=>{
+ const saved=store([task()]),bytes='{"id":';saved.set(pref+"timer",bytes);
+ const ui=run([],{sharedStore:saved});ui.start();ui.app.click("Pause");
+ ui.set("Where should you pick this up?","Follow the pencil mark");ui.press("Save & pause");
+ assert.equal(saved.get(pref+"timer"),bytes);assert.equal(ui.item().checkpoint.note,"Follow the pencil mark");
+ assert.match(ui.app.status(),/Place saved.*couldn’t check the timer.*Focus timer/i);
+ ui.start();ui.app.click("Focus timer");assert.match(contents(ui.body),/damaged/i);
+});
