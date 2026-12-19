@@ -305,3 +305,5 @@ Previous preview missed a difference when two copies differed only in a progress
 - v274 urgent capture: after Save, Start or plan saved item → Swap into Today → choose slot → Confirm swap. Previously the capture actions could not complete this workflow; the user had to leave them. This is a scripted workflow count, not observed behavior. Both time zones: 1,019 passing tests. One-tap ordinary capture and three manually chosen priorities unchanged.
 
 - v275 backup cancellation: old pending native read abort count 0 → 1 per cancel/replacement in the scripted reader test. A partial read at 6/10 bytes shows 60%; cancel hides progress and writes zero entries. No physical-iPhone timing or memory reduction measured. 1,022 tests passed per zone.
+
+- v276 morning scan (synthetic): 0 additional same-day cards until expanded; 1 tap to reveal up to 6 remaining obligations without leaving Fresh start. No controls on days with no unseen obligations, no new priority choices, no writes. 1,026 tests in each zone; not a user performance study.

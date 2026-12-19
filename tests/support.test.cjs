@@ -1915,3 +1915,57 @@ test("What fits leaves exact duplicate text and distinct titles as direct action
  assert.equal(tree(ui.body).filter(n=>n.className==="qc-fit-note").length,0);
  assert.deepEqual(ui.app.writes,[]);
 });
+
+test("Fresh start discloses the rest of today's dates and deadlines without overdue or future items",()=>{
+ const rows=[
+  row("first-date",{bucket:"short",kind:"date",due:today,text:"First commitment"}),
+  row("second-date",{bucket:"short",kind:"date",due:today,text:"Second commitment"}),
+  row("first-task",{due:today,text:"First deadline"}),
+  row("second-task",{due:today,text:"Second deadline",firstStep:"Open the synthetic checklist"}),
+  row("late",{due:yesterday,text:"Old obligation"}),
+  row("later",{due:"2026-12-10",text:"Future obligation"})
+ ];
+ const ui=run(rows);ui.plan("Fresh start");
+ const disclosure=ui.get("restart-due-more");
+ assert.equal(disclosure.childNodes[0].textContent,"More due today · 2");
+ assert.doesNotMatch(contents(disclosure),/Second commitment|Second deadline/);
+ disclosure.open=true;disclosure.ontoggle();
+ assert.match(contents(disclosure),/Second commitment.*Important date.*Second deadline.*Open the synthetic checklist/s);
+ assert.doesNotMatch(contents(disclosure),/First commitment|First deadline|Old obligation|Future obligation/);
+ ui.press("Second deadline");assert.equal(ui.app.heading(),"Inbox");
+ assert.equal(ui.app.entryNode("entry-second-task").focused,true);
+ assert.deepEqual(ui.app.stored(),rows);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Fresh start's extra same-day list is bounded and links to the original dates list",()=>{
+ const ui=run(Array.from({length:12},(_,i)=>row("due"+i,{due:today,text:"Deadline sample "+(i+1)})));
+ ui.plan("Fresh start");const disclosure=ui.get("restart-due-more");
+ assert.equal(disclosure.childNodes[0].textContent,"More due today · 11");
+ disclosure.open=true;disclosure.ontoggle();
+ assert.equal(tree(disclosure).filter(n=>n.tag==="button").length,7);
+ disclosure.open=false;disclosure.ontoggle();assert.equal(disclosure.childNodes[1].childNodes.length,0);
+ disclosure.open=true;disclosure.ontoggle();
+ ui.press("See all in Deadlines & dates");
+ assert.equal(ui.app.entryNode("today-deadlines-heading").focused,true);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("more due today never duplicates Pick up here and refuses stale wording",()=>{
+ const e=row("second",{due:today,text:"Second deadline"}),a=row("first",{due:today,text:"First deadline"});
+ const rows=[a,e,task({text:"Today pick",due:today})],sharedStore=store(rows),ui=run([],{sharedStore});
+ ui.plan("Fresh start");const disclosure=ui.get("restart-due-more");
+ assert.equal(disclosure.childNodes[0].textContent,"More due today · 1");
+ sharedStore.set(key,JSON.stringify([a,{...e,text:"Changed elsewhere"},rows[2]]));
+ disclosure.open=true;disclosure.ontoggle();
+ assert.match(ui.note(),/Load latest entries/i);
+ assert.doesNotMatch(contents(disclosure),/Second deadline|Today pick/);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("after midnight a more-due toggle refreshes instead of showing yesterday's wording",()=>{
+ const now=[2026,11,9,23,59],ui=run([row("a",{due:today}),row("b",{due:today,text:"Earlier synthetic deadline"})],{now});
+ ui.plan("Fresh start");const disclosure=ui.get("restart-due-more");now[2]=10;now[3]=0;
+ disclosure.open=true;disclosure.ontoggle();
+ assert.doesNotMatch(contents(ui.body),/More due today|Earlier synthetic deadline/);
+ assert.deepEqual(ui.app.writes,[]);
+});

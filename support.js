@@ -342,7 +342,7 @@ function createSupport(P) {
   function restart(place) {
     if (box.open && openedDay!==dayKey()) close();
     sheet("Fresh start","Pick one thing. Everything else stays where you left it.",()=>hub(true));
-    const today=dayKey(),now=new Date();
+    const today=dayKey(),now=new Date(),page=currentPage;
     const dates=entries.filter(e=>!e.done && e.bucket!=="ideas" && realDate(e.due))
       .map(e=>({e,day:shownDate(e,today)}))
       .filter(({e,day})=>day<=today && (e.kind!=="date" || day===today))
@@ -353,6 +353,7 @@ function createSupport(P) {
     const fallback=appointment&&deadline&&deadline.day!==today?deadline:null;
     const visible=[appointment,fallback?null:deadline].filter(Boolean);
     const go=action=>()=>{
+      if(page!==currentPage)return;
       if(dayKey()!==today)return restart(place);
       if(diskFresh())action();
     };
@@ -383,6 +384,26 @@ function createSupport(P) {
         if (!current || current.cutoff<=currentTime) return restart({timing:timingId});
         current.open(e,()=>restart({timing:timingId}));
       }));
+    }
+    // Show only obligations not already visible as an event, deadline, restart or time window.
+    const extraDue=dates.filter(({e,day})=>day===today&&!covered.has(e)&&nextWindow?.e!==e);
+    if(extraDue.length){
+      const more=add(body,"details","qc-remember");more.id=fieldId("restart-due-more");
+      add(more,"summary","","More due today · "+extraDue.length);
+      const host=add(more,"div");
+      more.ontoggle=()=>{
+        if(page!==currentPage)return;
+        host.replaceChildren();
+        if(!more.open)return;
+        if(dayKey()!==today){restart(place);return;}
+        if(!diskFresh())return;
+        const ordered=extraDue.filter(({e})=>e.kind==="date").concat(extraDue.filter(({e})=>e.kind!=="date"));
+        for(const due of ordered.slice(0,6))showDue(host,due);
+        if(ordered.length>6){
+          hint(host,"Showing 6 of "+ordered.length+" more due today.");
+          button(host,"See all in Deadlines & dates",go(()=>jumpTodaySection("today-deadlines-heading")));
+        }
+      };
     }
     if(fallback&&!overdueRecent){
       const preview=add(body,"details","qc-remember");
