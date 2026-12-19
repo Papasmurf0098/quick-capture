@@ -27,6 +27,9 @@ test('returned notes keep precedence and batch filing still includes older captu
  const app=load(items);app.tab('Inbox · 64');
  assert.equal(app.cardTitles()[0],items[63].text);assert.equal(app.nodes('article').length,30);
  app.entryNode('inbox-batch-start').onclick();
+ assert.equal(app.entryNode('inbox-batch-pick-sample-60'),undefined);
+ app.entryNode('inbox-batch-more').onclick();
+ app.entryNode('inbox-batch-more').onclick();
  assert.ok(app.entryNode('inbox-batch-pick-sample-60'));
 });
 test('Review later shows its own batch and focuses a late note brought back early',()=>{

@@ -20,3 +20,5 @@ For a repeatable backup preview check without selecting device files, open `?sce
 For the urgent capture check, append `?scenario=capture-swap&text=200`. Save a synthetic thought, open **Start or plan saved item → Swap into Today**, and choose the second slot. Expand **Read full note for selected outgoing priority** and check that the final line is “Use the blue folder.” Confirm, check that only Today’s second slot changes, then **Undo swap** and verify focus returns to the swap action. Do not use the production notes store.
 
 For extra same-day obligations use `?scenario=fresh-due&text=200`: Plan my day → Fresh start → More due today. Confirm that two extra items are folded initially, the expanded list shows the second appointment and deadline only, and the second deadline opens its existing task without choosing a priority.
+
+For large Inbox filing use `?scenario=filing-window&text=200`: open Inbox → File several, select a note, then Show 30 more. The list grows from 30 to 60 of 65 and the first new field takes focus without losing the original selection. Reveal the final five and cancel; the original Inbox still contains 65 synthetic notes.
