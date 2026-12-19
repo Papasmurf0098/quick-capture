@@ -409,3 +409,6 @@ A failed local read could make Take a detour behave as though no return path exi
 
 ### v267 — Bounded Weekly review lists
 Weekly review mounted every hidden match on first opening an overflow, even after weeks away. The first three still show immediately; opening the rest reveals up to 30 at a time with a visible count and focus on the first new row after each explicit request. Returning to review preserves independent section depth and exact row, including when a changed due date moves across sections.
+
+### v268 — Keep Today’s overdue backlog manageable
+Large overdue backlogs previously constructed every deadline card, form control and action before the closed disclosure was opened. Today still shows the same initial tasks, counts, and one-at-a-time review, but larger disclosures create up to 30 extra cards per explicit request. New cards append without replacing an edit. Moving a deadline deep into the open backlog mounts just that row for exact focus, not the intervening backlog.
