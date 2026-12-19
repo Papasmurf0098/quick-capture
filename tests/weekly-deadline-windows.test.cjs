@@ -69,3 +69,42 @@ test("An overdue-only review explicitly says the upcoming window is clear",()=>{
  assert.match(group.childNodes[1].textContent,/No deadlines or important dates/);
  assert.ok(windowNode(app,"overdue"));
 });
+
+const crowded=Array.from({length:74},(_,i)=>row("crowded-"+i,{bucket:"short",due:yesterday,created:i+1}));
+const overflowRows=more=>more.childNodes.find(n=>n.tag==="ul")?.childNodes??[];
+
+test("Weekly review mounts overdue overflow in batches and focuses the first new row",()=>{
+ const app=setup([...crowded,...soon]);
+ const more=app.entryNode("weekly-more-dates-overdue");
+ assert.equal(overflowRows(more).length,0);
+ openMore(app,"overdue");assert.equal(overflowRows(more).length,30);
+ const next=app.entryNode("weekly-next-dates-overdue");assert.ok(next);
+ next.onclick();assert.equal(overflowRows(more).length,60);
+ const newRow=overflowRows(more)[30].childNodes[0];assert.equal(newRow.focused,true);
+ next.onclick();assert.equal(overflowRows(more).length,71);
+ assert.equal(overflowRows(more)[60].childNodes[0].focused,true);
+ assert.equal(app.entryNode("weekly-next-dates-overdue"),undefined);
+ assert.equal(app.entryNode("weekly-more-dates-soon").open,false);
+ assert.deepEqual(app.writes,[]);
+});
+
+test("Weekly review restores a later batch and exact row after opening a task",()=>{
+ const app=setup([...crowded,...soon]);
+ const more=openMore(app,"overdue");app.entryNode("weekly-next-dates-overdue").onclick();
+ const late=overflowRows(more)[45].childNodes[0], id=late.id.replace("weekly-open-dates-","");
+ late.onclick();app.clickInPriority(id,"Back to weekly review");
+ assert.equal(overflowRows(app.entryNode("weekly-more-dates-overdue")).length,60);
+ assert.equal(app.entryNode(late.id).focused,true);
+ assert.equal(app.entryNode("weekly-more-dates-soon").open,false);
+ assert.deepEqual(app.writes,[]);
+});
+
+test("Moving an upcoming deadline deep into overdue reveals and focuses the moved task",()=>{
+ const task=row("deep-move",{bucket:"short",due:today,created:0});
+ const app=setup([...crowded,task]);
+ app.entryNode("weekly-open-dates-deep-move").onclick();
+ app.openShortDeadline(task.id);app.setField("short-deadline-day-"+task.id,yesterday);app.saveShortDeadline(task.id);
+ app.clickInPriority(task.id,"Back to weekly review");
+ assert.equal(app.entryNode("weekly-open-dates-deep-move").focused,true);
+ assert.equal(overflowRows(app.entryNode("weekly-more-dates-overdue")).length,72);
+});

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="266"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="267"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -295,7 +295,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=266">
+<link rel="stylesheet" href="./support.css?v=267">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -328,10 +328,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=266"></script>
-<script src="./routine-qr.js?v=266"></script>
-<script src="./extensions.js?v=266"></script>
-<script src="./support.js?v=266"></script>
+<script src="./planning.js?v=267"></script>
+<script src="./routine-qr.js?v=267"></script>
+<script src="./extensions.js?v=267"></script>
+<script src="./support.js?v=267"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -1772,7 +1772,8 @@ function swapTodayPriority(e,card,day,{source="review",inLater=false,overflowGro
  return trigger;
 }
 let weeklyReviewOpen=false,weeklyReturn=null,weeklyReturnTarget=null,weeklyReturnFocus=null;
-const weeklyExpanded=new Set();
+const weeklyExpanded=new Set(),weeklyVisible=new Map();
+const WEEKLY_BATCH=30;
 function weeklyBackButton(){
  const context=weeklyReturn;
  const back=make("button","Back to weekly review");
@@ -2044,8 +2045,9 @@ function weeklyReview(today){
    const step=linkedStep(e);
    return goalNeedsNextStep(e,step);
   }).sort((a,b)=>b.created-a.created).map(e=>({e,caption:"Open goal to choose a next step"}));
-  function list(id,rows,firstIndex,focusIndex,window){
-   const ul=make("ul");ul.className="weekly-list";
+  function list(id,rows,firstIndex,focusIndex,window,ul=make("ul")){
+   ul.className="weekly-list";
+   let firstButton;
    rows.forEach(({e,caption},offset)=>{
     const index=firstIndex+offset;
     const li=make("li"),button=make("button",compactNote(e,true)??e.text);
@@ -2053,9 +2055,10 @@ function weeklyReview(today){
     button.append(make("small",caption));
     button.onclick=()=>openSavedItem(e,false,e.kind==="date"?"event":"all",null,{section:id,id:e.id,index,window});
     if(index===focusIndex)weeklyReturnFocus=button;
+    firstButton??=button;
     li.append(button);ul.append(li);
    });
-   return ul;
+   return {ul,firstButton};
   }
   function sectionFor(id,title,count){
    const section=make("section");section.className="weekly-block";
@@ -2069,12 +2072,32 @@ function weeklyReview(today){
    const key=window?id+"-"+window:id;
    const expanded=weeklyExpanded.has(key)||match>=3;
    const focusIndex=!target?-1:match>=0?match:Math.min(target.index,rows.length-1,expanded?rows.length-1:2);
-   host.append(list(id,rows.slice(0,3),0,focusIndex,window));
+   host.append(list(id,rows.slice(0,3),0,focusIndex,window).ul);
    if(rows.length>3){
     const more=make("details");more.id="weekly-more-"+key;more.className="weekly-more";more.open=expanded;
-    const fillMore=()=>{if(more.childNodes.length===1)more.append(list(id,rows.slice(3),3,focusIndex,window))};
+    const total=rows.length;
     const unit=window==="soon"?" upcoming":window==="overdue"?" overdue":"";
-    more.append(make("summary","Show "+(rows.length-3)+" more"+unit));
+    const full=make("ul"),next=make("button");next.type="button";next.id="weekly-next-"+key;
+    next.className="weekly-next";
+    const count=make("p");count.className="quiet";count.setAttribute("role","status");
+    let rendered=3;
+    function extend(end,refocus=false){
+     const {firstButton}=list(id,rows.slice(rendered,end),rendered,focusIndex,window,full);
+     rendered=end;weeklyVisible.set(key,end);
+     if(refocus)firstButton?.focus();
+     if(rendered<total){
+      next.textContent="Show "+Math.min(WEEKLY_BATCH,total-rendered)+" more"+unit;
+      if(!next.parentNode)more.append(next);
+     }else next.remove();
+     count.textContent="Showing "+rendered+" of "+total;
+    }
+    function fillMore(){
+     if(full.parentNode)return;
+     more.append(full,count);
+     extend(Math.min(total,Math.max(3+WEEKLY_BATCH,weeklyVisible.get(key)??0,focusIndex+1)));
+    }
+    next.onclick=()=>{if(more.open&&next.parentNode===more)extend(Math.min(total,rendered+WEEKLY_BATCH),true)};
+    more.append(make("summary","Show "+(total-3)+" more"+unit));
     if(more.open){weeklyExpanded.add(key);fillMore()}
     more.ontoggle=()=>{
      if(more.isConnected===false)return;
