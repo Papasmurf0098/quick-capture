@@ -367,3 +367,5 @@ The capture receipt offered scheduling and review, but no direct way to work on 
 ## December 19 UTC · Load long Later dates lists in groups
 
 Today previously built every far-future card even when Later dates was closed. On large lists the closed section now shows its accurate total and next date without building hidden cards. Open to see 30 at a time; Show more keeps date order, focuses the first new card, and leaves existing editors in place. The month calendar still includes every date. Moving a displayed deadline far out leaves that one edited card reachable without expanding the whole list. An Undo with Later dates closed returns to its summary. Small lists retain their previous presentation. No changes to entries, deadlines, schedule, or priorities.
+
+v256 hotfix: the v255 published Chrome smoke caught use of Array.find on real DOM childNodes. The synthetic harness exposes an Array there and could not detect it. Keep the single pinned element reference directly and check its parent before insertion. This is the same batch, not an additional feature. Full suite rerun in both time zones; verify live behavior independently.
