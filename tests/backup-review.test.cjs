@@ -392,3 +392,38 @@ test("an older backup with a UTF-8 byte-order mark still opens for explicit revi
  assert.equal(app.previewOpen(),true);assert.deepEqual(app.writes,[]);
  app.confirmImport();assert.equal(app.stored().length,1);
 });
+
+test("backup comparison explains progress-only differences without overwriting either copy",async()=>{
+ const prior={id:"p1",date:today,text:"Measured the frame"};
+ const original=row("repair",{bucket:"long",progressNotes:[prior]});
+ const file={...original,progressNotes:[{...prior,text:"Recorded the hinge size"}]};
+ const app=load([original]);await app.previewRows([file]);
+ const detail=deepText(compare(app,true));
+ assert.match(detail,/Goal progress log.*On this device.*1 note.*Measured the frame.*In this backup.*1 note.*Recorded the hinge size/s);
+ app.confirmImport();assert.deepEqual(app.stored(),[original]);assert.deepEqual(app.writes,[]);
+});
+test("progress notes missing from one copy show the count and a bounded changed excerpt",async()=>{
+ const prefix="Synthetic matching opening ".repeat(13);
+ const note={id:"p1",date:today,text:prefix+"Use the blue hinge"};
+ const original=row("repair",{bucket:"long",progressNotes:[note]});
+ const app=load([original]);await app.previewRows([{...original,progressNotes:[{...note,text:prefix+"Use the red hinge"}]}]);
+ let detail=deepText(compare(app,true));
+ assert.match(detail,/blue hinge.*red hinge/s);assert.ok(!detail.includes(prefix));
+ await app.previewRows([{...original,progressNotes:undefined}]);
+ detail=deepText(compare(app,true));assert.match(detail,/Goal progress log.*1 note.*In this backup.*No progress notes/s);
+ assert.deepEqual(app.writes,[]);
+});
+test("backup comparison also reports the current milestone and reached state",async()=>{
+ const original=row("repair",{bucket:"long",milestone:"Order materials"});
+ const app=load([original]);await app.previewRows([{...original,milestoneReached:true,milestoneReachedOn:today}]);
+ assert.match(deepText(compare(app,true)),/Current milestone.*Order materials.*Reached: Order materials/s);
+ assert.deepEqual(app.writes,[]);
+});
+test("unchanged exact goal logs do not trigger backup differences; malformed text is not quoted",async()=>{
+ const log=[{id:"p1",date:today,text:"A visible note"}], original=row("repair",{bucket:"long",progressNotes:log});
+ const app=load([original]);await app.previewRows([{...original,progressNotes:[{...log[0]}]}]);
+ assert.equal(compareHost(app,true).childNodes.length,0);
+ await app.previewRows([{...original,progressNotes:[{...log[0],date:"invalid",text:"Do not print this damaged row"}]}]);
+ const detail=deepText(compare(app,true));assert.match(detail,/Couldn’t read the progress log/);
+ assert.doesNotMatch(detail,/Do not print/);assert.deepEqual(app.writes,[]);
+});

@@ -298,3 +298,6 @@ Previously a navigation detour cleared unsaved note text. Synthetic cases now re
 
 ### v272 — Progress retrieval
 A synthetic accent-insensitive lookup previously returned zero goal matches. It now produces one dated result leading directly to the matched note, with the original query and focus restored on Back. Existing Search row/cost bounds include cached progress text. Tests cover singular note matching, exact title ranking, Done, long excerpts and changed storage. No physical iPhone or measured user retrieval time.
+
+### v273 — Goal-history restore comparisons
+Previous preview missed a difference when two copies differed only in a progress note or milestone state. New synthetic tests surface both, distinguish a missing log, and preserve the comparison’s eight-row limit. A shared 351-character prefix no longer obscures differing ends; malformed wording is not quoted, and preview/cancel write nothing. No native iPhone Files test.
