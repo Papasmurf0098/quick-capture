@@ -363,6 +363,9 @@ function createSupport(P) {
     sheet("Fresh start","Pick one thing. Everything else stays where you left it.",()=>hub(true));
     const today=dayKey(),now=new Date(),page=currentPage;
     const dueReturn=place?.dueReturn;
+    const clock=readTimerRecord();
+    const clockCandidate=find(clock.value?.id);
+    const clockTask=P.open(clockCandidate)&&P.interval(clock.value,+now)?.left?clockCandidate:null;
     if(dueReturn){origin=get("qc-plan");if(!diskFresh())return;}
     const dueRows=new Map();
     let moreDue=null,overduePanel=null;
@@ -380,18 +383,31 @@ function createSupport(P) {
       if(dayKey()!==today)return restart(place);
       if(diskFresh())action();
     };
+    function resumeClock(e,group){
+      if(!entries.includes(e))return restart(place);
+      const current=readTimerRecord();
+      if(current.error||current.raw!==clock.raw||!P.interval(current.value,Date.now())?.left){
+        restart(place);return message("The timer changed or ended. Check the updated view.");
+      }
+      timerRecord=current;localTimer=current.value;
+      if(box.open)close(false);
+      view="today";
+      focusedTask={id:e.id,day:today,timerResume:e.created,
+        freshReturn:{kind:"fresh",today,group,id:e.id,created:e.created}};
+      render();get("focus-task-heading")?.focus();
+    }
     const showDue=(host,due,group="main")=>{
       const e=due.e,caption=due.day===today?(e.kind==="date"?"Today · Important date":"Due today"):"Overdue · "+humanDate(due.day);
-      const row=menu(host,label(e),[caption,restartTiming(e,today,now)?.caption,firstStepText(e)].filter(Boolean).join(" · "),
-        go(()=>{if(entries.includes(e))openItem(e,{kind:"fresh",today,group,id:e.id,created:e.created});else restart(place);}));
+      const row=menu(host,label(e),[caption,e===clockTask?"Resume timer":null,restartTiming(e,today,now)?.caption,firstStepText(e)].filter(Boolean).join(" · "),
+        go(()=>{if(e===clockTask)resumeClock(e,group);else if(entries.includes(e))openItem(e,{kind:"fresh",today,group,id:e.id,created:e.created});else restart(place);}));
       dueRows.set(e,row);return row;
     };
     if(!visible.length)hint(body,"No deadlines or events due right now.");
     for(const due of visible)showDue(body,due);
     const last=pref("remember")&&remembered?find(remembered):null;
-    const recent=P.paused(entries)[0] || prioritiesOn(today)[0] || (P.open(last)?last:null);
+    const recent=clockTask || P.paused(entries)[0] || prioritiesOn(today)[0] || (P.open(last)?last:null);
     const saved=P.open(recent)?P.checkpoint(recent):null;
-    const overdueRecent=fallback&&fallback.e===recent&&!saved;
+    const overdueRecent=fallback&&fallback.e===recent&&(!saved||recent===clockTask);
     const covered=new Set([...visible.map(({e})=>e),fallback?.e,recent]);
     let timingRow, timingId;
     const nextWindow=entries.reduce((best,e)=>{
@@ -440,11 +456,11 @@ function createSupport(P) {
       };
     }
     let resumeRow;
-    if(recent && (saved || !visible.some(({e})=>e===recent))){
+    if(recent && (!visible.some(({e})=>e===recent) || saved&&recent!==clockTask)){
       section(body,"Pick up here");
-      resumeRow=menu(body,label(recent),[saved?"Resume in Focus":null,overdueRecent?"Overdue · "+humanDate(fallback.day):null,saved?.note||firstStepText(recent),visible.some(({e})=>e===recent)?null:restartTiming(recent,today,now)?.caption].filter(Boolean).join(" · "),
+      resumeRow=menu(body,label(recent),[recent===clockTask?"Resume timer":saved?"Resume in Focus":null,overdueRecent?"Overdue · "+humanDate(fallback.day):null,saved?.note||firstStepText(recent),visible.some(({e})=>e===recent)?null:restartTiming(recent,today,now)?.caption].filter(Boolean).join(" · "),
         go(()=>{if(!entries.includes(recent))return restart(place);
-          if(saved&&P.open(recent))resumePaused(recent,"qc-plan","restart");else openItem(recent);
+          if(recent===clockTask)resumeClock(recent,"timer");else if(saved&&P.open(recent))resumePaused(recent,"qc-plan","restart");else openItem(recent);
         }));
     }
     const routine=extra.routineCue(body,()=>restart({routine:true}));
@@ -484,7 +500,7 @@ function createSupport(P) {
       const group=dueReturn.today===today&&(dueReturn.group==="more"?moreDue:dueReturn.group==="overdue"?overduePanel:null);
       if(group){group.open=true;group.ontoggle();}
       const current=dueReturn.today===today&&entries.find(e=>e.id===dueReturn.id&&e.created===dueReturn.created);
-      (dueRows.get(current)||group?.childNodes?.[0]||when).focus();
+      (dueRows.get(current)||(dueReturn.group==="timer"&&current&&current===recent?resumeRow:null)||group?.childNodes?.[0]||when).focus();
     }
     if(place?.timing){
       (timingId?.id===place.timing.id&&timingId?.created===place.timing.created?timingRow:when).focus();

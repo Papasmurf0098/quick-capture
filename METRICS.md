@@ -358,3 +358,5 @@ Previous preview missed a difference when two copies differed only in a progress
 - v294: 1,085 tests passed per zone (America/New_York and UTC). In a synthetic same-day navigation detour, reselecting the item and reopening its note went from two repeated actions to zero. Planning still requires the same explicit confirmation; no native iPhone timing measured.
 
 - v295: 1,089 tests passed per zone (America/New_York and UTC). Synthetic 33-task picker: “receipt cafe” narrowed options from 33 to one matching note, with zero changes before explicit confirmation. No on-device timing or native text-input outcome measured.
+
+- v296: 1,092 tests passed in each time zone (America/New_York and UTC). Synthetic Fresh start resumed a separately timed task in one tap, with zero writes and both plans unchanged. An existing deadline row stayed singular. Native iPhone behavior remains unverified.

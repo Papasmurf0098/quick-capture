@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="295"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="296"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -303,7 +303,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=295">
+<link rel="stylesheet" href="./support.css?v=296">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -336,10 +336,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=295"></script>
-<script src="./routine-qr.js?v=295"></script>
-<script src="./extensions.js?v=295"></script>
-<script src="./support.js?v=295"></script>
+<script src="./planning.js?v=296"></script>
+<script src="./routine-qr.js?v=296"></script>
+<script src="./extensions.js?v=296"></script>
+<script src="./support.js?v=296"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -2286,7 +2286,7 @@ function isCurrentTemporaryFocus(e,today){
   const goal=entries.find(g=>g.id===source.id&&g.created===source.created&&g.bucket==="long"&&!g.done&&!g.hideGoalPreview);
   return focusedTask.goalStep===e.created&&Boolean(goal?.nextStep&&linkedStep(goal)===e);
  }
- return focusedTask.detour===e.created||focusedTask.paused===e.created||focusedTask.trial===e.created;
+ return focusedTask.detour===e.created||focusedTask.paused===e.created||focusedTask.trial===e.created||focusedTask.timerResume===e.created;
 }
 function renderFocusedTask(root,e,today){
  const panel=make("section");panel.id="focus-task-panel";panel.setAttribute("aria-labelledby","focus-task-heading");
@@ -2347,7 +2347,7 @@ function renderFocusedTask(root,e,today){
   trial.append(name,line,clear);card.append(trial);
  }
  appendStartCue(card,e);appendFirstStep(card,e,trialStep?"Saved first step: ":undefined);appendEstimate(card,e);
- if((focusedTask?.paused===e.created||focusedTask?.goalStep===e.created||focusedTask?.trial===e.created)&&!isPriorityOn(e,today)){
+ if((focusedTask?.paused===e.created||focusedTask?.goalStep===e.created||focusedTask?.trial===e.created||focusedTask?.timerResume===e.created)&&!isPriorityOn(e,today)){
   const state=make("p","This task is not a Today priority.");state.className="quiet";card.append(state);
  }
  if(realDate(e.due)){
@@ -4713,7 +4713,7 @@ function renderLists(openNoteId){
  const captureUndo=todaySwapReceipt(renderDay,true);if(captureUndo)get("entries").append(captureUndo);
  if(view==="today"){
   const today=dayKey();
-  const task=focusedTask?.day===today?entries.find(e=>e.id===focusedTask.id&&((!focusedTask.goalSource&&focusedTask.trial===undefined&&isPriorityOn(e,today))||isCurrentTemporaryFocus(e,today))):null;
+  const task=focusedTask?.day===today?entries.find(e=>e.id===focusedTask.id&&((!focusedTask.goalSource&&focusedTask.trial===undefined&&focusedTask.timerResume===undefined&&isPriorityOn(e,today))||isCurrentTemporaryFocus(e,today))):null;
   if(task){renderFocusedTask(get("entries"),task,today);return}
   focusedTask=null;support?.home(today);todayView(get("entries"));return;
  }
