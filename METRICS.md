@@ -261,3 +261,5 @@ Synthetic New York fall-back appointment: calculated departure was the second 01
 - v257 parked review: per-note review without leaving the current Focus task went from no direct route to two taps (open thought, mark reviewed). Exactly one review flag changes; seven synthetic cases cover read/Back, single review and neighbor, empty fallback, original-note navigation, stale/failed writes, and completion Undo. No native iPhone or human effectiveness claim.
 
 - v258: file identification rises from absent to visible before confirmation, without adding taps to valid imports. Five preview regression cases cover names, refresh, asynchronous selections, error clarity and UTF-8 prefix compatibility. A sixth test guards the opt-in synthetic browser fixture. Native Files remains unverified.
+
+- v259 (synthetic workflow): switching Long-term → Today → Long-term previously left zero recoverable task-list lines. The regression fixture recovers both nonblank lines and whitespace exactly after one Resume tap, with zero writes or restored next-step choices. 961 tests per time zone; no installed iPhone timing measured.

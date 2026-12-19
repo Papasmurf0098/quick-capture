@@ -377,3 +377,7 @@ Previously a row took the user out of the review to its saved task, or Mark all 
 ## December 19 UTC · Identify the backup you are about to import
 
 Preview now shows the selected filename as text, keeps it when a preview needs explicit re-confirmation, and clears it on cancel or a new read. A wrong JSON format, damaged JSON, and unavailable file give different recovery guidance, with no entry writes. A UTF-8 prefix that some text editors add does not block otherwise valid files. Added an opt-in, sandboxed synthetic backup browser fixture; native Files remains a separate check. No backup format, overwrite rule, schedule or storage change.
+
+## v259 · Resume an interrupted related-task list
+
+Switching from a Long-term goal to Today previously discarded unsaved decomposition text. The existing button now reopens exact wording for that goal in the running tab, including after Load latest or a failed write. New duplicate checks run on explicit review; no previous next-step choice is replayed. Review still does not create tasks, and neither single nor batch save picks a priority. Explicit Cancel or successful write clears only that goal's draft. Tests cover goal identity reuse, separate drafts, failed save, and stale duplicates. This does not persist text across app reloads or change backups.

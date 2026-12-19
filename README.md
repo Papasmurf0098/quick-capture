@@ -231,6 +231,8 @@ Very long or many-line task notes in **My priorities** start with a compact prev
 
 On a **Long-term** goal, use **Add related task** to save a linked task directly to **Short-term**. It shows up in the goal's open linked tasks without changing the goal's next step or putting the task on Today or Tomorrow.
 
+If you switch views before saving, reopen the same goal and choose **Resume related task draft**. Only the text is kept in the running tab, not batch choices; review again before saving. Cancel clears it, and a full app reload does not keep it.
+
 In **Short-term**, **Add to tomorrow** picks the task for tomorrow without moving it or changing any Today pick, deadline, or goal link. **Remove from tomorrow** clears only the tomorrow pick. The three-priority limit still applies.
 
 On a Short-term task, **Task options** holds **Edit** and **Move item**. Completion, deadline controls, and Today and tomorrow picks stay on the card.
