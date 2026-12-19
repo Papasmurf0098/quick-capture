@@ -393,3 +393,7 @@ An unplanned match selected from What fits? on Today previously opened its full 
 ## v262 · Bring ordinary Inbox captures back into view
 
 Fresh start previously had no Inbox route when all captures were plain notes. Ready to check now opens the existing Today Inbox review with the same label, total and returned subset. Future deferrals and Today priorities are excluded by the shared review rules. Follow-ups keep their own action, no item is filed or selected automatically, and stale-tab and midnight checks remain in place. This is an in-app cue only.
+
+## v263 · Resume a routine from Fresh start
+
+A routine already in progress can reopen at its saved step from Fresh start. One active run gets one shortcut; multiple active runs share one chooser. The shortcut does not start or modify a run. It checks for changes in another tab before opening and Back returns to the cue. The existing Routines list, routine exports, and manual priorities are unchanged. No added cue when no run is active or readable.

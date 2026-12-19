@@ -852,3 +852,57 @@ test("a detour cannot switch to a task whose saved identity changed in another t
   assert.equal(fields(ui.body,"Return to this step")[0].value,"Synthetic return cue");
   assert.equal(saved.has(pref+"trail"),false);
 });
+
+test("Fresh start resumes an active routine at its saved step without touching Today",()=>{
+ const rows=[task()],saved=store(rows),ui=run(rows,{sharedStore:saved});
+ newRoutine(ui);ui.press("Start routine");ui.press("Step done");ui.click("close");
+ const original=saved.get(pref+"routines"),writesBefore=ui.app.writes.length;
+ ui.plan("Fresh start");ui.press("Resume routine");
+ assert.match(contents(ui.body),/Wallet/);assert.match(contents(ui.body),/1 of 2 reviewed/);
+ assert.equal(saved.get(pref+"routines"),original);assert.equal(ui.app.writes.length,writesBefore);
+ ui.click("back");assert.equal(ui.get("title").textContent,"Fresh start");
+ assert.equal(ui.get("restart-routine").focused,true);
+ ui.press("Resume routine");ui.press("Step done");ui.press("Finish routine");
+ assert.equal(ui.get("title").textContent,"Fresh start");
+ assert.doesNotMatch(contents(ui.body),/Resume routine/);
+ assert.deepEqual(ui.app.stored(),rows);assert.ok(!ui.app.writes.includes(key));
+});
+
+test("Fresh start never silently substitutes a different routine after another tab edited progress",()=>{
+ const saved=store([]),ui=run([],{sharedStore:saved});newRoutine(ui);ui.press("Start routine");ui.click("close");
+ ui.plan("Fresh start");
+ const prior=JSON.parse(saved.get(pref+"routines"));prior[0].run.events=["done"];
+ saved.set(pref+"routines",JSON.stringify(prior));
+ ui.press("Resume routine");
+ assert.equal(ui.get("title").textContent,"Fresh start");assert.match(ui.note(),/changed/i);
+ assert.match(contents(ui.body),/1 of 2 reviewed/);
+ ui.press("Resume routine");assert.match(contents(ui.body),/Wallet/);
+ assert.deepEqual(JSON.parse(saved.get(pref+"routines")),prior);
+});
+
+test("Fresh start offers a single chooser for multiple runs and does not start idle routines",()=>{
+ const steps=[{text:"One synthetic step",id:"one"}],rows=[
+  {name:"First synthetic routine",code:"1111111111111111",steps,run:{steps,events:[]}},
+  {name:"Second synthetic routine",code:"2222222222222222",steps,run:{steps,events:[]}},
+  {name:"Idle synthetic routine",code:"3333333333333333",steps}
+ ];
+ const saved=store([]);saved.set(pref+"routines",JSON.stringify(rows));
+ const ui=run([],{sharedStore:saved});ui.plan("Fresh start");ui.press("Routines in progress · 2");
+ assert.equal(ui.get("title").textContent,"Routines in progress");
+ assert.doesNotMatch(contents(ui.body),/Idle synthetic routine/);
+ ui.press("Second synthetic routine");ui.click("back");
+ assert.equal(ui.get("title").textContent,"Routines in progress");
+ ui.click("back");assert.equal(ui.get("title").textContent,"Fresh start");
+ assert.deepEqual(JSON.parse(saved.get(pref+"routines")),rows);
+});
+
+test("Fresh start hides the routine cue when a saved run is unreadable or already cleared",()=>{
+ const steps=[{text:"Example",id:"one"}],item={name:"Synthetic routine",code:"1234567890abcdef",steps};
+ for(const [raw,blocked] of [[JSON.stringify([item]),false],[JSON.stringify([{...item,run:{steps,events:[]}}]),true],["malformed",false]]){
+  const saved=store([]);saved.set(pref+"routines",raw);
+  const ui=run([],{sharedStore:saved,failRead:name=>blocked&&name===pref+"routines"});
+  ui.plan("Fresh start");
+  assert.doesNotMatch(contents(ui.body),/Resume routine|Routines in progress/);
+  assert.equal(saved.get(pref+"routines"),raw);
+ }
+});
