@@ -906,3 +906,62 @@ test("Fresh start hides the routine cue when a saved run is unreadable or alread
   assert.equal(saved.get(pref+"routines"),raw);
  }
 });
+
+test("object records with a failed read cannot be recorded over and can be reopened",()=>{
+ const saved=store([]), key=pref+"objects";
+ const raw='[{"name":"Sample keys","place":"Desk","at":5}]'; saved.set(key,raw);
+ let blocked=true;
+ const ui=run([],{sharedStore:saved,failRead:k=>blocked&&k===key});
+ utilities(ui,"Where I left it");
+ assert.match(contents(ui.body),/couldn’t load object records/i);
+ assert.doesNotMatch(contents(ui.body),/Record an object|No matching records/);
+ blocked=false;ui.press("Retry loading objects");
+ assert.match(contents(ui.body),/Sample keys.*Desk/);
+ assert.equal(saved.get(key),raw);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("damaged object storage is downloadable byte-for-byte without replacing it",async()=>{
+ for(const raw of ['{"name":','null','{"objects":[]}']){
+  const saved=store([]),key=pref+"objects";saved.set(key,raw);
+  const ui=run([],{sharedStore:saved});utilities(ui,"Where I left it");
+  assert.match(contents(ui.body),/couldn’t read the saved object records/i);
+  assert.doesNotMatch(contents(ui.body),/Record an object/);
+  ui.press("Download object recovery copy");
+  assert.equal(await ui.app.downloads[0].text(),raw);
+  assert.equal(saved.get(key),raw);assert.deepEqual(ui.app.writes,[]);
+ }
+});
+
+test("a failed object read at Save preserves an unsaved record for safe retry",()=>{
+ const saved=store([]),key=pref+"objects";let blocked=false;
+ const ui=run([],{sharedStore:saved,failRead:k=>blocked&&k===key});
+ utilities(ui,"Where I left it");ui.press("Record an object");
+ ui.set("Object","Sample key");ui.set("Last location","Desk");
+ blocked=true;ui.press("Save location");
+ assert.match(ui.note(),/couldn’t reload your object records/i);
+ assert.equal(fields(ui.body,"Last location")[0].value,"Desk");
+ assert.equal(saved.has(key),false);assert.deepEqual(ui.app.writes,[]);
+ blocked=false;ui.press("Save location");
+ assert.equal(JSON.parse(saved.get(key))[0].place,"Desk");
+});
+
+test("recording, undoing, and clearing never overwrite another window’s object changes",()=>{
+ for(const action of ["Save location","Undo location","Confirm removal"]){
+  const saved=store([]),key=pref+"objects";
+  saved.set(key,'[{"name":"Sample key","place":"Desk","at":5,"previous":{"name":"Sample key","place":"Door","at":4}}]');
+  const ui=run([],{sharedStore:saved});utilities(ui,"Where I left it");ui.press("Sample key");
+  if(action==="Confirm removal")ui.press("Clear record");
+  const live='[{"name":"Sample key","place":"New drawer","at":5}]';saved.set(key,live);
+  ui.press(action);assert.match(ui.note(),/changed in another window/i);
+  assert.equal(saved.get(key),live);assert.deepEqual(ui.app.writes,[]);
+ }
+});
+
+test("Search discloses an unreadable object list without hiding saved task results",()=>{
+ const saved=store([task()]);saved.set(pref+"objects",'{');
+ const ui=run([],{sharedStore:saved});
+ ui.app.tab("Search");ui.app.search("report");
+ assert.ok(ui.app.nodes("p").includes("Object records couldn’t be checked. Open Where I left it to retry."));
+ assert.ok(ui.app.nodes("p").some(n=>n==="Write report"));
+ assert.deepEqual(ui.app.writes,[]);
+});

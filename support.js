@@ -12,7 +12,7 @@ function createSupport(P) {
       return true;
     } catch { return false; }
   }
-  const readRoutineBytes=()=>localStorage.getItem(storage("routines"));
+  const readAuxBytes=name=>localStorage.getItem(storage(name));
   const pref = name => read(name)===true;
   const find = id => entries.find(e=>e.id===id);
   const label = e => plannerTitle(e) || "Untitled";
@@ -1770,7 +1770,7 @@ function createSupport(P) {
     tick();
   }
   const extra=createExtensions(P,{body,sheet,add,button,main,menu,field,select,check,hint,callout,section,actions,
-    message,close,fresh,commit,patch,openItem,itemButton,read,write,readRoutineBytes,find,label,fmt,clockOf,numeric,hub,tools,
+    message,close,fresh,commit,patch,openItem,itemButton,read,write,readAuxBytes,find,label,fmt,clockOf,numeric,hub,tools,
     fit,estimateEditor,reminder,copy,stuck,tiny,waitEditor,opportunity,departure,taskMenu,
     refresh:fn=>{refreshFit=fn;tick();},timer:()=>localTimer,page:()=>currentPage});
   return {beforeRender,afterRender,home,focus,returnToPaused:returns,returnToFreshStart:restart,cardTools,quiet,remember,saveCompact,compact:()=>pref("compact"),

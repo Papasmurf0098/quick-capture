@@ -400,3 +400,6 @@ A routine already in progress can reopen at its saved step from Fresh start. One
 
 ### v264 — Distinguish similar What fits? matches
 Two long synthetic notes had identical 100-character match labels, so choosing the intended one required entering and leaving Focus to see the difference. Only collisions with differing exact text now receive numbered matches and optional full notes. The preview preserves line breaks and survives the Focus round trip; distinct matches retain their direct action. No app data or priority change is required to preview.
+
+### v265 — Protect saved object locations
+Where I left it previously treated unreadable, malformed and missing records alike. A malformed collection or repeated read failure could therefore be overwritten when recording a new location. Reused the routines' read-status distinction for objects, guard all object writes by exact saved bytes, and preserve typed edits on failed reads or saves. Recovery can download damaged text unchanged; Search makes unavailable object results explicit without hiding matching tasks.
