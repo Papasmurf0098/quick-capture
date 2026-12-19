@@ -280,3 +280,6 @@ Synthetic pre-change failures: unavailable location data looked empty, malformed
 
 ### v266 — Detour recovery
 Synthetic pre-change reproduction: malformed path showed a new detour form; a read failure at Save allowed a switch; Continue opened a stale path. After: zero writes on those failures, exact recovery bytes and preserved draft inputs, plus independent stale Resume/Skip/End checks. The existing nested-detour reload tests still cover reverse traversal. No real entries or physical iPhone testing.
+
+### v267 — Weekly review list size
+In a 74-overdue-item fixture, the previous first overflow open mounted all 71 extra rows; now it mounts 30, then 60 and 71 only after explicit requests. Three leading rows remain visible. Test covers exact focus beyond the first batch, preserving the date groups, and a deep move into another section. These are rendered row counts, not iPhone timing or user observation.

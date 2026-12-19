@@ -61,6 +61,7 @@ document.querySelector("footer").prepend(qaBackupTools);
   const html=await response.text();
   const modes=new URLSearchParams(location.search);
   const seedReady=modes.get("scenario")==="ready", seedDates=modes.get("scenario")==="inline-dates";
+  const seedWeekly=modes.get("scenario")==="weekly-overflow";
   const seedWaiting=modes.get("scenario")==="followups";
   const seedRoutine=modes.get("scenario")==="resume-routine";
   const seedFit=["fit-focus","fit-notes"].includes(modes.get("scenario"));
@@ -73,7 +74,7 @@ document.querySelector("footer").prepend(qaBackupTools);
   const note=(i,text,fields={})=>({id:"qa-backup-note-"+i,text,bucket:"inbox",done:false,created:i+1,due:"",...fields});
   const localDay=new Date();
   const day=[localDay.getFullYear(),String(localDay.getMonth()+1).padStart(2,"0"),String(localDay.getDate()).padStart(2,"0")].join("-");
-  const rows=seedFit?[
+  const rows=seedWeekly?Array.from({length:74},(_,i)=>note(i,"Synthetic weekly overdue "+(i+1),{bucket:"short",due:"2000-01-01"})):seedFit?[
    ...Array.from({length:3},(_,i)=>note(i,"Synthetic planned task "+(i+1),{bucket:"short",plannedFor:day,todayRank:i+1,estimateMinutes:30})),
    note(3,"Synthetic five-minute task",{bucket:"short",estimateMinutes:5}),
    ...(seedFitNotes?["blue","red"].map((color,i)=>note(i+4,"Synthetic shared dictated wording ".repeat(4)+"\nUse the "+color+" folder",{bucket:"short",estimateMinutes:5})):[])

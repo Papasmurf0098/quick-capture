@@ -406,3 +406,6 @@ Where I left it previously treated unreadable, malformed and missing records ali
 
 ### v266 — Keep a safe way back after interruptions
 A failed local read could make Take a detour behave as though no return path existed. A stale Continue detour could also focus the old destination. The current saved path now has to be readable and unchanged before switching, continuing, resuming, skipping or ending. Unreadable paths offer retry or an exact recovery copy when bytes are available. An unsuccessful switch keeps the return cue and selected task in the form.
+
+### v267 — Bounded Weekly review lists
+Weekly review mounted every hidden match on first opening an overflow, even after weeks away. The first three still show immediately; opening the rest reveals up to 30 at a time with a visible count and focus on the first new row after each explicit request. Returning to review preserves independent section depth and exact row, including when a changed due date moves across sections.
