@@ -286,3 +286,6 @@ In a 74-overdue-item fixture, the previous first overflow open mounted all 71 ex
 
 ### v268 — Morning overdue render bound
 With 74 synthetic overdue tasks, the closed overflow went from 71 built cards to zero. Explicit opens render 30, then 60 and 71. An open deadline editor survives paging; moving a dated row deeper retains the first batch plus that single pinned row. These are rendered-card counts, not wall-clock performance or iPhone measurements.
+
+### v269 — Synthetic morning-plan order
+Before: in the fixture, old deadlines preceded today’s appointment and current milestones were omitted; no backlog control. After: appointments and active milestones precede the backlog, with one optional checkbox to omit it from the exact copy. Tests check stale/unavailable data blocks clipboard writes, manual rank remains unchanged, and copied text equals the preview. No physical iPhone Clipboard or Dynamic Type testing.

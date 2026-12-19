@@ -6120,3 +6120,56 @@ test('a staged date follows the same task to Short-term but not over a newer sav
  app.openShortDeadline('a');assert.equal(app.entryNode('short-deadline-day-a').value,latest.due);
  assert.deepEqual(app.stored(),[latest]);assert.deepEqual(app.writes,[]);
 });
+
+test("portable Today keeps appointments and goal objectives above the overdue backlog",()=>{
+ const data=[
+  row("Do overdue priority",{plannedFor:today,due:yesterday}),
+  row("Today appointment",{bucket:"short",kind:"date",due:today}),
+  row("Tomorrow due",{due:"2026-12-10"}),
+  row("Visible goal",{bucket:"long",nextStep:"Take dimensions",milestone:"Order material"}),
+  row("Reached milestone goal",{bucket:"long",milestone:"Already installed",milestoneReached:true}),
+  row("Undated capture")
+ ];
+ const app=load(data),{value}=openPortableToday(app);
+ const order=["My priorities","Today appointment","Tomorrow due","Long-term goals","Current milestone: Order material","Overdue tasks"];
+ assert.deepEqual(order.map(s=>value.indexOf(s)).filter(n=>n>=0).sort((a,b)=>a-b),order.map(s=>value.indexOf(s)));
+ assert.doesNotMatch(value,/Already installed|Undated capture/);
+ assert.deepEqual(app.writes,[]);
+});
+test("portable Today can omit the backlog without removing a manually picked overdue priority",async()=>{
+ const copied=[];
+ const app=load([row("Do overdue priority",{plannedFor:today,due:yesterday}),row("Older optional task",{due:"2026-11-01"}),row("Due tomorrow",{due:"2026-12-10"})],
+  {clipboard:{async writeText(s){copied.push(s)}}});
+ const field=openPortableToday(app), include=app.entryNode("today-plan-include-overdue");
+ assert.ok(include);assert.equal(include.checked,true);
+ assert.match(field.value,/Older optional task/);
+ include.checked=false;include.onchange();
+ assert.match(field.value,/1\. Do overdue priority/);
+ assert.match(field.value,/Due tomorrow/);
+ assert.doesNotMatch(field.value,/Older optional task|Overdue tasks\n/);
+ await app.entryNode("today-plan-copy-button").onclick();
+ assert.deepEqual(copied,[field.value]);assert.deepEqual(app.writes,[]);
+});
+test("portable Today does not copy an outdated plan when saved entries changed elsewhere",async()=>{
+ const copied=[], old=row("Previous priority",{plannedFor:today});
+ const sharedStore=new Map([["quick-capture-v1",JSON.stringify([old])]]);
+ const app=load([],{sharedStore,clipboard:{async writeText(s){copied.push(s)}}});
+ openPortableToday(app);
+ sharedStore.set("quick-capture-v1",JSON.stringify([{...old,text:"New priority wording"}]));
+ await app.entryNode("today-plan-copy-button").onclick();
+ assert.deepEqual(copied,[]);
+ assert.match(app.entryNode("today-plan-copy-status").textContent,/load latest/i);
+ assert.equal(app.refreshVisible(),true);assert.deepEqual(app.writes,[]);
+});
+test("portable Today offers no backlog switch on a clear day and refuses an unreadable saved plan",async()=>{
+ const copied=[];let blocked=false;
+ const app=load([row("Read the plan",{plannedFor:today})],{failRead:k=>blocked&&k==="quick-capture-v1",
+  clipboard:{async writeText(s){copied.push(s)}}});
+ const field=openPortableToday(app);
+ assert.equal(app.entryNode("today-plan-include-overdue"),undefined);
+ blocked=true;await app.entryNode("today-plan-copy-button").onclick();
+ assert.match(app.entryNode("today-plan-copy-status").textContent,/couldn’t check your saved plan/i);
+ assert.deepEqual(copied,[]);
+ blocked=false;await app.entryNode("today-plan-copy-button").onclick();
+ assert.deepEqual(copied,[field.value]);assert.deepEqual(app.writes,[]);
+});

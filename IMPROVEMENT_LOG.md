@@ -412,3 +412,6 @@ Weekly review mounted every hidden match on first opening an overflow, even afte
 
 ### v268 — Keep Today’s overdue backlog manageable
 Large overdue backlogs previously constructed every deadline card, form control and action before the closed disclosure was opened. Today still shows the same initial tasks, counts, and one-at-a-time review, but larger disclosures create up to 30 extra cards per explicit request. New cards append without replacing an edit. Moving a deadline deep into the open backlog mounts just that row for exact focus, not the intervening backlog.
+
+### v269 — Copy a cleaner morning plan
+The copyable Today plan puts this week’s dates and visible goal next steps/current milestones before the old backlog. The overdue list stays included by default but can be left out of the copy explicitly; even then a manually picked overdue priority stays in the priority list. Copy checks that saved entries are still readable and current rather than exporting an outdated preview. Neither reading nor copying changes the saved plan.

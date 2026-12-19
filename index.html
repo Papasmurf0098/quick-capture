@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="268"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="269"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -295,7 +295,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=268">
+<link rel="stylesheet" href="./support.css?v=269">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -328,10 +328,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=268"></script>
-<script src="./routine-qr.js?v=268"></script>
-<script src="./extensions.js?v=268"></script>
-<script src="./support.js?v=268"></script>
+<script src="./planning.js?v=269"></script>
+<script src="./routine-qr.js?v=269"></script>
+<script src="./extensions.js?v=269"></script>
+<script src="./support.js?v=269"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -2361,36 +2361,55 @@ function portableTodayPlan(today,priorities,dated,week,goals){
   if(body.childNodes.length)return;
   const localDay=new Date(today+"T12:00:00");
   const label=localDay.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"});
-  const lines=["Plan for "+label,"","My priorities"];
-  const timeSummary=timeEstimateSummary(priorities);if(timeSummary)lines.push(timeSummary);
-  for(const [i,item] of priorities.entries()){
-   lines.push((i+1)+". "+indented(item.text)+(realDate(item.due)?" (due "+humanDate(item.due)+")":""));
-   const cue=startCueText(item);if(cue)lines.push("   When to start: "+indented(cue));
-   const step=firstStepText(item);if(step)lines.push("   First step: "+indented(step));
-   const estimate=taskEstimate(item);if(estimate)lines.push("   Estimate: "+readableMinutes(estimate));
-  }
-  if(!priorities.length)lines.push("No priorities picked yet.");
-  lines.push("","Deadlines & dates (overdue through the next 7 days)");
-  for(const e of relevant){
-   const kind=e.kind==="date"?"Important date":e.due<today?"Overdue":e.due===today?"Due today":"Due";
-   lines.push("- "+kind+" · "+humanDate(e.due)+": "+indented(e.text));
-  }
-  if(!relevant.length)lines.push("No deadlines or dates in this window.");
-  if(goals.length){
-   lines.push("","Long-term goals");
-   for(const goal of goals){
-    lines.push("- "+indented(goal.text));
-    const linked=goal.nextStep?linkedStep(goal):null;
-    lines.push("   "+indented(goalStepCaption(goal,linked)));
-   }
-  }
+  const upcoming=relevant.filter(e=>e.due>=today),overdue=relevant.filter(e=>e.due<today);
   const hint=make("p","Preview what will be copied. Nothing is shared until you paste it.");hint.className="quiet";
   const field=make("textarea");field.id="today-plan-text";field.readOnly=true;field.rows=8;
-  field.setAttribute("aria-label","Today plan preview");field.value=lines.join("\n");
+  field.setAttribute("aria-label","Today plan preview");
+  const includeOverdue=make("input");includeOverdue.type="checkbox";includeOverdue.id="today-plan-include-overdue";includeOverdue.checked=true;
+  const option=make("label");option.className="qc-check";
+  option.append(includeOverdue,make("span","Include overdue list · "+overdue.length));
+  function updatePreview(){
+   const lines=["Plan for "+label,"","My priorities"];
+   const timeSummary=timeEstimateSummary(priorities);if(timeSummary)lines.push(timeSummary);
+   for(const [i,item] of priorities.entries()){
+    lines.push((i+1)+". "+indented(item.text)+(realDate(item.due)?" (due "+humanDate(item.due)+")":""));
+    const cue=startCueText(item);if(cue)lines.push("   When to start: "+indented(cue));
+    const step=firstStepText(item);if(step)lines.push("   First step: "+indented(step));
+    const estimate=taskEstimate(item);if(estimate)lines.push("   Estimate: "+readableMinutes(estimate));
+   }
+   if(!priorities.length)lines.push("No priorities picked yet.");
+   lines.push("","Deadlines & dates (today through the next 7 days)");
+   for(const e of upcoming){
+    const kind=e.kind==="date"?"Important date":e.due===today?"Due today":"Due";
+    lines.push("- "+kind+" · "+humanDate(e.due)+": "+indented(e.text));
+   }
+   if(!upcoming.length)lines.push("No deadlines or dates in this window.");
+   if(goals.length){
+    lines.push("","Long-term goals");
+    for(const goal of goals){
+     lines.push("- "+indented(goal.text));
+     const linked=goal.nextStep?linkedStep(goal):null;
+     lines.push("   "+indented(goalStepCaption(goal,linked)));
+     if(goal.milestone&&!goal.milestoneReached)lines.push("   Current milestone: "+indented(goal.milestone));
+    }
+   }
+   if(overdue.length&&includeOverdue.checked){
+    lines.push("","Overdue tasks");
+    for(const e of overdue)lines.push("- Overdue · "+humanDate(e.due)+": "+indented(e.text));
+   }
+   field.value=lines.join("\n");
+  }
+  includeOverdue.onchange=updatePreview;
+  updatePreview();
   const copy=make("button","Copy plan");copy.id="today-plan-copy-button";copy.type="button";
   const status=make("p");status.id="today-plan-copy-status";status.className="quiet";status.setAttribute("role","status");
   copy.onclick=async()=>{
    if(!panel.open||panel.isConnected===false||!confirmToday(today,summary.id))return;
+   try{
+    if(localStorage.getItem(KEY)!==loadedRaw){
+     showRefresh(true);status.textContent="Saved entries changed. Load latest before copying this plan.";return;
+    }
+   }catch{status.textContent="Couldn’t check your saved plan. Try again before copying.";return}
    const clipboard=globalThis.navigator?.clipboard;
    try{
     if(clipboard?.writeText){
@@ -2401,7 +2420,7 @@ function portableTodayPlan(today,priorities,dated,week,goals){
    field.focus();field.select();
    status.textContent="Couldn’t copy automatically. Touch and hold the preview, then use Copy.";
   };
-  body.append(hint,field,copy,status);
+  body.append(hint);if(overdue.length)body.append(option);body.append(field,copy,status);
  }
  panel.ontoggle=()=>{if(panel.open&&panel.isConnected!==false&&confirmToday(today,summary.id))renderPreview()};
  return panel;
