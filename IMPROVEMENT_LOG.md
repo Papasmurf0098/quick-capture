@@ -363,3 +363,7 @@ A skipped duplicate could appear identical even when only its priority dates/ord
 ## December 19 UTC · Take action directly from a saved note
 
 The capture receipt offered scheduling and review, but no direct way to work on the saved task without planning it. The existing receipt now opens temporary Focus in two taps after saving. It works with a full Today plan, changes neither day’s picks or deadline, returns to the same receipt that day, and keeps ordinary Mark done/Undo. Other-tab edits require an explicit refresh and another choice. Capturing again during Focus does not replace the task already open. This uses the existing Focus view and existing first-step design; there is no new planner or automatic choice.
+
+## December 19 UTC · Load long Later dates lists in groups
+
+Today previously built every far-future card even when Later dates was closed. On large lists the closed section now shows its accurate total and next date without building hidden cards. Open to see 30 at a time; Show more keeps date order, focuses the first new card, and leaves existing editors in place. The month calendar still includes every date. Moving a displayed deadline far out leaves that one edited card reachable without expanding the whole list. An Undo with Later dates closed returns to its summary. Small lists retain their previous presentation. No changes to entries, deadlines, schedule, or priorities.

@@ -42,7 +42,8 @@ const storageShim=seed=>`<script>
   const seedReady=modes.get("scenario")==="ready", seedDates=modes.get("scenario")==="inline-dates";
   const seedWaiting=modes.get("scenario")==="followups";
   const seedGoal=modes.get("scenario")==="today-goal-draft";
-  const seedInbox=!seedReady&&!seedDates&&!seedWaiting&&!seedGoal&&modes.get("inbox")==="30";
+  const seedLater=modes.get("scenario")==="later-dates";
+  const seedInbox=!seedLater&&!seedReady&&!seedDates&&!seedWaiting&&!seedGoal&&modes.get("inbox")==="30";
   const note=(i,text,fields={})=>({id:"qa-backup-note-"+i,text,bucket:"inbox",done:false,created:i+1,due:"",...fields});
   const rows=seedReady?[
    note(0,"Synthetic shipment",{bucket:"short",waiting:{on:"Sample confirmation",day:"2000-01-01"}}),
@@ -56,7 +57,7 @@ const storageShim=seed=>`<script>
    note(0,"Synthetic repair goal",{bucket:"long",nextStep:"Measure the frame",nextStepTaskId:"qa-backup-note-1"}),
    note(1,"Measure the frame",{bucket:"short",goalId:"qa-backup-note-0"}),
    note(2,"Check the hinge",{bucket:"short",goalId:"qa-backup-note-0"})
-  ]:seedWaiting?Array.from({length:44},(_,i)=>note(i,"Synthetic "+(i<22?"ready":"later")+" follow-up "+(i%22+1),{bucket:"short",waiting:{on:"Sample only",day:i<22?"2000-01-01":"2099-01-01"}})):seedInbox?Array.from({length:30},(_,i)=>note(i,"Synthetic backup note "+(i+1))):[];
+  ]:seedLater?Array.from({length:65},(_,i)=>note(i,"Synthetic later date "+(i+1),{bucket:"short",due:i<35?"2099-01-12":"2099-02-16"})):seedWaiting?Array.from({length:44},(_,i)=>note(i,"Synthetic "+(i<22?"ready":"later")+" follow-up "+(i%22+1),{bucket:"short",waiting:{on:"Sample only",day:i<22?"2000-01-01":"2099-01-01"}})):seedInbox?Array.from({length:30},(_,i)=>note(i,"Synthetic backup note "+(i+1))):[];
   const seed=rows.length?[["quick-capture-v1",JSON.stringify(rows)]]:[];
   const dark=modes.get("scheme")==="dark", largeText=modes.get("text")==="200";
   const version=/<meta name="quick-capture-release" content="(\d+)"/.exec(html)?.[1];
@@ -67,7 +68,7 @@ const storageShim=seed=>`<script>
   const fixtureHtml=dark?html.replace("@media (prefers-color-scheme: dark)","@media (min-width: 0px)"):html;
   const textStyle=largeText?'<style id="qa-root-text-scale">html{font-size:200% !important}</style>':"";
   frame.srcdoc=fixtureHtml.replace("<head>",`<head><meta http-equiv="Content-Security-Policy" content="form-action 'none'"><base href="${base}">`+storageShim(seed)+textStyle);
-  statusOut.textContent="Build "+version+" · 320 CSS px wide · temporary test storage only"+(dark?" · forced dark palette":"")+(largeText?" · 200% root text":"")+(seedInbox?" · 30 synthetic Inbox notes":"")+(seedReady?" · synthetic morning review":"")+(seedDates?" · synthetic inline dates":"")+(seedWaiting?" · 44 synthetic follow-ups":"")+(seedGoal?" · synthetic goal handoff":"");
+  statusOut.textContent="Build "+version+" · 320 CSS px wide · temporary test storage only"+(dark?" · forced dark palette":"")+(largeText?" · 200% root text":"")+(seedInbox?" · 30 synthetic Inbox notes":"")+(seedReady?" · synthetic morning review":"")+(seedDates?" · synthetic inline dates":"")+(seedWaiting?" · 44 synthetic follow-ups":"")+(seedGoal?" · synthetic goal handoff":"")+(seedLater?" · 65 synthetic later dates":"");
  }catch{statusOut.textContent="Could not load the Quick Capture test copy."}
 })();
 </script>
