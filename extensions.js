@@ -100,7 +100,7 @@ function validTransfer(file) {
 
 function createExtensions(P,ui) {
   const {body,sheet,add,button,main,menu,field,select,check,hint,callout,section,actions,
-    message,close,fresh,commit,patch,openItem,itemButton,read,write,readRoutineBytes,find,label,fmt,clockOf,numeric,hub,tools,
+    message,close,fresh,commit,patch,openItem,itemButton,read,write,readAuxBytes,find,label,fmt,clockOf,numeric,hub,tools,
     fit,estimateEditor,reminder,copy,stuck,tiny,waitEditor,opportunity,departure,taskMenu,refresh,timer,page}=ui;
   const list=value=>Array.isArray(value)?value:[];
   const ref=e=>({id:e.id,created:e.created});
@@ -244,9 +244,9 @@ function createExtensions(P,ui) {
   const templates=raw=>list(raw).filter(t=>P.text(t?.name,80) && validSteps(t.steps) && /^[a-f0-9]{16}$/.test(t.code));
   const runOf=t=>t.run && validSteps(t.run.steps) && Array.isArray(t.run.events) &&
     t.run.events.length<=t.run.steps.length ? t.run : null;
-  function routineSnapshot() {
+  function collectionSnapshot(key) {
     let raw;
-    try {raw=readRoutineBytes()} catch {return {error:"unavailable"}}
+    try {raw=readAuxBytes(key)} catch {return {error:"unavailable"}}
     if(raw===null)return {raw,items:[]};
     try {
       const items=JSON.parse(raw);
@@ -254,6 +254,7 @@ function createExtensions(P,ui) {
     } catch {}
     return {raw,error:"damaged"};
   }
+  const routineSnapshot=()=>collectionSnapshot("routines");
   function storeRoutine(snapshot,next) {
     if(!fresh())return false;
     const live=routineSnapshot();
@@ -703,26 +704,42 @@ function createExtensions(P,ui) {
     const s=searchKey([o.name,P.text(o.alias,120),o.place].join(" "));
     return words.every(w=>s.includes(w));
   };
-  function objectList(host,raw,words) {
-    const items=knownObjects(raw).filter(x=>matchesObject(x,words)).sort((a,b)=>b.at-a.at);
+  function objectList(host,snapshot,words) {
+    const items=knownObjects(snapshot.items).filter(x=>matchesObject(x,words)).sort((a,b)=>b.at-a.at);
     if (items.length) section(host,"Last recorded");
-    for (const o of items) menu(host,o.name,o.place+" · "+fmt(new Date(o.at)),()=>editObject(raw,o));
+    for (const o of items) menu(host,o.name,o.place+" · "+fmt(new Date(o.at)),()=>editObject(snapshot,o));
     return items.length;
   }
-  function searchLocations(host,words) {return objectList(host,read("objects"),words);}
+  function searchLocations(host,words) {
+    const snapshot=collectionSnapshot("objects");
+    if(snapshot.error){hint(host,"Object records couldn’t be checked. Open Where I left it to retry.");return 0;}
+    return objectList(host,snapshot,words);
+  }
   function locations() {
-    const raw=read("objects");
+    const snapshot=collectionSnapshot("objects");
     sheet("Where I left it","Save the last place you remember. These entries stay on this device, outside task backups.",utilities);
-    main(actions(body),"Record an object",()=>editObject(raw));
+    if(snapshot.error){
+      hint(body,snapshot.error==="damaged"?"Couldn’t read the saved object records. Nothing was replaced.":
+        "Couldn’t load object records. Try again before editing.");
+      const row=actions(body);
+      main(row,"Retry loading objects",locations);
+      if(snapshot.error==="damaged")button(row,"Download object recovery copy",()=>{
+        download(snapshot.raw,"text/plain","quick-capture-objects-recovery.txt");
+        message("Recovery download requested. Check your downloads for the file.");
+      });
+      return;
+    }
+    main(actions(body),"Record an object",()=>editObject(snapshot));
     const query=field(body,"Find an object","search");
     const results=add(body,"div","qc-results");
     query.oninput=()=>{
       results.replaceChildren();
-      if (!objectList(results,raw,searchKey(query.value).trim().split(/\s+/))) hint(results,"No matching records.");
+      if (!objectList(results,snapshot,searchKey(query.value).trim().split(/\s+/))) hint(results,"No matching records.");
     };
     query.oninput();
   }
-  function editObject(raw,o) {
+  function editObject(snapshot,o) {
+    const records=snapshot.items;
     sheet(o?.name||"Record an object","Similar names stay separate. To update an object, open its existing record.",locations);
     if (o) callout(body,"Last recorded · "+fmt(new Date(o.at))+"\n"+o.place);
     const name=field(body,"Object","text",o?.name||"",80), place=field(body,"Last location","text",o?.place||"");
@@ -736,19 +753,24 @@ function createExtensions(P,ui) {
     else if(unresolved)hint(body,"The current routine isn’t listed. Keep the link or choose a different option.");
     if (selected) button(body,"Open "+selected.name,()=>routine(source,selected),"qc-link");
     function saveObjects(next) {
-      if (store("objects",raw,next)) {render();locations();}
+      if(!fresh())return;
+      const live=collectionSnapshot("objects");
+      if(live.error)return message("Couldn’t reload your object records. Your edits are still here. Try again before closing.");
+      if(live.raw!==snapshot.raw)return message("Changed in another window. Reopen before saving.");
+      if(!write("objects",next))return message("Couldn’t save on this device. Check available storage. Your edits are still here.");
+      render();locations();
     }
     const row=actions(body);
     main(row,"Save location",()=>{
       if (!name.value.trim() || !place.value.trim()) return message("Enter both object and location.");
       const value={name:name.value.trim(),place:place.value.trim(),alias:alias.value.trim(),at:Date.now(),routine:source.error?o?.routine||"":related.value};
       if (o) value.previous={...o,previous:undefined};
-      saveObjects(o?raw.map(x=>x===o?value:x):[value,...list(raw)]);
+      saveObjects(o?records.map(x=>x===o?value:x):[value,...records]);
     });
-    if (o && knownObjects([o.previous]).length) button(row,"Undo location",()=>saveObjects(raw.map(x=>x===o?o.previous:x)));
+    if (o && knownObjects([o.previous]).length) button(row,"Undo location",()=>saveObjects(records.map(x=>x===o?o.previous:x)));
     if (o) button(body,"Clear record",()=>{
       const confirm=actions(body);
-      main(confirm,"Confirm removal",()=>saveObjects(raw.filter(x=>x!==o)));
+      main(confirm,"Confirm removal",()=>saveObjects(records.filter(x=>x!==o)));
     },"qc-link");
   }
 

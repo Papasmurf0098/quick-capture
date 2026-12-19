@@ -274,3 +274,6 @@ Synthetic New York fall-back appointment: calculated departure was the second 01
 
 ### v264 — Synthetic match selection
 Before: two different long notes had the same clipped label and zero in-place full previews. After: two numbered in-place previews, each one tap to reveal, with no extra controls for distinct labels. Synthetic regression tests cover exact text, no entry writes, and restoration from Focus. Not measured on physical iPhone.
+
+### v265 — Object recovery
+Synthetic pre-change failures: unavailable location data looked empty, malformed content had no recovery copy, and a failed read of a previously empty list did not block Save. Regression coverage checks zero writes until successful retry, exact recovery bytes across three malformed forms, stale Save/Undo/removal protection, and continued task Search. No physical iPhone, storage outage, or native download assertion.
