@@ -155,17 +155,17 @@ function createSupport(P) {
     return commit(entries.map(item=>item===e?{...e,...fields}:item),msg,after,retainUndo);
   }
   const taskMenu = e => ()=>tools(e);
-  function openItem(e) {
-    const current=find(e.id);
+  function openItem(e,freshReturn=null) {
+    const current=freshReturn?entries.find(item=>item===e):find(e.id);
     if (!current) return;
     if (box.open) close(false);
     if (P.open(current) && isPriorityOn(current,dayKey())) {
       view="today";
-      focusedTask={id:current.id,day:dayKey()};
+      focusedTask={id:current.id,day:dayKey(),freshReturn};
       remember(current);
       render();
       get("focus-task-heading")?.focus();
-    } else openSavedItem(current);
+    } else openSavedItem(current,false,"all",null,null,freshReturn);
   }
   function resumePaused(e,returnTo,fromList=false) {
     const current=find(e.id);
@@ -343,6 +343,10 @@ function createSupport(P) {
     if (box.open && openedDay!==dayKey()) close();
     sheet("Fresh start","Pick one thing. Everything else stays where you left it.",()=>hub(true));
     const today=dayKey(),now=new Date(),page=currentPage;
+    const dueReturn=place?.dueReturn;
+    if(dueReturn){origin=get("qc-plan");if(!diskFresh())return;}
+    const dueRows=new Map();
+    let moreDue=null,overduePanel=null;
     const dates=entries.filter(e=>!e.done && e.bucket!=="ideas" && realDate(e.due))
       .map(e=>({e,day:shownDate(e,today)}))
       .filter(({e,day})=>day<=today && (e.kind!=="date" || day===today))
@@ -357,10 +361,11 @@ function createSupport(P) {
       if(dayKey()!==today)return restart(place);
       if(diskFresh())action();
     };
-    const showDue=(host,due)=>{
-      const caption=due.day===today?(due.e.kind==="date"?"Today · Important date":"Due today"):"Overdue · "+humanDate(due.day);
-      return menu(host,label(due.e),[caption,restartTiming(due.e,today,now)?.caption,firstStepText(due.e)].filter(Boolean).join(" · "),
-        go(()=>{if(entries.includes(due.e))openItem(due.e);else restart(place);}));
+    const showDue=(host,due,group="main")=>{
+      const e=due.e,caption=due.day===today?(e.kind==="date"?"Today · Important date":"Due today"):"Overdue · "+humanDate(due.day);
+      const row=menu(host,label(e),[caption,restartTiming(e,today,now)?.caption,firstStepText(e)].filter(Boolean).join(" · "),
+        go(()=>{if(entries.includes(e))openItem(e,{kind:"fresh",today,group,id:e.id,created:e.created});else restart(place);}));
+      dueRows.set(e,row);return row;
     };
     if(!visible.length)hint(body,"No deadlines or events due right now.");
     for(const due of visible)showDue(body,due);
@@ -388,17 +393,16 @@ function createSupport(P) {
     // Show only obligations not already visible as an event, deadline, restart or time window.
     const extraDue=dates.filter(({e,day})=>day===today&&!covered.has(e)&&nextWindow?.e!==e);
     if(extraDue.length){
-      const more=add(body,"details","qc-remember");more.id=fieldId("restart-due-more");
+      const more=moreDue=add(body,"details","qc-remember");more.id=fieldId("restart-due-more");
       add(more,"summary","","More due today · "+extraDue.length);
       const host=add(more,"div");
       more.ontoggle=()=>{
         if(page!==currentPage)return;
-        host.replaceChildren();
-        if(!more.open)return;
+        if(!more.open){host.replaceChildren();for(const {e} of extraDue)dueRows.delete(e);return;}
         if(dayKey()!==today){restart(place);return;}
-        if(!diskFresh())return;
+        if(host.childNodes.length||!diskFresh())return;
         const ordered=extraDue.filter(({e})=>e.kind==="date").concat(extraDue.filter(({e})=>e.kind!=="date"));
-        for(const due of ordered.slice(0,6))showDue(host,due);
+        for(const due of ordered.slice(0,6))showDue(host,due,"more");
         if(ordered.length>6){
           hint(host,"Showing 6 of "+ordered.length+" more due today.");
           button(host,"See all in Deadlines & dates",go(()=>jumpTodaySection("today-deadlines-heading")));
@@ -406,14 +410,14 @@ function createSupport(P) {
       };
     }
     if(fallback&&!overdueRecent){
-      const preview=add(body,"details","qc-remember");
+      const preview=overduePanel=add(body,"details","qc-remember");
       add(preview,"summary","","Show one overdue task");
       let deferred;
       preview.ontoggle=()=>{
         if(preview.isConnected===false)return;
-        if(!preview.open){deferred?.remove();deferred=null;return;}
+        if(!preview.open){deferred?.remove();deferred=null;dueRows.delete(fallback.e);return;}
         if(dayKey()!==today){restart(place);return;}
-        if(!deferred&&diskFresh())deferred=showDue(preview,fallback);
+        if(!deferred&&diskFresh())deferred=showDue(preview,fallback,"overdue");
       };
     }
     let resumeRow;
@@ -457,6 +461,12 @@ function createSupport(P) {
     button(row,"All dates",()=>jumpTodaySection("today-deadlines-heading"));
     if(entries.some(isOpenGoalPreview)) button(row,"See long-term goals",go(()=>jumpTodaySection("today-goals-heading")));
     button(row,"Find something short",()=>fit(undefined,undefined,()=>restart()));
+    if(dueReturn){
+      const group=dueReturn.today===today&&(dueReturn.group==="more"?moreDue:dueReturn.group==="overdue"?overduePanel:null);
+      if(group){group.open=true;group.ontoggle();}
+      const current=dueReturn.today===today&&entries.find(e=>e.id===dueReturn.id&&e.created===dueReturn.created);
+      (dueRows.get(current)||group?.childNodes?.[0]||when).focus();
+    }
     if(place?.timing){
       (timingId?.id===place.timing.id&&timingId?.created===place.timing.created?timingRow:when).focus();
     }

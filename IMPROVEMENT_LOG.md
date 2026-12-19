@@ -440,3 +440,7 @@ Duplicate rows still keep the device copy or the first occurrence from the file.
 ## v276: See the rest of what's due today in Fresh start
 - The first appointment and deadline were visible, but a second same-day obligation required leaving the morning view for All dates. An optional More due today disclosure appears only when unseen same-day items remain. It lists dates first and includes saved timing or a first step when available. Existing right-now obligations stay first without duplicate rows; no overdue or future item is added.
 - Bounded to six additional cards with a link to the existing dates section for overflow. Opening a row uses the original saved item. No writes or automatic priorities. Four tests cover filtering/focus, bounded rendering, duplicate and stale-read guards, and local midnight. All 1,026 tests passed per zone.
+
+## v277: Return to the obligation you were reviewing
+- Opening an obligation from Fresh start previously lost the morning panel, including the expanded same-day list. A single Back to Fresh start returns to the original row and disclosure. Existing behavior of opening a chosen Today priority in Focus is unchanged.
+- Reuses saved-item navigation for list cards and restores the original launcher on Close. If local midnight has passed, shows the current day's Fresh start; changed on-device entries require Load latest rather than reopening old wording. No entry or plan writes required. Five regression tests passed in both zones with 1,031 total per zone.
