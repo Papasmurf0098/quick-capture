@@ -289,3 +289,6 @@ With 74 synthetic overdue tasks, the closed overflow went from 71 built cards to
 
 ### v269 — Synthetic morning-plan order
 Before: in the fixture, old deadlines preceded today’s appointment and current milestones were omitted; no backlog control. After: appointments and active milestones precede the backlog, with one optional checkbox to omit it from the exact copy. Tests check stale/unavailable data blocks clipboard writes, manual rank remains unchanged, and copied text equals the preview. No physical iPhone Clipboard or Dynamic Type testing.
+
+### v270 — Tomorrow planning context
+Synthetic before: no appointment or unpicked deadline shown inside Plan tomorrow; both required looking elsewhere. After: both appear when opening the same panel, with zero additional actions or writes and no changes to either priority count. Tests cover full/clear plans, yearly dates, overflow and midnight. No real-world decision-time measurement.

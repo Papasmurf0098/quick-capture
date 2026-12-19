@@ -61,6 +61,7 @@ document.querySelector("footer").prepend(qaBackupTools);
   const html=await response.text();
   const modes=new URLSearchParams(location.search);
   const seedReady=modes.get("scenario")==="ready", seedDates=modes.get("scenario")==="inline-dates";
+  const seedTomorrow=modes.get("scenario")==="tomorrow-obligations";
   const seedPlan=modes.get("scenario")==="portable-plan";
   const seedWeekly=modes.get("scenario")==="weekly-overflow";
   const seedWaiting=modes.get("scenario")==="followups";
@@ -75,7 +76,13 @@ document.querySelector("footer").prepend(qaBackupTools);
   const note=(i,text,fields={})=>({id:"qa-backup-note-"+i,text,bucket:"inbox",done:false,created:i+1,due:"",...fields});
   const localDay=new Date();
   const day=[localDay.getFullYear(),String(localDay.getMonth()+1).padStart(2,"0"),String(localDay.getDate()).padStart(2,"0")].join("-");
-  const rows=seedPlan?[
+  const tomorrow=new Date(localDay);tomorrow.setDate(tomorrow.getDate()+1);
+  const tomorrowKey=[tomorrow.getFullYear(),String(tomorrow.getMonth()+1).padStart(2,"0"),String(tomorrow.getDate()).padStart(2,"0")].join("-");
+  const rows=seedTomorrow?[
+    note(0,"Synthetic appointment tomorrow",{bucket:"short",kind:"date",due:tomorrowKey}),
+    note(1,"Synthetic deadline tomorrow",{bucket:"short",due:tomorrowKey}),
+    note(2,"Synthetic manually picked task",{bucket:"short",plannedFor:tomorrowKey,todayRank:1})
+  ]:seedPlan?[
     note(0,"Synthetic chosen priority",{bucket:"short",due:"2000-01-01",plannedFor:day,todayRank:1}),
     note(1,"Synthetic appointment",{bucket:"short",kind:"date",due:day}),
     note(2,"Synthetic long-term goal",{bucket:"long",nextStep:"Take dimensions",milestone:"Order material"}),

@@ -233,7 +233,7 @@ test('an Inbox swap opened before midnight never modifies the previous day or th
 test('deadlines separate due today, overdue, and the upcoming week without moving priorities',()=>{
  const data=[row('Later',{due:'2026-12-17'}),row('Week boundary',{due:'2026-12-16'}),row('Missing',{due:yesterday,done:true}),row('Due now',{due:today}),row('Late',{due:yesterday}),row('Tomorrow',{due:'2026-12-10'})].map(item=>({...item,bucket:"short"}));
  const app=load(data);
- assert.deepEqual(app.nodes('h4'),['Due today','Overdue','Next 7 days','December 2026']);
+ assert.deepEqual(app.nodes('h4'),['Due today','Overdue','Next 7 days','December 2026','Tomorrow’s deadlines & dates']);
  assert.deepEqual(app.nodes('p').filter(x=>data.some(y=>y.text===x)),['Due now','Late','Tomorrow','Week boundary','Later']);
  assert.ok(app.nodes('summary').includes('Later dates · 1'));
  assert.equal(app.nodes('h3')[0],'My priorities · 0/3');
@@ -6172,4 +6172,42 @@ test("portable Today offers no backlog switch on a clear day and refuses an unre
  assert.deepEqual(copied,[]);
  blocked=false;await app.entryNode("today-plan-copy-button").onclick();
  assert.deepEqual(copied,[field.value]);assert.deepEqual(app.writes,[]);
+});
+
+test("Plan tomorrow shows appointments and unpicked deadlines before the choices without using priority slots",()=>{
+ const next="2026-12-10";
+ const picked=row("Picked",{plannedFor:next,due:next}),due=row("Unpicked deadline",{bucket:"short",due:next});
+ const annual=row("Yearly appointment",{bucket:"short",kind:"date",due:"2022-12-10",repeatYearly:true});
+ const data=[picked,due,annual,row("Done deadline",{due:next,done:true}),
+  row("Private idea",{bucket:"ideas",due:next}),row("Other day",{bucket:"short",due:today})];
+ const app=load(data), section=app.entryNode("tomorrow-obligations");
+ assert.ok(section);
+ assert.deepEqual(section.childNodes.filter(n=>n.tag==="h5").map(n=>n.textContent),["Important dates · 1","Deadlines · 2"]);
+ const rows=section.childNodes.filter(n=>n.tag==="ul").flatMap(n=>n.childNodes);
+ assert.deepEqual(rows.map(n=>n.textContent),["Yearly appointment","Picked","Unpicked deadline"]);
+ assert.ok(rows[1].childNodes.some(n=>n.textContent==="In tomorrow’s plan"));
+ assert.ok(section.parentNode.childNodes.indexOf(section)<section.parentNode.childNodes.indexOf(app.entryNode("tomorrow-pick-form")));
+ assert.deepEqual(app.stored(),data);assert.deepEqual(app.writes,[]);
+});
+test("A full tomorrow plan still shows obligations, while a clear day adds no section",()=>{
+ const next="2026-12-10", data=[1,2,3].map(n=>row("Planned "+n,{plannedFor:next,todayRank:n}));
+ const clear=load(data);assert.equal(clear.entryNode("tomorrow-obligations"),undefined);
+ const full=load([...data,row("Pay bill",{due:next})]);
+ assert.ok(full.entryNode("tomorrow-obligations"));
+ assert.equal(full.entryNode("tomorrow-pick-form"),undefined);
+ assert.deepEqual(full.writes,[]);
+});
+test("Tomorrow's obligation previews keep the first two in each group and roll forward at midnight",()=>{
+ const next="2026-12-10",now=[2026,11,9,23,59];
+ const data=[1,2,3,4].map(n=>row("Date "+n,{bucket:"short",kind:"date",due:next,created:n}));
+ data.push(row("New tomorrow date",{bucket:"short",kind:"date",due:"2026-12-11"}));
+ const app=load(data,{now});
+ const overflow=app.entryNode("tomorrow-more-dates");
+ assert.equal(overflow.childNodes.length,1);
+ overflow.open=true;overflow.ontoggle();
+ assert.equal(overflow.childNodes[1].childNodes.length,2);
+ now[2]=10;now[3]=0;app.resume("focus");
+ assert.equal(app.entryNode("tomorrow-more-dates"),undefined);
+ assert.match(app.entryNode("tomorrow-obligations").childNodes.find(n=>n.tag==="ul").childNodes[0].textContent,/New tomorrow date/);
+ assert.deepEqual(app.writes,[]);
 });

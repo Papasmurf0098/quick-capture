@@ -415,3 +415,6 @@ Large overdue backlogs previously constructed every deadline card, form control 
 
 ### v269 — Copy a cleaner morning plan
 The copyable Today plan puts this week’s dates and visible goal next steps/current milestones before the old backlog. The overdue list stays included by default but can be left out of the copy explicitly; even then a manually picked overdue priority stays in the priority list. Copy checks that saved entries are still readable and current rather than exporting an outdated preview. Neither reading nor copying changes the saved plan.
+
+### v270 — See tomorrow’s commitments before choosing priorities
+Plan tomorrow now brings existing important dates and tomorrow’s deadlines into the same view as its three manual priority slots. The obligations are read-only, remain visible even when the plan is full and don't appear on clear days. Yearly dates use their displayed occurrence. Groups show two previews each before optional overflow; long notes retain the existing full-note disclosure.
