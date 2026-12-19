@@ -1060,13 +1060,26 @@ function createSupport(P) {
       day.value=returned.day;time.value=returned.time;
       available.value=returned.available;buffer.value=returned.buffer;also.checked=returned.also;
     }
-    function preview(which,open,checkDisk=false) {
-      if (!fresh(checkDisk)) return;
-      if (!editor.guard()) return;
+    function fitState(which) {
       const event=plans.find((_,i)=>mode.value==="event-"+i)?.event;
-      const state={which,event,mode:mode.value,day:day.value,time:time.value,
+      return {which,event,mode:mode.value,day:day.value,time:time.value,
         available:available.value,buffer:buffer.value,also:also.checked,transition};
+    }
+    function preview(which,open,checkDisk=false) {
+      if (!fresh(checkDisk) || !editor.guard()) return;
+      const state=fitState(which);
       open(gap=>fit(single,{...state,transition:gap??state.transition},back));
+    }
+    function startMatch(e,key) {
+      if (single || view!=="today" || focusedTask) return openItem(e);
+      if (!entries.includes(e) || !P.open(e)) return message("This task changed. Reopen What fits?");
+      const day=dayKey(),state=fitState(key),launchId=origin?.id;
+      close(false);
+      focusedTask={id:e.id,day,trial:e.created,fitReturn:()=>{
+        (get(launchId||"qc-fit")??get("heading")).focus();
+        fit(undefined,state,back);
+      }};
+      remember(e);render();get("focus-task-heading")?.focus();
     }
     const clockMatters=()=>mode.value!=="minutes" || entries.some(e=>P.open(e) && e.windowEnd);
     let previousMinute;
@@ -1129,13 +1142,17 @@ function createSupport(P) {
           if (i===1) section(results,"Other options");
           const cost=P.allowance(e);
           const duration=readableMinutes(cost)+(cost>e.estimateMinutes?" including the closing window allowance":"");
-          menu(results,label(e),duration+(isPriorityOn(e,dayKey())?" · On Today":" · Open original"),()=>{
+          const key="match:"+JSON.stringify([e.id,e.created]);
+          const onToday=isPriorityOn(e,dayKey());
+          const action=!single&&view==="today"&&!focusedTask?"Start Focus"+(onToday?" · On Today":" · Not on Today"):onToday?"On Today":"Open original";
+          const launch=menu(results,label(e),duration+" · "+action,()=>{
             if (!editor.guard() || !fresh(true)) return;
             if (clockMatters() && previousMinute!==Math.floor((Date.now()-1)/60000)) {
               show();return message("Time changed. Check the updated matches.");
             }
-            openItem(e);
+            startMatch(e,key);
           });
+          returnButtons.set(key,launch);
         }
       } else {
         hint(results,"Nothing fits yet. Leave this time free, adjust the minutes or try one small step.");

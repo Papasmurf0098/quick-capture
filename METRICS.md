@@ -265,3 +265,5 @@ Synthetic New York fall-back appointment: calculated departure was the second 01
 - v259 (synthetic workflow): switching Long-term → Today → Long-term previously left zero recoverable task-list lines. The regression fixture recovers both nonblank lines and whitespace exactly after one Resume tap, with zero writes or restored next-step choices. 961 tests per time zone; no installed iPhone timing measured.
 
 - v260 (synthetic): after staging deadlines for two tasks and taking a Search detour, two choices are recoverable rather than one; zero writes before explicit save. 966 tests per time zone. No installed-device measurements.
+
+- v261 (synthetic acceptance): from a What fits match to Focus is one selection even with three Today priorities; before, an unplanned match opened its full list card and did not start Focus directly. No added primary action or priority writes. Browser hardware timing not measured.

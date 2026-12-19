@@ -1812,3 +1812,51 @@ test("reviewing a parked thought keeps the earlier task completion Undo availabl
  assert.equal(ui.app.undoVisible(),true);ui.app.undo();
  assert.equal(ui.item().done,false);assert.equal(ui.item("one").parkReviewed,true);
 });
+
+test("What fits starts an unplanned match in Focus despite a full Today plan and returns to the exact match",()=>{
+ const small=row("small",{bucket:"short",text:"Put sample away",estimateMinutes:5,plannedFor:"2026-12-10"});
+ const rows=[...active(3),small],ui=run(rows);
+ ui.get("fit").onclick();ui.set("Free minutes",9);ui.set("Wrap-up minutes",3);
+ ui.check("Include unplanned tasks");
+ ui.press(small.text);
+ assert.match(contents(ui.app.entryNode("focus-task-panel")),/Put sample away/);
+ assert.match(contents(ui.app.entryNode("focus-task-panel")),/not a Today priority/);
+ assert.deepEqual(ui.app.stored(),rows);
+ ui.app.click("Back to What fits?");
+ assert.equal(ui.get("title").textContent,"What fits?");
+ assert.equal(fields(ui.body,"Free minutes")[0].value,"9");
+ assert.equal(fields(ui.body,"Wrap-up minutes")[0].value,"3");
+ assert.equal(checks(ui.body,"Include unplanned tasks")[0].checked,true);
+ const match=tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent===small.text);
+ assert.ok(match.focused);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("What fits Focus still refuses a stale match and never starts a replaced entry",()=>{
+ const small=row("small",{bucket:"short",text:"Put sample away",estimateMinutes:5}),sharedStore=store([small]);
+ const ui=run([small],{sharedStore});
+ ui.get("fit").onclick();ui.check("Include unplanned tasks");
+ sharedStore.set(key,JSON.stringify([{...small,created:small.created+1,text:"New task"}]));
+ ui.press(small.text);
+ assert.match(ui.note(),/changed in another window/);
+ assert.equal(ui.app.entryNode("focus-task-panel"),undefined);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("What fits preserves the Plan my day Back route after a Focus round trip",()=>{
+ const picked=task({estimateMinutes:4}),ui=run([picked]);
+ ui.plan("What fits?");ui.press(picked.text);
+ ui.app.click("Back to What fits?");
+ ui.click("back");
+ assert.equal(ui.get("title").textContent,"Plan my day");
+ assert.deepEqual(ui.app.stored(),[picked]);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("finishing a What fits task can be undone without adding it to either plan",()=>{
+ const small=row("small",{bucket:"short",text:"Put sample away",estimateMinutes:5}),ui=run([small]);
+ ui.get("fit").onclick();ui.check("Include unplanned tasks");ui.press(small.text);
+ ui.app.click("Mark done");assert.equal(ui.item("small").done,true);
+ assert.ok(ui.app.undoVisible());ui.app.undo();
+ assert.deepEqual(ui.app.stored(),[small]);
+ assert.ok(ui.app.nodes("h3").includes("My priorities · 0/3"));
+});
