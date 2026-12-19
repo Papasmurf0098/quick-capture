@@ -1709,3 +1709,51 @@ test("What fits returns focus to Time available when the reviewed option disappe
  assert.equal(fields(ui.body,"Time available")[0].focused,true);
  assert.equal(ui.app.writes.length,0);
 });
+
+const visibleWaitRow=(ui,id)=>ui.body.childNodes.find(n=>n.id==="qc-wait-row-"+id);
+test("a large follow-up list opens bounded and expands each group independently",()=>{
+ const rows=[...Array.from({length:250},(_,i)=>following("now-"+i,today)),
+  ...Array.from({length:250},(_,i)=>following("later-"+i,"2026-12-22"))];
+ const ui=run(rows);waitingList(ui);
+ const visible=()=>[0,19,20,39,40,249].map(i=>Boolean(visibleWaitRow(ui,"now-"+i)));
+ assert.deepEqual(visible(),[true,true,false,false,false,false]);
+ assert.equal(ui.get("wait-now-heading").textContent,"Check now · 250");
+ assert.equal(ui.get("wait-later-heading").textContent,"Later · 250");
+ assert.equal(visibleWaitRow(ui,"later-20"),undefined);
+ ui.click("wait-more-now");
+ assert.deepEqual(visible(),[true,true,true,true,false,false]);
+ assert.equal(ui.get("wait-row-now-20").focused,true);
+ assert.equal(visibleWaitRow(ui,"later-20"),undefined);
+ ui.press("Reply for now-21");ui.click("back");
+ assert.equal(ui.get("wait-row-now-21").focused,true);
+ assert.equal(Boolean(visibleWaitRow(ui,"now-39")),true);
+ ui.click("wait-more-later");
+ assert.equal(ui.get("wait-row-later-20").focused,true);
+ assert.equal(visibleWaitRow(ui,"now-40"),undefined);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("a rescheduled follow-up far down Later opens in place without loading that whole group",()=>{
+ const a=following("reschedule",today,{due:today,plannedFor:today});
+ const future=Array.from({length:58},(_,i)=>following("future-"+i,"2026-12-15"));
+ const ui=run([a,...future]);waitingList(ui);ui.press("Reply for reschedule");
+ ui.set("Check back on","2026-12-30");ui.press("Save follow-up");
+ assert.equal(ui.get("wait-row-reschedule").focused,true);
+ assert.equal(visibleWaitRow(ui,"future-20"),undefined);
+ assert.equal(ui.item(a.id).due,today);assert.equal(ui.item(a.id).plannedFor,today);
+ assert.equal(ui.item(a.id).waiting.day,"2026-12-30");
+ assert.equal(ui.app.writes.length,1);
+ ui.click("wait-more-later");assert.equal(ui.get("wait-row-future-20").focused,true);
+});
+
+test("expanding an old follow-up group refreshes the day before revealing more rows",()=>{
+ const now=[2026,11,9,23,59];
+ const rows=Array.from({length:22},(_,i)=>following("tomorrow-"+i,"2026-12-10"));
+ const ui=run(rows,{now});waitingList(ui);
+ assert.equal(ui.get("wait-later-heading").textContent,"Later · 22");
+ now.splice(0,5,2026,11,10,0,1);
+ ui.click("wait-more-later");
+ assert.equal(ui.get("wait-now-heading").textContent,"Check now · 22");
+ assert.match(ui.note(),/day changed/i);
+ assert.equal(visibleWaitRow(ui,"tomorrow-20"),undefined);
+ assert.deepEqual(ui.app.writes,[]);
+});

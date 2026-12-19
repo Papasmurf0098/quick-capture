@@ -347,3 +347,7 @@ One transient draft slot meant changing the next step of a second long-term goal
 ### December 18 — compare conflicting copies within one backup (v250)
 
 The restore preview counted duplicate IDs in one file but only compared a skipped row against device entries, hiding changed wording or deadlines inside the same file. The existing Compare disclosure now shows these cases too, naming the first kept row and the skipped copy. Identical repeats still stay quiet. If a device entry shares the ID, it remains the baseline for every comparison. The existing first-row import policy, backup format, skip counts and explicit confirmation are unchanged. The disclosure compares its existing seven named fields, not all auxiliary metadata.
+
+### December 19 UTC — follow-up list windows (v251)
+
+The review sheet rendered every waiting item at once, even when most were not actionable. Show the first 20 each in Check now and Later with independent Show more buttons. Headings still count the whole group. Expanding focuses the first newly visible row, returning from an editor preserves the expanded review, and rescheduling to a distant position shows and focuses that check-in without opening the whole list. Crossing midnight recomputes the groups. There are no new reminder or priority rules.

@@ -40,7 +40,8 @@ const storageShim=seed=>`<script>
   const html=await response.text();
   const modes=new URLSearchParams(location.search);
   const seedReady=modes.get("scenario")==="ready", seedDates=modes.get("scenario")==="inline-dates";
-  const seedInbox=!seedReady&&!seedDates&&modes.get("inbox")==="30";
+  const seedWaiting=modes.get("scenario")==="followups";
+  const seedInbox=!seedReady&&!seedDates&&!seedWaiting&&modes.get("inbox")==="30";
   const note=(i,text,fields={})=>({id:"qa-backup-note-"+i,text,bucket:"inbox",done:false,created:i+1,due:"",...fields});
   const rows=seedReady?[
    note(0,"Synthetic shipment",{bucket:"short",waiting:{on:"Sample confirmation",day:"2000-01-01"}}),
@@ -50,7 +51,7 @@ const storageShim=seed=>`<script>
    note(0,"Synthetic goal with a date",{bucket:"long",due:"2026-12-21"}),
    note(1,"Synthetic inbox item"),
    note(2,"Synthetic important date",{bucket:"short",kind:"date",due:"2026-12-23"})
-  ]:seedInbox?Array.from({length:30},(_,i)=>note(i,"Synthetic backup note "+(i+1))):[];
+  ]:seedWaiting?Array.from({length:44},(_,i)=>note(i,"Synthetic "+(i<22?"ready":"later")+" follow-up "+(i%22+1),{bucket:"short",waiting:{on:"Sample only",day:i<22?"2000-01-01":"2099-01-01"}})):seedInbox?Array.from({length:30},(_,i)=>note(i,"Synthetic backup note "+(i+1))):[];
   const seed=rows.length?[["quick-capture-v1",JSON.stringify(rows)]]:[];
   const dark=modes.get("scheme")==="dark", largeText=modes.get("text")==="200";
   const version=/<meta name="quick-capture-release" content="(\d+)"/.exec(html)?.[1];
@@ -61,7 +62,7 @@ const storageShim=seed=>`<script>
   const fixtureHtml=dark?html.replace("@media (prefers-color-scheme: dark)","@media (min-width: 0px)"):html;
   const textStyle=largeText?'<style id="qa-root-text-scale">html{font-size:200% !important}</style>':"";
   frame.srcdoc=fixtureHtml.replace("<head>",`<head><meta http-equiv="Content-Security-Policy" content="form-action 'none'"><base href="${base}">`+storageShim(seed)+textStyle);
-  statusOut.textContent="Build "+version+" · 320 CSS px wide · temporary test storage only"+(dark?" · forced dark palette":"")+(largeText?" · 200% root text":"")+(seedInbox?" · 30 synthetic Inbox notes":"")+(seedReady?" · synthetic morning review":"")+(seedDates?" · synthetic inline dates":"");
+  statusOut.textContent="Build "+version+" · 320 CSS px wide · temporary test storage only"+(dark?" · forced dark palette":"")+(largeText?" · 200% root text":"")+(seedInbox?" · 30 synthetic Inbox notes":"")+(seedReady?" · synthetic morning review":"")+(seedDates?" · synthetic inline dates":"")+(seedWaiting?" · 44 synthetic follow-ups":"");
  }catch{statusOut.textContent="Could not load the Quick Capture test copy."}
 })();
 </script>

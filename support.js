@@ -912,11 +912,13 @@ function createSupport(P) {
     if (w?.next) hint(body,"“It arrived” replaces your first step with “"+w.next+"”.");
     if (w) button(body,"Stop waiting without changing step",()=>saveWait({waiting:undefined},"Follow-up cleared."),"qc-link");
   }
+  const WAITING_BATCH=20;
   function waitingList(place=null,status="") {
     sheet("Waiting & follow-ups","Check dates never turn into overdue tasks.",place?.returnTo||hub);
     const today=dayKey(),page=currentPage;
     openedDay=today; // A review has no unfinished inputs. Editors still have a freshness gate.
     const launcher=place?.launcher||origin?.id||"qc-plan";
+    const limits=place?.limits??{now:WAITING_BATCH,later:WAITING_BATCH};
     if(place)origin=get(launcher)||get("qc-plan");
     const queue=entries.map(e=>({e,w:P.waiting(e)})).filter(({w})=>w).sort((a,b)=>a.w.day.localeCompare(b.w.day));
     let firstHeading, targetRow, neighbor;
@@ -928,20 +930,34 @@ function createSupport(P) {
       if(!firstHeading)firstHeading=heading;
       if(!list.length)hint(body,queue.length?"No check-ins due right now.":"No open follow-ups to check. Use Task tools → Waiting on a reply to add one.");
       if(place?.group===group)neighbor=heading;
-      list.forEach(({e,w},index)=>{
-        const where={id:e.id,created:e.created,group,index,launcher,returnTo:place?.returnTo};
+      const limit=limits[group],visible=list.slice(0,limit);
+      const targetIndex=place?.id?list.findIndex(({e})=>e.id===place.id&&e.created===place.created):-1;
+      function showRow({e,w},index){
+        const where={id:e.id,created:e.created,group,index,launcher,limits,returnTo:place?.returnTo};
         const entry=menu(body,label(e),w.on+" · Check "+humanDate(w.day)+(e.due?" · Due "+humanDate(e.due):""),()=>{
           if(page!==currentPage || !diskFresh())return;
-          if(dayKey()!==today)return waitingList(where,"The day changed. Check-ins are updated.");
+          if(dayKey()!==today)return waitingList({...where,limits:undefined},"The day changed. Check-ins are updated.");
           if(!entries.includes(e))return waitingList(where);
           waitEditor(e,()=>waitingList(where),status=>waitingList(where,status));
         });
         entry.id=fieldId("wait-row-"+e.id);
-        if(place?.id===e.id&&place.created===e.created)targetRow=entry;
-        if(place?.group===group&&index===Math.min(place.index,list.length-1))neighbor=entry;
-      });
+        if(index===targetIndex)targetRow=entry;
+        if(place?.group===group&&index===Math.min(place.index??0,visible.length-1))neighbor=entry;
+      }
+      visible.forEach(showRow);
+      if(targetIndex>=limit)showRow(list[targetIndex],targetIndex);
+      if(list.length>limit){
+        const size=Math.min(WAITING_BATCH,list.length-limit);
+        button(body,"Show "+size+" more "+(group==="now"?"to check now":"for later"),()=>{
+          if(page!==currentPage||!diskFresh())return;
+          if(dayKey()!==today)return waitingList({group,index:0,launcher,returnTo:place?.returnTo},"The day changed. Check-ins are updated.");
+          const item=list[limit].e;
+          waitingList({id:item.id,created:item.created,group,index:limit,launcher,
+            limits:{...limits,[group]:limit+size},returnTo:place?.returnTo});
+        },"qc-link","wait-more-"+group);
+      }
     }
-    if(place?.id||place?.returnTo)(targetRow||neighbor||firstHeading)?.focus();
+    if(place?.id||place?.returnTo||place?.group)(targetRow||neighbor||firstHeading)?.focus();
     if(status)message(status);
   }
 
