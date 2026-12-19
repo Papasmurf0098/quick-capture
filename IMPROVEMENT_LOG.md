@@ -459,3 +459,5 @@ Duplicate rows still keep the device copy or the first occurrence from the file.
 - A choice only reveals and focuses the existing filing row. It does not hide other choices, set a destination, or file the note. Found rows stay visible through mode switches and join the ordinary list without a duplicate when paged into view. Stale storage forces Load latest. Four new regressions; 1,042 tests passed per zone. All text stays local.
 
 - **v281 · Dec 19:** Recovered unfinished goal progress notes across a same-tab reload using session storage. Reused original-note and goal-creation guards; kept explicit Save/Cancel and the in-page fallback. Reviewed focus, stale data, simultaneous goal drafts and storage failure; no backup/schema changes.
+
+- **v282 · Dec 19:** The existing compact Goal overview mounts only the first 30 matching rows and adds up to 30 at a time. Focus moves to the first added goal and returns to the exact source after reading details. Filter changes start a fresh batch; Show full cards and other goal routes are unchanged. Reviewed keyboard focus, narrow layouts, stale dates and no storage writes.

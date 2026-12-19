@@ -62,6 +62,7 @@ document.querySelector("footer").prepend(qaBackupTools);
   const modes=new URLSearchParams(location.search);
   const seedReady=modes.get("scenario")==="ready", seedDates=modes.get("scenario")==="inline-dates";
   const seedTimer=modes.get("scenario")==="timer-recovery";
+  const seedGoalWindow=modes.get("scenario")==="goal-window";
   const seedFiling=modes.get("scenario")==="filing-window";
   const seedFreshDue=modes.get("scenario")==="fresh-due";
   const seedSwap=modes.get("scenario")==="capture-swap";
@@ -83,7 +84,7 @@ document.querySelector("footer").prepend(qaBackupTools);
   const day=[localDay.getFullYear(),String(localDay.getMonth()+1).padStart(2,"0"),String(localDay.getDate()).padStart(2,"0")].join("-");
   const tomorrow=new Date(localDay);tomorrow.setDate(tomorrow.getDate()+1);
   const tomorrowKey=[tomorrow.getFullYear(),String(tomorrow.getMonth()+1).padStart(2,"0"),String(tomorrow.getDate()).padStart(2,"0")].join("-");
-  const rows=seedTimer?[note(0,"Synthetic timer task",{bucket:"short",plannedFor:day})]:seedFiling?Array.from({length:65},(_,i)=>note(i,i===63?"Synthetic café receipt":("Synthetic filing note "+(i+1)))):seedFreshDue?[
+  const rows=seedTimer?[note(0,"Synthetic timer task",{bucket:"short",plannedFor:day})]:seedGoalWindow?Array.from({length:65},(_,i)=>note(i,"Synthetic goal "+(i+1),{bucket:"long",created:65-i,...(i<25?{nextStep:"Ready to start"}:{})})):seedFiling?Array.from({length:65},(_,i)=>note(i,i===63?"Synthetic café receipt":("Synthetic filing note "+(i+1)))):seedFreshDue?[
     note(0,"Synthetic morning appointment",{bucket:"short",kind:"date",due:day}),
     note(1,"Synthetic second appointment",{bucket:"short",kind:"date",due:day}),
     note(2,"Synthetic first deadline",{bucket:"short",due:day}),
@@ -140,7 +141,7 @@ document.querySelector("footer").prepend(qaBackupTools);
   const fixtureHtml=dark?html.replace("@media (prefers-color-scheme: dark)","@media (min-width: 0px)"):html;
   const textStyle=largeText?'<style id="qa-root-text-scale">html{font-size:200% !important}</style>':"";
   frame.srcdoc=(backupTest?fixtureHtml.replace("</body>",backupFixtureScript+"</body>"):fixtureHtml).replace("<head>",`<head><meta http-equiv="Content-Security-Policy" content="form-action 'none'"><base href="${base}">`+storageShim(seed)+textStyle);
-  statusOut.textContent="Build "+version+" · 320 CSS px wide · temporary test storage only"+(dark?" · forced dark palette":"")+(largeText?" · 200% root text":"")+(seedInbox?" · 30 synthetic Inbox notes":"")+(seedReady?" · synthetic morning review":"")+(seedDates?" · synthetic inline dates":"")+(seedWaiting?" · 44 synthetic follow-ups":"")+(seedFit?" · synthetic What fits matches":"")+(seedRoutine?" · synthetic routine in progress":"")+(seedGoal?" · synthetic goal handoff":"")+(seedLater?" · 65 synthetic later dates":"")+(seedParked?" · synthetic parked-thought review":"")+(backupTest?" · synthetic backup preview":"");
+  statusOut.textContent="Build "+version+" · 320 CSS px wide · temporary test storage only"+(dark?" · forced dark palette":"")+(largeText?" · 200% root text":"")+(seedInbox?" · 30 synthetic Inbox notes":"")+(seedReady?" · synthetic morning review":"")+(seedDates?" · synthetic inline dates":"")+(seedWaiting?" · 44 synthetic follow-ups":"")+(seedFit?" · synthetic What fits matches":"")+(seedRoutine?" · synthetic routine in progress":"")+(seedGoal?" · synthetic goal handoff":"")+(seedGoalWindow?" · 65 synthetic goals":"")+(seedLater?" · 65 synthetic later dates":"")+(seedParked?" · synthetic parked-thought review":"")+(backupTest?" · synthetic backup preview":"");
  }catch{statusOut.textContent="Could not load the Quick Capture test copy."}
 })();
 </script>
