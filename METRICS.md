@@ -259,3 +259,5 @@ Synthetic New York fall-back appointment: calculated departure was the second 01
 - v255 Later dates: synthetic collection of 65 far-future records previously mounted all 65 cards while collapsed. After: 0 closed initially, 30 on first open, 60 after one expansion, all 65 after the second. A date moved beyond the open batch uses one temporarily visible card. Seven focused tests; these are DOM counts, not iPhone timing.
 
 - v257 parked review: per-note review without leaving the current Focus task went from no direct route to two taps (open thought, mark reviewed). Exactly one review flag changes; seven synthetic cases cover read/Back, single review and neighbor, empty fallback, original-note navigation, stale/failed writes, and completion Undo. No native iPhone or human effectiveness claim.
+
+- v258: file identification rises from absent to visible before confirmation, without adding taps to valid imports. Five preview regression cases cover names, refresh, asynchronous selections, error clarity and UTF-8 prefix compatibility. A sixth test guards the opt-in synthetic browser fixture. Native Files remains unverified.

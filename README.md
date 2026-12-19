@@ -324,3 +324,5 @@ After saving a single Inbox note, choose **Start or plan saved item → Focus no
 When Today’s **Later dates** has more than 30 entries, it opens with the first 30 in date order. **Show more later dates** reveals the next group without replacing any open editor. **Browse by month** still covers all dates, including those not in the first group.
 
 In **Paused & parked**, tap a parked thought to read the full note without leaving the review. **Mark this reviewed** clears only that item from the review list; the note stays saved and the remaining thoughts stay waiting. **Open saved note** still opens its regular task or list view.
+
+Before confirming a backup import, check **Selected file** in the preview. If the file is damaged or isn’t an entries backup, Quick Capture explains what to select instead and leaves your saved entries unchanged.

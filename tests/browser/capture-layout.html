@@ -31,6 +31,27 @@ const storageShim=seed=>`<script>
   }});
  }
 <\/script>`;
+const backupFixtureScript=`<script>
+const qaBackupRows=[
+ {id:"qa-backup-compare",text:"Synthetic goal",bucket:"long",done:false,created:1,due:"",nextStep:"Measure the frame"},
+ {id:"qa-backup-compare",text:"Synthetic goal",bucket:"long",done:false,created:1,due:"",nextStep:"Check the hinge"}
+];
+const qaBackupTools=document.createElement("section");
+qaBackupTools.setAttribute("aria-label","Synthetic backup controls");
+function qaBackupButton(label,name,contents){
+ const button=document.createElement("button");button.type="button";button.textContent=label;
+ button.onclick=()=>{
+  const input=document.getElementById("file"),files=new DataTransfer();
+  files.items.add(new File([contents],name,{type:"application/json"}));
+  input.files=files.files;
+  input.dispatchEvent(new Event("change",{bubbles:true}));
+ };
+ qaBackupTools.append(button);
+}
+qaBackupButton("Load synthetic backup","synthetic-backup.json",JSON.stringify(qaBackupRows));
+qaBackupButton("Load malformed sample","synthetic-malformed.json","[{");
+document.querySelector("footer").prepend(qaBackupTools);
+<\/script>`;
 (async()=>{
  try{
   const app=new URL("../../index.html",location.href);
@@ -44,7 +65,8 @@ const storageShim=seed=>`<script>
   const seedGoal=modes.get("scenario")==="today-goal-draft";
   const seedLater=modes.get("scenario")==="later-dates";
   const seedParked=modes.get("scenario")==="parked-review";
-  const seedInbox=!seedParked&&!seedLater&&!seedReady&&!seedDates&&!seedWaiting&&!seedGoal&&modes.get("inbox")==="30";
+  const backupTest=modes.get("scenario")==="backup-compare";
+  const seedInbox=!backupTest&&!seedParked&&!seedLater&&!seedReady&&!seedDates&&!seedWaiting&&!seedGoal&&modes.get("inbox")==="30";
   const note=(i,text,fields={})=>({id:"qa-backup-note-"+i,text,bucket:"inbox",done:false,created:i+1,due:"",...fields});
   const rows=seedReady?[
    note(0,"Synthetic shipment",{bucket:"short",waiting:{on:"Sample confirmation",day:"2000-01-01"}}),
@@ -72,8 +94,8 @@ const storageShim=seed=>`<script>
   // navigation send fixture text. The frame remains an opaque origin.
   const fixtureHtml=dark?html.replace("@media (prefers-color-scheme: dark)","@media (min-width: 0px)"):html;
   const textStyle=largeText?'<style id="qa-root-text-scale">html{font-size:200% !important}</style>':"";
-  frame.srcdoc=fixtureHtml.replace("<head>",`<head><meta http-equiv="Content-Security-Policy" content="form-action 'none'"><base href="${base}">`+storageShim(seed)+textStyle);
-  statusOut.textContent="Build "+version+" · 320 CSS px wide · temporary test storage only"+(dark?" · forced dark palette":"")+(largeText?" · 200% root text":"")+(seedInbox?" · 30 synthetic Inbox notes":"")+(seedReady?" · synthetic morning review":"")+(seedDates?" · synthetic inline dates":"")+(seedWaiting?" · 44 synthetic follow-ups":"")+(seedGoal?" · synthetic goal handoff":"")+(seedLater?" · 65 synthetic later dates":"")+(seedParked?" · synthetic parked-thought review":"");
+  frame.srcdoc=(backupTest?fixtureHtml.replace("</body>",backupFixtureScript+"</body>"):fixtureHtml).replace("<head>",`<head><meta http-equiv="Content-Security-Policy" content="form-action 'none'"><base href="${base}">`+storageShim(seed)+textStyle);
+  statusOut.textContent="Build "+version+" · 320 CSS px wide · temporary test storage only"+(dark?" · forced dark palette":"")+(largeText?" · 200% root text":"")+(seedInbox?" · 30 synthetic Inbox notes":"")+(seedReady?" · synthetic morning review":"")+(seedDates?" · synthetic inline dates":"")+(seedWaiting?" · 44 synthetic follow-ups":"")+(seedGoal?" · synthetic goal handoff":"")+(seedLater?" · 65 synthetic later dates":"")+(seedParked?" · synthetic parked-thought review":"")+(backupTest?" · synthetic backup preview":"");
  }catch{statusOut.textContent="Could not load the Quick Capture test copy."}
 })();
 </script>

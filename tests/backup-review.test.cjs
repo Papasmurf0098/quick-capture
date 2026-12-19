@@ -353,3 +353,42 @@ test("backup comparison reports a changed monthly anchor without changing its de
  const text=deepText(compare(app,true));assert.match(text,/Monthly on day 29.*Monthly on day 31/s);
  assert.deepEqual(app.writes,[]);assert.deepEqual(app.stored(),[local]);
 });
+
+const chooseFile=(app,name,contents)=>app.receiptControl("file").onchange({target:{files:[{name,text:async()=>contents}]}});
+const pickedFile=app=>get(app,"file-name");
+test("backup preview shows the exact selected filename as text and clears it on cancel",async()=>{
+ const app=load([]),name="Dec18 <backup> copy.json";
+ await chooseFile(app,name,JSON.stringify([row("synthetic")]));
+ assert.equal(pickedFile(app).textContent,name);
+ assert.equal(pickedFile(app).hidden,false);
+ assert.deepEqual(app.writes,[]);
+ app.cancelImport();assert.equal(pickedFile(app).textContent,"");assert.equal(pickedFile(app).hidden,true);
+});
+test("a changed preview retains its source filename",async()=>{
+ const now=[2026,11,9,23,58],app=load([row("one",{plannedFor:today}),row("two",{plannedFor:today}),row("three",{plannedFor:today})],{now});
+ await chooseFile(app,"last-night.json",JSON.stringify([row("incoming",{plannedFor:today})]));
+ now.splice(0,5,2026,11,10,0,3);app.confirmImport();
+ assert.match(app.previewNotice(),/review this preview/i);
+ assert.equal(pickedFile(app).textContent,"last-night.json");assert.deepEqual(app.writes,[]);
+});
+test("only the current asynchronous file can identify the visible preview",async()=>{
+ const app=load([]),input=app.receiptControl("file");let finish;
+ const earlier=input.onchange({target:{files:[{name:"older.json",text:()=>new Promise(r=>{finish=r})}]}});
+ await chooseFile(app,"newer.json",JSON.stringify([row("newer")]));
+ finish(JSON.stringify([row("older")]));await earlier;
+ assert.equal(pickedFile(app).textContent,"newer.json");assert.deepEqual(app.writes,[]);
+});
+test("invalid JSON and non-backup JSON point to the next step and never write",async()=>{
+ const app=load([row("kept")]);
+ await chooseFile(app,"damaged.json","[{");
+ assert.match(app.importResult(),/not valid JSON.*original backup/i);
+ await chooseFile(app,"not-a-backup.json",'{"name":"example"}');
+ assert.match(app.importResult(),/doesn’t contain a Quick Capture entry list.*Export backup/i);
+ assert.equal(app.previewOpen(),false);assert.equal(pickedFile(app).hidden,true);assert.deepEqual(app.writes,[]);
+});
+test("an older backup with a UTF-8 byte-order mark still opens for explicit review",async()=>{
+ const app=load([]);
+ await chooseFile(app,"older.json","\uFEFF"+JSON.stringify([row("older")]));
+ assert.equal(app.previewOpen(),true);assert.deepEqual(app.writes,[]);
+ app.confirmImport();assert.equal(app.stored().length,1);
+});
