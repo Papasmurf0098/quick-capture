@@ -362,3 +362,6 @@ Previous preview missed a difference when two copies differed only in a progress
 - v296: 1,092 tests passed in each time zone (America/New_York and UTC). Synthetic Fresh start resumed a separately timed task in one tap, with zero writes and both plans unchanged. An existing deadline row stayed singular. Native iPhone behavior remains unverified.
 
 - v297: 1,094 tests passed in each of America/New_York and UTC. In the synthetic conflict, Undo performed zero additional writes and retained the new estimate; the unaffected monthly Undo still succeeded.
+
+### v298 completion note retention
+Synthetic regression fixtures: three attempted Undo/Restore interactions deleted a saved confirmation on v297; all three preserve the exact saved collection with zero writes on v298. Clearing the confirmation explicitly still permits Restore or Undo. This is a data-integrity check, not a user trial.
