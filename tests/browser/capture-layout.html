@@ -61,6 +61,7 @@ document.querySelector("footer").prepend(qaBackupTools);
   const html=await response.text();
   const modes=new URLSearchParams(location.search);
   const seedReady=modes.get("scenario")==="ready", seedDates=modes.get("scenario")==="inline-dates";
+  const seedFreshDue=modes.get("scenario")==="fresh-due";
   const seedSwap=modes.get("scenario")==="capture-swap";
   const seedTomorrow=modes.get("scenario")==="tomorrow-obligations";
   const seedPlan=modes.get("scenario")==="portable-plan";
@@ -80,7 +81,13 @@ document.querySelector("footer").prepend(qaBackupTools);
   const day=[localDay.getFullYear(),String(localDay.getMonth()+1).padStart(2,"0"),String(localDay.getDate()).padStart(2,"0")].join("-");
   const tomorrow=new Date(localDay);tomorrow.setDate(tomorrow.getDate()+1);
   const tomorrowKey=[tomorrow.getFullYear(),String(tomorrow.getMonth()+1).padStart(2,"0"),String(tomorrow.getDate()).padStart(2,"0")].join("-");
-  const rows=seedSwap?[
+  const rows=seedFreshDue?[
+    note(0,"Synthetic morning appointment",{bucket:"short",kind:"date",due:day}),
+    note(1,"Synthetic second appointment",{bucket:"short",kind:"date",due:day}),
+    note(2,"Synthetic first deadline",{bucket:"short",due:day}),
+    note(3,"Synthetic second deadline",{bucket:"short",due:day,firstStep:"Open the blue folder"}),
+    note(4,"Synthetic old obligation",{bucket:"short",due:"2000-01-01"})
+  ]:seedSwap?[
     note(0,"Synthetic priority one",{bucket:"short",plannedFor:day,todayRank:0}),
     note(1,"Synthetic long dictated task ".repeat(5)+"\nUse the blue folder",{bucket:"short",plannedFor:tomorrowKey,extraPlanFor:day,extraPlanRank:1,due:day}),
     note(2,"Synthetic priority three",{bucket:"short",plannedFor:day,todayRank:2})
