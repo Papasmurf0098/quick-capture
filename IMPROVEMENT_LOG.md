@@ -373,3 +373,7 @@ v256 hotfix: the v255 published Chrome smoke caught use of Array.find on real DO
 ## December 19 UTC · Review one parked thought without abandoning Focus
 
 Previously a row took the user out of the review to its saved task, or Mark all reviewed cleared the whole queue. A row now shows exact wording in the existing sheet, with Back to the same row, Open saved note, and Mark this reviewed. Reviewing one leaves the others alone, focuses the next available thought (or the section if empty) and never moves, completes or schedules the note. It retains ordinary completion Undo. Stale data and failed storage writes leave the note unreviewed. This is a design application of interruption/re-entry evidence already recorded in RESEARCH.md, not an efficacy claim.
+
+## December 19 UTC · Identify the backup you are about to import
+
+Preview now shows the selected filename as text, keeps it when a preview needs explicit re-confirmation, and clears it on cancel or a new read. A wrong JSON format, damaged JSON, and unavailable file give different recovery guidance, with no entry writes. A UTF-8 prefix that some text editors add does not block otherwise valid files. Added an opt-in, sandboxed synthetic backup browser fixture; native Files remains a separate check. No backup format, overwrite rule, schedule or storage change.

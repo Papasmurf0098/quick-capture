@@ -64,3 +64,14 @@ test('the reflow fixture seeds only synthetic rows for each inline date workflow
  assert.deepEqual(rows.map(r=>[r.bucket,r.kind??null,r.due]),[['long',null,'2026-12-21'],['inbox',null,''],['short','date','2026-12-23']]);
  assert.ok(rows.every(r=>r.text.startsWith('Synthetic ')));
 });
+
+test("synthetic backup controls exist only on the opted-in, sandboxed test route",async()=>{
+ const normal=await render(""),trial=await render("?scenario=backup-compare");
+ assert.doesNotMatch(normal.frame,/Load synthetic backup/);
+ assert.match(trial.status,/synthetic backup preview/);
+ assert.match(trial.frame,/qaBackupButton\("Load synthetic backup","synthetic-backup.json"/);
+ assert.match(trial.frame,/qaBackupButton\("Load malformed sample","synthetic-malformed.json"/);
+ assert.match(trial.frame,/input.dispatchEvent\(new Event\("change"/);
+ assert.match(trial.frame,/form-action 'none'/);
+ assert.match(fixture,/<iframe[^>]*sandbox="allow-scripts allow-forms"/);
+});
