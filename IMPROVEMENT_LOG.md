@@ -359,3 +359,7 @@ The completion handoff read existing goal drafts but never remembered new wordin
 ## December 19 UTC · Compare more than the title when restoring a backup
 
 A skipped duplicate could appear identical even when only its priority dates/order, saved goal next step, or recurrence differed. The existing Compare disclosure now shows those fields alongside wording and deadlines, both for an on-device copy and for conflicting rows in the file. It does not change how duplicates are resolved, move entries, or schedule anything. Equivalent priority records stored in reverse field order still compare equal. The display compares saved next-step wording and repeat settings, not linked-task identities or all backup metadata.
+
+## December 19 UTC · Take action directly from a saved note
+
+The capture receipt offered scheduling and review, but no direct way to work on the saved task without planning it. The existing receipt now opens temporary Focus in two taps after saving. It works with a full Today plan, changes neither day’s picks or deadline, returns to the same receipt that day, and keeps ordinary Mark done/Undo. Other-tab edits require an explicit refresh and another choice. Capturing again during Focus does not replace the task already open. This uses the existing Focus view and existing first-step design; there is no new planner or automatic choice.

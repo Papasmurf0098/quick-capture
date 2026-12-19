@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="253"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="254"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -293,11 +293,11 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=253">
+<link rel="stylesheet" href="./support.css?v=254">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
-<form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" aria-describedby="capture-limit" rows="2" required></textarea><p id="capture-limit" class="hint" role="status" hidden></p><div class="row"><button id="capture-submit" class="primary" type="submit">Save to Inbox</button><button id="capture-to-ideas" type="button" hidden>Save to Ideas</button><button id="capture-with-deadline" type="button" hidden>Save with deadline</button><span class="hint">Type or use your keyboard mic</span><button id="review-capture-lines" type="button" aria-expanded="false" aria-controls="capture-lines-preview" hidden>Review separate items</button></div><section id="capture-lines-preview" aria-labelledby="capture-lines-heading" hidden><h2 id="capture-lines-heading" tabindex="-1">Review separate items</h2><p>Each line becomes one Inbox item.</p><p id="capture-lines-date-hint" class="hint" hidden>Check only the deadlines you want to keep.</p><ol id="capture-lines-list"></ol><div class="actions"><button id="save-capture-lines" class="primary" type="button">Save separate items</button><button id="cancel-capture-lines" type="button">Cancel split</button></div><p id="capture-lines-status" role="status"></p></section><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="copy-recovery-draft" type="button" hidden>Copy draft</button><button id="discard-draft" type="button">Discard draft</button></div></form><div id="capture-feedback"><div id="status" role="status"></div><button id="open-capture-receipt" type="button" hidden>Open saved item</button><button id="plan-capture-receipt" type="button" hidden aria-expanded="false" aria-controls="capture-plan-options">Plan saved item</button><section id="capture-plan-options" aria-label="Plan the saved item" hidden><p class="hint">Pick a priority slot without changing the deadline or moving the task.</p><div class="actions"><button id="capture-plan-today" type="button">Add to Today</button><button id="capture-plan-tomorrow" type="button">Add to tomorrow</button></div></section></div><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
+<form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" aria-describedby="capture-limit" rows="2" required></textarea><p id="capture-limit" class="hint" role="status" hidden></p><div class="row"><button id="capture-submit" class="primary" type="submit">Save to Inbox</button><button id="capture-to-ideas" type="button" hidden>Save to Ideas</button><button id="capture-with-deadline" type="button" hidden>Save with deadline</button><span class="hint">Type or use your keyboard mic</span><button id="review-capture-lines" type="button" aria-expanded="false" aria-controls="capture-lines-preview" hidden>Review separate items</button></div><section id="capture-lines-preview" aria-labelledby="capture-lines-heading" hidden><h2 id="capture-lines-heading" tabindex="-1">Review separate items</h2><p>Each line becomes one Inbox item.</p><p id="capture-lines-date-hint" class="hint" hidden>Check only the deadlines you want to keep.</p><ol id="capture-lines-list"></ol><div class="actions"><button id="save-capture-lines" class="primary" type="button">Save separate items</button><button id="cancel-capture-lines" type="button">Cancel split</button></div><p id="capture-lines-status" role="status"></p></section><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="copy-recovery-draft" type="button" hidden>Copy draft</button><button id="discard-draft" type="button">Discard draft</button></div></form><div id="capture-feedback"><div id="status" role="status"></div><button id="open-capture-receipt" type="button" hidden>Open saved item</button><button id="plan-capture-receipt" type="button" hidden aria-expanded="false" aria-controls="capture-plan-options">Start or plan saved item</button><section id="capture-plan-options" aria-label="Start or plan the saved item" hidden><p class="hint">Focus without using a priority slot, or pick a day. The deadline and list stay the same.</p><div class="actions"><button id="capture-start-focus" type="button" hidden>Focus now</button><button id="capture-plan-today" type="button">Add to Today</button><button id="capture-plan-tomorrow" type="button">Add to tomorrow</button></div></section></div><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
 <nav aria-label="Lists" id="views"></nav>
 <section aria-labelledby="heading"><div class="view-header"><h2 id="heading" tabindex="-1"></h2><p id="today-date" class="quiet" hidden></p></div><div id="qc-controls" hidden>
   <button type="button" class="qc-command" id="qc-plan"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/><circle cx="7" cy="5" r="2"/><circle cx="13" cy="10" r="2"/><circle cx="8" cy="15" r="2"/></svg>Plan my day</button>
@@ -325,10 +325,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=253"></script>
-<script src="./routine-qr.js?v=253"></script>
-<script src="./extensions.js?v=253"></script>
-<script src="./support.js?v=253"></script>
+<script src="./planning.js?v=254"></script>
+<script src="./routine-qr.js?v=254"></script>
+<script src="./extensions.js?v=254"></script>
+<script src="./support.js?v=254"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -344,12 +344,13 @@ let viewedDay=dayKey(),extraWeekOpen=false,extraOverdueOpen=false;
 function tomorrowKey(){const next=new Date();next.setDate(next.getDate()+1);return dayKey(next)}
 function humanDate(date){const [y,m,d]=date.split("-").map(Number);const local=new Date(0);local.setFullYear(y,m-1,d);local.setHours(12,0,0,0);return local.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",...(y!==new Date().getFullYear()?{year:"numeric"}:{})})}
 const captureReceipt=get("open-capture-receipt"),capturePlanner=get("plan-capture-receipt"),capturePlanPanel=get("capture-plan-options");
+const captureStartFocus=get("capture-start-focus");
 const capturePlanToday=get("capture-plan-today"),capturePlanTomorrow=get("capture-plan-tomorrow");
 let captureReceiptItem=null;
 const findReceiptItem=identity=>identity&&entries.find(e=>e.id===identity.id&&e.created===identity.created);
 function closeCapturePlan(){
  capturePlanPanel.hidden=true;capturePlanner.setAttribute("aria-expanded","false");
- capturePlanToday.onclick=null;capturePlanTomorrow.onclick=null;
+ captureStartFocus.hidden=true;captureStartFocus.onclick=null;capturePlanToday.onclick=null;capturePlanTomorrow.onclick=null;
 }
 function clearCaptureReceipt(){
  captureReceiptItem=null;
@@ -2102,8 +2103,8 @@ function isCurrentTemporaryFocus(e,today){
 function renderFocusedTask(root,e,today){
  const panel=make("section");panel.id="focus-task-panel";panel.setAttribute("aria-labelledby","focus-task-heading");
  const title=make("h3","One task at a time");title.id="focus-task-heading";title.tabIndex=-1;
- const pausedList=focusedTask?.pausedList,trialView=focusedTask?.trialView,trialStep=focusedTask?.trialStep;
- const back=make("button",trialView&&trialView!=="today"?"Back to "+views[trialView]:pausedList?.source==="restart"?"Back to Fresh start":pausedList?"Back to Paused & parked":"Back to Today");back.type="button";
+ const pausedList=focusedTask?.pausedList,trialView=focusedTask?.trialView,trialStep=focusedTask?.trialStep,captureReturn=focusedTask?.captureReturn;
+ const back=make("button",captureReturn?"Back to saved item":trialView&&trialView!=="today"?"Back to "+views[trialView]:pausedList?.source==="restart"?"Back to Fresh start":pausedList?"Back to Paused & parked":"Back to Today");back.type="button";
  const goBack=()=>{
   const jump=focusedTask?.returnTo, fromGoal=focusedTask?.goalStep===e.created,trialShortLimit=focusedTask?.trialShortLimit,trialInbox=focusedTask?.trialInbox;
   focusedTask=null;
@@ -2118,6 +2119,12 @@ function renderFocusedTask(root,e,today){
    }
   }
   render();
+  if(captureReturn&&dayKey()===today){
+   const saved=findReceiptItem(e);
+   if(saved&&Planning.open(saved)&&saved.bucket==="inbox"){
+    showCaptureReceipt(saved,true);(captureStartFocus.hidden?captureReceipt:captureStartFocus).focus();return;
+   }
+  }
   if(trialView&&trialView!=="today"&&view===trialView){
    const target=(jump&&get(jump))||get("heading");
    const hidden=target.closest?.("details:not([open])");if(hidden)hidden.open=true;target.focus();return;
@@ -4731,9 +4738,20 @@ function showCaptureReceipt(item,expand=false,split=false){
    };
    button.onclick=choose;
   }
+  captureStartFocus.hidden=Boolean(focusedTask);
+  const start=()=>{
+   if(capturePlanPanel.hidden||captureStartFocus.hidden||captureStartFocus.onclick!==start||focusedTask)return;
+   const saved=current();
+   if(!saved||saved.bucket!=="inbox"||!Planning.open(saved))return;
+   focusedTask={id:saved.id,day:dayKey(),trial:saved.created,trialView:view,
+    trialShortLimit:view==="short"?shortLimit:null,
+    trialInbox:view==="inbox"?{limit:inboxLimit,waiting:inboxWaitingLimit,target:inboxWindowTarget}:null,captureReturn:true};
+   support?.remember(saved);view="today";render();(get("focus-task-heading")??get("heading")).focus();
+  };
+  captureStartFocus.onclick=start;
   offer(capturePlanToday,today,"Today","On Today");
   offer(capturePlanTomorrow,tomorrow,"tomorrow","In tomorrow’s plan");
-  if(focus)(!capturePlanToday.disabled?capturePlanToday:!capturePlanTomorrow.disabled?capturePlanTomorrow:capturePlanner).focus();
+  if(focus)(!captureStartFocus.hidden?captureStartFocus:!capturePlanToday.disabled?capturePlanToday:!capturePlanTomorrow.disabled?capturePlanTomorrow:capturePlanner).focus();
  }
  capturePlanner.onclick=()=>{
   if(capturePlanPanel.hidden){if(current(true))openPlanner(true)}else{closeCapturePlan();capturePlanner.focus();}

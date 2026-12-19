@@ -318,3 +318,5 @@ If a backup contains a copy of an item you already have, Quick Capture keeps the
 After you finish a goal’s current step, **Set the goal’s next step** can use another open task already linked to that goal. The picker shows due dates and waiting status. Select **Write a new action** to go back to your draft instead. Saving the choice updates only the goal; it does not make a duplicate task or change priorities or deadlines.
 
 Unfinished wording typed in **Set the goal’s next step** is also available on that goal in **Long-term**, in the same running tab. Cancel restores any draft you had before opening the form. Reloading or closing clears this unsaved wording; an unconfirmed linked-task selection is not remembered.
+
+After saving a single Inbox note, choose **Start or plan saved item → Focus now** to work on it without using a priority slot. **Back to saved item** returns to the same open receipt that day. If you capture something while already in Focus, the new note stays in Inbox and does not replace your current Focus task.

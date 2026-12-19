@@ -88,3 +88,58 @@ test("Review this note after the reload reads the latest text, without writing",
  assert.ok(hasText(control(app,"qc-body")));
  assert.equal(app.writes.filter(k=>k===key).length,1);
 });
+
+const openActions=app=>control(app,"plan-capture-receipt").onclick();
+const focusCapture=app=>control(app,"capture-start-focus");
+test("a new Inbox capture opens directly in Focus even with three chosen Today priorities",()=>{
+ const {app,source,replace}=setup();
+ const rows=[source,...[0,1,2].map(i=>row("slot-"+i,{plannedFor:today,todayRank:i}))];
+ replace(rows);app.refresh();openActions(app);
+ assert.equal(control(app,"capture-plan-today").disabled,true);
+ focusCapture(app).onclick();
+ assert.ok(app.entryNode("focus-task-panel"));
+ assert.equal(app.entryNode("focus-task-heading").focused,true);
+ assert.deepEqual(app.stored(),rows);
+ app.click("Back to saved item");
+ assert.equal(app.entryNode("focus-task-panel"),undefined);
+ assert.equal(app.captureReceiptVisible(),true);assert.equal(focusCapture(app).focused,true);
+ assert.deepEqual(app.stored(),rows);
+});
+test("Focus from the Inbox capture receipt returns to Inbox with the original actions",()=>{
+ const app=load([]);app.tab("Inbox · 0");app.jumpToCapture();app.capture("Synthetic next action");
+ openActions(app);focusCapture(app).onclick();
+ assert.ok(app.entryNode("focus-task-panel"));app.click("Back to saved item");
+ assert.equal(app.heading(),"Inbox");assert.equal(control(app,"capture-plan-options").hidden,false);
+ assert.equal(focusCapture(app).focused,true);
+});
+test("a stale capture Focus shortcut cannot reopen a task that another tab completed",()=>{
+ const {app,source,replace}=setup();openActions(app);
+ const stale=focusCapture(app).onclick;replace([{...source,done:true,completedOn:today}]);stale();
+ assert.equal(app.entryNode("focus-task-panel"),undefined);
+ assert.equal(app.refreshVisible(),true);
+ app.refresh();stale();
+ assert.equal(app.entryNode("focus-task-panel"),undefined);
+ assert.equal(control(app,"plan-capture-receipt").hidden,true);
+});
+test("temporary capture Focus completes only its saved item and still offers Undo",()=>{
+ const {app,source}=setup();openActions(app);focusCapture(app).onclick();app.click("Mark done");
+ assert.equal(app.stored()[0].id,source.id);
+ assert.equal(app.stored()[0].done,true);assert.equal(app.stored()[0].plannedFor,source.plannedFor);
+ assert.equal(app.undoVisible(),true);app.undo();assert.deepEqual(app.stored(),[source]);
+});
+test("an old Focus shortcut cannot act after starting a different capture",()=>{
+ const {app}=setup();openActions(app);const old=focusCapture(app).onclick;
+ app.jumpToCapture();app.typeDraft("Keep this second thought");old();
+ assert.equal(app.entryNode("focus-task-panel"),undefined);assert.equal(app.draft(),"Keep this second thought");
+});
+
+test("a capture made while another task is in Focus cannot replace that Focus session",()=>{
+ const {app,source}=setup();openActions(app);focusCapture(app).onclick();
+ app.jumpToCapture();app.capture("Second synthetic note from Focus");
+ openActions(app);
+ assert.equal(focusCapture(app).hidden,true);
+ focusCapture(app).onclick();
+ assert.match(app.entryNode("focus-task-panel").childNodes[2].childNodes[0].textContent,/Find the synthetic receipt/);
+ assert.equal(app.stored().length,2);
+ assert.equal(app.stored()[1].id,source.id);
+});
