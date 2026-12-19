@@ -343,3 +343,8 @@ Previous preview missed a difference when two copies differed only in a progress
 ### v290 portable plan continuity
 
 - Same-day Today → Inbox → Today after excluding optional overdue tasks: previously required undoing one silently reset choice; now zero re-toggles. Preview and clipboard payload matched in the synthetic test. Clipboard denial after a preview change or a separate-tab save no longer selects the wrong text. No native clipboard or Home Screen behavior claimed.
+
+### v291 duplicate-heavy backup preview
+
+- Reproducible synthetic Desktop Node 24 probe: 6,000 already-saved rows, 4,197,104-byte formatted backup, nine changed notes. Seven warmed samples per run: baseline medians 51 and 66 ms; revised medians 47 and 48 ms. Ranges overlap; this is a narrowly scoped reduction in duplicate comparison work, not a measured iPhone or whole-import speedup. Existing 4,000-new-row probe was 35 ms at baseline vs 38 ms in one revised run; no speedup claimed for new rows.
+- Parsed all nine difference counts and left all existing notes unchanged. JSON parsing still runs synchronously, and the native iPhone Files flow remains untested.

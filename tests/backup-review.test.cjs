@@ -514,3 +514,18 @@ test("an unchanged pause note with a different timestamp or equivalent whitespac
  const app=load([same]);await app.previewRows([{...same,checkpoint:{note:" Same cue ",at:2}}]);
  assert.equal(compareHost(app,true).childNodes.length,0);assert.deepEqual(app.writes,[]);
 });
+
+test("mixed repeat imports keep exact rows quiet and retain the first eight real differences in file order",async()=>{
+ const rows=Array.from({length:45},(_,i)=>row("dup"+i,{text:"Synthetic note "+i}));
+ const changed=new Set([1,3,7,9,12,14,23,33,42]);
+ const incoming=rows.map((e,i)=>changed.has(i)?{...e,text:e.text+" changed"}:
+  Object.fromEntries(Object.entries(e).reverse()));
+ const app=load(rows);await app.previewRows(incoming);
+ assert.equal(app.previewOpen(),false);
+ const details=deepText(compare(app,true));
+ assert.match(details,/9 backup rows differ.*First 8 of 9 differences/);
+ assert.match(details,/Backup row 2.*Backup row 4.*Backup row 34/s);
+ assert.doesNotMatch(details,/Backup row 1 ·|Backup row 43 ·/);
+ assert.match(details,/Synthetic note 33 changed/);
+ app.confirmImport();assert.deepEqual(app.writes,[]);assert.deepEqual(app.stored(),rows);
+});
