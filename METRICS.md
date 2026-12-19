@@ -319,3 +319,5 @@ Previous preview missed a difference when two copies differed only in a progress
 - **v281:** In synthetic harness testing, two unfinished progress drafts for different goals went from 0/2 restored after same-session reload to 2/2, with no entry writes before explicit Save. Closing a tab and iPhone process eviction were not tested.
 
 - **v282:** Initial compact overview cards mounted: 65 → 30 for an unfiltered synthetic collection (54% fewer cards). All 65 remain available. Filter test: 40 matches → 30 initially, 40 after reveal. These are DOM counts, not measured load-time or real iPhone performance.
+
+- **v283:** Synthetic backup comparisons cover five previously omitted fields (pause note, waiting on, follow-up date, follow-up action, time worked) with zero writes during preview. The 8,000 saved / 4,000 incoming Node synthetic plan probe returned 41 ms baseline and 49 ms candidate medians; the five-sample ranges overlapped. This is neither an iPhone latency measure nor evidence that a background parser is necessary.
