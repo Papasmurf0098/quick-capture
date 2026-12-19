@@ -521,3 +521,7 @@ A pending clipboard failure could select a newer label, and a previously reveale
 ### v298 — Protect saved completion notes
 - Reproduced three silent losses in v297: Undo on a repeating task with a newly saved confirmation; Undo on a generated completed goal step with a confirmation; and Restore on a historical task with a confirmation. All three failed on exact data comparison before the fix.
 - Undo or Restore now leaves every record unchanged if that completion has a saved note. The status directs the user to the existing Clear confirmation action in Done. A task without a confirmation still reopens in one action. No data format, plan assignment, or offline architecture change.
+
+### v299 — Keep long priority pickers manageable
+- Today’s undated picker and Tomorrow previously built every option, even on broad filter queries. Both now start with up to 60 matching tasks, expose the total, and let the user reveal 60 more at a time. The full-text filter still searches every eligible saved task and keeps an explicit selection (at most one extra option).
+- Native select, exact-note preview, ordering of visible matches, small lists, and manual priority confirmation are preserved. Expanding or filtering writes no entries. A hidden last “Show more” returns focus to the select rather than the page body.
