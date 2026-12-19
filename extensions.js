@@ -100,17 +100,12 @@ function validTransfer(file) {
 
 function createExtensions(P,ui) {
   const {body,sheet,add,button,main,menu,field,select,check,hint,callout,section,actions,
-    message,close,fresh,commit,patch,openItem,itemButton,read,write,readAuxBytes,find,label,fmt,clockOf,numeric,hub,tools,
+    message,close,fresh,commit,patch,openItem,itemButton,write,readAuxBytes,find,label,fmt,clockOf,numeric,hub,tools,
     fit,estimateEditor,reminder,copy,stuck,tiny,waitEditor,opportunity,departure,taskMenu,refresh,timer,page}=ui;
   const list=value=>Array.isArray(value)?value:[];
   const ref=e=>({id:e.id,created:e.created});
   const resolve=r=>{const e=find(r?.id);return P.open(e) && e.created===r?.created?e:null;};
   const fingerprint=o=>JSON.stringify(o);
-  function store(key,old,next) {
-    if (!fresh()) return false;
-    if (fingerprint(read(key))!==fingerprint(old)) return message("Changed in another window. Reopen before saving.");
-    return write(key,next)||message("Couldn’t save on this device. Check available storage.");
-  }
   function importFile(name,preview) {
     const input=field(body,name,"file");
     input.accept=".json,application/json";
@@ -279,6 +274,28 @@ function createExtensions(P,ui) {
     return {raw,error:"damaged"};
   }
   const collectionSnapshot=key=>savedSnapshot(key,Array.isArray,[]);
+  const returnSnapshot=()=>savedSnapshot("machine",x=>x && !Array.isArray(x) && typeof x.id==="string" &&
+    Number.isSafeInteger(x.end) && Math.abs(x.end)<=8640000000000000 && P.minutes(x.reserve),null);
+  const pairSnapshot=()=>collectionSnapshot("pairs");
+  const deferralSnapshot=()=>savedSnapshot("deferrals",x=>x && typeof x==="object" && !Array.isArray(x) &&
+    (x.events===undefined || Array.isArray(x.events)) && (x.quiet===undefined || Array.isArray(x.quiet)),null);
+  function storeOptional(key,old,next,snapshot) {
+    if (!fresh()) return false;
+    const live=snapshot();
+    if (live.error) return message("Couldn’t reload saved data. Your edits are still here. Try again before closing.");
+    if (live.raw!==old.raw) return message("Changed in another window. Reopen before saving.");
+    return write(key,next)||message("Couldn’t save on this device. Check available storage.");
+  }
+  function optionalProblem(snapshot,name,key,retry) {
+    hint(body,snapshot.error==="damaged"?"Couldn’t read "+name+". Nothing was replaced.":
+      "Couldn’t load "+name+". Try again before editing.");
+    const row=actions(body);
+    main(row,"Retry loading",retry);
+    if(snapshot.error==="damaged")button(row,"Download recovery copy",()=>{
+      download(snapshot.raw,"text/plain","quick-capture-"+key+"-recovery.txt");
+      message("Recovery download requested. Check your downloads for the file.");
+    });
+  }
   const routineSnapshot=()=>collectionSnapshot("routines");
   function storeRoutine(snapshot,next) {
     if(!fresh())return false;
@@ -501,11 +518,11 @@ function createExtensions(P,ui) {
   let waitBanner;
   function banner(root) {
     waitBanner=null;
-    const raw=read("machine"), e=returnJob(raw);
+    const snapshot=returnSnapshot(), raw=snapshot.items, e=returnJob(raw);
     if (!e) return;
     const panel=add(root,"div","qc-resume"), title=add(panel,"div","qc-label");
     title.setAttribute("role","status");
-    menu(panel,label(e),P.text(raw.note)||"Check the result yourself",()=>checkWait(raw,e));
+    menu(panel,label(e),P.text(raw.note)||"Check the result yourself",()=>checkWait(snapshot,e));
     waitBanner={title,end:raw.end};updateWait();
   }
   function updateWait() {
@@ -516,47 +533,52 @@ function createExtensions(P,ui) {
     return end>now;
   }
   function waiting(e) {
-    const raw=read("machine"), prior=returnJob(raw);
+    const snapshot=returnSnapshot(), raw=snapshot.items, prior=returnJob(raw);
     sheet("While I wait",label(e)+" · A return time is independent of the Focus timer. No background alarm.",()=>more(e));
-    if (prior) menu(body,"Current return",label(prior)+" · "+fmt(new Date(raw.end)),()=>checkWait(raw,prior));
-    const row=add(body,"div","qc-pair"), later=new Date(Date.now()+15*60000);
-    const date=field(row,"Return day","date",dayKey(later)), time=field(row,"Return time","time",clockOf(later));
-    const reserve=field(body,"Reserve minutes to return","number",2,1440);
-    const note=field(body,"What should you check?");
-    const replace=prior && check(body,"Replace the current return time",false);
-    main(actions(body),"Set return time",()=>{
-      const when=P.local(date.value,time.value), count=P.freeMinutes(when,new Date());
-      if (!when || !count || !P.minutes(numeric(reserve)) || numeric(reserve)>count)
-        return message("Choose a time in the next 24 hours and a reserve that fits.");
-      if (replace && !replace.checked) return message("Confirm replacement first.",replace);
-      const value={...ref(e),end:+when,reserve:numeric(reserve),note:note.value.trim()};
-      if (store("machine",raw,value)) {render();checkWait(value,e);}
-    });
+    if (snapshot.error) optionalProblem(snapshot,"the saved return time","return-time",()=>waiting(e));
+    else {
+      if (prior) menu(body,"Current return",label(prior)+" · "+fmt(new Date(raw.end)),()=>checkWait(snapshot,prior));
+      const row=add(body,"div","qc-pair"), later=new Date(Date.now()+15*60000);
+      const date=field(row,"Return day","date",dayKey(later)), time=field(row,"Return time","time",clockOf(later));
+      const reserve=field(body,"Reserve minutes to return","number",2,1440);
+      const note=field(body,"What should you check?");
+      const replace=prior && check(body,"Replace the current return time",false);
+      main(actions(body),"Set return time",()=>{
+        const when=P.local(date.value,time.value), count=P.freeMinutes(when,new Date());
+        if (!when || !count || !P.minutes(numeric(reserve)) || numeric(reserve)>count)
+          return message("Choose a time in the next 24 hours and a reserve that fits.");
+        if (replace && !replace.checked) return message("Confirm replacement first.",replace);
+        const value={...ref(e),end:+when,reserve:numeric(reserve),note:note.value.trim()};
+        if (storeOptional("machine",snapshot,value,returnSnapshot)) {render();checkWait({raw:fingerprint(value),items:value},e);}
+      });
+    }
     section(body,"Suggest this task during other waits?");
     hint(body,"Only allow work you can safely stop at any moment.");
     button(body,e.interruptible===true?"Stop suggesting this task":"Allow interruptions",()=>
       patch(e,{interruptible:e.interruptible===true?undefined:true},"Wait suggestions updated."));
   }
-  function checkWait(raw,e) {
+  function checkWait(snapshot,e) {
+    const raw=snapshot.items;
     sheet("Check back",fmt(new Date(raw.end))+" · "+(P.text(raw.note)||"Check the result yourself."),()=>waiting(e));
     menu(body,"Open original",label(e),()=>openItem(e));
     const result=add(body,"div","qc-results");
     let last;
+    const current=()=>{const live=returnSnapshot();return !live.error && live.raw===snapshot.raw && fresh();};
     function draw() {
       result.replaceChildren();last=P.freeMinutes(new Date(raw.end),new Date());
-      if (fingerprint(raw)!==fingerprint(read("machine")) || !fresh()) return hint(result,"Reopen to see the current wait.");
+      if (!current()) return hint(result,"Reopen to see the current wait.");
       if (!last || last<=raw.reserve) return callout(result,"Return to the original job. Nothing has been marked done.");
       const graph=P.graph(entries), gap=P.gap(entries.filter(x=>x!==e && x.interruptible===true && !reviewWaiting(x)),
         last,raw.reserve,x=>graph.state(x));
       hint(result,gap.room+" min free · Leave the break free or choose work you can interrupt.");
       for (const x of gap.fits) menu(result,label(x),P.allowance(x)+" min",()=>{
-        if (P.freeMinutes(new Date(raw.end),new Date())!==last || !fresh()) return draw();
+        if (P.freeMinutes(new Date(raw.end),new Date())!==last || !current()) return draw();
         focusTask(x);
       });
-      button(result,"Make a return reminder",()=>reminder(e,new Date(raw.end)));
+      button(result,"Make a return reminder",()=>current()?reminder(e,new Date(raw.end)):draw());
     }
     draw();refresh(()=>{if (last!==P.freeMinutes(new Date(raw.end),new Date())) draw();});
-    button(actions(body),"Clear return time",()=>{if (store("machine",raw,null)) {close();render();}});
+    button(actions(body),"Clear return time",()=>{if (storeOptional("machine",snapshot,null,returnSnapshot)) {close();render();}});
   }
 
   function workspace(e) {
@@ -854,10 +876,11 @@ function createExtensions(P,ui) {
 
   const keyFor=(a,b)=>fingerprint([fingerprint(ref(a)),fingerprint(ref(b))].sort());
   function duplicates() {
-    const raw=read("pairs"), items=entries.filter(P.open).sort((a,b)=>b.created-a.created);
+    const snapshot=pairSnapshot(), raw=snapshot.items, items=entries.filter(P.open).sort((a,b)=>b.created-a.created);
     const pairs=list(raw).filter(r=>resolve(r?.a) && resolve(r?.b));
     const decided=new Set(pairs.map(p=>keyFor(resolve(p.a),resolve(p.b))));
     sheet("I already wrote this","Compare open captures. Grouping keeps both originals, deadlines and goals. These links stay on this device.",utilities);
+    if (snapshot.error) return optionalProblem(snapshot,"saved capture groups","capture-groups",duplicates);
     if (items.length<2) return hint(body,"Save at least two open tasks to compare.");
     const pick=items.map(e=>[e.id,label(e)+(e.due?" · "+humanDate(e.due):"")]);
     const left=select(body,"First capture",pick), right=select(body,"Other capture",pick,items[1].id);
@@ -919,7 +942,7 @@ function createExtensions(P,ui) {
         const rest=list(raw).filter(p=>p!==pair);
         if (status==="linked" && !P.text(heading.value,120)) return message("Enter a heading.",heading);
         if (status) rest.unshift({a:ref(a),b:ref(b),status,heading:status==="linked"?heading.value.trim():""});
-        if (store("pairs",raw,rest)) duplicates();
+        if (storeOptional("pairs",snapshot,rest,pairSnapshot)) duplicates();
       }
       main(row,"Link under heading",()=>apply("linked"));
       button(row,"Keep both separate",()=>apply("apart"));
@@ -933,16 +956,17 @@ function createExtensions(P,ui) {
     return list(raw?.events).filter(x=>resolve(x) && P.local(x.day) && x.day>=since && x.day<=dayKey());
   }
   function setbacks() {
-    const raw=read("deferrals"), events=deferrals(raw), enabled=raw?.enabled===true;
+    const snapshot=deferralSnapshot(), raw=snapshot.items, events=deferrals(raw), enabled=raw?.enabled===true;
     sheet("What keeps getting in the way?","Optional. Only saved Review later choices count. History stays on this device and outside backups.",utilities);
+    if (snapshot.error) return optionalProblem(snapshot,"saved deferral preferences","deferrals",setbacks);
     const opt=check(body,"Notice repeated deferrals",enabled);
     const limit=field(body,"Deferrals in 14 days before asking","number",validLimit(raw?.limit)?raw.limit:3,10);limit.min=2;
     main(actions(body),"Save preference",()=>{
       if (!validLimit(numeric(limit))) return message("Choose a number from 2 to 10.",limit);
-      if (store("deferrals",raw,{enabled:opt.checked,limit:numeric(limit),events,quiet:list(raw?.quiet)})) setbacks();
+      if (storeOptional("deferrals",snapshot,{...raw,enabled:opt.checked,limit:numeric(limit),events,quiet:list(raw?.quiet)},deferralSnapshot)) setbacks();
     });
     if (raw) button(body,"Erase deferral history",()=>{
-      if (store("deferrals",raw,{enabled,limit:raw.limit,events:[],quiet:[]})) setbacks();
+      if (storeOptional("deferrals",snapshot,{...raw,enabled,limit:raw.limit,events:[],quiet:[]},deferralSnapshot)) setbacks();
     },"qc-link");
     if (events.length) section(body,"Last 14 days");
     for (const e of new Set(events.map(resolve))) {
@@ -951,19 +975,20 @@ function createExtensions(P,ui) {
     }
   }
   function deferred(e) {
-    const raw=read("deferrals");
+    const snapshot=deferralSnapshot(), raw=snapshot.items;
     if (!raw?.enabled || !P.open(e) || list(raw.quiet).some(x=>resolve(x)===e)) return;
     const events=[...deferrals(raw),{...ref(e),day:dayKey()}];
     const show=events.filter(x=>resolve(x)===e).length>=(validLimit(raw.limit)?raw.limit:3);
     const quiet=list(raw.quiet).filter(resolve);
     if (show) quiet.push(ref(e));
-    if (!write("deferrals",{...raw,events,quiet})) return announce("Review date saved. Couldn’t record this deferral.");
+    const live=deferralSnapshot();
+    if (live.error || live.raw!==snapshot.raw || !write("deferrals",{...raw,events,quiet})) return announce("Review date saved. Couldn’t record this deferral.");
     if (show) obstacle(e,true);
   }
   function obstacle(e,justDeferred=false) {
     const identity=ref(e), current=resolve(identity);
     if (!current) return setbacks();
-    const count=deferrals(read("deferrals")).filter(x=>resolve(x)===current).length;
+    const count=deferrals(deferralSnapshot().items).filter(x=>resolve(x)===current).length;
     const reopen=()=>obstacle(current,justDeferred);
     const use=action=>()=>{
       const latest=resolve(identity);

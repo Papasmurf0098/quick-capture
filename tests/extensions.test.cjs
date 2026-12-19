@@ -1013,3 +1013,59 @@ test("Resume, Skip and End do not alter a detour that changed in another window"
   assert.equal(saved.get(key),JSON.stringify(live));assert.deepEqual(again.app.writes,[]);
  }
 });
+
+test("setting a return time after its storage becomes unreadable keeps the old value and typed form",()=>{
+  const rows=[task(),row("b")], saved=store(rows); let blocked=false;
+  const ui=run([],{sharedStore:saved,failRead:k=>blocked&&k===pref+"machine"});
+  more(ui,"While I wait");ui.set("What should you check?","Check the sample box");
+  const hidden=JSON.stringify({id:"b",created:rows[1].created,end:Date.now()+60000,reserve:2,note:"Original"});
+  saved.set(pref+"machine",hidden);blocked=true;ui.press("Set return time");
+  assert.match(ui.note(),/couldn’t reload/i);assert.equal(saved.get(pref+"machine"),hidden);
+  assert.equal(fields(ui.body,"What should you check?")[0].value,"Check the sample box");
+  blocked=false;ui.press("Set return time");assert.match(ui.note(),/changed in another window/i);
+  assert.equal(saved.get(pref+"machine"),hidden);
+});
+
+test("damaged optional tool data offers recovery instead of fresh controls",async()=>{
+  const rows=[task(),row("b")];
+  for(const [name,open,no] of [
+    ["machine",ui=>more(ui,"While I wait"),/Set return time/],
+    ["pairs",ui=>utilities(ui,"I already wrote this"),/Compare manually/],
+    ["deferrals",ui=>utilities(ui,"What keeps getting in the way?"),/Save preference/]
+  ]){
+    const raw='{"incomplete":';const saved=store(rows);saved.set(pref+name,raw);
+    const ui=run([],{sharedStore:saved});open(ui);
+    assert.doesNotMatch(contents(ui.body),no);assert.match(contents(ui.body),/Nothing was replaced/);
+    ui.press("Download recovery copy");
+    assert.equal(await ui.app.downloads[0].text(),raw);assert.equal(saved.get(pref+name),raw);
+  }
+});
+
+test("a read interruption while saving deferral preferences leaves form and history untouched",()=>{
+  const saved=store([task()]);let blocked=false;
+  const ui=run([],{sharedStore:saved,failRead:k=>blocked&&k===pref+"deferrals"});
+  utilities(ui,"What keeps getting in the way?");ui.check("Notice repeated deferrals");
+  const newer=JSON.stringify({enabled:true,limit:7,events:[]});saved.set(pref+"deferrals",newer);
+  blocked=true;ui.press("Save preference");assert.match(ui.note(),/couldn’t reload/i);
+  assert.equal(saved.get(pref+"deferrals"),newer);assert.equal(checks(ui.body,"Notice repeated deferrals")[0].checked,true);
+});
+
+test("unavailable capture groups can be retried without replacing saved pairs",()=>{
+  const saved=store([task(),row("b")]);let blocked=true;
+  const ui=run([],{sharedStore:saved,failRead:k=>blocked&&k===pref+"pairs"});
+  utilities(ui,"I already wrote this");assert.doesNotMatch(contents(ui.body),/Compare manually/);
+  blocked=false;ui.press("Retry loading");ui.press("Compare manually");ui.press("Keep both separate");
+  assert.equal(JSON.parse(saved.get(pref+"pairs"))[0].status,"apart");
+});
+
+test("a replaced return time cannot open an old reminder or clear the new record",()=>{
+  const rows=[task()];const saved=store(rows);
+  const ui=run([],{sharedStore:saved});more(ui,"While I wait");
+  ui.press("Set return time");
+  const old=JSON.parse(saved.get(pref+"machine"));
+  const newer=JSON.stringify({...old,end:old.end+60000});saved.set(pref+"machine",newer);
+  ui.press("Make a return reminder");assert.match(contents(ui.body),/Reopen to see the current wait/);
+  assert.equal(fields(ui.body,"Time").length,0);
+  ui.press("Clear return time");assert.match(ui.note(),/changed in another window/i);
+  assert.equal(saved.get(pref+"machine"),newer);
+});
