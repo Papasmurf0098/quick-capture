@@ -162,7 +162,8 @@ test("draft changes, canceling or discarding the split remove resumable choices"
   if(action==="edit"){app.typeDraft(mixed+" ");app.typeDraft(mixed);}
   if(action==="cancel")app.batchCancel();
   if(action==="discard")app.receiptControl("discard-draft").onclick();
-  assert.equal(tabStore.size,0,action);
+  assert.equal(tabStore.has("quick-capture-v1-draft-split-review"),false,action);
+  if(action==="discard")assert.equal(tabStore.size,0);
   const reopened=load([],{sharedStore,tabStore});reopened.jumpToCapture();
   assert.notEqual(resumeLabel(reopened),"Resume split review",action);
  }

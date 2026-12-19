@@ -469,3 +469,7 @@ Duplicate rows still keep the device copy or the first occurrence from the file.
 - **v285 · Dec 19:** Saving a place only ends the original timer visible when the Pause sheet opened. If a newer timer started, storage refused deletion, or clock data was unreadable, the app confirms the note separately and tells the user what happened to the timer. Existing clock bytes are protected; no changes to Today/Tomorrow priorities or completion.
 
 - **v286 · Dec 19:** Fixed navigation retargeting an in-progress capture and throwing away checked split deadlines. The composer now owns its destination, prompt and primary action, rather than taking them from the active list. A blank composer started in Ideas still saves to Ideas; explicit Ideas saving remains. Recovered split choices still require review and changed dates remain unchecked. No new tap, draft format, or priority changes.
+
+## December 19 · Restore capture destination after reload (v287)
+
+Verified v286 still restored only the wording for an ordinary draft, so an Idea could resume with the Inbox save button, and an Inbox draft reopened from Ideas could become an Idea. Keep the destination alongside the exact draft text in the browser's existing tab session. A mismatched shared draft ignores the route; save/discard clears it. No extra control, automatic filing, shared-storage format change or promise of recovery after tab closure. Existing tests still require split choices and conflicting-text copies to be cleared independently. Only synthetic content used.

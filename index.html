@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="286"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="287"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -303,7 +303,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=286">
+<link rel="stylesheet" href="./support.css?v=287">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -336,10 +336,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=286"></script>
-<script src="./routine-qr.js?v=286"></script>
-<script src="./extensions.js?v=286"></script>
-<script src="./support.js?v=286"></script>
+<script src="./planning.js?v=287"></script>
+<script src="./routine-qr.js?v=287"></script>
+<script src="./extensions.js?v=287"></script>
+<script src="./support.js?v=287"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -4909,6 +4909,24 @@ const lineSave=get("save-capture-lines"), lineNote=get("capture-lines-status");
 let pendingLines=null,resumableLines=null,captureBucket=null;
 const defaultCaptureBucket=()=>view==="ideas"?"ideas":"inbox";
 const captureDestination=()=>captureBucket??defaultCaptureBucket();
+// Match exact text so a replacement shared draft does not inherit this tab's route.
+const CAPTURE_ROUTE_KEY=DRAFT_KEY+"-capture-route";
+function keepCaptureRoute(){
+ try{
+  const storage=globalThis.sessionStorage,raw=captureInput.value;
+  if(!storage)return;
+  if(!captureBucket||!raw.trim()||raw.length>30*(CAPTURE_LIMIT+2))storage.removeItem(CAPTURE_ROUTE_KEY);
+  else storage.setItem(CAPTURE_ROUTE_KEY,JSON.stringify({raw,bucket:captureBucket}));
+ }catch{}
+}
+function readCaptureRoute(){
+ try{
+  const found=JSON.parse(globalThis.sessionStorage?.getItem(CAPTURE_ROUTE_KEY)??"null");
+  if(found?.raw===captureInput.value&&captureInput.value.trim()&&(found.bucket==="inbox"||found.bucket==="ideas"))
+   captureBucket=found.bucket;
+  else if(found)keepCaptureRoute();
+ }catch{}
+}
 const SPLIT_REVIEW_KEY=DRAFT_KEY+"-split-review";
 function forgetSplitReview(){
  if(!resumableLines)return;
@@ -5070,6 +5088,7 @@ function showCapture(show,focus=true){
   // Browse anywhere without changing what this composer will save.
   // A restored split review already explicitly targeted Inbox.
   captureBucket=resumableLines?.raw===captureInput.value?"inbox":defaultCaptureBucket();
+  keepCaptureRoute();
  }
  if(!show&&!captureInput.value.trim())captureBucket=null;
  captureForm.hidden=!show;
@@ -5096,6 +5115,7 @@ function syncSharedDraft(){
   const latest=localStorage.getItem(DRAFT_KEY);
   if(latest===savedDraft)return false;
   savedDraft=latest;captureBucket=null;captureInput.value=latest??"";
+ keepCaptureRoute();
   draftStatus(latest?"Draft restored.":"");
   return true;
  }catch{return false}
@@ -5136,9 +5156,10 @@ if(tabDraft&&tabDraft!==savedDraft){
  if(tabDraft!==null)keepTabDraft("");
  if(savedDraft){captureInput.value=savedDraft;draftStatus("Draft restored.")}
 }
+readCaptureRoute();
 readSplitReview();
 showCapture(false,false);
-captureInput.oninput=()=>{rememberDraft();syncCaptureLines()};
+captureInput.oninput=()=>{rememberDraft();keepCaptureRoute();syncCaptureLines()};
 get("copy-recovery-draft").onclick=async()=>{
  if(get("copy-recovery-draft").hidden||!captureInput.value)return;
  const text=captureInput.value;
@@ -5160,12 +5181,14 @@ get("discard-draft").onclick=()=>{
  if(tabDraft!==null&&!keepTabDraft("")){draftStatus("Couldn’t discard the tab’s copy. Try again.",true);return}
  isolatedDraft=false;draftNeedsRetry=false;captureInput.value="";draftStatus();
  captureBucket=captureForm.hidden?null:defaultCaptureBucket();
+ keepCaptureRoute();
  closeCaptureLines();announce("Draft discarded.");captureInput.focus();
 };
 function finishCapture(clearWarning){
  forgetSplitReview();
  const cleared=writeDraft(""),tabCleared=tabDraft===null||keepTabDraft("");
  isolatedDraft=false;draftNeedsRetry=false;captureInput.value="";draftStatus();
+ keepCaptureRoute();
  if(cleared==="error"||!tabCleared)announce(clearWarning);
  showCapture(false);
 }
