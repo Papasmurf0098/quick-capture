@@ -63,7 +63,7 @@ document.querySelector("footer").prepend(qaBackupTools);
   const html=await response.text();
   const modes=new URLSearchParams(location.search);
   const seedReady=modes.get("scenario")==="ready", seedDates=modes.get("scenario")==="inline-dates";
-  const seedTimer=modes.get("scenario")==="timer-recovery";
+  const seedTimer=modes.get("scenario")==="timer-recovery", seedFreshClock=modes.get("scenario")==="fresh-clock";
   const seedSearchReceipts=modes.get("scenario")==="search-receipts";
   const seedGoalWindow=modes.get("scenario")==="goal-window";
   const seedFiling=modes.get("scenario")==="filing-window";
@@ -87,7 +87,12 @@ document.querySelector("footer").prepend(qaBackupTools);
   const day=[localDay.getFullYear(),String(localDay.getMonth()+1).padStart(2,"0"),String(localDay.getDate()).padStart(2,"0")].join("-");
   const tomorrow=new Date(localDay);tomorrow.setDate(tomorrow.getDate()+1);
   const tomorrowKey=[tomorrow.getFullYear(),String(tomorrow.getMonth()+1).padStart(2,"0"),String(tomorrow.getDate()).padStart(2,"0")].join("-");
-  const rows=seedTimer?[note(0,"Synthetic timer task",{bucket:"short",plannedFor:day})]:seedSearchReceipts?Array.from({length:65},(_,i)=>note(i,"Synthetic repeated receipt",{bucket:"short",created:+new Date(2026,2,i+1,12)})):seedGoalWindow?Array.from({length:65},(_,i)=>note(i,"Synthetic goal "+(i+1),{bucket:"long",created:65-i,...(i<25?{nextStep:"Ready to start"}:{})})):seedFiling?Array.from({length:65},(_,i)=>note(i,i===63?"Synthetic café receipt":("Synthetic filing note "+(i+1)))):seedFreshDue?[
+  const rows=seedFreshClock?[
+    note(0,"Synthetic active clock",{bucket:"short"}),
+    note(1,"Synthetic manual priority",{bucket:"short",plannedFor:day}),
+    note(2,"Synthetic earlier pause",{bucket:"short",checkpoint:{note:"Open sample folder",at:2}}),
+    note(3,"Synthetic morning appointment",{bucket:"short",kind:"date",due:day})
+  ]:seedTimer?[note(0,"Synthetic timer task",{bucket:"short",plannedFor:day})]:seedSearchReceipts?Array.from({length:65},(_,i)=>note(i,"Synthetic repeated receipt",{bucket:"short",created:+new Date(2026,2,i+1,12)})):seedGoalWindow?Array.from({length:65},(_,i)=>note(i,"Synthetic goal "+(i+1),{bucket:"long",created:65-i,...(i<25?{nextStep:"Ready to start"}:{})})):seedFiling?Array.from({length:65},(_,i)=>note(i,i===63?"Synthetic café receipt":("Synthetic filing note "+(i+1)))):seedFreshDue?[
     note(0,"Synthetic morning appointment",{bucket:"short",kind:"date",due:day}),
     note(1,"Synthetic second appointment",{bucket:"short",kind:"date",due:day}),
     note(2,"Synthetic first deadline",{bucket:"short",due:day}),
@@ -137,6 +142,9 @@ document.querySelector("footer").prepend(qaBackupTools);
    seed.push(["quick-capture-v1-draft",raw]);
    sessionSeed.push(["quick-capture-v1-draft-capture-route",JSON.stringify({raw,bucket:"ideas"})]);
   }
+  if(seedFreshClock)seed.push(["quick-capture-v1-support-timer",JSON.stringify({
+    id:"qa-backup-note-0",mode:"work",wrap:2,started:+localDay,end:+localDay+15*60000
+  })]);
   if(seedTimer)seed.push(["quick-capture-v1-support-timer",'{"id":']);
   if(modes.get("scenario")==="optional-recovery")seed.push(...["deferrals","pairs","machine"].map(tool=>
     ["quick-capture-v1-support-"+tool,'{"synthetic unfinished record":']));

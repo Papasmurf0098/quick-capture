@@ -508,3 +508,8 @@ A pending clipboard failure could select a newer label, and a previously reveale
 - Today’s undated picker and Plan tomorrow filter across complete notes, ignoring case and accent marks. The field appears only above 12 eligible tasks; the ordinary picker remains for short lists. Existing sort order and explicit Add and Move confirmation are unchanged.
 - A filter that excludes a pending choice keeps the chosen task visible and explains why. Filters follow the running page and date, not reloads. Enter in the filter is not explicit Add.
 - Design applies the existing W3C cognitive accessibility rationale for helping users find needed content without losing context. The fixture is synthetic and makes no device performance or clinical claim.
+
+### v296 — Pick up the Focus session already running
+- Fresh start previously offered an older pause or another Today task even with a Focus countdown running. Resume timer now opens that same task directly without changing either plan or the clock. If the task already appears as a visible deadline, its deadline row offers the same resume action.
+- Recheck the exact timer before opening; a replaced, unreadable or expired timer refreshes choices instead. Back returns to the original cue when still present.
+- Design follows the existing ready-to-resume work in RESEARCH.md; it is a behavioral hypothesis, not a measured attention or productivity effect.

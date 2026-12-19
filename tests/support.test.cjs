@@ -2135,3 +2135,45 @@ test("Shortcuts opens a freshly copied reminder but blocks the link when the sav
  assert.equal(blocked,true);assert.equal(shortcut.hidden,true);
  assert.match(ui.note(),/load latest/i);assert.deepEqual(ui.app.writes,[]);
 });
+
+test("Fresh start resumes an active clock before an earlier pause or a different manual priority",()=>{
+ const rows=[task({text:"My manual priority"}),row("clock",{text:"Current timed task",bucket:"short"}),
+   row("paused",{text:"Earlier paused task",bucket:"short",checkpoint:{note:"Open the archive",at:10}})];
+ const saved=store(rows),now=[2026,11,9,12,0];
+ const clock=JSON.stringify({id:"clock",mode:"work",wrap:2,started:+new Date(2026,11,9,11,55),end:+new Date(2026,11,9,12,12)});
+ saved.set(pref+"timer",clock);
+ const ui=run([],{sharedStore:saved,now});ui.plan("Fresh start");
+ assert.match(contents(ui.body),/Pick up here.*Current timed task.*Resume timer/);
+ assert.doesNotMatch(contents(ui.body),/Earlier paused task/);
+ ui.press("Current timed task");
+ const focus=ui.app.entryNode("focus-task-panel");
+ assert.match(contents(focus),/Current timed task.*Focusing/);
+ ui.app.click("Back to Fresh start");
+ assert.ok(tree(ui.body).some(n=>n.tag==="button"&&n.focused&&n.childNodes[0]?.textContent==="Current timed task"));
+ assert.deepEqual(ui.app.writes,[]);assert.equal(saved.get(pref+"timer"),clock);assert.deepEqual(ui.app.stored(),rows);
+});
+
+test("Fresh start keeps an active timed deadline in its original section without duplication",()=>{
+ const now=[2026,11,9,12,0],rows=[task({text:"Timed form",due:today})],saved=store(rows);
+ saved.set(pref+"timer",JSON.stringify({id:"a",mode:"break",wrap:0,started:+new Date(2026,11,9,11,55),end:+new Date(2026,11,9,12,12)}));
+ const ui=run([],{sharedStore:saved,now});ui.plan("Fresh start");
+ assert.match(contents(ui.body),/Timed form.*Due today.*Resume timer/);
+ assert.equal(contents(ui.body).match(/Timed form/g)?.length,1);
+ ui.press("Timed form");assert.match(contents(ui.app.entryNode("focus-task-panel")),/Break/);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("changing or expiring an open Fresh start clock redraws it instead of opening stale Focus",()=>{
+ const now=[2026,11,9,12,0],rows=[task(),row("clock",{text:"Old timer task",bucket:"short"})],saved=store(rows);
+ const old={id:"clock",mode:"work",wrap:2,started:+new Date(2026,11,9,11,55),end:+new Date(2026,11,9,12,12)};
+ saved.set(pref+"timer",JSON.stringify(old));
+ const ui=run([],{sharedStore:saved,now});ui.plan("Fresh start");
+ saved.set(pref+"timer",JSON.stringify({...old,id:"a"}));
+ ui.press("Old timer task");
+ assert.equal(ui.app.entryNode("focus-task-panel"),undefined);
+ assert.match(contents(ui.body),/Write report.*Resume timer/);
+ now[4]=13;ui.press("Write report");
+ assert.equal(ui.app.entryNode("focus-task-panel"),undefined);
+ assert.doesNotMatch(contents(ui.body),/Resume timer/);
+ assert.deepEqual(ui.app.writes,[]);
+});
