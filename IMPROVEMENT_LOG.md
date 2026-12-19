@@ -457,3 +457,5 @@ Duplicate rows still keep the device copy or the first occurrence from the file.
 ## v280: Find a specific capture without leaving bulk filing
 - Long Inbox filing windows otherwise require paging to locate a known older note. Added an optional, folded Find a note for more than 30 eligible entries. It matches words in saved note text and displays at most six choices with distinct note numbers and matching excerpts.
 - A choice only reveals and focuses the existing filing row. It does not hide other choices, set a destination, or file the note. Found rows stay visible through mode switches and join the ordinary list without a duplicate when paged into view. Stale storage forces Load latest. Four new regressions; 1,042 tests passed per zone. All text stays local.
+
+- **v281 · Dec 19:** Recovered unfinished goal progress notes across a same-tab reload using session storage. Reused original-note and goal-creation guards; kept explicit Save/Cancel and the in-page fallback. Reviewed focus, stale data, simultaneous goal drafts and storage failure; no backup/schema changes.

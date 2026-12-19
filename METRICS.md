@@ -315,3 +315,5 @@ Previous preview missed a difference when two copies differed only in a progress
 - v279 synthetic timer failure checks: canceled/unreadable/stale recovery writes zero task or plan records; failed deletion leaves the exact clock and its visible controls. Four new tests; 1,038 tests per zone. No Windows or iPhone hardware timing measured.
 
 - v280 scripted route: note 74 previously needed two additional pages; Find a note reaches it with a bounded six-result preview and only one extra mounted filing row (30 → 31). Existing selections stay visible; no writes when searching or revealing. 1,042 tests per zone. No iPhone latency claim.
+
+- **v281:** In synthetic harness testing, two unfinished progress drafts for different goals went from 0/2 restored after same-session reload to 2/2, with no entry writes before explicit Save. Closing a tab and iPhone process eviction were not tested.
