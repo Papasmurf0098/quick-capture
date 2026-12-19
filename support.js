@@ -769,6 +769,26 @@ function createSupport(P) {
     discard.hidden=!draft.value;
     draft.focus();
   }
+  function parkedContext(e) {
+    const candidate=e.parkedFrom!=="focus"?find(e.parkedFrom):null;
+    const source=candidate&&(e.parkedFromCreated===undefined||e.parkedFromCreated===candidate.created)?candidate:null;
+    return labels[e.bucket]+(source?" · From "+label(source):"");
+  }
+  function reviewParked(e,launcher) {
+    const place=item=>({parkedReturn:true,parked:item?{id:item.id,created:item.created}:null,launcher});
+    const back=()=>returns(place(e));
+    sheet("Parked thought",parkedContext(e),back);
+    callout(body,e.text);
+    hint(body,"Marking it reviewed removes it from this list, not from your saved notes.");
+    const row=actions(body),page=currentPage;
+    const guard=()=>page===currentPage&&fresh(true)&&entries.includes(e)&&!e.done&&!e.parkReviewed;
+    main(row,"Mark this reviewed",()=>{
+      if(!guard())return;
+      const items=unreviewed(),at=items.indexOf(e),next=items[at+1]??items[at-1];
+      patch(e,{parkReviewed:true},"Thought reviewed. It’s still saved.",()=>returns(place(next)),true);
+    },"park-review-one");
+    button(row,"Open saved note",()=>{if(guard())openItem(e)},"qc-link","park-open-saved");
+  }
   function returns(place) {
     sheet("Paused & parked","Review only what you want. Each thought is already saved.",hub);
     if (parkRecovery?.text) button(body,"Recover parked thought",()=>park());
@@ -788,18 +808,25 @@ function createSupport(P) {
       if (dayKey(new Date(e.checkpoint.at))<dayKey()) button(body,"Finish late shift",()=>late(e),"qc-link");
     }
     const items=unreviewed();
-    section(body,"Parked thoughts · "+items.length);
+    const parkedHeading=section(body,"Parked thoughts · "+items.length);
+    parkedHeading.tabIndex=-1;
     if (!items.length) hint(body,"All caught up.");
+    const page=currentPage;
+    let parkedRow;
     for (const e of items) {
-      const candidate=e.parkedFrom!=="focus"?find(e.parkedFrom):null;
-      const source=candidate&&(e.parkedFromCreated===undefined||e.parkedFromCreated===candidate.created)?candidate:null;
-      itemButton(body,e,labels[e.bucket]+(source?" · From "+label(source):""));
+      const entry=menu(body,label(e),parkedContext(e),()=>{
+        if(page===currentPage&&fresh(true))reviewParked(e,origin?.id);
+      });
+      if(place?.parked?.id===e.id&&place.parked.created===e.created)parkedRow=entry;
     }
     if (items.length) main(actions(body),"Mark all reviewed",()=>{
       const ids=new Set(items.map(e=>e.id));
       commit(entries.map(e=>ids.has(e.id)?{...e,parkReviewed:true}:e),"Review complete. Your thoughts are still saved.",null,true);
     });
-    if (place) {
+    if(place?.parkedReturn){
+      origin=(place.launcher&&get(place.launcher))||get("focus-task-heading")||get("qc-plan");
+      (parkedRow||parkedHeading).focus();
+    }else if (place) {
       origin=(place.launcher&&get(place.launcher))||get("qc-plan");
       (returnRow||pausedHeading).focus();
     }

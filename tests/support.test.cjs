@@ -1757,3 +1757,58 @@ test("expanding an old follow-up group refreshes the day before revealing more r
  assert.equal(visibleWaitRow(ui,"tomorrow-20"),undefined);
  assert.deepEqual(ui.app.writes,[]);
 });
+
+const parked=(id,more={})=>row(id,{text:"Synthetic parked "+id,parkedFrom:"a",...more});
+const parkedChoice=(ui,text)=>tree(ui.body).find(e=>e.tag==="button"&&e.childNodes[0]?.textContent===text);
+test("opening one parked thought previews the complete wording, then Back returns to that exact row",()=>{
+ const a=parked("one",{text:"Synthetic first line\n"+ "More wording ".repeat(25)+"Final line"});
+ const ui=run([task(),a,parked("two")]);ui.plan("Paused & parked");
+ const choice=tree(ui.body).find(e=>e.tag==="button"&&e.childNodes[0]?.textContent?.startsWith("Synthetic first line"));choice.onclick();
+ assert.equal(ui.get("title").textContent,"Parked thought");
+ assert.ok(tree(ui.body).some(n=>n.textContent===a.text));
+ ui.click("back");assert.equal(ui.get("title").textContent,"Paused & parked");
+ assert.equal(tree(ui.body).find(e=>e.tag==="button"&&e.childNodes[0]?.textContent?.startsWith("Synthetic first line")).focused,true);
+ assert.deepEqual(ui.app.writes,[]);
+});
+test("reviewing one parked idea keeps the others and the original Focus task",()=>{
+ const one=parked("one",{bucket:"ideas",due:"2026-12-12"}),two=parked("two",{plannedFor:"2026-12-10"});
+ const ui=run([task(),one,two]);ui.start();ui.app.click("Review parked");ui.press(one.text);ui.press("Mark this reviewed");
+ assert.deepEqual(ui.item("one"),{...one,parkReviewed:true});
+ assert.deepEqual(ui.item("two"),two);assert.equal(ui.get("title").textContent,"Paused & parked");
+ assert.equal(parkedChoice(ui,two.text).focused,true);
+ assert.equal(ui.app.entryNode("focus-task-panel")!==undefined,true);
+ assert.ok(tree(ui.body).some(n=>n.textContent==="Mark all reviewed"));
+});
+test("reviewing the last parked thought focuses its section instead of an unrelated task",()=>{
+ const one=parked("one"),ui=run([task(),one]);ui.plan("Paused & parked");
+ ui.press(one.text);ui.press("Mark this reviewed");
+ assert.equal(tree(ui.body).find(n=>n.textContent==="Parked thoughts · 0").focused,true);
+ assert.equal(ui.app.stored().length,2);
+});
+test("a parked thought can be opened in its regular list without marking it reviewed",()=>{
+ const note=parked("one",{bucket:"ideas"}),ui=run([task(),note]);ui.plan("Paused & parked");
+ ui.press(note.text);ui.press("Open saved note");
+ assert.equal(ui.app.heading(),"Ideas");assert.equal(ui.get("dialog").open,false);
+ assert.deepEqual(ui.item("one"),note);assert.deepEqual(ui.app.writes,[]);
+});
+test("a stale single-review action cannot stamp another tab’s changed data",()=>{
+ const original=parked("one"),data=[task(),original],saved=store(data),ui=run([],{sharedStore:saved});
+ ui.plan("Paused & parked");ui.press(original.text);
+ const latest=[data[0],{...original,text:"Updated elsewhere"}];saved.set(key,JSON.stringify(latest));
+ ui.press("Mark this reviewed");
+ assert.deepEqual(ui.app.stored(),latest);assert.equal(ui.app.refreshVisible(),true);
+ assert.match(ui.note(),/another window/i);assert.equal(ui.get("title").textContent,"Parked thought");
+});
+test("a failed review save retains the parked thought and its full wording",()=>{
+ const note=parked("one"),ui=run([task(),note],{failPrimary:true});ui.plan("Paused & parked");ui.press(note.text);
+ ui.press("Mark this reviewed");assert.deepEqual(ui.item("one"),note);
+ assert.equal(ui.get("title").textContent,"Parked thought");assert.match(ui.note(),/couldn’t save/i);
+ assert.ok(tree(ui.body).some(n=>n.textContent===note.text));
+});
+test("reviewing a parked thought keeps the earlier task completion Undo available",()=>{
+ const note=parked("one"),ui=run([task(),note]);ui.start();ui.app.click("Mark done");
+ assert.equal(ui.app.undoVisible(),true);
+ ui.plan("Paused & parked");ui.press(note.text);ui.press("Mark this reviewed");
+ assert.equal(ui.app.undoVisible(),true);ui.app.undo();
+ assert.equal(ui.item().done,false);assert.equal(ui.item("one").parkReviewed,true);
+});

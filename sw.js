@@ -1,11 +1,11 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const version=256;
+const version=257;
 const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
 const files=["planning.js","routine-qr.js","extensions.js","support.js","support.css"];
-const assetDigests={"planning.js":"ee86f1ba65023b2e2ba22d6bf3303e0f6188715c097bad8ddcf42564184dc982","routine-qr.js":"f1b76a4e261a2884c3f387fb24b9b23f15c676ea32aba5ca905f857a9463a6b0","extensions.js":"c43388348ede7a74835085611da9dabd8df0c132d1510caff0cf55ba891b6995","support.js":"db61e578d9872038bf978c72803fd438c10e5855429327665c7628733085902d","support.css":"7a29b5eb9851fd5a6e5d48e8dd4011cc73c15778892b90e05af2cf2034b3ff8f"};
+const assetDigests={"planning.js":"ee86f1ba65023b2e2ba22d6bf3303e0f6188715c097bad8ddcf42564184dc982","routine-qr.js":"f1b76a4e261a2884c3f387fb24b9b23f15c676ea32aba5ca905f857a9463a6b0","extensions.js":"c43388348ede7a74835085611da9dabd8df0c132d1510caff0cf55ba891b6995","support.js":"61b490a159f709e68b9f59d26976678024f4784030166496d352b7adfaf53642","support.css":"7a29b5eb9851fd5a6e5d48e8dd4011cc73c15778892b90e05af2cf2034b3ff8f"};
 const versionedPaths=new Set(files.map(path=>new URL(path,base).href));
 const marker='<meta name="quick-capture-release" content="'+version+'">';
 const headLimit=4096;
