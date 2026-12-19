@@ -22,9 +22,9 @@ size.onclick=()=>{
  size.textContent=short?"Use a 568 px-tall frame":"Use a 300 px-tall frame";
  frame.style.height=short?"300px":"568px";
 };
-const storageShim=seed=>`<script>
+const storageShim=(seed,sessionSeed)=>`<script>
  for(const key of ["localStorage","sessionStorage"]){
-  const map=new Map(key==="localStorage"?${JSON.stringify(seed)}:[]);
+  const map=new Map(key==="localStorage"?${JSON.stringify(seed)}:${JSON.stringify(sessionSeed)});
   Object.defineProperty(window,key,{value:{
    getItem:key=>map.has(String(key))?map.get(String(key)):null,
    setItem:(key,value)=>map.set(String(key),String(value)),removeItem:key=>map.delete(String(key))
@@ -128,6 +128,12 @@ document.querySelector("footer").prepend(qaBackupTools);
    note(2,"Synthetic parked thought two",{bucket:"ideas",parkedFrom:"qa-backup-note-0",parkedFromCreated:1})
   ]:seedLater?Array.from({length:65},(_,i)=>note(i,"Synthetic later date "+(i+1),{bucket:"short",due:i<35?"2099-01-12":"2099-02-16"})):seedWaiting?Array.from({length:44},(_,i)=>note(i,"Synthetic "+(i<22?"ready":"later")+" follow-up "+(i%22+1),{bucket:"short",waiting:{on:"Sample only",day:i<22?"2000-01-01":"2099-01-01"}})):seedInbox?Array.from({length:30},(_,i)=>note(i,"Synthetic backup note "+(i+1))):[];
   const seed=rows.length?[["quick-capture-v1",JSON.stringify(rows)]]:[];
+  const sessionSeed=[];
+  if(modes.get("scenario")==="capture-route"){
+   const raw="Synthetic idea due tomorrow";
+   seed.push(["quick-capture-v1-draft",raw]);
+   sessionSeed.push(["quick-capture-v1-draft-capture-route",JSON.stringify({raw,bucket:"ideas"})]);
+  }
   if(seedTimer)seed.push(["quick-capture-v1-support-timer",'{"id":']);
   if(modes.get("scenario")==="object-recovery")seed.push(["quick-capture-v1-support-objects",'{"synthetic unfinished object":']);
   if(modes.get("scenario")==="detour-recovery")seed.push(["quick-capture-v1-support-trail",'{"stack": [']);
@@ -143,7 +149,7 @@ document.querySelector("footer").prepend(qaBackupTools);
   // navigation send fixture text. The frame remains an opaque origin.
   const fixtureHtml=dark?html.replace("@media (prefers-color-scheme: dark)","@media (min-width: 0px)"):html;
   const textStyle=largeText?'<style id="qa-root-text-scale">html{font-size:200% !important}</style>':"";
-  frame.srcdoc=(backupTest?fixtureHtml.replace("</body>",backupFixtureScript+"</body>"):fixtureHtml).replace("<head>",`<head><meta http-equiv="Content-Security-Policy" content="form-action 'none'"><base href="${base}">`+storageShim(seed)+textStyle);
+  frame.srcdoc=(backupTest?fixtureHtml.replace("</body>",backupFixtureScript+"</body>"):fixtureHtml).replace("<head>",`<head><meta http-equiv="Content-Security-Policy" content="form-action 'none'"><base href="${base}">`+storageShim(seed,sessionSeed)+textStyle);
   statusOut.textContent="Build "+version+" · 320 CSS px wide · temporary test storage only"+(dark?" · forced dark palette":"")+(largeText?" · 200% root text":"")+(seedInbox?" · 30 synthetic Inbox notes":"")+(seedReady?" · synthetic morning review":"")+(seedDates?" · synthetic inline dates":"")+(seedWaiting?" · 44 synthetic follow-ups":"")+(seedFit?" · synthetic What fits matches":"")+(seedRoutine?" · synthetic routine in progress":"")+(seedGoal?" · synthetic goal handoff":"")+(seedGoalWindow?" · 65 synthetic goals":"")+(seedSearchReceipts?" · 65 synthetic repeated receipts":"")+(seedLater?" · 65 synthetic later dates":"")+(seedParked?" · synthetic parked-thought review":"")+(backupTest?" · synthetic backup preview":"");
  }catch{statusOut.textContent="Could not load the Quick Capture test copy."}
 })();
