@@ -83,7 +83,7 @@ document.querySelector("footer").prepend(qaBackupTools);
   const day=[localDay.getFullYear(),String(localDay.getMonth()+1).padStart(2,"0"),String(localDay.getDate()).padStart(2,"0")].join("-");
   const tomorrow=new Date(localDay);tomorrow.setDate(tomorrow.getDate()+1);
   const tomorrowKey=[tomorrow.getFullYear(),String(tomorrow.getMonth()+1).padStart(2,"0"),String(tomorrow.getDate()).padStart(2,"0")].join("-");
-  const rows=seedTimer?[note(0,"Synthetic timer task",{bucket:"short",plannedFor:day})]:seedFiling?Array.from({length:65},(_,i)=>note(i,"Synthetic filing note "+(i+1))):seedFreshDue?[
+  const rows=seedTimer?[note(0,"Synthetic timer task",{bucket:"short",plannedFor:day})]:seedFiling?Array.from({length:65},(_,i)=>note(i,i===63?"Synthetic café receipt":("Synthetic filing note "+(i+1)))):seedFreshDue?[
     note(0,"Synthetic morning appointment",{bucket:"short",kind:"date",due:day}),
     note(1,"Synthetic second appointment",{bucket:"short",kind:"date",due:day}),
     note(2,"Synthetic first deadline",{bucket:"short",due:day}),

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="279"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="280"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -276,6 +276,13 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .inbox-route-row{display:grid;gap:4px;padding-block:8px}
 .inbox-route-row select{width:min(100%,14rem);font-size:max(1rem,16px)}
 #inbox-batch-mode{margin-bottom:8px}
+#inbox-batch-finder{margin:4px 0 10px}
+#inbox-batch-finder summary{min-height:44px;padding-block:10px;color:var(--blue);cursor:pointer}
+#inbox-batch-find{display:block;width:100%;min-width:0;font-size:max(1rem,16px);margin:4px 0}
+#inbox-batch-matches{display:grid;gap:4px}
+#inbox-batch-matches button{text-align:left;overflow-wrap:anywhere}
+#inbox-batch-found:not([hidden]){margin:8px 0 12px;padding:8px;border:1px solid var(--line);border-radius:8px}
+
 .focus-task-button,#focus-task-panel button{min-height:44px}
 #focus-task-panel{margin:4px 0 14px;max-width:36rem}
 #focus-task-panel .entry{margin-top:10px;padding:14px}
@@ -296,7 +303,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=279">
+<link rel="stylesheet" href="./support.css?v=280">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -329,10 +336,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=279"></script>
-<script src="./routine-qr.js?v=279"></script>
-<script src="./extensions.js?v=279"></script>
-<script src="./support.js?v=279"></script>
+<script src="./planning.js?v=280"></script>
+<script src="./routine-qr.js?v=280"></script>
+<script src="./extensions.js?v=280"></script>
+<script src="./support.js?v=280"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -4332,6 +4339,11 @@ function inboxBatchForm(){
  const windowCount=make("p");windowCount.className="quiet";
  const more=make("button");more.id="inbox-batch-more";more.type="button";
  let mounted=0;
+ const found=make("section");found.id="inbox-batch-found";found.hidden=true;
+ const foundHeading=make("h4","Found notes");foundHeading.id="inbox-batch-found-heading";
+ found.setAttribute("aria-labelledby",foundHeading.id);
+ const foundItems=make("div");found.append(foundHeading,foundItems);
+ const foundKeys=state.found??(state.found=new Set()),visibleByKey=new Map();
  function filingRow(e,index){
   const item=make("div");item.className="inbox-batch-item";let editor;
   const row=make("label");row.className="inbox-batch-row"+(mixed?" inbox-route-row":"");
@@ -4374,30 +4386,83 @@ function inboxBatchForm(){
   const limit=Math.min(state.limit??FILING_PAGE,candidates.length);
   let target=null;
   while(mounted<limit){
-   const {item,editor}=filingRow(candidates[mounted],mounted);
-   target??=editor;list.append(item);mounted++;
+   const e=candidates[mounted],key=entryDraftKey(e);
+   const row=visibleByKey.get(key)??filingRow(e,mounted);
+   visibleByKey.set(key,row);foundKeys.delete(key);
+   target??=row.editor;list.append(row.item);mounted++;
   }
   const remaining=candidates.length-mounted;
   more.hidden=!remaining;more.textContent=remaining?"Show "+Math.min(FILING_PAGE,remaining)+" more":"";
   windowCount.hidden=candidates.length<=FILING_PAGE;
   windowCount.textContent=windowCount.hidden?"":"Showing "+mounted+" of "+candidates.length+" Inbox notes";
+  found.hidden=!foundItems.childNodes.length;
   return target;
  }
- more.onclick=()=>{
-  if(inboxBatch!==state||form.isConnected===false||state.mixed!==mixed||more.hidden)return;
+ function verifyFilingList(){
+  if(inboxBatch!==state||form.isConnected===false||state.mixed!==mixed)return false;
   try{
    if(localStorage.getItem(KEY)!==loadedRaw){
     showRefresh(true);announce("The Inbox changed in another tab. Load latest entries to resume filing.");
-    get("refresh-entries").focus();return;
+    get("refresh-entries").focus();return false;
    }
-  }catch{announce("Couldn’t check the Inbox. Your filing choices are still here.");return;}
+  }catch{announce("Couldn’t check the Inbox. Your filing choices are still here.");return false;}
   if(day!==dayKey()){
    render();announce("It’s a new day. Review the updated Inbox before filing.");
-   get("inbox-batch-heading").focus();return;
+   get("inbox-batch-heading").focus();return false;
   }
+  return true;
+ }
+ more.onclick=()=>{
+  if(more.hidden||!verifyFilingList())return;
   state.limit=mounted+FILING_PAGE;
   showWindow()?.focus();
  };
+ function showFound(e,index){
+  const key=entryDraftKey(e);
+  let row=visibleByKey.get(key);
+  if(!row){
+   row=filingRow(e,index);visibleByKey.set(key,row);
+   foundKeys.add(key);foundItems.append(row.item);found.hidden=false;
+  }
+  return row;
+ }
+ function finder(){
+  const root=make("details");root.id="inbox-batch-finder";root.open=Boolean(state.findOpen);
+  root.ontoggle=()=>{state.findOpen=root.open};
+  const summary=make("summary","Find a note");
+  const label=make("label","Words in the note"),input=make("input");
+  input.id="inbox-batch-find";input.type="search";input.maxLength=120;
+  input.autocomplete="off";input.value=state.findQuery??"";label.htmlFor=input.id;
+  const matchCount=make("p");matchCount.id="inbox-batch-match-count";matchCount.className="quiet";matchCount.setAttribute("role","status");
+  const matches=make("div");matches.id="inbox-batch-matches";
+  let indexed,revision=0;
+  function update(check=false){
+   const request=++revision;
+   matches.replaceChildren();
+   const q=searchKey(input.value).trim().replace(/\s+/g," ");
+   matchCount.textContent=q.length<2?"Enter at least two characters.":"";
+   if(q.length<2||check&&!verifyFilingList())return;
+   const words=q.split(" ");
+   indexed??=candidates.map((e,i)=>({e,i,folded:searchKey(e.text.trim()).replace(/\s+/g," ")}));
+   const hits=indexed.filter(({folded})=>words.every(word=>folded.includes(word)));
+   matchCount.textContent=hits.length>6?"Showing 6 of "+hits.length+" matches. Add more words to narrow.":hits.length+" "+(hits.length===1?"match":"matches");
+   for(const {e,i,folded} of hits.slice(0,6)){
+    const button=make("button","Show note "+(i+1)+" · "+searchPreview(e,q,words,folded,{}));button.type="button";
+    button.onclick=()=>{
+     if(request!==revision||!verifyFilingList())return;
+     const {editor}=showFound(e,i);
+     editor.focus();
+    };
+    matches.append(button);
+   }
+  }
+  input.oninput=()=>{state.findQuery=input.value;update(true)};
+  // Enter in a search field must never submit the separate filing action.
+  input.onkeydown=event=>{if(event.key==="Enter"&&!composingKey(event))event.preventDefault()};
+  root.append(summary,label,input,matchCount,matches);
+  if(root.open)update();
+  return root;
+ }
  const chosen=()=>batchCandidates().filter(e=>mixed?state.routes.has(e.id):state.ids.has(e.id));
  function refresh(){
   const selected=chosen(),n=selected.length,dest=state.destination;
@@ -4432,7 +4497,11 @@ function inboxBatchForm(){
  };
  form.append(title,hint,mode);
  if(!mixed)form.append(options);
- form.append(list,windowCount,more,readout,actions);showWindow();refresh();return form;
+ if(candidates.length>FILING_PAGE)form.append(finder());
+ form.append(found,list,windowCount,more,readout,actions);
+ showWindow();
+ if(foundKeys.size)candidates.forEach((e,i)=>{if(i>=mounted&&foundKeys.has(entryDraftKey(e)))showFound(e,i)});
+ refresh();return form;
 }
 function render(openNoteId=null){
  support?.beforeRender();

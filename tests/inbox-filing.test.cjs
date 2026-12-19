@@ -169,3 +169,60 @@ test('a stale load-more holds the visible filing draft and never reveals older c
  assert.match(app.entryNode("inbox-route-bulk30").getAttribute("aria-label"),/Changed elsewhere/);
  assert.deepEqual(app.writes,[]);
 });
+
+function searchFiling(app,query){
+ const input=app.entryNode("inbox-batch-find");
+ assert.ok(input);input.value=query;input.oninput();
+ return app.entryNode("inbox-batch-matches");
+}
+test("Find a note reaches a deep capture without scrolling or hiding earlier choices",()=>{
+ const rows=Array.from({length:85},(_,i)=>row("find"+i,{text:i===73?"Café sample board":"Synthetic capture "+i}));
+ const app=load(rows);openMixedInbox(app,85);routeInbox(app,"find0","ideas");
+ const matches=searchFiling(app,"cafe board");
+ assert.equal(matches.childNodes.length,1);
+ matches.childNodes[0].onclick();
+ assert.equal(app.nodes("select").length,31);
+ assert.equal(app.entryNode("inbox-route-find0").value,"ideas");
+ assert.equal(app.entryNode("inbox-route-find73").focused,true);
+ routeInbox(app,"find73","long");submitInbox(app);
+ assert.equal(app.stored()[0].bucket,"ideas");assert.equal(app.stored()[73].bucket,"long");
+});
+
+test("a found card stays picked through mode changes and is deduplicated when its page appears",()=>{
+ const rows=Array.from({length:42},(_,i)=>row("find"+i,{text:i===40?"Blue binder":"Other note "+i}));
+ const app=load(rows);openMixedInbox(app,42);
+ const matches=searchFiling(app,"blue binder");matches.childNodes[0].onclick();
+ routeInbox(app,"find40","short");
+ app.entryNode("inbox-batch-mode").onclick();
+ assert.ok(app.entryNode("inbox-batch-pick-find40"));
+ app.entryNode("inbox-batch-mode").onclick();
+ const route=app.entryNode("inbox-route-find40");
+ assert.equal(route.value,"short");
+ app.entryNode("inbox-batch-more").onclick();
+ assert.equal(app.nodes("select").length,42);
+ assert.equal(app.entryNode("inbox-route-find40"),route);
+ assert.equal(app.entryNode("inbox-batch-found").hidden,true);
+ assert.deepEqual(app.writes,[]);
+});
+
+test("Find a note stays folded or absent by default, limits matches and never commits on Enter",()=>{
+ const short=load([row("one"),row("two")]);openMixedInbox(short,2);
+ assert.equal(short.entryNode("inbox-batch-find"),undefined);
+ const rows=Array.from({length:40},(_,i)=>row("same"+i,{text:"Common prefix "+i})),app=load(rows);openMixedInbox(app,40);
+ assert.notEqual(app.entryNode("inbox-batch-finder").open,true);
+ assert.equal(searchFiling(app,"common").childNodes.length,6);
+ assert.match(app.entryNode("inbox-batch-match-count").textContent,/6 of 40/);
+ let stopped=false;
+ app.entryNode("inbox-batch-find").onkeydown({key:"Enter",preventDefault(){stopped=true}});
+ assert.equal(stopped,true);assert.deepEqual(app.writes,[]);
+});
+
+test("a stale found-note shortcut cannot reveal old wording after another tab saves",()=>{
+ const rows=Array.from({length:36},(_,i)=>row("find"+i,{text:i===34?"Synthetic old note":"Other note "+i}));
+ const key="quick-capture-v1",sharedStore=new Map([[key,JSON.stringify(rows)]]),app=load([],{sharedStore});openMixedInbox(app,36);
+ routeInbox(app,"find0","short");const matches=searchFiling(app,"old note");
+ sharedStore.set(key,JSON.stringify(rows.map((e,i)=>i===34?{...e,text:"Now updated"}:e)));
+ matches.childNodes[0].onclick();
+ assert.equal(app.entryNode("inbox-route-find34"),undefined);assert.equal(app.refreshVisible(),true);
+ assert.match(app.status(),/load latest/i);assert.deepEqual(app.writes,[]);
+});

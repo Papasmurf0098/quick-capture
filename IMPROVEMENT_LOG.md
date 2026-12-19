@@ -453,3 +453,7 @@ Duplicate rows still keep the device copy or the first occurrence from the file.
 ## v279: Do not overwrite a saved timer that could not be read
 - Reproduced unreadable-as-empty storage, damaged timer replacement, and End timer hiding a still-saved clock. Read exact local timer bytes, distinguish missing, unreadable and damaged, and compare snapshots before writes. Explicit damaged-record recovery can download the original bytes before clearing; tasks/notes/plans do not participate.
 - Failed End leaves the clock visible. Retry can recover a previously unreadable timer. Older tabs cannot clear newer bytes. Added four regression tests; 1,038 pass per time zone. Existing local-only timer and no-alarm behavior unchanged. Re-ranked fifteen opportunities in BACKLOG.md.
+
+## v280: Find a specific capture without leaving bulk filing
+- Long Inbox filing windows otherwise require paging to locate a known older note. Added an optional, folded Find a note for more than 30 eligible entries. It matches words in saved note text and displays at most six choices with distinct note numbers and matching excerpts.
+- A choice only reveals and focuses the existing filing row. It does not hide other choices, set a destination, or file the note. Found rows stay visible through mode switches and join the ordinary list without a duplicate when paged into view. Stale storage forces Load latest. Four new regressions; 1,042 tests passed per zone. All text stays local.
