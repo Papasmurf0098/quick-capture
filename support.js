@@ -532,6 +532,18 @@ function createSupport(P) {
     if (localTimer?.id!==e.id) return "";
     return writeTimer(null);
   }
+  function finishPauseTimer(e,expected) {
+    const latest=readTimerRecord();
+    if(latest.error!=="unreadable"){
+      timerRecord=latest;localTimer=latest.value;
+    }
+    if(latest.error)return "Couldn’t check the timer. Open Focus timer to review it.";
+    if(latest.value?.id!==e.id)return "";
+    // Saving a note must not stop a clock that was not on screen when Pause opened.
+    if(expected.value?.id!==e.id||expected.raw!==latest.raw)
+      return "A newer timer was left unchanged. Open Focus to check it.";
+    return writeTimer(null,expected);
+  }
   function removeCheckpoint(e) {
     sheet("Clear pause note?",P.checkpoint(e)?.note);
     if (draftFor(e)) hint(body,"This clears the saved pause. Your unfinished draft will still be available.");
@@ -628,6 +640,7 @@ function createSupport(P) {
   function pause(e,leave,goBack) {
     const editable=P.open(e);
     sheet(editable?"Save my place":"Pause draft",label(e));
+    const openedTimer=timerRecord;
     const saved=P.checkpoint(e);
     const initial=saved?.note||firstStepText(e);
     let previous=draftFor(e);
@@ -682,10 +695,10 @@ function createSupport(P) {
         const cleared=persist(null,false);
         const left=pauseRecovery.filter(d=>d.id!==e.id||d.created!==e.created||P.text(d.note)!==note);
         if(left.length!==pauseRecovery.length&&persistPauseRecovery(left)){pauseRecovery=left;refreshDrafts=true;}
-        const timerIssue=leave?clearTimer(e):"";
+        const timerIssue=leave?finishPauseTimer(e,openedTimer):"";
         if(leave)focusedTask=null;
         render();
-        if(!cleared||timerIssue)announce("Pause saved."+(timerIssue?" "+timerIssue:"")+(!cleared?" Check Paused & parked for a remaining draft.":""));
+        if(!cleared||timerIssue)announce("Place saved."+(timerIssue?" "+timerIssue:"")+(!cleared?" Check Paused & parked for a remaining draft.":""));
         (get("focus-task-heading")||get("qc-resume")||get("heading")).focus();
       });
     },"pause-save");

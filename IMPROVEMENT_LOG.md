@@ -465,3 +465,5 @@ Duplicate rows still keep the device copy or the first occurrence from the file.
 - **v283 · Dec 19:** Compare skipped backup copies on pause notes, who or what a task is waiting on, follow-up date/action, and work time. Only differing values appear; wording changes beyond shared prefixes remain visible. Invalid metadata is not quoted, and timestamp-only pause changes do not count as changed wording. Existing-device and first-file-row precedence are unchanged.
 
 - **v284 · Dec 19:** Search continues using all matching rows to distinguish identical previews, but formats the capture dates only as cards appear. Distinct dates remain visible on shown and newly revealed results, with no ranking or keyboard changes. Existing deadline and review date formatting was not changed.
+
+- **v285 · Dec 19:** Saving a place only ends the original timer visible when the Pause sheet opened. If a newer timer started, storage refused deletion, or clock data was unreadable, the app confirms the note separately and tells the user what happened to the timer. Existing clock bytes are protected; no changes to Today/Tomorrow priorities or completion.
