@@ -1884,3 +1884,34 @@ test("Fresh start and Today share one count with returned notes as a subset",()=
  assert.deepEqual(ui.app.reviewTitles(),["old","new"]);
  assert.deepEqual(ui.app.writes,[]);
 });
+
+test("What fits reveals exact wording before starting either of two clipped matches",()=>{
+ const head="Synthetic shared dictated wording ".repeat(4);
+ const a=row("clip-a",{bucket:"short",text:head+"\nUse the blue folder",estimateMinutes:5});
+ const b=row("clip-b",{bucket:"short",text:head+"\nUse the red folder",estimateMinutes:5});
+ const other=row("distinct",{bucket:"short",text:"Unique task",estimateMinutes:5});
+ const ui=run([a,b,other]);ui.get("fit").onclick();ui.check("Include unplanned tasks");
+ const previews=tree(ui.body).filter(n=>n.tag==="details"&&n.className==="qc-fit-note");
+ assert.equal(previews.length,2);
+ assert.deepEqual(previews.map(n=>n.childNodes[0].textContent),["Read full note · Match 1","Read full note · Match 2"]);
+ assert.deepEqual(previews.map(n=>n.childNodes[1].textContent).sort(),[a.text,b.text].sort());
+ assert.ok(previews.every(n=>!n.open));
+ assert.deepEqual(ui.app.writes,[]);
+ const red=previews.find(n=>n.childNodes[1].textContent===b.text);
+ red.open=true;
+ const start=red.parentNode.childNodes.find(n=>n.tag==="button");
+ start.onclick();
+ assert.match(contents(ui.app.entryNode("focus-task-panel")),/Use the red folder/);
+ ui.app.click("Back to What fits?");
+ const restored=tree(ui.body).find(n=>n.className==="qc-fit-note"&&n.childNodes[1].textContent===b.text);
+ assert.equal(restored.open,true);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("What fits leaves exact duplicate text and distinct titles as direct actions",()=>{
+ const a=row("same1",{bucket:"short",text:"Repeated text",estimateMinutes:5});
+ const b=row("same2",{bucket:"short",text:a.text,estimateMinutes:5});
+ const ui=run([a,b]);ui.get("fit").onclick();ui.check("Include unplanned tasks");
+ assert.equal(tree(ui.body).filter(n=>n.className==="qc-fit-note").length,0);
+ assert.deepEqual(ui.app.writes,[]);
+});
