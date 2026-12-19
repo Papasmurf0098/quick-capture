@@ -427,3 +427,8 @@ Search now matches saved progress wording, shows a dated excerpt and opens to th
 
 ### v273 — Preview goal-history differences in backups
 Duplicate rows still keep the device copy or the first occurrence from the file. Review now calls out changed current milestones and the first differing goal progress note, with counts and bounded excerpts that reach the point of divergence. It does not show damaged note text or combine competing copies. Any backup import remains separately confirmed.
+
+## v274: Make room for a just-captured priority
+- A full Today plan disabled Add to Today from a saved capture, forcing a context switch before manual replacement. Reused the same explicit swap already available in review, deadline and list cards. The outgoing choice starts blank. The exact saved note and deadline can be checked before confirmation.
+- Swaps replace only the chosen Today slot. Both notes, deadlines, other dates and Tomorrow remain intact. Undo is reachable without leaving the original view and returns to the saved item. The ordinary capture path is unchanged.
+- Four added regression tests cover exact wording, cancel and stale callbacks, midnight and competing storage, per-slot replacement and Undo, and Escape staying within the parent actions. The full suite passed in both time zones. New isolated fixture uses synthetic data.
