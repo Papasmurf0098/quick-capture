@@ -325,3 +325,5 @@ Previous preview missed a difference when two copies differed only in a progress
 - **v284:** In five measured desktop Node harness runs after warmup, a query matching 1,500 repeated receipts on distinct days formatted 1,500 → 30 capture labels and took 87 → 19 ms at the median (samples baseline 89,87,159,82,83; candidate 16,114,35,16,19). Counts, order and initial 30 cards were preserved. This is a specific synthetic repeated-capture case, not a general Search or iPhone timing.
 
 - **v285:** In three synthetic failure or conflict paths, saved place and timer outcome had separate, accurate feedback; all three preserved exact clock bytes. No delay or battery effect measured.
+
+- **v286:** A checked split date and Inbox destination formerly disappeared on a Today → Inbox → Ideas detour; the same path now retains both with zero additional taps and no entry writes until Save. Coverage includes reverse navigation, explicit alternate save, same-page reopening, and midnight rollover.
