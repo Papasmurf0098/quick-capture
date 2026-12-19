@@ -503,3 +503,8 @@ A pending clipboard failure could select a newer label, and a previously reveale
 - Reproduced both priority pickers discarding a selected task on view rebuild. An exact, eligible task is now staged in page memory for the same planning date. Open long-note previews come back too. Navigation never adds a priority, changes a date or writes a new draft to disk.
 - Rebuild clears the draft if the task changed, is no longer eligible, or the plan is full; midnight still blocks stale submits. Existing cross-tab save protections remain active.
 - Design is consistent with W3C cognitive accessibility guidance to preserve context through multi-step interactions. No user outcomes or native iPhone behavior measured.
+
+### v295 — Find a task inside a long priority picker
+- Today’s undated picker and Plan tomorrow filter across complete notes, ignoring case and accent marks. The field appears only above 12 eligible tasks; the ordinary picker remains for short lists. Existing sort order and explicit Add and Move confirmation are unchanged.
+- A filter that excludes a pending choice keeps the chosen task visible and explains why. Filters follow the running page and date, not reloads. Enter in the filter is not explicit Add.
+- Design applies the existing W3C cognitive accessibility rationale for helping users find needed content without losing context. The fixture is synthetic and makes no device performance or clinical claim.
