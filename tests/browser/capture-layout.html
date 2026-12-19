@@ -87,7 +87,7 @@ document.querySelector("footer").prepend(qaBackupTools);
   const day=[localDay.getFullYear(),String(localDay.getMonth()+1).padStart(2,"0"),String(localDay.getDate()).padStart(2,"0")].join("-");
   const tomorrow=new Date(localDay);tomorrow.setDate(tomorrow.getDate()+1);
   const tomorrowKey=[tomorrow.getFullYear(),String(tomorrow.getMonth()+1).padStart(2,"0"),String(tomorrow.getDate()).padStart(2,"0")].join("-");
-  const rows=seedFreshClock?[
+  const rows=modes.get("scenario")==="repeat-undo"?[note(0,"Synthetic weekly errand",{bucket:"short",due:day,plannedFor:day,weeklyRepeat:true})]:seedFreshClock?[
     note(0,"Synthetic active clock",{bucket:"short"}),
     note(1,"Synthetic manual priority",{bucket:"short",plannedFor:day}),
     note(2,"Synthetic earlier pause",{bucket:"short",checkpoint:{note:"Open sample folder",at:2}}),

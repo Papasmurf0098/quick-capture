@@ -513,3 +513,7 @@ A pending clipboard failure could select a newer label, and a previously reveale
 - Fresh start previously offered an older pause or another Today task even with a Focus countdown running. Resume timer now opens that same task directly without changing either plan or the clock. If the task already appears as a visible deadline, its deadline row offers the same resume action.
 - Recheck the exact timer before opening; a replaced, unreadable or expired timer refreshes choices instead. Back returns to the original cue when still present.
 - Design follows the existing ready-to-resume work in RESEARCH.md; it is a behavioral hypothesis, not a measured attention or productivity effect.
+
+### v297 — Protect a next occurrence edited before Undo
+- Reproduced loss: What fits? kept completion Undo active while saving an estimate on the newly generated occurrence; Undo deleted the edited occurrence. Undo now verifies the original generated copy is unchanged before removing it. If edited, both occurrences stay and the message points to Done.
+- Unchanged weekly/monthly completion Undo still works; edits to unrelated tasks stay intact. Cross-tab save protection and old backups are unchanged.
