@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="267"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="268"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -295,7 +295,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=267">
+<link rel="stylesheet" href="./support.css?v=268">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -328,10 +328,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=267"></script>
-<script src="./routine-qr.js?v=267"></script>
-<script src="./extensions.js?v=267"></script>
-<script src="./support.js?v=267"></script>
+<script src="./planning.js?v=268"></script>
+<script src="./routine-qr.js?v=268"></script>
+<script src="./extensions.js?v=268"></script>
+<script src="./support.js?v=268"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -344,6 +344,8 @@ const support=typeof createSupport==="function" && typeof createExtensions==="fu
 const views={today:"Today",inbox:labels.inbox,short:labels.short,long:labels.long,done:labels.done,search:"Search"};
 function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 let viewedDay=dayKey(),extraWeekOpen=false,extraOverdueOpen=false;
+const TODAY_OVERDUE_BATCH=30;
+let todayOverdueLimit=TODAY_OVERDUE_BATCH,todayOverdueTarget=null;
 const LATER_DATE_BATCH=30;
 let laterDateLimit=LATER_DATE_BATCH,laterDateTarget=null;
 const keepLaterDate=e=>{laterDateTarget={id:e.id,created:e.created}};
@@ -1566,9 +1568,11 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false,c
    if(!editor||editor.isConnected===false)return;
    if(canSave&&!canSave())return;
    if(value===e.due){close();return}
-   const priorLater=laterDateTarget;
+   const priorLater=laterDateTarget,priorOverdue=todayOverdueTarget;
    if(inLater)laterDatesOpen=true;
    if(source==="today"&&laterDatesOpen&&value)keepLaterDate(e);
+   if(source==="today"&&extraOverdueOpen&&value&&value<dayKey())
+    todayOverdueTarget={id:e.id,created:e.created};
    if(source==="inbox")inboxReviewOpen=true;
    const mode=repeatName(e);
    const repeatPatch=value?(mode==="Monthly"?{monthlyRepeatDay:monthDay(value)}:{}):
@@ -1578,7 +1582,7 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false,c
    if(!update(e.id,{due:value,...repeatPatch},
     (value?(e.due?"Deadline moved to ":"Deadline set for ")+humanDate(value)+".":"Deadline cleared.")+repeatNote,
     null,"Deadline not saved. Your original date is unchanged. Try again.")){
-    laterDateTarget=priorLater;notice.textContent=get("status").textContent;return;
+    laterDateTarget=priorLater;todayOverdueTarget=priorOverdue;notice.textContent=get("status").textContent;return;
    }
    deadlineDrafts.delete(key);overdueDeadlineDrafts.delete(key);
    if(afterSave){afterSave();return}
@@ -1590,7 +1594,7 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false,c
     return;
    }
    const nextWeek=new Date();nextWeek.setDate(nextWeek.getDate()+7);
-   const target=value&&value>dayKey(nextWeek)&&!laterDatesOpen?get("later-dates-summary"):value?get(id):get("priority-"+e.id);
+   const target=value&&value>dayKey(nextWeek)&&!laterDatesOpen?get("later-dates-summary"):value?(get(id)??(value<dayKey()?get("extra-overdue-summary"):null)):get("priority-"+e.id);
    const collapsed=target?.closest?.("details:not([open])");
    (collapsed?.querySelector("summary")??target??get("today-deadlines-heading")??get("heading")).focus();
   }
@@ -2473,7 +2477,7 @@ function applyTodayDensity({key,card,actions,essential,ordered,details,primary})
  }
 }
 function todayView(root){
- const today=dayKey();if(viewedDay!==today){laterDateLimit=LATER_DATE_BATCH;laterDateTarget=null;reviewFiled=null;reviewReceipt="";pastPrioritiesOpen=false;inboxReviewLimit=3;extraWeekOpen=false;extraOverdueOpen=false;extraGoalsOpen=false;dateWeekOpen=false;dateWeekSelected="";dateMonthOpen=false;dateMonthChoice="";dateMonthSelected="";overdueReviewOpen=false;skippedOverdue.clear();activeCompactOptions.clear();overdueDeadlineDrafts.clear()}viewedDay=today;
+ const today=dayKey();if(viewedDay!==today){laterDateLimit=LATER_DATE_BATCH;laterDateTarget=null;todayOverdueLimit=TODAY_OVERDUE_BATCH;todayOverdueTarget=null;reviewFiled=null;reviewReceipt="";pastPrioritiesOpen=false;inboxReviewLimit=3;extraWeekOpen=false;extraOverdueOpen=false;extraGoalsOpen=false;dateWeekOpen=false;dateWeekSelected="";dateMonthOpen=false;dateMonthChoice="";dateMonthSelected="";overdueReviewOpen=false;skippedOverdue.clear();activeCompactOptions.clear();overdueDeadlineDrafts.clear()}viewedDay=today;
  const tomorrow=tomorrowKey();
  get("today-date").textContent=humanDate(today);
  const active=entries.filter(e=>!e.done&&e.bucket!=="ideas");
@@ -2761,11 +2765,53 @@ function todayView(root){
  const overdueGroup=deadlineGroup("Overdue",foldedOverdue.length?overdue.slice(0,3):overdue);
  if(foldedOverdue.length){
   const panel=make("details");panel.id="extra-overdue-deadlines";panel.open=extraOverdueOpen;
-  panel.ontoggle=()=>{if(panel.isConnected!==false)extraOverdueOpen=panel.open};
   const summary=make("summary","Show "+foldedOverdue.length+" more overdue tasks");summary.id="extra-overdue-summary";
   panel.append(summary);
-  for(const e of foldedOverdue)panel.append(row(e,"deadline",false,"overdue"));
   overdueGroup.append(panel);
+  if(foldedOverdue.length<=TODAY_OVERDUE_BATCH){
+   for(const e of foldedOverdue)panel.append(row(e,"deadline",false,"overdue"));
+   panel.ontoggle=()=>{if(panel.isConnected!==false)extraOverdueOpen=panel.open};
+  }else{
+   const more=make("button");more.id="extra-overdue-more";more.type="button";
+   const pinnedIndex=foldedOverdue.findIndex(e=>e.id===todayOverdueTarget?.id&&e.created===todayOverdueTarget.created);
+   const pinned=foldedOverdue[pinnedIndex];
+   let rendered=0,pinCard=null,built=false;
+   function appendAt(e,at){
+    const card=row(e,"deadline",false,"overdue");
+    if(e===pinned)pinCard=card;
+    const before=pinCard?.parentNode===panel&&at<pinnedIndex?pinCard:more;
+    if(before.parentNode===panel)panel.insertBefore(card,before);else panel.append(card);
+    return card;
+   }
+   function left(){return foldedOverdue.length-rendered-(pinCard&&pinnedIndex>=rendered?1:0)}
+   function updateMore(){
+    if(!left()){more.remove();return}
+    more.textContent="Show "+Math.min(TODAY_OVERDUE_BATCH,left())+" more overdue tasks";
+    if(!more.parentNode)panel.append(more);
+   }
+   function build(){
+    if(built)return;
+    built=true;
+    while(rendered<Math.min(todayOverdueLimit,foldedOverdue.length)){
+     const at=rendered++;appendAt(foldedOverdue[at],at);
+    }
+    if(pinned&&pinnedIndex>=rendered)appendAt(pinned,pinnedIndex);
+    updateMore();
+   }
+   more.onclick=()=>{
+    if(!panel.open||view!=="today"||more.isConnected===false||!confirmToday(today,summary.id))return;
+    let first=null,added=0;
+    while(rendered<foldedOverdue.length&&added<TODAY_OVERDUE_BATCH){
+     const at=rendered++;
+     if(at===pinnedIndex&&pinCard)continue;
+     const card=appendAt(foldedOverdue[at],at);
+     first??=card;added++;
+    }
+    todayOverdueLimit=rendered;updateMore();first?.focus();
+   };
+   if(panel.open)build();
+   panel.ontoggle=()=>{if(panel.isConnected!==false){extraOverdueOpen=panel.open;if(panel.open)build()}};
+  }
  }else extraOverdueOpen=false;
  const upcoming=dated.filter(e=>e.due>today&&e.due<=week);
  const nonUrgent=upcoming.filter(e=>e.kind!=="date"&&e.due>tomorrow);

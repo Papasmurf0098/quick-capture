@@ -68,3 +68,54 @@ test("Later dates uses DOM-compatible child handling, not Array.find on a NodeLi
  assert.doesNotMatch(append,/\.childNodes\.(find|filter|map|some)\(/);
  assert.match(append,/pinCard\?\.parentNode===group/);
 });
+
+const overdueRows=()=>Array.from({length:74},(_,i)=>row("overdue-batch-"+i,{
+ bucket:"short",created:i+1,due:"2026-10-01"
+}));
+const overduePanel=app=>app.entryNode("extra-overdue-deadlines");
+const overdueCount=app=>findCards(overduePanel(app)).length;
+const showOverdue=app=>app.entryNode("extra-overdue-more");
+const openOverdue=app=>{const p=overduePanel(app);p.open=true;p.ontoggle();};
+test("Today creates no hidden cards for a large overdue backlog until explicitly revealed",()=>{
+ const items=overdueRows(),app=load([...items,row("urgent",{bucket:"short",due:today})]);
+ assert.equal(overdueCount(app),0);
+ assert.ok(app.entryNode("today-deadline-card-urgent"));
+ openOverdue(app);assert.equal(overdueCount(app),30);
+ showOverdue(app).onclick();assert.equal(overdueCount(app),60);
+ assert.equal(findCards(overduePanel(app))[30].focused,true);
+ showOverdue(app).onclick();assert.equal(overdueCount(app),71);
+ assert.equal(showOverdue(app),undefined);
+ assert.deepEqual(app.writes,[]);
+});
+test("Today keeps a moved deep overdue task in view without rendering the entire backlog",()=>{
+ const items=overdueRows(),app=load(items);
+ openOverdue(app);
+ const id="overdue-batch-3";
+ app.openDeadline(id);app.deadlineDate(id,"2026-10-30");app.saveDeadline(id);
+ assert.equal(overdueCount(app),31);
+ assert.equal(app.entryNode("deadline-change-"+id).focused,true);
+ assert.match(app.entryNode("deadline-change-"+id).textContent,/Oct 30/);
+ showOverdue(app).onclick();assert.equal(overdueCount(app),61);
+ assert.equal(findCards(overduePanel(app)).filter(n=>n.id==="today-deadline-card-"+id).length,1);
+});
+test("Paging Today’s overdue backlog does not replace an open editor or change plans",()=>{
+ const items=overdueRows(),app=load(items);openOverdue(app);
+ const id="overdue-batch-4";
+ app.openDeadline(id);app.deadlineDate(id,"2026-10-30");
+ const editor=app.entryNode("deadline-edit-"+id);
+ showOverdue(app).onclick();
+ assert.equal(app.entryNode("deadline-edit-"+id),editor);
+ assert.equal(app.deadlineValue(id),"2026-10-30");
+ app.tab("Search");app.tab("Today");
+ assert.equal(overdueCount(app),60);assert.equal(overduePanel(app).open,true);
+ assert.deepEqual(app.stored(),items);assert.deepEqual(app.writes,[]);
+});
+test("Today’s stale overdue paging after local midnight cannot reopen yesterday’s batch",()=>{
+ const now=[2026,11,9,23,59],app=load(overdueRows(),{now});
+ openOverdue(app);const stale=showOverdue(app).onclick;
+ now[2]=10;now[3]=0;stale();
+ assert.equal(overdueCount(app),0);
+ assert.equal(overduePanel(app).open,false);
+ assert.equal(app.entryNode("extra-overdue-summary").focused,true);
+ assert.deepEqual(app.writes,[]);
+});

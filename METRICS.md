@@ -283,3 +283,6 @@ Synthetic pre-change reproduction: malformed path showed a new detour form; a re
 
 ### v267 — Weekly review list size
 In a 74-overdue-item fixture, the previous first overflow open mounted all 71 extra rows; now it mounts 30, then 60 and 71 only after explicit requests. Three leading rows remain visible. Test covers exact focus beyond the first batch, preserving the date groups, and a deep move into another section. These are rendered row counts, not iPhone timing or user observation.
+
+### v268 — Morning overdue render bound
+With 74 synthetic overdue tasks, the closed overflow went from 71 built cards to zero. Explicit opens render 30, then 60 and 71. An open deadline editor survives paging; moving a dated row deeper retains the first batch plus that single pinned row. These are rendered-card counts, not wall-clock performance or iPhone measurements.
