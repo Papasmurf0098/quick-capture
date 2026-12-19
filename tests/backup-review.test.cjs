@@ -321,3 +321,35 @@ test("many conflicting copies in one file keep the comparison bounded and cancel
  assert.equal(open.childNodes.at(-1).childNodes.length,8);
  app.cancelImport();assert.deepEqual(app.writes,[]);
 });
+
+test("a backup-only priority date and order change is visible without changing the device plan",async()=>{
+ const local=row("task",{bucket:"short",plannedFor:today,todayRank:0,extraPlanFor:"2026-12-10",extraPlanRank:1}),app=load([local]);
+ await app.previewRows([{...local,todayRank:2,extraPlanFor:"2026-12-11",extraPlanRank:undefined}]);
+ const text=deepText(compare(app,true));
+ assert.match(text,/Priority plan.*On this device: 2026-12-09 \(order 1\).*2026-12-10 \(order 2\).*In this backup: 2026-12-09 \(order 3\).*2026-12-11/s);
+ assert.deepEqual(app.writes,[]);assert.deepEqual(app.stored(),[local]);
+});
+test("equivalent priority days stored in reverse field order do not count as different",async()=>{
+ const local=row("task",{plannedFor:today,todayRank:0,extraPlanFor:"2026-12-10",extraPlanRank:1});
+ const app=load([local]);
+ await app.previewRows([{...local,plannedFor:local.extraPlanFor,todayRank:1,extraPlanFor:today,extraPlanRank:0}]);
+ assert.equal(compareHost(app,true).childNodes.length,0);
+});
+test("goal wording changes in repeated backup rows are shown without changing the first copy",async()=>{
+ const first=row("goal",{bucket:"long",nextStep:"Measure the frame"}),app=load([]);
+ await app.previewRows([first,{...first,nextStep:"Check the hinge"}]);
+ assert.match(deepText(compare(app)),/Goal next step.*row 1.*Measure the frame.*Skipped copy: Check the hinge/s);
+ assert.deepEqual(app.writes,[]);app.confirmImport();assert.deepEqual(app.stored(),[first]);
+});
+test("backup comparison distinguishes weekly task repeats from no repeat",async()=>{
+ const local=row("task",{bucket:"short",due:today,weeklyRepeat:true}),app=load([local]);
+ await app.previewRows([{...local,weeklyRepeat:undefined}]);
+ assert.match(deepText(compare(app,true)),/Repeats.*On this device: Weekly.*In this backup: Not set/s);
+ assert.deepEqual(app.writes,[]);
+});
+test("backup comparison reports a changed monthly anchor without changing its deadline",async()=>{
+ const local=row("task",{bucket:"short",due:"2027-02-28",monthlyRepeatDay:29}),app=load([local]);
+ await app.previewRows([{...local,monthlyRepeatDay:31}]);
+ const text=deepText(compare(app,true));assert.match(text,/Monthly on day 29.*Monthly on day 31/s);
+ assert.deepEqual(app.writes,[]);assert.deepEqual(app.stored(),[local]);
+});

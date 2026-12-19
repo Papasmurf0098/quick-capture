@@ -355,3 +355,7 @@ The review sheet rendered every waiting item at once, even when most were not ac
 ## December 19 UTC · Keep the next action after a detour from Today
 
 The completion handoff read existing goal drafts but never remembered new wording typed there. Reproduced loss on reopening Today and opening Long-term; reused the goal’s same-tab draft, without writing to storage or changing Today, Tomorrow or deadline fields. Collapse keeps wording; Cancel restores the previous draft; a newer saved step exposes the old wording as a copy in Long-term rather than overwriting it. Linked-task selection remains explicit and is not restored. Save clears the compatible draft. This follows the existing COGA re-entry guidance in RESEARCH.md, not a claim of ADHD benefit.
+
+## December 19 UTC · Compare more than the title when restoring a backup
+
+A skipped duplicate could appear identical even when only its priority dates/order, saved goal next step, or recurrence differed. The existing Compare disclosure now shows those fields alongside wording and deadlines, both for an on-device copy and for conflicting rows in the file. It does not change how duplicates are resolved, move entries, or schedule anything. Equivalent priority records stored in reverse field order still compare equal. The display compares saved next-step wording and repeat settings, not linked-task identities or all backup metadata.
