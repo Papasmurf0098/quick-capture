@@ -83,3 +83,40 @@ test('an open preview does not bypass the stale tab save guard',()=>{
  app.refresh();
  assert.equal(getPreview(app,'tomorrow'),undefined);
 });
+
+test('a Tomorrow choice and its open full note survive a trip to Short-term without saving',()=>{
+ const app=load([a,b]);
+ app.chooseTomorrow(b.id);
+ const note=getPreview(app,'tomorrow');note.open=true;note.ontoggle?.();
+ app.tab('Short-term · 2');app.tab('Today');
+ assert.equal(app.entryNode('tomorrow-pick').value,b.id);
+ assert.equal(noteText(getPreview(app,'tomorrow')),b.text);
+ assert.equal(getPreview(app,'tomorrow').open,true);
+ assert.deepEqual(app.writes,[]);
+ app.submitTomorrow();
+ assert.equal(app.stored().find(e=>e.id===b.id).plannedFor,following);
+ assert.equal(app.entryNode('tomorrow-pick').value,'');
+});
+
+test('an unchanged Today choice stays selected when unrelated saves rebuild Today',()=>{
+ const app=load([b,brief]);
+ app.chooseUndated(brief.id);
+ app.chooseTomorrow(b.id);app.submitTomorrow();
+ assert.equal(app.entryNode('today-undated-pick').value,brief.id);
+ assert.equal(app.entryNode('today-undated-candidate-note-text').textContent,brief.text);
+ assert.equal(app.stored().find(e=>e.id===brief.id).plannedFor,undefined);
+});
+
+test('a new date or newly changed deadline clears the staged plan choice',()=>{
+ const key='quick-capture-v1',store=new Map([[key,JSON.stringify([b])]]);
+ const now=[2026,11,9,23,59],app=load([b],{sharedStore:store,now});
+ app.chooseTomorrow(b.id);
+ store.set(key,JSON.stringify([{...b,due:following}]));
+ app.refresh();
+ assert.equal(app.entryNode('tomorrow-pick').value,'');
+ app.chooseTomorrow(b.id);
+ now.splice(0,5,2026,11,10,0,1);
+ app.tab('Short-term · 1');app.tab('Today');
+ assert.equal(app.entryNode('tomorrow-pick').value,'');
+ assert.deepEqual(app.writes,[]);
+});
