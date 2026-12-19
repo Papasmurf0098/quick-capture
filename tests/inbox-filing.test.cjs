@@ -284,3 +284,42 @@ test("Resume filing checks for fresh changes from another tab before opening the
  assert.equal(app.entryNode("inbox-route-b").value,"long");
  assert.deepEqual(app.stored(),changed);assert.deepEqual(app.writes,[]);
 });
+
+test("Cancel replaces the old resume prompt with a no-move confirmation",()=>{
+ const app=load([row("a"),row("b")]);
+ openMixedInbox(app,2);routeInbox(app,"a","ideas");
+ app.tab("Today");app.tab("Inbox · 2");
+ app.entryNode("inbox-batch-resume").onclick();
+ app.entryNode("inbox-batch-cancel").onclick();
+ assert.match(app.status(),/no notes moved/i);
+ assert.doesNotMatch(app.status(),/resume filing/i);
+ assert.deepEqual(app.writes,[]);
+});
+
+test("after a clock rollback, review an unchanged route before filing and drop a note no longer in Inbox",()=>{
+ const now=[2026,11,10,0,1],rows=[row("returning",{reviewOn:"2026-12-10"}),row("ordinary")];
+ const app=load(rows,{now});openMixedInbox(app,2);
+ routeInbox(app,"returning","ideas");routeInbox(app,"ordinary","long");
+ now.splice(0,5,2026,11,9,23,59);
+ submitInbox(app);
+ assert.deepEqual(app.writes,[]);
+ assert.equal(app.entryNode("inbox-route-returning"),undefined);
+ assert.equal(app.entryNode("inbox-route-ordinary").value,"long");
+ assert.match(app.status(),/1 choice.*no longer in inbox/i);
+ assert.equal(app.entryNode("inbox-batch-heading").focused,true);
+ submitInbox(app);
+ assert.equal(app.stored().find(e=>e.id==="ordinary").bucket,"long");
+ assert.equal(app.stored().find(e=>e.id==="returning").reviewOn,"2026-12-10");
+});
+
+test("a forward day change waits for review before filing even if all selections remain in Inbox",()=>{
+ const now=[2026,11,10,23,59],rows=[row("a"),row("b")];
+ const app=load(rows,{now});openMixedInbox(app,2);routeInbox(app,"a","ideas");
+ now.splice(0,5,2026,11,11,0,1);
+ submitInbox(app);
+ assert.deepEqual(app.writes,[]);
+ assert.equal(app.entryNode("inbox-route-a").value,"ideas");
+ assert.match(app.status(),/date changed.*review/i);
+ submitInbox(app);
+ assert.equal(app.stored().find(e=>e.id==="a").bucket,"ideas");
+});

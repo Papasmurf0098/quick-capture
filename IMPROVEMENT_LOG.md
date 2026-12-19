@@ -477,3 +477,7 @@ Verified v286 still restored only the wording for an ordinary draft, so an Idea 
 ## December 19 · Resume Inbox filing after a detour (v288)
 
 Leaving Inbox for Today or another list used to discard staged filing choices. Reuse **Resume filing** when returning. Keep the previous mode, revealed window and routes for matching unchanged notes. New or changed entries are not automatically included, nothing is filed until explicit confirmation, and Cancel drops the staged set. Before opening the editor, check for newer saved data and offer Load latest instead of opening stale choices. No new menu, storage key, backup field, or priority rule. The memory is limited to this running page. Browser and storage tests use only synthetic notes.
+
+## December 19 · Verify the Inbox day before filing (v289)
+
+A submission could use an earlier day's view. After moving the clock backward, a selected note returned to Review later and the other valid choices could not be filed until the editor was restarted. After forward midnight a stale form could still write without review. Use the existing same-day/revision guard before submitting. Rebuild the list, remove only choices no longer eligible, report what changed, and require a new explicit confirm. Resume and Cancel replace the corresponding old prompt; Cancel writes nothing. No time-zone, priority, entry or backup format changes.
