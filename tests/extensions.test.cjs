@@ -965,3 +965,51 @@ test("Search discloses an unreadable object list without hiding saved task resul
  assert.ok(ui.app.nodes("p").some(n=>n==="Write report"));
  assert.deepEqual(ui.app.writes,[]);
 });
+
+test("damaged detour data offers a recovery copy instead of starting over",async()=>{
+ const saved=store([task(),row("b",{text:"Check inbox"})]),key=pref+"trail";
+ const raw='{"stack": [';saved.set(key,raw);
+ const ui=run([],{sharedStore:saved});ui.start();ui.app.click("Take a detour");
+ assert.match(contents(ui.body),/couldn’t read your saved detour/i);
+ assert.doesNotMatch(contents(ui.body),/Save & switch|End detour/);
+ ui.press("Download detour recovery copy");
+ assert.equal(await ui.app.downloads[0].text(),raw);
+ ui.press("Retry loading detour");assert.equal(saved.get(key),raw);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("a failed detour read at Save preserves the typed return cue and chosen task",()=>{
+ const saved=store([task(),row("b",{text:"Check inbox"})]),key=pref+"trail";let blocked=false;
+ const ui=run([],{sharedStore:saved,failRead:k=>blocked&&k===key});
+ ui.start();ui.app.click("Take a detour");ui.set("Return to this step","Resume at line five");ui.set("Switch to","b");
+ blocked=true;ui.press("Save & switch");
+ assert.match(ui.note(),/couldn’t reload your detour/i);
+ assert.equal(fields(ui.body,"Return to this step")[0].value,"Resume at line five");
+ assert.equal(fields(ui.body,"Switch to")[0].value,"b");
+ assert.equal(saved.has(key),false);assert.deepEqual(ui.app.writes,[]);
+ blocked=false;ui.press("Save & switch");
+ assert.equal(JSON.parse(saved.get(key)).stack[0].line,"Resume at line five");
+});
+
+test("Continue detour refuses a stale saved route without focusing the obsolete task",()=>{
+ const saved=store([task(),row("b",{text:"Check inbox"}),row("c",{text:"Read document"})]),key=pref+"trail";
+ const ui=run([],{sharedStore:saved});ui.start();switchTo(ui,"b","Resume here");
+ const again=run([],{sharedStore:saved});button(again.home,"Return from a detour");
+ const live=JSON.parse(saved.get(key));live.current={...live.current,id:"c"};saved.set(key,JSON.stringify(live));
+ again.press("Continue detour");
+ assert.match(again.note(),/changed in another window/i);
+ assert.equal(again.app.entryNode("focus-task-panel"),undefined);
+ assert.equal(saved.get(key),JSON.stringify(live));assert.deepEqual(again.app.writes,[]);
+});
+
+test("Resume, Skip and End do not alter a detour that changed in another window",()=>{
+ for(const action of ["Resume previous","Skip","End detour"]){
+  const saved=store([task(),row("b",{text:"Check inbox"})]),key=pref+"trail";
+  const ui=run([],{sharedStore:saved});ui.start();switchTo(ui,"b","Original cue");
+  const again=run([],{sharedStore:saved});button(again.home,"Return from a detour");
+  const live=JSON.parse(saved.get(key));live.stack[0].line="New cue";saved.set(key,JSON.stringify(live));
+  again.press(action);
+  assert.match(again.note(),/changed in another window/i);
+  assert.equal(saved.get(key),JSON.stringify(live));assert.deepEqual(again.app.writes,[]);
+ }
+});

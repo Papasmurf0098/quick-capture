@@ -277,3 +277,6 @@ Before: two different long notes had the same clipped label and zero in-place fu
 
 ### v265 — Object recovery
 Synthetic pre-change failures: unavailable location data looked empty, malformed content had no recovery copy, and a failed read of a previously empty list did not block Save. Regression coverage checks zero writes until successful retry, exact recovery bytes across three malformed forms, stale Save/Undo/removal protection, and continued task Search. No physical iPhone, storage outage, or native download assertion.
+
+### v266 — Detour recovery
+Synthetic pre-change reproduction: malformed path showed a new detour form; a read failure at Save allowed a switch; Continue opened a stale path. After: zero writes on those failures, exact recovery bytes and preserved draft inputs, plus independent stale Resume/Skip/End checks. The existing nested-detour reload tests still cover reverse traversal. No real entries or physical iPhone testing.

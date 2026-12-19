@@ -96,6 +96,7 @@ document.querySelector("footer").prepend(qaBackupTools);
   ]:seedLater?Array.from({length:65},(_,i)=>note(i,"Synthetic later date "+(i+1),{bucket:"short",due:i<35?"2099-01-12":"2099-02-16"})):seedWaiting?Array.from({length:44},(_,i)=>note(i,"Synthetic "+(i<22?"ready":"later")+" follow-up "+(i%22+1),{bucket:"short",waiting:{on:"Sample only",day:i<22?"2000-01-01":"2099-01-01"}})):seedInbox?Array.from({length:30},(_,i)=>note(i,"Synthetic backup note "+(i+1))):[];
   const seed=rows.length?[["quick-capture-v1",JSON.stringify(rows)]]:[];
   if(modes.get("scenario")==="object-recovery")seed.push(["quick-capture-v1-support-objects",'{"synthetic unfinished object":']);
+  if(modes.get("scenario")==="detour-recovery")seed.push(["quick-capture-v1-support-trail",'{"stack": [']);
   if(seedRoutine){
    const steps=[{id:"qa-routine-1",text:"Find the sample bag"},{id:"qa-routine-2",text:"Put the synthetic key inside"}];
    seed.push(["quick-capture-v1-support-routines",JSON.stringify([{name:"Synthetic leaving routine",code:"9876543210abcdef",steps,run:{steps,events:["done"]}}])]);

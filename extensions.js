@@ -185,9 +185,31 @@ function createExtensions(P,ui) {
     close(false);view="today";focusedTask={id:e.id,day:dayKey(),detour:e.created,line:P.text(note)};
     render();get("focus-task-heading")?.focus();
   }
+  const trailSnapshot=()=>savedSnapshot("trail",v=>Array.isArray(v?.stack),null);
+  function trailProblem(snapshot,retry){
+    hint(body,snapshot.error==="damaged"?"Couldn’t read your saved detour. Nothing was replaced.":
+      "Couldn’t load your saved detour. Try again before switching tasks.");
+    const row=actions(body);
+    main(row,"Retry loading detour",retry);
+    if(snapshot.error==="damaged")button(row,"Download detour recovery copy",()=>{
+      download(snapshot.raw,"text/plain","quick-capture-detour-recovery.txt");
+      message("Recovery download requested. Check your downloads for the file.");
+    });
+  }
+  function trailFresh(snapshot){
+    if(!fresh(true))return false;
+    const live=trailSnapshot();
+    if(live.error)return message("Couldn’t reload your detour. Your edits are still here. Try again before closing.");
+    if(live.raw!==snapshot.raw)return message("Changed in another window. Reopen before continuing.");
+    return true;
+  }
+  function storeTrail(snapshot,next){
+    return trailFresh(snapshot)&&(write("trail",next)||message("Couldn’t save your detour. Check available storage."));
+  }
   function detour(e) {
-    const raw=read("trail"), stack=trail(raw), current=resolve(raw?.current);
+    const snapshot=trailSnapshot(), raw=snapshot.items, stack=trail(raw), current=resolve(raw?.current);
     sheet("Take a detour","Your priorities stay in place. Return notes stay on this device.");
+    if(snapshot.error)return trailProblem(snapshot,()=>detour(e));
     if (stack.length && current && current!==e) return menu(body,"Review active detour",label(current),returnPath);
     const next=entries.filter(x=>P.open(x) && x!==e && !stack.some(r=>r.id===x.id));
     if (!next.length) {hint(body,"Save another task in Inbox first.");return;}
@@ -199,8 +221,7 @@ function createExtensions(P,ui) {
     const confirm=main(actions(body),"Save & switch",()=>{
       const chosen=picked();
       if (!chosen || !entries.includes(e)) return message("Choose an open task.",target);
-      if (!fresh(true)) return;
-      if (store("trail",raw,{stack:[...stack,{...ref(e),line:line.value.trim()}],current:ref(chosen)})) focusTask(chosen);
+      if (storeTrail(snapshot,{stack:[...stack,{...ref(e),line:line.value.trim()}],current:ref(chosen)})) focusTask(chosen);
     });
     function showChoice() {
       const chosen=picked();
@@ -219,9 +240,12 @@ function createExtensions(P,ui) {
     showChoice();
   }
   function returnPath() {
-    const raw=read("trail"), stack=trail(raw), current=resolve(raw?.current);
+    const snapshot=trailSnapshot(), raw=snapshot.items, stack=trail(raw), current=resolve(raw?.current);
     sheet("Return from a detour","Finished or missing tasks are skipped. No priorities will move.");
-    if (current && focusedTask?.id!==current.id) menu(body,"Continue detour",label(current),()=>focusTask(current,raw.current.line));
+    if(snapshot.error)return trailProblem(snapshot,returnPath);
+    if (current && focusedTask?.id!==current.id) menu(body,"Continue detour",label(current),()=>{
+      if(trailFresh(snapshot)) focusTask(current,raw.current.line);
+    });
     const top=stack.at(-1), target=resolve(top);
     if (target) {
       section(body,"Back to "+label(target));
@@ -229,13 +253,13 @@ function createExtensions(P,ui) {
       if (stack.length>1) hint(body,"Then "+join(stack.slice(0,-1).reverse().map(resolve)));
       const left=stack.slice(0,-1), row=actions(body);
       main(row,"Resume previous",()=>{
-        if (store("trail",raw,left.length?{stack:left,current:top}:null)) focusTask(target,top.line);
+        if (storeTrail(snapshot,left.length?{stack:left,current:top}:null)) focusTask(target,top.line);
       });
       button(row,"Skip",()=>{
-        if (store("trail",raw,{stack:left,current:raw.current})) {render();returnPath();}
+        if (storeTrail(snapshot,{stack:left,current:raw.current})) {render();returnPath();}
       });
     } else hint(body,"No earlier open tasks remain.");
-    button(actions(body),"End detour",()=>{if (store("trail",raw,null)) {close();render();}});
+    button(actions(body),"End detour",()=>{if (storeTrail(snapshot,null)) {close();render();}});
   }
 
   const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,"0")).join("");
@@ -244,16 +268,17 @@ function createExtensions(P,ui) {
   const templates=raw=>list(raw).filter(t=>P.text(t?.name,80) && validSteps(t.steps) && /^[a-f0-9]{16}$/.test(t.code));
   const runOf=t=>t.run && validSteps(t.run.steps) && Array.isArray(t.run.events) &&
     t.run.events.length<=t.run.steps.length ? t.run : null;
-  function collectionSnapshot(key) {
+  function savedSnapshot(key,valid,empty) {
     let raw;
     try {raw=readAuxBytes(key)} catch {return {error:"unavailable"}}
-    if(raw===null)return {raw,items:[]};
+    if(raw===null)return {raw,items:empty};
     try {
       const items=JSON.parse(raw);
-      if(Array.isArray(items))return {raw,items};
+      if(valid(items))return {raw,items};
     } catch {}
     return {raw,error:"damaged"};
   }
+  const collectionSnapshot=key=>savedSnapshot(key,Array.isArray,[]);
   const routineSnapshot=()=>collectionSnapshot("routines");
   function storeRoutine(snapshot,next) {
     if(!fresh())return false;
@@ -1117,8 +1142,8 @@ function createExtensions(P,ui) {
 
   function home(root) {
     banner(root);
-    const raw=read("trail");
-    if (raw) menu(root,"Return from a detour",resolve(raw.current)?label(resolve(raw.current)):"Check your return path",returnPath);
+    const snapshot=trailSnapshot(), current=resolve(snapshot.items?.current);
+    if(snapshot.items||snapshot.error)menu(root,"Return from a detour",snapshot.error?"Check saved detour":current?label(current):"Check your return path",returnPath);
   }
   function focus(card,e) {
     banner(card);
@@ -1132,7 +1157,8 @@ function createExtensions(P,ui) {
       },"qc-link");
     }
     if (focusedTask?.line) callout(card,"Return here · "+focusedTask.line);
-    if (read("trail")) button(actions(card),"Return from a detour",returnPath,"qc-link");
+    const snapshot=trailSnapshot();
+    if(snapshot.items||snapshot.error)button(actions(card),"Return from a detour",returnPath,"qc-link");
   }
   return {routines,routineCue,detour,home,focus,together,more,shift,updateWait,utilities,setup,searchLocations,deferred,setbacks,doneCard,source,completionNote};
 }
