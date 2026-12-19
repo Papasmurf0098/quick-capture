@@ -6211,3 +6211,41 @@ test("Tomorrow's obligation previews keep the first two in each group and roll f
  assert.match(app.entryNode("tomorrow-obligations").childNodes.find(n=>n.tag==="ul").childNodes[0].textContent,/New tomorrow date/);
  assert.deepEqual(app.writes,[]);
 });
+
+test("portable Today remembers an excluded backlog when returning from Inbox the same day",async()=>{
+ const copied=[],rows=[row("Picked overdue priority",{plannedFor:today,due:yesterday}),row("Optional old task",{due:"2026-11-01"})];
+ const app=load(rows,{clipboard:{async writeText(s){copied.push(s)}}});
+ openPortableToday(app);
+ const pick=app.entryNode("today-plan-include-overdue");pick.checked=false;pick.onchange();
+ app.tab("Inbox · 2");app.tab("Today");
+ const restored=openPortableToday(app);
+ assert.equal(app.entryNode("today-plan-include-overdue").checked,false);
+ assert.match(restored.value,/Picked overdue priority/);
+ assert.doesNotMatch(restored.value,/Optional old task/);
+ await app.entryNode("today-plan-copy-button").onclick();
+ assert.deepEqual(copied,[restored.value]);assert.deepEqual(app.writes,[]);
+});
+
+test("a rejected clipboard request does not select a different preview after the backlog choice changes",async()=>{
+ let reject;const copied=[];
+ const app=load([row("Ready",{plannedFor:today}),row("Optional backlog",{due:yesterday})],{
+  clipboard:{writeText(s){copied.push(s);return new Promise((_,no)=>{reject=no})}}
+ });
+ const field=openPortableToday(app),button=app.entryNode("today-plan-copy-button");
+ const pending=button.onclick();void button.onclick();assert.equal(copied.length,1);
+ const option=app.entryNode("today-plan-include-overdue");option.checked=false;option.onchange();
+ reject(Error("Denied"));await pending;
+ assert.notEqual(field.selected,true);
+ assert.match(app.entryNode("today-plan-copy-status").textContent,/preview changed/i);
+ assert.equal(button.disabled,false);assert.deepEqual(app.writes,[]);
+});
+
+test("a rejected clipboard request does not select text after saved entries changed in another tab",async()=>{
+ const entry=row("Previous priority",{plannedFor:today}),sharedStore=new Map([["quick-capture-v1",JSON.stringify([entry])]]);
+ let reject;const app=load([],{sharedStore,clipboard:{writeText(){return new Promise((_,no)=>{reject=no})}}});
+ const field=openPortableToday(app),pending=app.entryNode("today-plan-copy-button").onclick();
+ sharedStore.set("quick-capture-v1",JSON.stringify([{...entry,text:"Later edit"}]));
+ reject(Error("Denied"));await pending;
+ assert.notEqual(field.selected,true);assert.equal(app.refreshVisible(),true);
+ assert.match(app.entryNode("today-plan-copy-status").textContent,/load latest/i);
+});
