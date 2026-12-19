@@ -427,3 +427,59 @@ test("unchanged exact goal logs do not trigger backup differences; malformed tex
  const detail=deepText(compare(app,true));assert.match(detail,/Couldn’t read the progress log/);
  assert.doesNotMatch(detail,/Do not print/);assert.deepEqual(app.writes,[]);
 });
+
+function nativeReads(){
+ const reads=[];
+ const FileReader=class {
+  constructor(){this.readyState=0;reads.push(this)}
+  readAsText(file,encoding){this.file=file;this.encoding=encoding;this.readyState=1}
+  abort(){this.aborted=true;this.readyState=2;this.onabort?.()}
+  finish(contents){this.result=contents;this.readyState=2;this.onload?.()}
+  fail(){this.readyState=2;this.onerror?.()}
+ };
+ const app=load([row("saved")],{fileReader:FileReader});
+ const control=id=>app.receiptControl(id);
+ const read=name=>control("file").onchange({target:{files:[{name,text:async()=>{throw Error("Native reader should be used")}}]}});
+ return {app,reads,read,control};
+}
+
+test("Cancel stops the native backup read, clears progress and ignores late completion",async()=>{
+ const {app,read,reads,control}=nativeReads();
+ const pending=read("large.json");
+ assert.equal(reads[0]?.encoding,"UTF-8");
+ assert.equal(control("cancel-backup-read").focused,true);
+ reads[0].onprogress?.({lengthComputable:true,loaded:6,total:10});
+ const progress=control("backup-read-progress");
+ assert.equal(progress.hidden,false);assert.equal(progress.value,60);
+ control("cancel-backup-read").onclick();
+ await pending;
+ assert.equal(reads[0].aborted,true);assert.equal(progress.hidden,true);
+ reads[0].finish(JSON.stringify([row("late")]));
+ assert.match(app.importResult(),/canceled/i);assert.deepEqual(app.stored(),[row("saved")]);
+ assert.equal(app.previewOpen(),false);assert.deepEqual(app.writes,[]);
+});
+
+test("choosing a new backup aborts the older native read and resets its progress",async()=>{
+ const {app,read,reads,control}=nativeReads();
+ const prior=read("old.json");
+ reads[0]?.onprogress?.({lengthComputable:true,loaded:80,total:100});
+ const next=read("new.json");
+ assert.equal(reads[0]?.aborted,true);assert.equal(control("backup-read-progress").hidden,true);
+ const newRow=row("new",{text:"Café — next step 🛠"});
+ reads[1].finish("\uFEFF"+JSON.stringify([newRow]));
+ await Promise.all([prior,next]);
+ assert.equal(pickedFile(app).textContent,"new.json");assert.deepEqual(app.writes,[]);
+ app.confirmImport();assert.deepEqual(app.stored(),[row("saved"),newRow]);
+});
+
+test("a read error hides progress, returns focus and leaves the existing list untouched",async()=>{
+ const {app,read,reads,control}=nativeReads();
+ const pending=read("unavailable.json");
+ assert.equal(reads.length,1);
+ reads[0].onprogress?.({lengthComputable:false,loaded:4,total:0});
+ assert.equal(control("backup-read-progress").hidden,true);
+ reads[0].fail();await pending;
+ assert.match(app.importResult(),/file is available.*Nothing imported/i);
+ assert.equal(control("cancel-backup-read").hidden,true);
+ assert.equal(control("import").focused,true);assert.deepEqual(app.writes,[]);
+});

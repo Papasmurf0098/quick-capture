@@ -303,3 +303,5 @@ A synthetic accent-insensitive lookup previously returned zero goal matches. It 
 Previous preview missed a difference when two copies differed only in a progress note or milestone state. New synthetic tests surface both, distinguish a missing log, and preserve the comparison’s eight-row limit. A shared 351-character prefix no longer obscures differing ends; malformed wording is not quoted, and preview/cancel write nothing. No native iPhone Files test.
 
 - v274 urgent capture: after Save, Start or plan saved item → Swap into Today → choose slot → Confirm swap. Previously the capture actions could not complete this workflow; the user had to leave them. This is a scripted workflow count, not observed behavior. Both time zones: 1,019 passing tests. One-tap ordinary capture and three manually chosen priorities unchanged.
+
+- v275 backup cancellation: old pending native read abort count 0 → 1 per cancel/replacement in the scripted reader test. A partial read at 6/10 bytes shows 60%; cancel hides progress and writes zero entries. No physical-iPhone timing or memory reduction measured. 1,022 tests passed per zone.
