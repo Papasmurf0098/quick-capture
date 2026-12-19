@@ -61,6 +61,7 @@ document.querySelector("footer").prepend(qaBackupTools);
   const html=await response.text();
   const modes=new URLSearchParams(location.search);
   const seedReady=modes.get("scenario")==="ready", seedDates=modes.get("scenario")==="inline-dates";
+  const seedTimer=modes.get("scenario")==="timer-recovery";
   const seedFiling=modes.get("scenario")==="filing-window";
   const seedFreshDue=modes.get("scenario")==="fresh-due";
   const seedSwap=modes.get("scenario")==="capture-swap";
@@ -82,7 +83,7 @@ document.querySelector("footer").prepend(qaBackupTools);
   const day=[localDay.getFullYear(),String(localDay.getMonth()+1).padStart(2,"0"),String(localDay.getDate()).padStart(2,"0")].join("-");
   const tomorrow=new Date(localDay);tomorrow.setDate(tomorrow.getDate()+1);
   const tomorrowKey=[tomorrow.getFullYear(),String(tomorrow.getMonth()+1).padStart(2,"0"),String(tomorrow.getDate()).padStart(2,"0")].join("-");
-  const rows=seedFiling?Array.from({length:65},(_,i)=>note(i,"Synthetic filing note "+(i+1))):seedFreshDue?[
+  const rows=seedTimer?[note(0,"Synthetic timer task",{bucket:"short",plannedFor:day})]:seedFiling?Array.from({length:65},(_,i)=>note(i,"Synthetic filing note "+(i+1))):seedFreshDue?[
     note(0,"Synthetic morning appointment",{bucket:"short",kind:"date",due:day}),
     note(1,"Synthetic second appointment",{bucket:"short",kind:"date",due:day}),
     note(2,"Synthetic first deadline",{bucket:"short",due:day}),
@@ -123,6 +124,7 @@ document.querySelector("footer").prepend(qaBackupTools);
    note(2,"Synthetic parked thought two",{bucket:"ideas",parkedFrom:"qa-backup-note-0",parkedFromCreated:1})
   ]:seedLater?Array.from({length:65},(_,i)=>note(i,"Synthetic later date "+(i+1),{bucket:"short",due:i<35?"2099-01-12":"2099-02-16"})):seedWaiting?Array.from({length:44},(_,i)=>note(i,"Synthetic "+(i<22?"ready":"later")+" follow-up "+(i%22+1),{bucket:"short",waiting:{on:"Sample only",day:i<22?"2000-01-01":"2099-01-01"}})):seedInbox?Array.from({length:30},(_,i)=>note(i,"Synthetic backup note "+(i+1))):[];
   const seed=rows.length?[["quick-capture-v1",JSON.stringify(rows)]]:[];
+  if(seedTimer)seed.push(["quick-capture-v1-support-timer",'{"id":']);
   if(modes.get("scenario")==="object-recovery")seed.push(["quick-capture-v1-support-objects",'{"synthetic unfinished object":']);
   if(modes.get("scenario")==="detour-recovery")seed.push(["quick-capture-v1-support-trail",'{"stack": [']);
   if(seedRoutine){

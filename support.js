@@ -22,7 +22,27 @@ function createSupport(P) {
   const quiet = () => pref("quiet");
   const box = get("qc-dialog"), title = get("qc-title"), body = get("qc-body"), notice = get("qc-message");
   let origin, openedDay, fieldNumber=0, links, seriesIds, stamps=[], timerPanel;
-  let timerTimeout, lastPhase, localTimer=read("timer");
+  let timerTimeout,lastPhase,timerRecord=readTimerRecord(),localTimer=timerRecord.value;
+  function readTimerRecord(){
+    let raw;
+    try{raw=readAuxBytes("timer")}catch{return {value:null,error:"unreadable"}}
+    if(raw===null)return {raw,value:null};
+    try{
+      const value=JSON.parse(raw);
+      if(value===null||P.interval(value,Date.now()))return {raw,value};
+    }catch{}
+    return {raw,value:null,error:"damaged"};
+  }
+  function writeTimer(next,expected=timerRecord){
+    const latest=readTimerRecord();
+    if(latest.error==="unreadable"||expected.error==="unreadable")return "Couldn’t read the saved timer. Try again once storage is available.";
+    if(latest.raw!==expected.raw)return "The timer changed in another window. Reopen the app to review it.";
+    if(expected.error==="damaged"&&next!==null)return "The saved timer is damaged. Nothing was replaced.";
+    if(!write("timer",next))return next===null?"Couldn’t end the timer. The saved clock is unchanged.":"Couldn’t store this timer. Check device storage.";
+    timerRecord={raw:next===null?null:JSON.stringify(next),value:next};
+    localTimer=next;
+    return "";
+  }
   const parkRecoveryKey=storage("park-recovery-tab");
   let parkRecovery=readParkRecovery(), parkRecoveryStored=Boolean(parkRecovery);
   let remembered=read("last"), trial=read("trial");
@@ -189,8 +209,7 @@ function createSupport(P) {
     timerPanel=null;
     if (timerTimeout) clearTimeout(timerTimeout);
     if (localTimer && (!P.open(find(localTimer.id)) || !P.interval(localTimer,Date.now()))) {
-      if (JSON.stringify(read("timer"))===JSON.stringify(localTimer)) write("timer",null);
-      localTimer=null;
+      writeTimer(null);localTimer=null;
     }
     if (remembered && !P.open(find(remembered))) {
       if (read("last")===remembered) write("last",null);
@@ -510,9 +529,8 @@ function createSupport(P) {
     if (unreviewed().length||parkRecovery) button(more,"Review parked",returns,"qc-link","review-parked");
   }
   function clearTimer(e) {
-    if (localTimer?.id!==e.id) return;
-    if (JSON.stringify(read("timer"))===JSON.stringify(localTimer)) write("timer",null);
-    localTimer=null;
+    if (localTimer?.id!==e.id) return "";
+    return writeTimer(null);
   }
   function removeCheckpoint(e) {
     sheet("Clear pause note?",P.checkpoint(e)?.note);
@@ -664,9 +682,10 @@ function createSupport(P) {
         const cleared=persist(null,false);
         const left=pauseRecovery.filter(d=>d.id!==e.id||d.created!==e.created||P.text(d.note)!==note);
         if(left.length!==pauseRecovery.length&&persistPauseRecovery(left)){pauseRecovery=left;refreshDrafts=true;}
-        if (leave) {clearTimer(e);focusedTask=null;}
+        const timerIssue=leave?clearTimer(e):"";
+        if(leave)focusedTask=null;
         render();
-        if (!cleared) announce("Pause saved. Check Paused & parked for a remaining draft.");
+        if(!cleared||timerIssue)announce("Pause saved."+(timerIssue?" "+timerIssue:"")+(!cleared?" Check Paused & parked for a remaining draft.":""));
         (get("focus-task-heading")||get("qc-resume")||get("heading")).focus();
       });
     },"pause-save");
@@ -1438,6 +1457,31 @@ function createSupport(P) {
   }
   function timer(e) {
     sheet("Focus timer",label(e));
+    const opened=readTimerRecord();
+    if(opened.error){
+      hint(body,opened.error==="damaged"?"The saved timer is damaged. Nothing was replaced.":"Couldn’t read the saved timer. Nothing was replaced.");
+      const row=actions(body),page=currentPage;
+      const sameSheet=()=>page===currentPage&&box.open;
+      button(row,"Retry loading timer",()=>{if(sameSheet())timer(e)});
+      if(opened.error==="damaged"){
+        button(row,"Download timer recovery copy",()=>{
+          if(sameSheet())download(opened.raw,"application/json","quick-capture-timer-recovery.json");
+        });
+        const clear=check(body,"Clear only the damaged timer",false);
+        button(actions(body),"Clear damaged timer",()=>{
+          if(!sameSheet())return;
+          if(!clear.checked)return message("Confirm that you want to clear only this damaged timer.",clear);
+          const warning=writeTimer(null,opened);
+          if(warning)return message(warning);
+          timer(e);message("Damaged timer cleared. Your tasks and plans are unchanged.");
+        });
+      }
+      return;
+    }
+    timerRecord=opened;localTimer=opened.value;
+    if(localTimer?.id===e.id){
+      close(false);render();(get("qc-clock")??get("heading")).focus();return;
+    }
     const replacing=localTimer && localTimer.id!==e.id;
     if (replacing) {
       hint(body,"Starting will replace the current clock. Saved pause notes stay intact.");
@@ -1454,27 +1498,19 @@ function createSupport(P) {
       if (!P.minutes(t,1) || !P.minutes(r) || r>=t) return message("Use whole minutes with a reserve shorter than the session.");
       const after=nudge.value===""?0:numeric(nudge);
       if (nudge.value!=="" && (!P.minutes(after,1) || after>=t-r)) return message("Choose a check-in before wrap-up.",nudge);
-      if (fresh()) setTimer(e,t,r,"work",after);
+      if (fresh()) setTimer(e,t,r,"work",after,opened);
     });
   }
-  function setTimer(e,duration,wrap,mode,after=0) {
+  function setTimer(e,duration,wrap,mode,after=0,expected=timerRecord) {
     const now=Date.now(), active=localTimer?.id===e.id ? localTimer : null;
     const extending=active && !box.open && mode==="work" && active.mode==="work";
     const end=(extending?Math.max(now,active.end):now)+duration*60000;
     const started=active && !box.open && Number.isSafeInteger(active.started) ? active.started : now;
     const next={id:e.id,mode,wrap:extending?active.wrap:wrap,started,end};
-    if (JSON.stringify(read("timer"))!==JSON.stringify(localTimer)) {
-      const warning="The timer changed in another window. Reopen the app to review it.";
-      return box.open?message(warning):announce(warning);
-    }
     if (after) next.checkAt=now+after*60000;
     else if (extending && active.checkAt && now<active.end-active.wrap*60000) next.checkAt=active.checkAt;
-    if (!write("timer",next)) {
-      if (box.open) message("Couldn’t store this timer. Check device storage.");
-      else announce("Couldn’t store this timer.");
-      return;
-    }
-    localTimer=next;
+    const warning=writeTimer(next,expected);
+    if(warning)return box.open?message(warning):announce(warning);
     if (box.open) close(false);
     render();get("qc-clock")?.focus();
   }
@@ -1488,17 +1524,21 @@ function createSupport(P) {
     button(row,"Save my place",()=>pause(e,true,goBack),"qc-link");
     button(row,"5 min break",()=>setTimer(e,5,0,"break"),"qc-link");
     button(row,localTimer.mode==="break"?"Focus for 5 minutes":"5 more minutes",()=>setTimer(e,5,1,"work"),"qc-link");
-    button(row,"End timer",()=>{clearTimer(e);render();(get("focus-task-heading")||get("heading")).focus();},"qc-link");
+    button(row,"End timer",()=>{
+      const warning=clearTimer(e);
+      if(warning){announce(warning);return;}
+      render();(get("focus-task-heading")||get("heading")).focus();
+    },"qc-link");
     const nudge=add(card,"div","qc-resume");nudge.hidden=true;
     if (focusedTask?.id===e.id && localTimer.checkAt) {
       add(nudge,"div","qc-label","Still on this?").setAttribute("role","status");
       callout(nudge,focusedTask.line||P.checkpoint(e)?.note||firstStepText(e)||label(e));
       const buttons=actions(nudge);
       function dismiss(next) {
-        if (localTimer?.id!==e.id || JSON.stringify(read("timer"))!==JSON.stringify(localTimer)) return announce("The timer changed. Reload before continuing.");
-        const updated={...localTimer,checkAt:undefined};
-        if (!write("timer",updated)) return announce("Couldn’t save this choice.");
-        localTimer=updated;nudge.hidden=true;next();
+        if (localTimer?.id!==e.id) return announce("The timer changed. Reload before continuing.");
+        const warning=writeTimer({...localTimer,checkAt:undefined});
+        if(warning)return announce(warning);
+        nudge.hidden=true;next();
       }
       button(buttons,"Keep going",()=>dismiss(()=>card.focus()));
       button(buttons,"Return to the step",()=>dismiss(()=>get("focus-task-heading").focus()));
