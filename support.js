@@ -1386,6 +1386,7 @@ function createSupport(P) {
     const minutes=-at.getTimezoneOffset(),abs=Math.abs(minutes);
     return "UTC"+(minutes<0?"-":"+")+String(Math.floor(abs/60)).padStart(2,"0")+":"+String(abs%60).padStart(2,"0");
   }
+  let reminderCopyPending=false;
   function reminder(e,returnAt) {
     sheet("Make a reminder",label(e),taskMenu(e));
     const trip=e.kind==="date" && P.trip(shownDate(e),e.departure);
@@ -1416,13 +1417,34 @@ function createSupport(P) {
     preview.readOnly=true;
     const row=actions(body);
     const approvedLabel=()=>secret.checked?"Check Quick Capture":name.value.trim();
+    let approvedCopy=null;
+    function allowShortcut(value,when){
+      approvedCopy={value,when:+when};launch.hidden=false;
+    }
     const copyBtn=main(row,"Copy reminder",async()=>{
-      if (!fresh(true) || !refresh()) return;
-      const value=preview.value, page=currentPage;
-      const copied=await copy(value,preview);
-      if (page!==currentPage || value!==preview.value) return;
-      message(copied?"Copied. Paste into Reminders and verify the date and time.":"Select and copy the preview manually.");
-      if (copied) launch.hidden=false;
+      if(reminderCopyPending)return message("Wait for the first copy to finish.");
+      if(!fresh(true))return;
+      const when=refresh();
+      if(!when)return;
+      const value=preview.value,page=currentPage;
+      let copied=false;
+      reminderCopyPending=true;
+      try{await navigator.clipboard.writeText(value);copied=true}catch{}
+      finally{reminderCopyPending=false}
+      if(page!==currentPage||!box.open)return;
+      if(!fresh(true))return;
+      const current=refresh();
+      if(preview.value!==value||+current!==+when){
+        return message(copied?"The earlier preview was copied. Copy again to use the current preview.":
+          "The preview changed. Review it and try Copy again.");
+      }
+      if(copied){
+        allowShortcut(value,when);
+        message("Copied. Paste into Reminders and verify the date and time.");
+      }else{
+        preview.focus();preview.select();
+        message("Select and copy the preview manually.");
+      }
     },"copy-reminder");
     // No task ID or link in the file. Repeated clicks on the same preview reuse its UID.
     let exportedValue, exportId;
@@ -1447,9 +1469,22 @@ function createSupport(P) {
     const launch=add(more,"a","qc-button","Open Quick Capture Reminder");
     launch.href="shortcuts://run-shortcut?name=Quick%20Capture%20Reminder&input=clipboard";
     launch.hidden=true;
+    launch.onclick=event=>{
+      const prior=approvedCopy;
+      approvedCopy=null;launch.hidden=true;
+      if(!prior||!fresh(true)){event.preventDefault();return}
+      const current=refresh();
+      if(!current||preview.value!==prior.value||+current!==prior.when){
+        event.preventDefault();
+        if(current)message("The reminder changed. Copy the current preview before opening Shortcuts.");
+        return;
+      }
+      allowShortcut(prior.value,current);
+    };
+    hint(more,"If you copied something else, copy this preview again before opening the shortcut.");
     hint(body,"A separate copy may sync through iCloud. Changes here won’t update it. Check for duplicates. Quick Capture cannot verify delivery.");
     function refresh() {
-      launch.hidden=true;
+      approvedCopy=null;launch.hidden=true;
       const candidates=reminderOccurrences(date.value,time.value);
       // A dated preset carries an exact instant; wall time alone may repeat.
       const d=preset && dayKey(preset)===date.value && clockOf(preset)===time.value?preset:candidates[0];
@@ -1461,7 +1496,7 @@ function createSupport(P) {
       alternate.hidden=!alternateTime;
       if (alternateTime) alternate.textContent="Use "+(+alternateTime===+candidates[0]?"first":"second")+" "+time.value;
       preview.value=ok?nameText+"\n"+date.value+" "+time.value+" (local"+offset+")":"";
-      name.disabled=secret.checked;copyBtn.disabled=calendar.disabled=!ok;
+      name.disabled=secret.checked;copyBtn.disabled=!ok;calendar.disabled=!ok;
       notice.textContent=ok?"":"Choose a future time and a label.";
       return ok?d:null;
     }

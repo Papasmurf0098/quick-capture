@@ -2097,3 +2097,41 @@ test("a damaged timer is not silently treated as stopped when a pause is saved",
  assert.match(ui.app.status(),/Place saved.*couldn’t check the timer.*Focus timer/i);
  ui.start();ui.app.click("Focus timer");assert.match(contents(ui.body),/damaged/i);
 });
+
+test("a rejected reminder copy does not select a different private-label preview",async()=>{
+ const copies=[];let reject;
+ const ui=run([task()],{clipboard:{writeText(text){copies.push(text);return new Promise((_,no)=>{reject=no})}}});
+ ui.tools();ui.press("Make a reminder");ui.set("Time","19:00");
+ const preview=fields(ui.body,"Text to copy")[0],button=ui.get("copy-reminder");
+ const pending=button.onclick();
+ ui.check("Use a private label instead");void button.onclick();
+ assert.equal(copies.length,1);
+ reject(Error("Denied"));await pending;
+ assert.notEqual(preview.selected,true);assert.match(ui.note(),/preview changed.*copy again/i);
+ assert.equal(button.disabled,false);
+ assert.equal(tree(ui.body).find(n=>n.tag==="a").hidden,true);
+});
+
+test("Shortcuts cannot launch an already copied reminder once its time has passed",async()=>{
+ const now=[2026,11,9,12,0],ui=run([task()],{now,clipboard:{async writeText(){}}});
+ ui.tools();ui.press("Make a reminder");ui.set("Time","12:01");
+ await ui.press("Copy reminder");
+ const shortcut=tree(ui.body).find(n=>n.tag==="a");assert.equal(shortcut.hidden,false);
+ now[4]=2;
+ let blocked=false;shortcut.onclick?.({preventDefault(){blocked=true}});
+ assert.equal(blocked,true);assert.equal(shortcut.hidden,true);
+ assert.match(ui.note(),/future time/i);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Shortcuts opens a freshly copied reminder but blocks the link when the saved task changes",async()=>{
+ const sharedStore=store([task()]),ui=run([],{sharedStore,clipboard:{async writeText(){}}});
+ ui.tools();ui.press("Make a reminder");ui.set("Time","18:00");await ui.press("Copy reminder");
+ const shortcut=tree(ui.body).find(n=>n.tag==="a");
+ let blocked=false;const event={preventDefault(){blocked=true}};
+ shortcut.onclick?.(event);
+ assert.equal(blocked,false);assert.equal(shortcut.hidden,false);
+ sharedStore.set(key,JSON.stringify([task({text:"Changed elsewhere"})]));
+ shortcut.onclick?.(event);
+ assert.equal(blocked,true);assert.equal(shortcut.hidden,true);
+ assert.match(ui.note(),/load latest/i);assert.deepEqual(ui.app.writes,[]);
+});

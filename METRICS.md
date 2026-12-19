@@ -348,3 +348,7 @@ Previous preview missed a difference when two copies differed only in a progress
 
 - Reproducible synthetic Desktop Node 24 probe: 6,000 already-saved rows, 4,197,104-byte formatted backup, nine changed notes. Seven warmed samples per run: baseline medians 51 and 66 ms; revised medians 47 and 48 ms. Ranges overlap; this is a narrowly scoped reduction in duplicate comparison work, not a measured iPhone or whole-import speedup. Existing 4,000-new-row probe was 35 ms at baseline vs 38 ms in one revised run; no speedup claimed for new rows.
 - Parsed all nine difference counts and left all existing notes unchanged. JSON parsing still runs synchronously, and the native iPhone Files flow remains untested.
+
+### v292 manual reminder handoff
+
+- Synthetic checks: no fallback selection after changing the label during a rejected copy, zero second clipboard requests while one remains pending, and launch blocked after either saved-list change or expiration. Fresh launch remains allowed; no additional clicks for the regular path. Native Apple Shortcuts and calendar alert delivery are not tested.
