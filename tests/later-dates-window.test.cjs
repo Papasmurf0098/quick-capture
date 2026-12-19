@@ -62,3 +62,9 @@ test("undoing an archived date focuses the Later dates summary if that panel is 
  assert.equal(app.stored().find(e=>e.id==="far-event").done,false);
  assert.equal(app.entryNode("later-dates-summary").focused,true);
 });
+test("Later dates uses DOM-compatible child handling, not Array.find on a NodeList",()=>{
+ const html=require("node:fs").readFileSync(require("node:path").join(__dirname,"../index.html"),"utf8");
+ const append=html.split("function appendLater(e,at){")[1].split("function updateMore(){")[0];
+ assert.doesNotMatch(append,/\.childNodes\.(find|filter|map|some)\(/);
+ assert.match(append,/pinCard\?\.parentNode===group/);
+});
