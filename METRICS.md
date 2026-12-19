@@ -292,3 +292,6 @@ Before: in the fixture, old deadlines preceded today’s appointment and current
 
 ### v270 — Tomorrow planning context
 Synthetic before: no appointment or unpicked deadline shown inside Plan tomorrow; both required looking elsewhere. After: both appear when opening the same panel, with zero additional actions or writes and no changes to either priority count. Tests cover full/clear plans, yearly dates, overflow and midnight. No real-world decision-time measurement.
+
+### v271 — Progress draft continuity
+Previously a navigation detour cleared unsaved note text. Synthetic cases now retain two independent drafts, exact multiline wording and edit mode without storage writes; stale edits, replacements, cancellation and 80-entry full-log recovery covered. Drafts are intentionally not persisted across a full reload.

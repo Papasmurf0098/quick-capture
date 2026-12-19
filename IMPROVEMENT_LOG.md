@@ -418,3 +418,6 @@ The copyable Today plan puts this week’s dates and visible goal next steps/cur
 
 ### v270 — See tomorrow’s commitments before choosing priorities
 Plan tomorrow now brings existing important dates and tomorrow’s deadlines into the same view as its three manual priority slots. The obligations are read-only, remain visible even when the plan is full and don't appear on clear days. Yearly dates use their displayed occurrence. Groups show two previews each before optional overflow; long notes retain the existing full-note disclosure.
+
+### v271 — Recover unfinished goal progress notes
+Progress log drafts are retained per goal identity across a view change or Load latest in the running tab. Saving or cancelling clears only that draft. When a saved note changed, the old wording can be reviewed and explicitly saved as a new note instead of replacing the current log; a full log keeps the wording available to copy without evicting notes. No autosave, plan changes, or backup format changes.
