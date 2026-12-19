@@ -295,3 +295,6 @@ Synthetic before: no appointment or unpicked deadline shown inside Plan tomorrow
 
 ### v271 — Progress draft continuity
 Previously a navigation detour cleared unsaved note text. Synthetic cases now retain two independent drafts, exact multiline wording and edit mode without storage writes; stale edits, replacements, cancellation and 80-entry full-log recovery covered. Drafts are intentionally not persisted across a full reload.
+
+### v272 — Progress retrieval
+A synthetic accent-insensitive lookup previously returned zero goal matches. It now produces one dated result leading directly to the matched note, with the original query and focus restored on Back. Existing Search row/cost bounds include cached progress text. Tests cover singular note matching, exact title ranking, Done, long excerpts and changed storage. No physical iPhone or measured user retrieval time.

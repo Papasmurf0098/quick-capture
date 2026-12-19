@@ -1,0 +1,59 @@
+const {test}=require("node:test"),assert=require("node:assert/strict");
+const {load,row,today,yesterday}=require("./harness.cjs");
+const progress=(id,text,date=today)=>({id,text,date});
+const goal=(id,notes,extra={})=>row(id,{bucket:"long",progressNotes:notes,...extra});
+const key="quick-capture-v1";
+function find(app,query){app.tab("Search");app.search(query);}
+function noteIn(app,id,text){
+ return app.entryNode("goal-log-"+id).childNodes.find(n=>n.tag==="ul").childNodes.find(n=>n.textContent===text);
+}
+test("Search finds words in a goal progress note and opens that exact note",()=>{
+ const match="Sample café paperwork is in the blue folder";
+ const rows=[goal("Kitchen repair",[progress("one","Older unrelated progress",yesterday),progress("two",match)])],app=load(rows);
+ find(app,"cafe paperwork");assert.deepEqual(app.cardTitles(),["Kitchen repair"]);
+ assert.match(app.entryNode("search-progress-context-Kitchen repair").textContent,/Progress note.*Sample café paperwork/);
+ app.entryNode("search-result-Kitchen repair").onclick();
+ assert.equal(app.entryNode("goal-log-Kitchen repair").open,true);
+ assert.equal(noteIn(app,"Kitchen repair",match).focused,true);
+ app.click("Back to results");assert.equal(app.searchQueryValue(),"cafe paperwork");
+ assert.equal(app.focused("search-result-Kitchen repair"),true);
+ assert.deepEqual(app.stored(),rows);assert.deepEqual(app.writes,[]);
+});
+test("Search keeps exact titles ahead of progress-only matches and never joins separate progress notes",()=>{
+ const goalRow=goal("Project A",[progress("one","Cedar"),progress("two","Brass")],{created:8});
+ const named=row("Cedar",{created:1}),app=load([goalRow,named]);find(app,"cedar");
+ assert.deepEqual(app.cardTitles(),["Cedar","Project A"]);
+ app.search("project brass");assert.deepEqual(app.cardTitles(),["Project A"]);
+ app.search("cedar brass");assert.deepEqual(app.cardTitles(),[]);
+ assert.deepEqual(app.writes,[]);
+});
+test("Done search opens the matching completed goal’s read-only progress note",()=>{
+ const match="Sample archived invoice code",closed=goal("Closed project",[progress("one",match)],{done:true});
+ const app=load([closed]);find(app,"archived invoice");
+ app.filterSearch("goal");assert.deepEqual(app.cardTitles(),[]);
+ app.filterSearch("done");assert.deepEqual(app.cardTitles(),["Closed project"]);
+ app.entryNode("search-result-Closed project").onclick();
+ assert.equal(app.heading(),"Done");assert.equal(noteIn(app,"Closed project",match).focused,true);
+ assert.equal(app.entryNode("goal-log-form-Closed project"),undefined);
+});
+test("Opening a progress result refuses a changed saved note until loading latest",()=>{
+ const goalRow=goal("Renovation",[progress("one","Sample first result")]);
+ const sharedStore=new Map([[key,JSON.stringify([goalRow])]]),app=load([],{sharedStore});
+ find(app,"first result");
+ sharedStore.set(key,JSON.stringify([{...goalRow,progressNotes:[progress("one","Changed elsewhere")]}]));
+ app.entryNode("search-result-Renovation").onclick();
+ assert.equal(app.heading(),"Search");assert.equal(app.refreshVisible(),true);
+ assert.match(app.status(),/load the latest/i);assert.deepEqual(app.writes,[]);
+});
+test("Search shows the matching phrase from the end of a long note and skips damaged logs",()=>{
+ const text="Synthetic unrelated introduction ".repeat(11)+"\nBilingual résumé detail";
+ const rows=[goal("Readable goal",[progress("early","Details on bilingual paperwork and résumé checks"),progress("later",text)]),
+  goal("Damaged goal",[progress("broken","Bilingual résumé detail","bad-date")])];
+ const app=load(rows);find(app,"bilingual resume detail");
+ assert.deepEqual(app.cardTitles(),["Readable goal"]);
+ const info=app.entryNode("search-progress-context-Readable goal").textContent;
+ assert.match(info,/Bilingual résumé detail/);assert.ok(info.length<260);
+ app.entryNode("search-result-Readable goal").onclick();
+ assert.equal(noteIn(app,"Readable goal",text).focused,true);
+ assert.deepEqual(app.writes,[]);
+});

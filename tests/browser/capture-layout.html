@@ -68,7 +68,8 @@ document.querySelector("footer").prepend(qaBackupTools);
   const seedRoutine=modes.get("scenario")==="resume-routine";
   const seedFit=["fit-focus","fit-notes"].includes(modes.get("scenario"));
   const seedFitNotes=modes.get("scenario")==="fit-notes";
-  const seedGoal=modes.get("scenario")==="today-goal-draft";
+  const seedProgress=modes.get("scenario")==="search-progress";
+  const seedGoal=seedProgress||modes.get("scenario")==="today-goal-draft";
   const seedLater=modes.get("scenario")==="later-dates";
   const seedParked=modes.get("scenario")==="parked-review";
   const backupTest=modes.get("scenario")==="backup-compare";
@@ -100,7 +101,7 @@ document.querySelector("footer").prepend(qaBackupTools);
    note(1,"Synthetic inbox item"),
    note(2,"Synthetic important date",{bucket:"short",kind:"date",due:"2026-12-23"})
   ]:seedGoal?[
-   note(0,"Synthetic repair goal",{bucket:"long",nextStep:"Measure the frame",nextStepTaskId:"qa-backup-note-1"}),
+   note(0,"Synthetic repair goal",{bucket:"long",nextStep:"Measure the frame",nextStepTaskId:"qa-backup-note-1",...(seedProgress?{progressNotes:[{id:"qa-progress",date:day,text:"Synthetic progress: café hinge estimate is in the blue folder."}]}:{})}),
    note(1,"Measure the frame",{bucket:"short",goalId:"qa-backup-note-0"}),
    note(2,"Check the hinge",{bucket:"short",goalId:"qa-backup-note-0"})
   ]:seedParked?[

@@ -421,3 +421,6 @@ Plan tomorrow now brings existing important dates and tomorrow’s deadlines int
 
 ### v271 — Recover unfinished goal progress notes
 Progress log drafts are retained per goal identity across a view change or Load latest in the running tab. Saving or cancelling clears only that draft. When a saved note changed, the old wording can be reviewed and explicitly saved as a new note instead of replacing the current log; a full log keeps the wording available to copy without evicting notes. No autosave, plan changes, or backup format changes.
+
+### v272 — Find old goal progress by what it said
+Search now matches saved progress wording, shows a dated excerpt and opens to the exact note in the existing log. A query can combine goal wording with one matching progress note, but does not combine separate notes into a false hit. Exact task and goal titles keep their rank. Done goals show the existing read-only log, damaged logs and unsaved drafts aren't indexed, and changed storage blocks opening a stale result.
