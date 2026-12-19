@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="254"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="255"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -119,6 +119,7 @@ input::placeholder,textarea::placeholder{color:var(--sub);opacity:1}
 #import-preview button,#cancel-backup-read,footer .row button{min-height:44px}
 #import-note{color:var(--ink);font-weight:600}
 #later-dates{border-top:1px solid var(--line)}
+#later-dates-more{min-height:44px;max-width:100%;overflow-wrap:anywhere}
 [id^="idea-action-"] button,.idea-action-control,.idea-action-links summary{min-height:44px;max-width:100%;overflow-wrap:anywhere}
 .idea-action-form{margin:6px 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
 .idea-action-form label{display:block;margin-top:4px}
@@ -293,7 +294,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=254">
+<link rel="stylesheet" href="./support.css?v=255">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -325,10 +326,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=254"></script>
-<script src="./routine-qr.js?v=254"></script>
-<script src="./extensions.js?v=254"></script>
-<script src="./support.js?v=254"></script>
+<script src="./planning.js?v=255"></script>
+<script src="./routine-qr.js?v=255"></script>
+<script src="./extensions.js?v=255"></script>
+<script src="./support.js?v=255"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -341,6 +342,9 @@ const support=typeof createSupport==="function" && typeof createExtensions==="fu
 const views={today:"Today",inbox:labels.inbox,short:labels.short,long:labels.long,done:labels.done,search:"Search"};
 function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 let viewedDay=dayKey(),extraWeekOpen=false,extraOverdueOpen=false;
+const LATER_DATE_BATCH=30;
+let laterDateLimit=LATER_DATE_BATCH,laterDateTarget=null;
+const keepLaterDate=e=>{laterDateTarget={id:e.id,created:e.created}};
 function tomorrowKey(){const next=new Date();next.setDate(next.getDate()+1);return dayKey(next)}
 function humanDate(date){const [y,m,d]=date.split("-").map(Number);const local=new Date(0);local.setFullYear(y,m-1,d);local.setHours(12,0,0,0);return local.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",...(y!==new Date().getFullYear()?{year:"numeric"}:{})})}
 const captureReceipt=get("open-capture-receipt"),capturePlanner=get("plan-capture-receipt"),capturePlanPanel=get("capture-plan-options");
@@ -1544,7 +1548,9 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false,c
   function commit(value){
    if(canSave&&!canSave())return;
    if(value===e.due){close();return}
+   const priorLater=laterDateTarget;
    if(inLater)laterDatesOpen=true;
+   if(source==="today"&&laterDatesOpen&&value)keepLaterDate(e);
    if(source==="inbox")inboxReviewOpen=true;
    const mode=repeatName(e);
    const repeatPatch=value?(mode==="Monthly"?{monthlyRepeatDay:monthDay(value)}:{}):
@@ -1554,7 +1560,7 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false,c
    if(!update(e.id,{due:value,...repeatPatch},
     (value?(e.due?"Deadline moved to ":"Deadline set for ")+humanDate(value)+".":"Deadline cleared.")+repeatNote,
     null,"Deadline not saved. Your original date is unchanged. Try again.")){
-    notice.textContent=get("status").textContent;return;
+    laterDateTarget=priorLater;notice.textContent=get("status").textContent;return;
    }
    clearDraft();
    if(afterSave){afterSave();return}
@@ -1639,10 +1645,10 @@ function importantDateEditor(e,card){
    if(input.value===displayed){close();return}
    const updated={...latest,due:input.value}, occurrence=shownDate(updated);
    const nextWeek=new Date();nextWeek.setDate(nextWeek.getDate()+7);
-   const wasOpen=laterDatesOpen;
-   if(occurrence>dayKey(nextWeek))laterDatesOpen=true;
+   const wasOpen=laterDatesOpen,priorLater=laterDateTarget;
+   if(occurrence>dayKey(nextWeek)){laterDatesOpen=true;keepLaterDate(e)}
    if(!update(e.id,{due:updated.due},"Important date saved for "+humanDate(occurrence)+".",null,"Couldn’t save this date. Your original date is unchanged.")){
-    laterDatesOpen=wasOpen;notice.textContent=get("status").textContent;return;
+    laterDatesOpen=wasOpen;laterDateTarget=priorLater;notice.textContent=get("status").textContent;return;
    }
    (get(trigger.id)??get("today-deadlines-heading")??get("heading")).focus();
   };
@@ -2425,7 +2431,7 @@ function applyTodayDensity({key,card,actions,essential,ordered,details,primary})
  }
 }
 function todayView(root){
- const today=dayKey();if(viewedDay!==today){reviewFiled=null;reviewReceipt="";pastPrioritiesOpen=false;inboxReviewLimit=3;extraWeekOpen=false;extraOverdueOpen=false;extraGoalsOpen=false;dateWeekOpen=false;dateWeekSelected="";dateMonthOpen=false;dateMonthChoice="";dateMonthSelected="";overdueReviewOpen=false;skippedOverdue.clear();activeCompactOptions.clear();if(deadlineDraft?.source==="overdue-review")deadlineDraft=null}viewedDay=today;
+ const today=dayKey();if(viewedDay!==today){laterDateLimit=LATER_DATE_BATCH;laterDateTarget=null;reviewFiled=null;reviewReceipt="";pastPrioritiesOpen=false;inboxReviewLimit=3;extraWeekOpen=false;extraOverdueOpen=false;extraGoalsOpen=false;dateWeekOpen=false;dateWeekSelected="";dateMonthOpen=false;dateMonthChoice="";dateMonthSelected="";overdueReviewOpen=false;skippedOverdue.clear();activeCompactOptions.clear();if(deadlineDraft?.source==="overdue-review")deadlineDraft=null}viewedDay=today;
  const tomorrow=tomorrowKey();
  get("today-date").textContent=humanDate(today);
  const active=entries.filter(e=>!e.done&&e.bucket!=="ideas");
@@ -2756,23 +2762,67 @@ function todayView(root){
  const later=dated.filter(e=>e.due>week);
  if(later.length){
   const details=make("details");details.id="later-dates";details.open=laterDatesOpen;
-  details.ontoggle=()=>{laterDatesOpen=details.open};
   const summary=make("summary","Later dates · "+later.length);summary.id="later-dates-summary";
   const next=make("span","Next: "+humanDate(later[0].due));next.className="later-next";
   summary.append(next);details.append(summary);
   const validLater=later.filter(e=>realDate(e.due));
   if(validLater.length)details.append(dateMonthBrowser(today,dated,validLater));
-  const months=new Map();
-  for(const e of later){
+  const large=later.length>LATER_DATE_BATCH;
+  let built=false,more=null,visible=0;
+  const groups=new Map(),shown=new Set();
+  const pinnedIndex=later.findIndex(e=>e.id===laterDateTarget?.id&&e.created===laterDateTarget.created);
+  const pinnedLater=later[pinnedIndex],pinnedMonth=pinnedLater?.due.slice(0,7);
+  function appendLater(e,at){
    const month=e.due.slice(0,7);
-   if(!months.has(month))months.set(month,[]);
-   months.get(month).push(e);
+   let group=groups.get(month);
+   if(!group){
+    const [y,m]=month.split("-").map(Number),date=new Date(0);
+    date.setFullYear(y,m-1,1);date.setHours(12,0,0,0);
+    group=make("div");group.className="deadline-group";
+    group.append(make("h4",date.toLocaleDateString(undefined,{month:"long",year:"numeric"})));
+    const following=(month<pinnedMonth?groups.get(pinnedMonth):null)??more;
+    if(following)details.insertBefore(group,following);else details.append(group);
+    groups.set(month,group);
+   }
+   const card=row(e,e.kind==="date"?"date":"deadline",true);
+   const pinned=group.childNodes.find(node=>node.laterPinned);
+   if(e===pinnedLater)card.laterPinned=true;
+   if(pinned&&at<pinnedIndex)group.insertBefore(card,pinned);else group.append(card);
+   shown.add(e);return card;
   }
-  for(const [month,items] of months){
-   const [y,m]=month.split("-").map(Number), date=new Date(0);
-   date.setFullYear(y,m-1,1);date.setHours(12,0,0,0);
-   deadlineGroup(date.toLocaleDateString(undefined,{month:"long",year:"numeric"}),items,details);
+  function updateMore(){
+   const left=later.length-shown.size;
+   if(!left){more?.remove();more=null;return}
+   if(!more){
+    more=make("button");more.id="later-dates-more";more.type="button";details.append(more);
+    const button=more;
+    more.onclick=()=>{
+     if(!details.open||view!=="today"||button!==more||button.isConnected===false||!confirmToday(today,summary.id))return;
+     let first=null,added=0;
+     while(visible<later.length&&added<LATER_DATE_BATCH){
+      const at=visible++,next=later[at];
+      if(shown.has(next))continue;
+      const card=appendLater(next,at);if(!first)first=card;added++;
+     }
+     laterDateLimit=visible;updateMore();
+     if(first){first.tabIndex=-1;first.focus()}
+    };
+   }
+   more.textContent="Show "+Math.min(LATER_DATE_BATCH,left)+" more later dates";
   }
+  function build(){
+   if(built)return;built=true;
+   visible=Math.min(later.length,laterDateLimit);
+   for(let at=0;at<visible;at++)appendLater(later[at],at);
+   if(pinnedLater&&!shown.has(pinnedLater))appendLater(pinnedLater,pinnedIndex);
+   updateMore();
+  }
+  details.ontoggle=()=>{
+   if(details.isConnected===false)return;
+   laterDatesOpen=details.open;
+   if(details.open)build();
+  };
+  if(!large||details.open)build();
   dueSection.append(details);
  }
  if(dates.length){
@@ -4389,7 +4439,11 @@ function renderLists(openNoteId){
 function focusRestoredCompletion(item){
  let target;
  if(view==="today"){
-  target=get("priority-"+item.id)??get("today-deadline-card-"+item.id)??get("review-entry-"+item.id);
+  target=get("priority-"+item.id)??get("today-date-edit-"+item.id)??get("today-deadline-card-"+item.id)??get("review-entry-"+item.id);
+  const later=get("later-dates");
+  const due=item.kind==="date"?shownDate(item):item.due;
+  const week=new Date();week.setDate(week.getDate()+7);
+  if(due>dayKey(week)&&(!target||later?.contains(target)&&!later.open))target=get("later-dates-summary");
   if(target?.id==="review-entry-"+item.id){
    const section=get("review-inbox-summary")?.parentNode;
    if(section)section.open=true;
@@ -4401,6 +4455,7 @@ function focusRestoredCompletion(item){
 }
 get("undo-completion").onclick=()=>{
  const item=entries.find(e=>e.id===undoDoneId&&e.done);if(!item)return;
+ if(view==="today"&&laterDatesOpen&&item.due)keepLaterDate(item);
  if(view==="short")shortWindowLastAction={id:item.id,created:item.created};
  if(view==="inbox"&&item.bucket==="inbox")inboxActionTarget={id:item.id,created:item.created};
  if(undoRepeatId){

@@ -255,3 +255,5 @@ Synthetic New York fall-back appointment: calculated departure was the second 01
 - v253 backup comparison: four previously invisible synthetic differences now visible (priority date/order, goal next step, weekly repeat, monthly anchor); two equivalent encodings still show no difference. The preview remains read-only and the disclosure still limits display to eight sampled rows. No native iPhone Files test.
 
 - v254 single Inbox capture → temporary Focus: two deliberate taps after saving (Start or plan saved item, Focus now); no prior direct receipt route. Zero added taps to ordinary capture, zero additional priority slots, one tap Back. Synthetic checks cover full Today, return from Inbox, stale edits, completion/Undo, cleared receipts and no nested Focus. No study of user behavior or native iPhone use.
+
+- v255 Later dates: synthetic collection of 65 far-future records previously mounted all 65 cards while collapsed. After: 0 closed initially, 30 on first open, 60 after one expansion, all 65 after the second. A date moved beyond the open batch uses one temporarily visible card. Seven focused tests; these are DOM counts, not iPhone timing.
