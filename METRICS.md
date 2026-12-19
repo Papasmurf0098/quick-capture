@@ -352,3 +352,5 @@ Previous preview missed a difference when two copies differed only in a progress
 ### v292 manual reminder handoff
 
 - Synthetic checks: no fallback selection after changing the label during a rejected copy, zero second clipboard requests while one remains pending, and launch blocked after either saved-list change or expiration. Fresh launch remains allowed; no additional clicks for the regular path. Native Apple Shortcuts and calendar alert delivery are not tested.
+
+- v293: 1,082 tests passed in each of America/New_York and UTC (1,077 baseline + 5 synthetic regressions). Three auxiliary tools surface recovery instead of fresh write controls for malformed storage. No device timing or usability outcome measured.

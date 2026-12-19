@@ -493,3 +493,8 @@ Repeated restore previews ran derived field comparisons even for an exact flat c
 ## December 19 · Keep the manual reminder handoff current (v292)
 
 A pending clipboard failure could select a newer label, and a previously revealed Shortcuts link could still launch after the reminder time elapsed or the task changed elsewhere. Tie fallback selection and shortcut access to the exact preview and instant. A changed label, expired time, stale task or pending duplicate copy cannot enable the wrong launch. If another app replaced the clipboard, copy again before opening the shortcut; Quick Capture does not read the clipboard or verify external delivery. This is an explicit manual handoff, not a new automatic nudge.
+
+### v293 — Keep optional tool data safe on a read failure
+- Reproduced edits replacing unseen storage when a read failed but a write still succeeded. The return-time, capture-group and deferral preferences tools now distinguish empty, inaccessible and damaged storage. Unreadable saves retain the open form; changed records are not overwritten. Damaged bytes can be downloaded without modifying storage, in a separate recovery file (not a task backup).
+- An older return-time screen no longer opens a reminder or clears data after another window replaces that return time. No background timer, task or priority behavior changes.
+- Synthetic regression tests and the established offline manifest checks passed; no claim about native iPhone recovery or alert delivery.
