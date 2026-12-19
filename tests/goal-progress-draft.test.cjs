@@ -62,3 +62,32 @@ test("a now-full progress log retains the new draft without adding or evicting n
  save(app,"orchard");
  assert.deepEqual(app.stored()[0].progressNotes,notes);assert.deepEqual(app.writes,[]);
 });
+test("progress drafts survive reload in the same browser session and clear after save or Cancel",()=>{
+ const rows=[g("orchard"),g("shed")],tabStore=new Map(),sharedStore=new Map([[key,JSON.stringify(rows)]]);
+ const open=()=>{const app=load([],{tabStore,sharedStore});app.tab("Long-term · 2");return app};
+ const old=open();enter(old,"orchard"," Measured soil depth\nTry the north side ");enter(old,"shed","Wait for the screws");
+ const reloaded=open();assert.equal(field(reloaded,"orchard").value," Measured soil depth\nTry the north side ");
+ assert.equal(field(reloaded,"shed").value,"Wait for the screws");assert.deepEqual(reloaded.writes,[]);
+ save(reloaded,"orchard");assert.equal(reloaded.stored()[0].progressNotes[0].text,"Measured soil depth\nTry the north side");
+ reloaded.entryNode("goal-log-form-shed").childNodes.at(-1).childNodes[1].onclick();
+ const final=open();assert.equal(field(final,"orchard").value,"");assert.equal(field(final,"shed").value,"");
+});
+test("reload checks the original note and goal creation before attaching a progress draft",()=>{
+ const note={id:"old",date:yesterday,text:"Original"};
+ const before=[g("orchard",{created:1,progressNotes:[note]}),g("shed",{created:1})];
+ const tabStore=new Map(),app=load(before,{tabStore});app.tab("Long-term · 2");app.click("Edit progress note");
+ enter(app,"orchard","My wording");enter(app,"shed","Keep on original only");
+ const current=[g("orchard",{created:1,progressNotes:[{...note,text:"Newer text"}]}),g("shed",{created:2})];
+ const reloaded=load(current,{tabStore});reloaded.tab("Long-term · 2");
+ assert.equal(field(reloaded,"shed").value,"");assert.equal(field(reloaded,"orchard").value,"My wording");
+ assert.ok(reloaded.nodes("button").includes("Save as new progress note"));assert.deepEqual(reloaded.stored(),current);
+});
+test("a failed entry save retains reload recovery and disabled session storage keeps the on-page draft",()=>{
+ const rows=[g("orchard")],tabStore=new Map(),app=load(rows,{tabStore,failPrimary:true});
+ app.tab("Long-term · 1");enter(app,"orchard","Keep during save failure");save(app,"orchard");
+ const reloaded=load(rows,{tabStore});reloaded.tab("Long-term · 1");
+ assert.equal(field(reloaded,"orchard").value,"Keep during save failure");assert.deepEqual(reloaded.stored(),rows);
+ const fallback=load(rows,{failTabDraft:true});fallback.tab("Long-term · 1");enter(fallback,"orchard","On-page only");
+ back(fallback,1);assert.equal(field(fallback,"orchard").value,"On-page only");
+ assert.equal(fallback.entryNode("goal-log-form-orchard").childNodes.at(-2).hidden,false);
+});

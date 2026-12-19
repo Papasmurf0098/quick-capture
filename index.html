@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="280"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="281"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -303,7 +303,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=280">
+<link rel="stylesheet" href="./support.css?v=281">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -336,10 +336,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=280"></script>
-<script src="./routine-qr.js?v=280"></script>
-<script src="./extensions.js?v=280"></script>
-<script src="./support.js?v=280"></script>
+<script src="./planning.js?v=281"></script>
+<script src="./routine-qr.js?v=281"></script>
+<script src="./extensions.js?v=281"></script>
+<script src="./support.js?v=281"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -3931,7 +3931,32 @@ function openGoalTasks(goal,steps,beforeChoose){
 }
 const PROGRESS_LIMIT=80,PROGRESS_CHARS=600;
 let reopenGoalLog=null;
-const progressDrafts=new Map();
+const progressDrafts=new Map(),volatileProgressDrafts=new Set();
+const progressDraftStorageKey=key=>"quick-capture-goal-progress-draft-v1:"+key;
+function readProgressDraft(key){
+ if(progressDrafts.has(key))return progressDrafts.get(key);
+ try{
+  const value=JSON.parse(globalThis.sessionStorage?.getItem(progressDraftStorageKey(key))??"null");
+  if(!value||typeof value.raw!=="string"||value.raw.length>PROGRESS_CHARS)return null;
+  if(value.original===undefined&&!value.raw)return null;
+  if(value.original!==undefined&&!readableGoalNotes([value.original]))return null;
+  progressDrafts.set(key,value);return value;
+ }catch{return null}
+}
+function storeProgressDraft(key,draft){
+ // A null in memory suppresses a stale session copy even if removing it fails.
+ progressDrafts.set(key,draft);
+ try{
+  const storage=globalThis.sessionStorage;
+  if(!storage)throw Error();
+  if(draft)storage.setItem(progressDraftStorageKey(key),JSON.stringify(draft));
+  else storage.removeItem(progressDraftStorageKey(key));
+  volatileProgressDrafts.delete(key);return true;
+ }catch{
+  if(draft)volatileProgressDrafts.add(key);else volatileProgressDrafts.delete(key);
+  return false;
+ }
+}
 function readableGoalNotes(notes){
  if(notes===undefined)return [];
  if(!Array.isArray(notes))return null;
@@ -3946,7 +3971,7 @@ function readableGoalNotes(notes){
 function goalProgressLog(goal){
  const notes=readableGoalNotes(goal.progressNotes);
  if(goal.done&&notes?.length===0)return null;
- const draftKey=entryDraftKey(goal),draft=goal.done?null:progressDrafts.get(draftKey);
+ const draftKey=entryDraftKey(goal),draft=goal.done?null:readProgressDraft(draftKey);
  const panel=make("details");panel.id="goal-log-"+goal.id;panel.className="goal-history goal-log";
  const searchNote=progressSearchTarget?.goal===goal?progressSearchTarget.note:null;
  panel.open=reopenGoalLog===goal.id||Boolean(draft)||Boolean(searchNote);
@@ -3964,13 +3989,16 @@ function goalProgressLog(goal){
   if(panel.isConnected===false||!entries.some(e=>e===goal&&!e.done&&e.bucket==="long"))return false;
   reopenGoalLog=goal.id;
   const previousDraft=progressDrafts.get(draftKey);
-  progressDrafts.delete(draftKey);
+  progressDrafts.set(draftKey,null);
   let saved;
   try{
    saved=save(entries.map(e=>e===goal?{...e,progressNotes:next.length?next:undefined}:e),
     message,undoDoneId,"Couldn’t save the progress log. Your draft is still here.",undoAddedStep,undoRepeatId);
   }finally{reopenGoalLog=null;if(!saved&&previousDraft)progressDrafts.set(draftKey,previousDraft)}
-  if(saved)(get(summary.id)??get("entry-"+goal.id)??get("heading")).focus({preventScroll:true});
+  if(saved){
+   if(previousDraft)storeProgressDraft(draftKey,null);
+   (get(summary.id)??get("entry-"+goal.id)??get("heading")).focus({preventScroll:true});
+  }
   return saved;
  }
  function button(label,fn){
@@ -3983,14 +4011,20 @@ function goalProgressLog(goal){
   return true;
  }
  const saveButton=make("button");saveButton.type="submit";
- const cancel=button("Cancel note draft",()=>{progressDrafts.delete(draftKey);showEditor(null)});
+ const cancel=button("Cancel note draft",()=>{storeProgressDraft(draftKey,null);showEditor(null)});
  const fallback=make("p","To add a note, remove an older one from this full log.");fallback.className="quiet";
  const recoveryHint=make("p");recoveryHint.className="quiet";
+ const draftHint=make("p","This draft is still here, but may not survive a reload.");
+ draftHint.className="quiet";draftHint.setAttribute("role","status");
+ draftHint.hidden=!volatileProgressDrafts.has(draftKey);
  function rememberDraft(){
   if(form.isConnected===false||form.parentNode!==choices)return;
   const original=editing?{id:editing.id,date:editing.date,text:editing.text}:recovering?.original;
-  if(recovering||field.value!==(editing?.text??""))progressDrafts.set(draftKey,{original,raw:field.value});
-  else progressDrafts.delete(draftKey);
+  if(recovering||field.value!==(editing?.text??"")){
+   draftHint.hidden=storeProgressDraft(draftKey,{original,raw:field.value});
+  }else{
+   storeProgressDraft(draftKey,null);draftHint.hidden=true;
+  }
   cancel.hidden=!(editing||recovering||field.value);
  }
  function showEditor(note,focus=true,resume=null){
@@ -4002,7 +4036,7 @@ function goalProgressLog(goal){
   recoveryHint.textContent=fullDraft?"The log is full. Copy your draft before cancelling.":
    recovering?"The original note changed or was removed. You can save your wording as a new note without replacing the saved log.":"";
   saveButton.disabled=fullDraft;
-  field.value=resume?.raw??note?.text??"";cancel.hidden=!(note||recovering||field.value);
+  field.value=resume?.raw??note?.text??"";draftHint.hidden=!(resume&&volatileProgressDrafts.has(draftKey));cancel.hidden=!(note||recovering||field.value);
   if(!note&&!resume&&notes.length>=PROGRESS_LIMIT){
    choices.replaceChildren(fallback);if(focus)summary.focus();
   }else{
@@ -4016,7 +4050,7 @@ function goalProgressLog(goal){
   label.htmlFor=field.id;field.maxLength=PROGRESS_CHARS;field.rows=3;field.required=true;
   field.placeholder="What changed?";
   const actions=make("div");actions.className="actions";actions.append(saveButton,cancel);
-  form.append(label,field,recoveryHint,actions);
+  form.append(label,field,recoveryHint,draftHint,actions);
   form.onsubmit=event=>{
    event.preventDefault();
    if(form.isConnected===false||form.parentNode!==choices)return;
@@ -4024,7 +4058,7 @@ function goalProgressLog(goal){
    const text=field.value.trim();
    if(!text||text.length>PROGRESS_CHARS){announce("Write a progress note of up to "+PROGRESS_CHARS+" characters.");field.focus();return;}
    if(editing){
-    if(text===editing.text){progressDrafts.delete(draftKey);showEditor(null);return;}
+    if(text===editing.text){storeProgressDraft(draftKey,null);showEditor(null);return;}
     persist(notes.map(note=>note===editing?{...note,text}:note),"Progress note updated.");
    }else if(notes.length<PROGRESS_LIMIT){
     persist([{id:newId(),date:dayKey(),text},...notes],"Progress note saved.");
