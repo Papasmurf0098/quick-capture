@@ -485,3 +485,7 @@ A submission could use an earlier day's view. After moving the clock backward, a
 ## December 19 · Keep the morning plan's copy preview consistent (v290)
 
 An unchecked Include overdue list silently reset on returning to Today, even though the original view showed the optional backlog omitted. Remember the choice for the current date in this running page. A manually picked overdue priority still appears; the switch only controls the optional list. If clipboard access is denied after the preview or saved entries changed, do not select different or stale text for manual copy. A pending copy blocks a duplicate request and identifies an earlier preview if that is what finished copying. No new settings, persisted fields, automatic copying, or changes to plans.
+
+## December 19 · Skip redundant comparison for identical backup copies (v291)
+
+Repeated restore previews ran derived field comparisons even for an exact flat copy already on the device. Check exact equality by key and value first (independent of property order), then retain the previous comparison for changed and nested copies. No new backup format, limit, write, or duplicate-selection behavior. The test includes changed rows mixed with reordered exact copies and checks that eight examples remain in file order while all nine are counted. Existing malformed/nested progress and follow-up comparisons remain in the suite.
