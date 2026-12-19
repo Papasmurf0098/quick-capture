@@ -365,3 +365,6 @@ Previous preview missed a difference when two copies differed only in a progress
 
 ### v298 completion note retention
 Synthetic regression fixtures: three attempted Undo/Restore interactions deleted a saved confirmation on v297; all three preserve the exact saved collection with zero writes on v298. Clearing the confirmation explicitly still permits Restore or Undo. This is a data-integrity check, not a user trial.
+
+### v299 priority picker option counts
+With 151 eligible synthetic tasks, each unfiltered picker starts with 60 task options plus the placeholder instead of 151 plus the placeholder (182 fewer option nodes across both). All 151 remain reachable by expansion; filtering searches all rows even before expansion, and can retain one selected option outside the first 60. These are mounted option counts, not native iPhone latency or a user-trial result.

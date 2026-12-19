@@ -106,7 +106,7 @@ document.querySelector("footer").prepend(qaBackupTools);
     note(0,"Synthetic appointment tomorrow",{bucket:"short",kind:"date",due:tomorrowKey}),
     note(1,"Synthetic deadline tomorrow",{bucket:"short",due:tomorrowKey}),
     note(2,"Synthetic manually picked task",{bucket:"short",plannedFor:tomorrowKey,todayRank:1})
-  ]:modes.get("scenario")==="plan-filter"?Array.from({length:33},(_,i)=>note(i,i===32?"Synthetic long dictated note ".repeat(5)+"\nFind the café receipt":"Synthetic ordinary task "+i,{bucket:"short"})):modes.get("scenario")==="staged-plan"?[
+  ]:modes.get("scenario")==="plan-batch"?Array.from({length:137},(_,i)=>note(i,i===0?"Synthetic find the café receipt":"Synthetic inventory "+i,{bucket:"short"})):modes.get("scenario")==="plan-filter"?Array.from({length:33},(_,i)=>note(i,i===32?"Synthetic long dictated note ".repeat(5)+"\nFind the café receipt":"Synthetic ordinary task "+i,{bucket:"short"})):modes.get("scenario")==="staged-plan"?[
     note(0,"Synthetic dictated note with a deliberately shared opening. ".repeat(3)+"\nBring the blue folder",{bucket:"short",plannedFor:day}),
     note(1,"Synthetic dictated note with a deliberately shared opening. ".repeat(3)+"\nBring the yellow folder",{bucket:"short"})
   ]:seedPlan?[

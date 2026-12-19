@@ -179,3 +179,35 @@ test('search-field Enter is not a priority confirmation',()=>{
  input.onkeydown({key:'Enter',isComposing:true,preventDefault(){canceled=true}});
  assert.equal(canceled,false);
 });
+
+const wide=Array.from({length:151},(_,i)=>row('wide-'+i,{bucket:'short',created:i+5,text:'Sample inventory '+String(i).padStart(3,'0')}));
+test('both large priority pickers mount one batch and keep every saved task reachable',()=>{
+ const app=load(wide);
+ for(const key of ['tomorrow','today-undated']){
+  const menu=app.entryNode(key+'-pick');
+  assert.equal(menu.childNodes.length,61);
+  const more=app.entryNode(key+'-more');
+  assert.equal(more.textContent,'Show 60 more');more.onclick();
+  assert.equal(menu.childNodes.length,121);
+  more.onclick();assert.equal(menu.childNodes.length,152);
+  assert.equal(more.hidden,true);assert.ok(menu.focused);
+  assert.match(app.entryNode(key+'-filter-status').textContent,/151 tasks/);
+ }
+ assert.deepEqual(app.writes,[]);
+});
+
+test('priority picker filtering scans the entire collection and retains an explicitly staged task',()=>{
+ const app=load([...wide,deep]);
+ filterPlan(app,'tomorrow','cafe receipt');
+ assert.deepEqual(app.entryNode('tomorrow-pick').childNodes.map(e=>e.value),['',deep.id]);
+ app.chooseTomorrow(deep.id);
+ filterPlan(app,'tomorrow','inventory');
+ const menu=app.entryNode('tomorrow-pick');
+ assert.equal(menu.value,deep.id);assert.equal(menu.childNodes.length,62);
+ assert.equal(menu.childNodes.at(-1).value,deep.id);
+ assert.match(app.entryNode('tomorrow-filter-status').textContent,/60 of 151.*selected task/i);
+ app.chooseTomorrow('wide-150');
+ assert.equal(menu.childNodes.some(e=>e.value===deep.id),false);
+ assert.equal(menu.value,'wide-150');
+ assert.deepEqual(app.writes,[]);
+});
