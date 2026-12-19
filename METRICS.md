@@ -360,3 +360,5 @@ Previous preview missed a difference when two copies differed only in a progress
 - v295: 1,089 tests passed per zone (America/New_York and UTC). Synthetic 33-task picker: “receipt cafe” narrowed options from 33 to one matching note, with zero changes before explicit confirmation. No on-device timing or native text-input outcome measured.
 
 - v296: 1,092 tests passed in each time zone (America/New_York and UTC). Synthetic Fresh start resumed a separately timed task in one tap, with zero writes and both plans unchanged. An existing deadline row stayed singular. Native iPhone behavior remains unverified.
+
+- v297: 1,094 tests passed in each of America/New_York and UTC. In the synthetic conflict, Undo performed zero additional writes and retained the new estimate; the unaffected monthly Undo still succeeded.

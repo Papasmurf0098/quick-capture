@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="296"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="297"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -303,7 +303,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=296">
+<link rel="stylesheet" href="./support.css?v=297">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -336,17 +336,17 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=296"></script>
-<script src="./routine-qr.js?v=296"></script>
-<script src="./extensions.js?v=296"></script>
-<script src="./support.js?v=296"></script>
+<script src="./planning.js?v=297"></script>
+<script src="./routine-qr.js?v=297"></script>
+<script src="./extensions.js?v=297"></script>
+<script src="./support.js?v=297"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
 const KEY="quick-capture-v1", labels={inbox:"Inbox",short:"Short-term",long:"Long-term",ideas:"Ideas",done:"Done"};
 const get=id=>document.getElementById(id);
 const make=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;return node};
-let entries=[],view="today",undoDoneId=null,undoAddedStep=false,undoRepeatId=null,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all",reviewOrder="newest",laterDatesOpen=false,searchFilter="all",undatedPickOpen=false,pastPrioritiesOpen=false,inboxReviewLimit=3,searchReturnId=null,extraGoalsOpen=false;
+let entries=[],view="today",undoDoneId=null,undoAddedStep=false,undoRepeatId=null,undoRepeatSignature=null,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all",reviewOrder="newest",laterDatesOpen=false,searchFilter="all",undatedPickOpen=false,pastPrioritiesOpen=false,inboxReviewLimit=3,searchReturnId=null,extraGoalsOpen=false;
 // A previously cached shell can still open the original lists if an asset is unavailable.
 const support=typeof createSupport==="function" && typeof createExtensions==="function" && typeof Planning!=="undefined" ? createSupport(Planning) : null;
 const views={today:"Today",inbox:labels.inbox,short:labels.short,long:labels.long,done:labels.done,search:"Search"};
@@ -426,7 +426,7 @@ get("refresh-entries").onclick=()=>{
  const wasBlocked=readBlocked,oldEntries=entries,filing=view==="inbox"?(inboxBatch??(resumableFiling?.revision===entries?resumableFiling.draft:null)):null,receipt=captureReceiptItem;
  try{
   const raw=localStorage.getItem(KEY);
-  readStored(raw);readBlocked=false;undoDoneId=null;undoRepeatId=null;
+  readStored(raw);readBlocked=false;undoDoneId=null;undoRepeatId=null;undoRepeatSignature=null;
  }catch{announce("Couldn’t load the latest entries. Try again.");return}
  try{recoveryCopy=localStorage.getItem(RECOVERY_KEY)}catch{}
  showRefresh(false);inboxBatch=null;
@@ -457,6 +457,10 @@ function save(next,message,undoId=null,diskError="",newStepRecord=false,repeatId
   return false;
  }
  showRefresh(false);
+ // Retaining a completion receipt for an unrelated save must not make an
+ // edited future occurrence look like the untouched copy created by completion.
+ if(!repeatId)undoRepeatSignature=null;
+ else if(undoRepeatId!==repeatId)undoRepeatSignature=JSON.stringify(next.find(e=>e.id===repeatId));
  entries=next;undoDoneId=undoId;undoAddedStep=newStepRecord;undoRepeatId=repeatId;render();storageNotice();
  announce(message);
  return true;
@@ -4994,6 +4998,10 @@ get("undo-completion").onclick=()=>{
  if(undoRepeatId){
   const next=entries.find(e=>e.id===undoRepeatId);
   if(!next){announce("Couldn’t find the future occurrence. Nothing changed.");return}
+  if(JSON.stringify(next)!==undoRepeatSignature){
+   announce("The next occurrence was edited, so Undo left both occurrences unchanged. You can review the original in Done.");
+   return;
+  }
   const mode=repeatName(next);
   if(!mode){announce("The future occurrence changed. Nothing was undone.");return}
   const repeat=mode==="Monthly"?{monthlyRepeatDay:next.monthlyRepeatDay}:{weeklyRepeat:true};

@@ -2177,3 +2177,27 @@ test("changing or expiring an open Fresh start clock redraws it instead of openi
  assert.doesNotMatch(contents(ui.body),/Resume timer/);
  assert.deepEqual(ui.app.writes,[]);
 });
+
+test("undoing repeat completion cannot delete an estimate saved on the next occurrence",()=>{
+ const ui=run([task({bucket:"short",due:today,weeklyRepeat:true})]);
+ ui.app.clickInPriority("Write report","Mark done");
+ const future=ui.app.stored().find(e=>!e.done);
+ ui.click("fit");ui.check("Include unplanned tasks");ui.press("Add time estimate");
+ ui.set("Estimated minutes",12);ui.press("Save estimate");
+ ui.click("close");
+ const changed=ui.app.stored();assert.equal(changed.find(e=>e.id===future.id).estimateMinutes,12);
+ ui.app.undo();
+ assert.deepEqual(ui.app.stored(),changed);assert.equal(ui.app.writes.length,2);
+ assert.match(ui.app.status(),/next occurrence was edited.*both occurrences/i);
+});
+
+test("undoing repeat completion still preserves an estimate saved on an unrelated task",()=>{
+ const repeat=task({bucket:"short",due:today,monthlyRepeatDay:9});
+ const ui=run([repeat,row("other",{bucket:"short",text:"Other task"})]);
+ ui.app.clickInPriority("Write report","Mark done");
+ ui.click("fit");ui.check("Include unplanned tasks");ui.press("Add time estimate");
+ ui.set("Task to estimate","other");ui.set("Estimated minutes",9);ui.press("Save estimate");
+ ui.click("close");ui.app.undo();
+ assert.deepEqual(ui.item(),repeat);assert.equal(ui.item("other").estimateMinutes,9);
+ assert.equal(ui.app.stored().length,2);
+});
