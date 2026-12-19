@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="282"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="283"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -303,7 +303,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=282">
+<link rel="stylesheet" href="./support.css?v=283">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -336,10 +336,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=282"></script>
-<script src="./routine-qr.js?v=282"></script>
-<script src="./extensions.js?v=282"></script>
-<script src="./support.js?v=282"></script>
+<script src="./planning.js?v=283"></script>
+<script src="./routine-qr.js?v=283"></script>
+<script src="./extensions.js?v=283"></script>
+<script src="./support.js?v=283"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -5289,11 +5289,21 @@ function backupPriorityPlan(entry){
 const backupRepeat=e=>e.repeatYearly?"Yearly":e.monthlyRepeatDay?"Monthly on day "+e.monthlyRepeatDay:e.weeklyRepeat?"Weekly":"";
 const backupMilestone=e=>e.bucket==="long"&&e.milestone?
  (e.milestoneReached?"Reached: ":"")+e.milestone+(e.milestoneReached&&realDate(e.milestoneReachedOn)?" ("+e.milestoneReachedOn+")":""):"";
+const backupWaitCache=new WeakMap();
+function backupWaiting(entry){
+ if(typeof Planning==="undefined"||!entry.waiting)return null;
+ if(!backupWaitCache.has(entry))backupWaitCache.set(entry,Planning.waiting(entry));
+ return backupWaitCache.get(entry);
+}
+const backupPause=e=>typeof Planning!=="undefined"&&Planning.task(e)?Planning.checkpoint(e)?.note??"":"";
+const backupActual=e=>typeof Planning!=="undefined"&&Planning.task(e)&&Planning.minutes(e.actualMinutes,1)?e.actualMinutes:"";
 const backupCompareFields=[
  ["Text",e=>e.text],["List",e=>e.kind==="date"?"Important date":labels[e.bucket]],
  ["Status",e=>e.done?e.kind==="date"||e.bucket==="ideas"?"Archived":"Done":"Open"],
  ["Deadline",e=>e.due],["First step",firstStepText],["Start cue",startCueText],
- ["Estimate",e=>taskEstimate(e)||""],["Priority plan",backupPriorityPlan],
+ ["Estimate",e=>taskEstimate(e)||""],["Time worked",backupActual],["Pause note",backupPause],
+ ["Waiting on",e=>backupWaiting(e)?.on??""],["Follow-up date",e=>backupWaiting(e)?.day??""],
+ ["Follow-up action",e=>backupWaiting(e)?.next??""],["Priority plan",backupPriorityPlan],
  ["Goal next step",e=>e.bucket==="long"?e.nextStep??"":""],["Current milestone",backupMilestone],["Repeats",backupRepeat]
 ];
 function backupExcerpt(value,offset){
@@ -5336,9 +5346,9 @@ function compareBackupRow(device,file,details){
  const fields=backupCompareFields.flatMap(([name,read])=>{
   const current=read(device),incoming=read(file);
   if(current===incoming)return [];
-  const offset=name==="Text"||name==="Current milestone"?backupDifferenceOffset(current,incoming):0;
-  const display=value=>name==="Deadline"&&realDate(value)?humanDate(value):
-   name==="Estimate"&&value?readableMinutes(value):backupExcerpt(value,offset);
+  const offset=name==="Text"||name==="Current milestone"||name==="Pause note"?backupDifferenceOffset(current,incoming):0;
+  const display=value=>(name==="Deadline"||name==="Follow-up date")&&realDate(value)?humanDate(value):
+   (name==="Estimate"||name==="Time worked")&&value?readableMinutes(value):backupExcerpt(value,offset);
   return [{name,device:display(current),file:display(incoming)}];
  });
  const progress=compareBackupProgress(device,file,true);if(progress)fields.push(progress);
@@ -5458,7 +5468,7 @@ function showImportDifferences(host,plan){
   if(!comparison.open||built||comparison.isConnected===false)return;
   built=true;
   const countNote=count>plan.differences.length?"First "+plan.differences.length+" of "+count+" differences. ":"";
-  comparison.append(make("p",countNote+"These copies are skipped. The item on this device takes precedence. If there is no device copy, the first row in the file is included. Shows differences in wording, list, status, deadlines, start cues, estimates, saved priority plans, goal next steps, current milestones, the first differing progress note and repeats."));
+  comparison.append(make("p",countNote+"These copies are skipped. The item on this device takes precedence. If there is no device copy, the first row in the file is included. Shows differences in wording, list, status, deadlines, start cues, estimates, time worked, pause notes, follow-ups, saved priority plans, goal next steps, current milestones, the first differing progress note and repeats."));
   if(host===importResultDifferences){
    const close=make("button","Dismiss comparison");close.type="button";close.onclick=dismiss;comparison.append(close);
   }

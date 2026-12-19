@@ -483,3 +483,34 @@ test("a read error hides progress, returns focus and leaves the existing list un
  assert.equal(control("cancel-backup-read").hidden,true);
  assert.equal(control("import").focused,true);assert.deepEqual(app.writes,[]);
 });
+
+test("backup comparison shows changed resume cues, follow-ups, and actual time without replacing the saved task",async()=>{
+ const prefix="x".repeat(175), local=row("same",{bucket:"short",checkpoint:{note:prefix+" Blue folder",at:1},
+  waiting:{on:"Office reply",day:"2026-12-22",next:"Call the office"},actualMinutes:64,estimateMinutes:80});
+ const old={...local,checkpoint:{note:prefix+" Red folder",at:2},waiting:{on:"Parts delivery",day:"2026-12-23",next:"Check tracking"},actualMinutes:20};
+ const fresh=row("another"),app=load([local]);
+ await app.previewRows([old,fresh]);
+ const shown=deepText(compare(app));
+ assert.match(shown,/Pause note.*Blue folder.*Red folder/s);
+ assert.match(shown,/Waiting on.*Office reply.*Parts delivery/s);
+ assert.match(shown,/Follow-up date.*Dec 22.*Dec 23/s);
+ assert.match(shown,/Follow-up action.*Call the office.*Check tracking/s);
+ assert.match(shown,/Time worked.*1 hr 4 min.*20 min/s);
+ assert.doesNotMatch(shown,/Estimate\n/);assert.deepEqual(app.writes,[]);
+ app.confirmImport();assert.deepEqual(app.stored(),[local,fresh]);
+});
+test("invalid return metadata is not echoed; removing a valid follow-up or pause shows it missing",async()=>{
+ const local=row("same",{bucket:"short",checkpoint:{note:"Open the envelope",at:1},
+  waiting:{on:"Envelope",day:"2026-12-22",next:"Read it"},actualMinutes:12});
+ const old={...local,checkpoint:{note:"Never echo invalid checkpoint",at:null},
+  waiting:{on:"Never echo invalid follow-up",day:"2026-02-31"},actualMinutes:0};
+ const app=load([local]);await app.previewRows([old]);
+ const shown=deepText(compare(app,true));assert.match(shown,/Open the envelope.*Not set/s);
+ assert.match(shown,/Envelope.*Not set/s);assert.doesNotMatch(shown,/Never echo invalid/);
+ assert.deepEqual(app.stored(),[local]);assert.deepEqual(app.writes,[]);
+});
+test("an unchanged pause note with a different timestamp or equivalent whitespace is not a wording difference",async()=>{
+ const same=row("same",{bucket:"short",checkpoint:{note:"Same cue",at:1}});
+ const app=load([same]);await app.previewRows([{...same,checkpoint:{note:" Same cue ",at:2}}]);
+ assert.equal(compareHost(app,true).childNodes.length,0);assert.deepEqual(app.writes,[]);
+});

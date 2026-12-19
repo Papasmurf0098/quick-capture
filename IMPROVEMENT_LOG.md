@@ -461,3 +461,5 @@ Duplicate rows still keep the device copy or the first occurrence from the file.
 - **v281 · Dec 19:** Recovered unfinished goal progress notes across a same-tab reload using session storage. Reused original-note and goal-creation guards; kept explicit Save/Cancel and the in-page fallback. Reviewed focus, stale data, simultaneous goal drafts and storage failure; no backup/schema changes.
 
 - **v282 · Dec 19:** The existing compact Goal overview mounts only the first 30 matching rows and adds up to 30 at a time. Focus moves to the first added goal and returns to the exact source after reading details. Filter changes start a fresh batch; Show full cards and other goal routes are unchanged. Reviewed keyboard focus, narrow layouts, stale dates and no storage writes.
+
+- **v283 · Dec 19:** Compare skipped backup copies on pause notes, who or what a task is waiting on, follow-up date/action, and work time. Only differing values appear; wording changes beyond shared prefixes remain visible. Invalid metadata is not quoted, and timestamp-only pause changes do not count as changed wording. Existing-device and first-file-row precedence are unchanged.
