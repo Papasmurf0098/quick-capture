@@ -339,3 +339,7 @@ Previous preview missed a difference when two copies differed only in a progress
 ### v289 Inbox day rollover
 
 - Simulated rollback and forward midnight: 2/2 workflows refresh for review without writing on the stale submit; baseline 0/2. Rollback kept the eligible route and removed one no-longer-eligible choice. Cancel replaced the resume notice and kept all notes. No added steps for normal same-day filing.
+
+### v290 portable plan continuity
+
+- Same-day Today → Inbox → Today after excluding optional overdue tasks: previously required undoing one silently reset choice; now zero re-toggles. Preview and clipboard payload matched in the synthetic test. Clipboard denial after a preview change or a separate-tab save no longer selects the wrong text. No native clipboard or Home Screen behavior claimed.

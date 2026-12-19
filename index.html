@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="289"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="290"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -303,7 +303,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=289">
+<link rel="stylesheet" href="./support.css?v=290">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -336,10 +336,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=289"></script>
-<script src="./routine-qr.js?v=289"></script>
-<script src="./extensions.js?v=289"></script>
-<script src="./support.js?v=289"></script>
+<script src="./planning.js?v=290"></script>
+<script src="./routine-qr.js?v=290"></script>
+<script src="./extensions.js?v=290"></script>
+<script src="./support.js?v=290"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -2416,6 +2416,7 @@ function goalNextHandoff(today){
  };
  return wrap;
 }
+let portableOverdueChoice=null,portableCopyPending=false;
 function portableTodayPlan(today,priorities,dated,week,goals){
  const relevant=dated.filter(e=>realDate(e.due)&&e.due<=week&&(e.kind!=="date"||e.due>=today));
  if(!priorities.length&&!relevant.length&&!goals.length)return null;
@@ -2433,7 +2434,8 @@ function portableTodayPlan(today,priorities,dated,week,goals){
   const hint=make("p","Preview what will be copied. Nothing is shared until you paste it.");hint.className="quiet";
   const field=make("textarea");field.id="today-plan-text";field.readOnly=true;field.rows=8;
   field.setAttribute("aria-label","Today plan preview");
-  const includeOverdue=make("input");includeOverdue.type="checkbox";includeOverdue.id="today-plan-include-overdue";includeOverdue.checked=true;
+  const includeOverdue=make("input");includeOverdue.type="checkbox";includeOverdue.id="today-plan-include-overdue";
+  includeOverdue.checked=portableOverdueChoice?.day!==today||portableOverdueChoice.include;
   const option=make("label");option.className="qc-check";
   option.append(includeOverdue,make("span","Include overdue list · "+overdue.length));
   function updatePreview(){
@@ -2467,24 +2469,45 @@ function portableTodayPlan(today,priorities,dated,week,goals){
    }
    field.value=lines.join("\n");
   }
-  includeOverdue.onchange=updatePreview;
+  includeOverdue.onchange=()=>{
+   if(!get("entries").contains(panel)||!confirmToday(today,summary.id))return;
+   portableOverdueChoice={day:today,include:includeOverdue.checked};
+   updatePreview();
+   status.textContent="";
+  };
   updatePreview();
   const copy=make("button","Copy plan");copy.id="today-plan-copy-button";copy.type="button";
   const status=make("p");status.id="today-plan-copy-status";status.className="quiet";status.setAttribute("role","status");
+  const current=()=>panel.open&&get("entries").contains(panel)&&panel.isConnected!==false;
+  function savedPlanCurrent(){
+   try{
+    if(localStorage.getItem(KEY)===loadedRaw)return true;
+    showRefresh(true);status.textContent="Saved entries changed. Load latest before copying this plan.";
+   }catch{status.textContent="Couldn’t check your saved plan. Try again before copying."}
+   return false;
+  }
   copy.onclick=async()=>{
-   if(!panel.open||panel.isConnected===false||!confirmToday(today,summary.id))return;
-   try{
-    if(localStorage.getItem(KEY)!==loadedRaw){
-     showRefresh(true);status.textContent="Saved entries changed. Load latest before copying this plan.";return;
-    }
-   }catch{status.textContent="Couldn’t check your saved plan. Try again before copying.";return}
-   const clipboard=globalThis.navigator?.clipboard;
-   try{
-    if(clipboard?.writeText){
-     await clipboard.writeText(field.value);status.textContent="Plan copied.";return;
-    }
-   }catch{}
-   if(!panel.open||panel.isConnected===false||!confirmToday(today,summary.id))return;
+   if(!current()||!confirmToday(today,summary.id))return;
+   if(portableCopyPending){
+    status.textContent="Wait for the first copy to finish.";
+    return;
+   }
+   if(!savedPlanCurrent())return;
+   const clipboard=globalThis.navigator?.clipboard,payload=field.value;
+   if(clipboard?.writeText){
+    portableCopyPending=true;copy.disabled=true;
+    try{
+     await clipboard.writeText(payload);
+     if(current())status.textContent=field.value===payload?"Plan copied.":"The earlier preview was copied. Copy again to use this version.";
+     return;
+    }catch{/* Offer the fallback only if it still shows the requested preview. */}
+    finally{portableCopyPending=false;copy.disabled=false}
+   }
+   if(!current()||!confirmToday(today,summary.id)||!savedPlanCurrent())return;
+   if(field.value!==payload){
+    status.textContent="The preview changed. Review it, then try Copy plan again.";
+    return;
+   }
    field.focus();field.select();
    status.textContent="Couldn’t copy automatically. Touch and hold the preview, then use Copy.";
   };

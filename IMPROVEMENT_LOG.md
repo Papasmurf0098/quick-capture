@@ -481,3 +481,7 @@ Leaving Inbox for Today or another list used to discard staged filing choices. R
 ## December 19 · Verify the Inbox day before filing (v289)
 
 A submission could use an earlier day's view. After moving the clock backward, a selected note returned to Review later and the other valid choices could not be filed until the editor was restarted. After forward midnight a stale form could still write without review. Use the existing same-day/revision guard before submitting. Rebuild the list, remove only choices no longer eligible, report what changed, and require a new explicit confirm. Resume and Cancel replace the corresponding old prompt; Cancel writes nothing. No time-zone, priority, entry or backup format changes.
+
+## December 19 · Keep the morning plan's copy preview consistent (v290)
+
+An unchecked Include overdue list silently reset on returning to Today, even though the original view showed the optional backlog omitted. Remember the choice for the current date in this running page. A manually picked overdue priority still appears; the switch only controls the optional list. If clipboard access is denied after the preview or saved entries changed, do not select different or stale text for manual copy. A pending copy blocks a duplicate request and identifies an earlier preview if that is what finished copying. No new settings, persisted fields, automatic copying, or changes to plans.
