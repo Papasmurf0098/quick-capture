@@ -263,3 +263,5 @@ Synthetic New York fall-back appointment: calculated departure was the second 01
 - v258: file identification rises from absent to visible before confirmation, without adding taps to valid imports. Five preview regression cases cover names, refresh, asynchronous selections, error clarity and UTF-8 prefix compatibility. A sixth test guards the opt-in synthetic browser fixture. Native Files remains unverified.
 
 - v259 (synthetic workflow): switching Long-term → Today → Long-term previously left zero recoverable task-list lines. The regression fixture recovers both nonblank lines and whitespace exactly after one Resume tap, with zero writes or restored next-step choices. 961 tests per time zone; no installed iPhone timing measured.
+
+- v260 (synthetic): after staging deadlines for two tasks and taking a Search detour, two choices are recoverable rather than one; zero writes before explicit save. 966 tests per time zone. No installed-device measurements.

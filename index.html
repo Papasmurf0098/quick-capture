@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="259"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="260"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -295,7 +295,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=259">
+<link rel="stylesheet" href="./support.css?v=260">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -328,10 +328,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=259"></script>
-<script src="./routine-qr.js?v=259"></script>
-<script src="./extensions.js?v=259"></script>
-<script src="./support.js?v=259"></script>
+<script src="./planning.js?v=260"></script>
+<script src="./routine-qr.js?v=260"></script>
+<script src="./extensions.js?v=260"></script>
+<script src="./support.js?v=260"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -1496,10 +1496,12 @@ function movePicker(e,review=false,card=null){
  };
  return picker;
 }
-let deadlineDraft=null;
+// Ordinary deadline edits follow the same task across lists. The temporary
+// one-at-a-time overdue review has its own drafts so Skip never erases those.
+const deadlineDrafts=new Map(),overdueDeadlineDrafts=new Map();
 // Keep unsaved wording separate from saved tasks and backups.
 const goalNextDrafts=new Map();
-const goalNextKey=goal=>JSON.stringify([goal.id,goal.created]);
+const entryDraftKey=goal=>JSON.stringify([goal.id,goal.created]);
 const goalNextBaseline=(goal,step,text)=>JSON.stringify([goal.nextStep??"",goal.nextStepTaskId??null,step?.id??null,step?.created??null,text]);
 function saveGoalNextWithDraft(key,baseline,write){
  const old=goalNextDrafts.get(key);
@@ -1520,14 +1522,19 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false,c
  toggle.setAttribute("aria-label",e.due?"Change deadline for "+e.text+" ("+dateLabel+")":"Add deadline for "+e.text);
  toggle.setAttribute("aria-expanded","false");
  let editor=null;
- const clearDraft=()=>{if(deadlineDraft?.id===e.id)deadlineDraft=null};
+ const key=entryDraftKey(e),drafts=source==="overdue-review"?overdueDeadlineDrafts:deadlineDrafts;
+ let staged;
+ const clearDraft=()=>{if(staged&&drafts.get(key)===staged)drafts.delete(key);staged=undefined};
  const close=()=>{clearDraft();editor?.remove();editor=null;toggle.setAttribute("aria-expanded","false");toggle.focus()};
  toggle.onclick=()=>{
   if(editor){close();return}
+  if(toggle.isConnected===false)return;
+  staged=drafts.get(key);
+  if(staged&&staged.original!==e.due){drafts.delete(key);staged=undefined}
   editor=make("form");editor.id=formId;editor.className="deadline-editor";
   toggle.setAttribute("aria-expanded","true");
   const label=make("label","New deadline"),date=make("input");date.id=prefix+"deadline-day-"+e.id;
-  date.type="date";date.value=deadlineDraft?.id===e.id&&deadlineDraft.original===e.due?deadlineDraft.value:e.due;label.htmlFor=date.id;
+  date.type="date";date.value=staged?.value??e.due;label.htmlFor=date.id;
   const actions=make("div");actions.className="actions";
   const confirm=make("button","Save deadline");confirm.className="primary";confirm.type="submit";
   const cancel=make("button","Cancel"),clear=make("button","Clear deadline");cancel.type=clear.type="button";
@@ -1537,17 +1544,22 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false,c
   nearToday.type=nearTomorrow.type="button";
   nearToday.setAttribute("aria-label","Set date to today");
   nearTomorrow.setAttribute("aria-label","Set date to tomorrow");
-  function stageDate(){
-   if(!realDate(date.value)||date.value===e.due){clearDraft();notice.textContent="";return}
-   deadlineDraft={id:e.id,original:e.due,value:date.value,source};
+  function showStagedDate(){
    notice.textContent=humanDate(date.value)+" selected. Save deadline to apply."+(e.monthlyRepeatDay!==undefined?" Monthly repeat will use day "+monthDay(date.value)+".":"");
   }
-  if(date.value!==e.due)stageDate();
+  function stageDate(){
+   if(!editor||editor.isConnected===false)return;
+   if(!realDate(date.value)||date.value===e.due){clearDraft();notice.textContent="";return}
+   staged={original:e.due,value:date.value};
+   drafts.set(key,staged);showStagedDate();
+  }
+  if(staged)showStagedDate();
   function previewDate(value){date.value=value;stageDate()}
   nearToday.onclick=()=>previewDate(dayKey());nearTomorrow.onclick=()=>previewDate(tomorrowKey());
   date.oninput=date.onchange=stageDate;
   shortcuts.append(nearToday,nearTomorrow);
   function commit(value){
+   if(!editor||editor.isConnected===false)return;
    if(canSave&&!canSave())return;
    if(value===e.due){close();return}
    const priorLater=laterDateTarget;
@@ -1564,7 +1576,7 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false,c
     null,"Deadline not saved. Your original date is unchanged. Try again.")){
     laterDateTarget=priorLater;notice.textContent=get("status").textContent;return;
    }
-   clearDraft();
+   deadlineDrafts.delete(key);overdueDeadlineDrafts.delete(key);
    if(afterSave){afterSave();return}
    if(source==="priority"){(get(id)??get("priority-"+e.id)??get("heading")).focus();return}
    if(source==="inbox"){(get(id)??get("review-inbox-summary")??get("heading")).focus();return}
@@ -2231,7 +2243,7 @@ function goalNextHandoff(today){
   const label=make("label","What’s the next action?");label.htmlFor="focus-goal-next-value";
   const input=make("input");input.id="focus-goal-next-value";input.maxLength=200;input.placeholder="One concrete next step";
   const original=goalStepText(goal,step);
-  const draftKey=goalNextKey(goal),baseline=goalNextBaseline(goal,step,original),draft=goalNextDrafts.get(draftKey);
+  const draftKey=entryDraftKey(goal),baseline=goalNextBaseline(goal,step,original),draft=goalNextDrafts.get(draftKey);
   const conflict=Boolean(draft&&draft.baseline!==baseline);
   if(draft&&!conflict)input.value=draft.value;
   const restoreOpenedDraft=()=>{
@@ -2378,7 +2390,7 @@ function overdueReviewPanel(today,tasks){
  toggle.onclick=()=>{
   if(!currentDay())return;
   overdueReviewOpen=!overdueReviewOpen;skippedOverdue.clear();
-  if(!overdueReviewOpen&&deadlineDraft?.source==="overdue-review")deadlineDraft=null;
+  if(!overdueReviewOpen)overdueDeadlineDrafts.clear();
   render();
   if(overdueReviewOpen)focusTitle();
   else (get("overdue-review-toggle")??get("today-deadlines-heading")??get("heading")).focus();
@@ -2413,7 +2425,7 @@ function overdueReviewPanel(today,tasks){
  const done=make("button","Mark done and continue"),skip=make("button","Skip for now");
  done.id="overdue-review-done";skip.id="overdue-review-skip";done.type=skip.type="button";
  done.onclick=()=>{if(currentDay())markDone(e)};
- skip.onclick=()=>{if(currentDay()){if(deadlineDraft?.id===e.id)deadlineDraft=null;skippedOverdue.add(e.id);render();focusTitle()}};
+ skip.onclick=()=>{if(currentDay()){overdueDeadlineDrafts.delete(entryDraftKey(e));skippedOverdue.add(e.id);render();focusTitle()}};
  const help=make("p","Skipping keeps the deadline. Nothing is added to your priorities.");help.className="quiet";
  actions.append(done,skip);panel.append(actions,help);
  return wrap;
@@ -2433,7 +2445,7 @@ function applyTodayDensity({key,card,actions,essential,ordered,details,primary})
  }
 }
 function todayView(root){
- const today=dayKey();if(viewedDay!==today){laterDateLimit=LATER_DATE_BATCH;laterDateTarget=null;reviewFiled=null;reviewReceipt="";pastPrioritiesOpen=false;inboxReviewLimit=3;extraWeekOpen=false;extraOverdueOpen=false;extraGoalsOpen=false;dateWeekOpen=false;dateWeekSelected="";dateMonthOpen=false;dateMonthChoice="";dateMonthSelected="";overdueReviewOpen=false;skippedOverdue.clear();activeCompactOptions.clear();if(deadlineDraft?.source==="overdue-review")deadlineDraft=null}viewedDay=today;
+ const today=dayKey();if(viewedDay!==today){laterDateLimit=LATER_DATE_BATCH;laterDateTarget=null;reviewFiled=null;reviewReceipt="";pastPrioritiesOpen=false;inboxReviewLimit=3;extraWeekOpen=false;extraOverdueOpen=false;extraGoalsOpen=false;dateWeekOpen=false;dateWeekSelected="";dateMonthOpen=false;dateMonthChoice="";dateMonthSelected="";overdueReviewOpen=false;skippedOverdue.clear();activeCompactOptions.clear();overdueDeadlineDrafts.clear()}viewedDay=today;
  const tomorrow=tomorrowKey();
  get("today-date").textContent=humanDate(today);
  const active=entries.filter(e=>!e.done&&e.bucket!=="ideas");
@@ -3542,7 +3554,7 @@ function goalIdeaReferences(goal,entryIndex,liveIdeas){
 // Keep only the wording in this running tab; reviewed actions must be chosen again.
 const relatedTaskDrafts=new Map();
 function relatedTaskEditor(goal,canChooseNext){
- const draftKey=goalNextKey(goal);
+ const draftKey=entryDraftKey(goal);
  const toggleLabel=()=>relatedTaskDrafts.has(draftKey)?"Resume related task draft":"Add related task";
  const container=make("div");container.className="related-task-editor";
  const toggle=make("button",toggleLabel());
@@ -4361,7 +4373,7 @@ function renderLists(openNoteId){
   const input=make("input");input.id="next-"+e.id;input.setAttribute("aria-label","Next step for "+e.text);input.placeholder="One concrete next step";input.maxLength=200;
   const step=e.nextStep?linkedStep(e):null;
   const original=goalStepText(e,step);
-  const draftKey=goalNextKey(e),baseline=goalNextBaseline(e,step,original),draft=goalNextDrafts.get(draftKey);
+  const draftKey=entryDraftKey(e),baseline=goalNextBaseline(e,step,original),draft=goalNextDrafts.get(draftKey);
   let conflict=Boolean(draft&&draft.baseline!==baseline),recovery=null,copy=null;
   input.value=draft&&!conflict?draft.value:original;
   input.disabled=conflict;
