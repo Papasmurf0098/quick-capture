@@ -267,3 +267,5 @@ Synthetic New York fall-back appointment: calculated departure was the second 01
 - v260 (synthetic): after staging deadlines for two tasks and taking a Search detour, two choices are recoverable rather than one; zero writes before explicit save. 966 tests per time zone. No installed-device measurements.
 
 - v261 (synthetic acceptance): from a What fits match to Focus is one selection even with three Today priorities; before, an unplanned match opened its full list card and did not start Focus directly. No added primary action or priority writes. Browser hardware timing not measured.
+
+- v262 (synthetic): Fresh start offered zero direct Inbox review routes with 30 ordinary captures on live v261 at 320 CSS px / 200% root text. v262 adds one route using the existing Today review; there is no new queue or automatic write. 972 tests per time zone. Physical iPhone and native text scaling not measured.

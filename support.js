@@ -408,8 +408,8 @@ function createSupport(P) {
       (get(id)??get(fallbackId)??get("heading")).focus();
     };
     const followups=entries.filter(e=>P.waiting(e)?.day<=today).length;
-    const returned=inboxReviewItems(today,true);
-    if(followups||returned.length){
+    const inbox=inboxReviewItems(today);
+    if(followups||inbox.length){
       const ready=add(body,"details","qc-remember");ready.id=fieldId("restart-ready");
       const summary=add(ready,"summary","","Ready to check");summary.id=fieldId("restart-ready-summary");
       const links=actions(ready),page=currentPage;
@@ -421,9 +421,9 @@ function createSupport(P) {
       const follow=followups?button(links,"Follow-ups to check · "+followups,check(()=>{
         waitingList({returnTo:()=>restart({ready:"followups"})});
       }),"","restart-ready-followups"):null;
-      if(returned.length)button(links,"Returned Inbox notes · "+returned.length,check(()=>{
+      if(inbox.length)button(links,inboxReviewLabel(inbox,today),check(()=>{
         inboxReviewOpen=true;
-        jumpTodaySection("review-entry-"+returned[0].id,"review-inbox-summary");
+        jumpTodaySection("review-entry-"+inbox[0].id,"review-inbox-summary");
       }),"","restart-ready-inbox");
       if(place?.ready){
         ready.open=true;

@@ -389,3 +389,7 @@ When two tasks had their date edited, staging the second date replaced the first
 ## v261 · Go straight from a matching task to Focus
 
 An unplanned match selected from What fits? on Today previously opened its full source card. Now its existing button starts temporary Focus without using a priority slot. Back recomputes results with the same minutes, wrap-up, mode and include-unplanned choice and refocuses the match if still available. Saved deadlines, estimated duration and ranking stay as they were. A stale list still blocks opening the old item. Completion and Undo retain their existing behavior. Nested single-task What fits? is unchanged.
+
+## v262 · Bring ordinary Inbox captures back into view
+
+Fresh start previously had no Inbox route when all captures were plain notes. Ready to check now opens the existing Today Inbox review with the same label, total and returned subset. Future deferrals and Today priorities are excluded by the shared review rules. Follow-ups keep their own action, no item is filed or selected automatically, and stale-tab and midnight checks remain in place. This is an in-app cue only.
