@@ -307,3 +307,5 @@ Previous preview missed a difference when two copies differed only in a progress
 - v275 backup cancellation: old pending native read abort count 0 → 1 per cancel/replacement in the scripted reader test. A partial read at 6/10 bytes shows 60%; cancel hides progress and writes zero entries. No physical-iPhone timing or memory reduction measured. 1,022 tests passed per zone.
 
 - v276 morning scan (synthetic): 0 additional same-day cards until expanded; 1 tap to reveal up to 6 remaining obligations without leaving Fresh start. No controls on days with no unseen obligations, no new priority choices, no writes. 1,026 tests in each zone; not a user performance study.
+
+- v277 return after reviewing a morning obligation: one Back action instead of reopening Today → Plan my day → Fresh start → More due today and finding the row again. This is a scripted path count, not observed behavior. 1,031 tests per zone.

@@ -1969,3 +1969,56 @@ test("after midnight a more-due toggle refreshes instead of showing yesterday's 
  assert.doesNotMatch(contents(ui.body),/More due today|Earlier synthetic deadline/);
  assert.deepEqual(ui.app.writes,[]);
 });
+
+test("Back to Fresh start returns to the exact extra obligation and reopens the disclosure",()=>{
+ const rows=[row("day1",{bucket:"short",kind:"date",due:today,text:"Earlier appointment"}),
+  row("day2",{bucket:"short",kind:"date",due:today,text:"Second appointment"}),
+  row("due1",{due:today,text:"First deadline"}),row("due2",{due:today,text:"Second deadline"})];
+ const ui=run(rows);ui.plan("Fresh start");
+ let more=ui.get("restart-due-more");more.open=true;more.ontoggle();
+ ui.press("Second appointment");assert.equal(ui.app.heading(),"Short-term");
+ ui.app.click("Back to Fresh start");
+ more=ui.get("restart-due-more");
+ assert.equal(ui.get("title").textContent,"Fresh start");assert.equal(more.open,true);
+ assert.equal(tree(more).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent==="Second appointment").focused,true);
+ ui.click("close");assert.equal(ui.get("plan").focused,true);
+ assert.deepEqual(ui.app.stored(),rows);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("a displayed Today priority still opens Focus and can return to its deadline row",()=>{
+ const rows=[task({due:today,text:"Picked deadline"})],ui=run(rows);ui.plan("Fresh start");
+ ui.press("Picked deadline");assert.ok(ui.app.entryNode("focus-task-panel"));
+ ui.app.click("Back to Fresh start");assert.equal(ui.get("title").textContent,"Fresh start");
+ assert.equal(tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent==="Picked deadline").focused,true);
+ assert.deepEqual(ui.app.stored(),rows);
+});
+
+test("Back to Fresh start after midnight refreshes obligations instead of reopening yesterday's disclosure",()=>{
+ const now=[2026,11,9,23,59],rows=[row("one",{due:today,text:"First due"}),row("two",{due:today,text:"Second due"})];
+ const ui=run(rows,{now});ui.plan("Fresh start");
+ const more=ui.get("restart-due-more");more.open=true;more.ontoggle();ui.press("Second due");
+ now[2]=10;now[3]=0;
+ ui.app.click("Back to Fresh start");
+ assert.equal(ui.get("title").textContent,"Fresh start");
+ assert.doesNotMatch(contents(ui.body),/More due today|Second due/);
+ assert.deepEqual(ui.app.stored(),rows);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("the optional overdue row is also reopened and focused after returning",()=>{
+ const rows=[row("day",{bucket:"short",kind:"date",due:today}),row("late",{due:yesterday,text:"Overdue synthetic task"})];
+ const ui=run(rows);ui.plan("Fresh start");
+ const panel=tree(ui.body).find(n=>n.tag==="details"&&n.childNodes[0].textContent==="Show one overdue task");
+ panel.open=true;panel.ontoggle();ui.press("Overdue synthetic task");ui.app.click("Back to Fresh start");
+ const restored=tree(ui.body).find(n=>n.tag==="details"&&n.childNodes[0].textContent==="Show one overdue task");
+ assert.equal(restored.open,true);assert.equal(tree(restored).find(n=>n.tag==="button").focused,true);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Back to Fresh start after another tab changes an obligation never reopens old wording",()=>{
+ const rows=[row("lead",{due:today,text:"First deadline"}),row("second",{due:today,text:"Older test wording"})],sharedStore=store(rows),ui=run([],{sharedStore});
+ ui.plan("Fresh start");const more=ui.get("restart-due-more");more.open=true;more.ontoggle();ui.press("Older test wording");
+ sharedStore.set(key,JSON.stringify([rows[0],{...rows[1],text:"Replacement wording"}]));
+ ui.app.click("Back to Fresh start");
+ assert.match(ui.note(),/load latest/i);assert.doesNotMatch(contents(ui.body),/Older test wording/);
+ assert.deepEqual(ui.app.writes,[]);
+});
