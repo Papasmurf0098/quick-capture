@@ -489,3 +489,7 @@ An unchecked Include overdue list silently reset on returning to Today, even tho
 ## December 19 · Skip redundant comparison for identical backup copies (v291)
 
 Repeated restore previews ran derived field comparisons even for an exact flat copy already on the device. Check exact equality by key and value first (independent of property order), then retain the previous comparison for changed and nested copies. No new backup format, limit, write, or duplicate-selection behavior. The test includes changed rows mixed with reordered exact copies and checks that eight examples remain in file order while all nine are counted. Existing malformed/nested progress and follow-up comparisons remain in the suite.
+
+## December 19 · Keep the manual reminder handoff current (v292)
+
+A pending clipboard failure could select a newer label, and a previously revealed Shortcuts link could still launch after the reminder time elapsed or the task changed elsewhere. Tie fallback selection and shortcut access to the exact preview and instant. A changed label, expired time, stale task or pending duplicate copy cannot enable the wrong launch. If another app replaced the clipboard, copy again before opening the shortcut; Quick Capture does not read the clipboard or verify external delivery. This is an explicit manual handoff, not a new automatic nudge.
