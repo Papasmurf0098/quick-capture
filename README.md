@@ -316,3 +316,5 @@ If you reload or briefly close capture after checking deadlines in **Review sepa
 If a backup contains a copy of an item you already have, Quick Capture keeps the copy on your device. When the note text, list, status, deadline, first step, start cue or estimate differs, open **Compare** in the backup results to see what was skipped. Comparisons are read-only, show up to eight examples, and don’t check every piece of task history or metadata.
 
 After you finish a goal’s current step, **Set the goal’s next step** can use another open task already linked to that goal. The picker shows due dates and waiting status. Select **Write a new action** to go back to your draft instead. Saving the choice updates only the goal; it does not make a duplicate task or change priorities or deadlines.
+
+Unfinished wording typed in **Set the goal’s next step** is also available on that goal in **Long-term**, in the same running tab. Cancel restores any draft you had before opening the form. Reloading or closing clears this unsaved wording; an unconfirmed linked-task selection is not remembered.

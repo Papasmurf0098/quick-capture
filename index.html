@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="251"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="252"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -293,7 +293,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=251">
+<link rel="stylesheet" href="./support.css?v=252">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -325,10 +325,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=251"></script>
-<script src="./routine-qr.js?v=251"></script>
-<script src="./extensions.js?v=251"></script>
-<script src="./support.js?v=251"></script>
+<script src="./planning.js?v=252"></script>
+<script src="./routine-qr.js?v=252"></script>
+<script src="./extensions.js?v=252"></script>
+<script src="./support.js?v=252"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -2217,8 +2217,22 @@ function goalNextHandoff(today){
   const input=make("input");input.id="focus-goal-next-value";input.maxLength=200;input.placeholder="One concrete next step";
   const original=goalStepText(goal,step);
   const draftKey=goalNextKey(goal),baseline=goalNextBaseline(goal,step,original),draft=goalNextDrafts.get(draftKey);
-  if(draft?.baseline===baseline)input.value=draft.value;
-  const help=make("p","This updates the goal. It won’t make a task or change your priorities.");help.className="hint";
+  const conflict=Boolean(draft&&draft.baseline!==baseline);
+  if(draft&&!conflict)input.value=draft.value;
+  const restoreOpenedDraft=()=>{
+   if(conflict)return;
+   if(draft)goalNextDrafts.set(draftKey,draft);
+   else goalNextDrafts.delete(draftKey);
+  };
+  const cancelDraft=()=>{restoreOpenedDraft();close()};
+  input.oninput=()=>{
+   if(!currentForm()||view!=="today"||conflict||latestFinishedGoalStep(today)?.goal!==goal)return;
+   if(input.value.trim()&&input.value!==original)goalNextDrafts.set(draftKey,{baseline,value:input.value});
+   else goalNextDrafts.delete(draftKey);
+  };
+  const help=make("p",conflict?"The saved next step changed. Open Long-term to review your unfinished wording first.":
+   "Saving won’t make a task or change your priorities. Unfinished wording is available in Long-term until you reload.");
+  help.className="hint";input.disabled=conflict;
   const candidates=entries.filter(task=>!task.done&&goalTask(task,goal)).sort((a,b)=>
    (a.due||"9999-99-99").localeCompare(b.due||"9999-99-99")||b.created-a.created);
   const picker=candidates.length?make("select"):null;
@@ -2236,19 +2250,19 @@ function goalNextHandoff(today){
    picker.value="";
    picker.onchange=()=>{
     const selected=candidates.find(task=>task.id===picker.value);
-    input.disabled=Boolean(selected);
+    input.disabled=conflict||Boolean(selected);
     chosen.textContent=selected?linkedStepTitle(selected)+(contextFor(selected)?" · "+contextFor(selected):""):"";
     chosen.hidden=!selected;
    };
    form.append(pickLabel,picker,chosen);
   }
   const actions=make("div");actions.className="actions";
-  const apply=make("button","Save goal next step");apply.className="primary";apply.type="submit";
-  const cancel=make("button","Cancel");cancel.type="button";cancel.id="focus-goal-next-cancel";cancel.onclick=()=>{if(currentForm())close()};
+  const apply=make("button","Save goal next step");apply.className="primary";apply.type="submit";apply.disabled=conflict;
+  const cancel=make("button","Cancel");cancel.type="button";cancel.id="focus-goal-next-cancel";cancel.onclick=()=>{if(currentForm())cancelDraft()};
   const notice=make("p");notice.id="focus-goal-next-notice";notice.setAttribute("role","status");
   form.onsubmit=event=>{
    event.preventDefault();
-   if(!currentForm()||view!=="today"||!confirmToday(today,"today-priorities-heading"))return;
+   if(conflict||!currentForm()||view!=="today"||!confirmToday(today,"today-priorities-heading"))return;
    const newest=latestFinishedGoalStep(today);
    if(newest?.goal!==goal||newest?.step!==step){notice.textContent="The goal step changed. Nothing was saved.";return}
    const selection=picker?.value||"",chosenTask=selection?candidates.find(task=>task.id===selection):null;
@@ -2268,9 +2282,10 @@ function goalNextHandoff(today){
    }
    (get("today-priorities-heading")??get("heading")).focus();
   };
-  form.onkeydown=event=>{if(currentForm()&&event.key==="Escape"&&!composingKey(event)){event.preventDefault();close()}};
+  form.onkeydown=event=>{if(currentForm()&&event.key==="Escape"&&!composingKey(event)){event.preventDefault();cancelDraft()}};
+  if(conflict&&picker)picker.disabled=true;
   actions.append(apply,cancel);form.append(label,input,help,actions,notice);wrap.append(form);
-  toggle.setAttribute("aria-expanded","true");input.focus();
+  toggle.setAttribute("aria-expanded","true");(conflict?cancel:input).focus();
  };
  return wrap;
 }
