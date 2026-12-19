@@ -226,3 +226,61 @@ test("a stale found-note shortcut cannot reveal old wording after another tab sa
  assert.equal(app.entryNode("inbox-route-find34"),undefined);assert.equal(app.refreshVisible(),true);
  assert.match(app.status(),/load latest/i);assert.deepEqual(app.writes,[]);
 });
+
+test("an Inbox detour keeps mixed filing choices and its revealed page without saving",()=>{
+ const rows=Array.from({length:35},(_,i)=>row("detour"+i)),app=load(rows);
+ openMixedInbox(app,35);app.entryNode("inbox-batch-more").onclick();
+ routeInbox(app,"detour0","short");routeInbox(app,"detour31","ideas");
+ app.tab("Today");app.tab("Inbox · 35");
+ assert.equal(app.entryNode("inbox-batch-form"),undefined);
+ app.entryNode("inbox-batch-resume").onclick();
+ assert.equal(app.entryNode("inbox-route-detour0").value,"short");
+ assert.equal(app.entryNode("inbox-route-detour31").value,"ideas");
+ assert.equal(app.entryNode("inbox-batch-heading").focused,true);
+ assert.deepEqual(app.writes,[]);
+ app.entryNode("inbox-batch-cancel").onclick();
+ app.tab("Today");app.tab("Inbox · 35");
+ assert.equal(app.entryNode("inbox-batch-resume"),undefined);
+});
+
+test("a capture saved during an Inbox detour is not silently included in filing",()=>{
+ const app=load([row("a"),row("b"),row("c")]);
+ openMixedInbox(app,3);routeInbox(app,"a","ideas");
+ app.tab("Today");app.capture("New synthetic capture");app.tab("Inbox · 4");
+ app.entryNode("inbox-batch-resume").onclick();
+ assert.equal(app.entryNode("inbox-route-a").value,"ideas");
+ assert.equal(app.writes.length,1);
+ submitInbox(app);
+ assert.equal(app.stored().find(e=>e.id==="a").bucket,"ideas");
+ assert.equal(app.stored().find(e=>e.text==="New synthetic capture").bucket,"inbox");
+});
+
+test("a changed parked filing choice is removed after reloading entries, while the unchanged choice stays",()=>{
+ const rows=[row("a"),row("b"),row("c")],key="quick-capture-v1",sharedStore=new Map([[key,JSON.stringify(rows)]]);
+ const app=load(rows,{sharedStore});
+ openMixedInbox(app,3);routeInbox(app,"a","ideas");routeInbox(app,"b","long");
+ app.tab("Today");
+ const newer=[{...rows[0],text:"Updated synthetic note"},...rows.slice(1)];
+ sharedStore.set(key,JSON.stringify(newer));app.capture("Draft for stale check");
+ assert.equal(app.refreshVisible(),true);app.refresh();app.tab("Inbox · 3");
+ app.entryNode("inbox-batch-resume").onclick();
+ assert.equal(app.entryNode("inbox-route-a").value,"");
+ assert.equal(app.entryNode("inbox-route-b").value,"long");
+ assert.equal(app.draft(),"Draft for stale check");
+ assert.deepEqual(app.stored(),newer);assert.ok(!app.writes.includes(key));
+});
+
+test("Resume filing checks for fresh changes from another tab before opening the staged choices",()=>{
+ const rows=[row("a"),row("b")],key="quick-capture-v1",sharedStore=new Map([[key,JSON.stringify(rows)]]),app=load(rows,{sharedStore});
+ openMixedInbox(app,2);routeInbox(app,"a","ideas");routeInbox(app,"b","long");
+ app.tab("Today");app.tab("Inbox · 2");
+ const changed=[{...rows[0],text:"Newer synthetic text"},rows[1]];
+ sharedStore.set(key,JSON.stringify(changed));
+ app.entryNode("inbox-batch-resume").onclick();
+ assert.equal(app.entryNode("inbox-batch-form"),undefined);
+ assert.equal(app.refreshVisible(),true);app.refresh();
+ app.entryNode("inbox-batch-resume").onclick();
+ assert.equal(app.entryNode("inbox-route-a").value,"");
+ assert.equal(app.entryNode("inbox-route-b").value,"long");
+ assert.deepEqual(app.stored(),changed);assert.deepEqual(app.writes,[]);
+});
