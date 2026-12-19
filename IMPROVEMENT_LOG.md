@@ -351,3 +351,7 @@ The restore preview counted duplicate IDs in one file but only compared a skippe
 ### December 19 UTC — follow-up list windows (v251)
 
 The review sheet rendered every waiting item at once, even when most were not actionable. Show the first 20 each in Check now and Later with independent Show more buttons. Headings still count the whole group. Expanding focuses the first newly visible row, returning from an editor preserves the expanded review, and rescheduling to a distant position shows and focuses that check-in without opening the whole list. Crossing midnight recomputes the groups. There are no new reminder or priority rules.
+
+## December 19 UTC · Keep the next action after a detour from Today
+
+The completion handoff read existing goal drafts but never remembered new wording typed there. Reproduced loss on reopening Today and opening Long-term; reused the goal’s same-tab draft, without writing to storage or changing Today, Tomorrow or deadline fields. Collapse keeps wording; Cancel restores the previous draft; a newer saved step exposes the old wording as a copy in Long-term rather than overwriting it. Linked-task selection remains explicit and is not restored. Save clears the compatible draft. This follows the existing COGA re-entry guidance in RESEARCH.md, not a claim of ADHD benefit.

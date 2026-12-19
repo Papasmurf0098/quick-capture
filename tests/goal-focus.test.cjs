@@ -163,3 +163,55 @@ test("a canceled handoff cannot submit an old choice after opening a fresh form"
  assert.deepEqual(app.stored()[0],goal);
  assert.equal(reuse(app).value,"");
 });
+
+const handoffDraft=(app,value)=>{
+ const field=app.entryNode("focus-goal-next-value");field.value=value;field.oninput?.();return field;
+};
+test("Today next-step wording survives a detour and can be opened in Long-term without a write",()=>{
+ const app=load([goal,step,nextTask]);finishAndOpen(app);
+ const afterCompletion=app.stored(),draft="Check the ledger";
+ handoffDraft(app,draft);
+ app.tab("Short-term · 1");app.tab("Today");
+ app.entryNode("focus-goal-next-toggle").onclick();
+ assert.equal(app.entryNode("focus-goal-next-value").value,draft);
+ app.tab("Long-term · 1");
+ assert.equal(app.goalStepField("g").value,draft);
+ assert.deepEqual(app.stored(),afterCompletion);
+});
+test("Cancel restores the draft present when the Today form opened",()=>{
+ const app=load([goal,step,nextTask]);finishAndOpen(app);
+ handoffDraft(app,"Bring the ruler");app.tab("Long-term · 1");app.tab("Today");
+ app.entryNode("focus-goal-next-toggle").onclick();
+ handoffDraft(app,"Discard this edit");
+ app.entryNode("focus-goal-next-cancel").onclick();
+ app.tab("Long-term · 1");assert.equal(app.goalStepField("g").value,"Bring the ruler");
+});
+test("Refreshing changed goal wording preserves the Today draft as a read-only copy",()=>{
+ const key="quick-capture-v1",store=new Map([[key,JSON.stringify([goal,step,nextTask])]]);
+ const app=load([],{sharedStore:store});finishAndOpen(app);
+ const draft="Unfinished wording";handoffDraft(app,draft);
+ const latest=app.stored().map(e=>e.id==="g"?{...e,nextStep:"Check hinge",nextStepTaskId:"other"}:e);
+ store.set(key,JSON.stringify(latest));app.refresh();app.tab("Long-term · 1");
+ assert.equal(app.goalStepField("g").value,"Check hinge");
+ assert.equal(app.goalStepField("g").disabled,true);
+ const copy=app.entryNode("next-recovery-g");assert.equal(copy.readOnly,true);assert.equal(copy.value,draft);
+ assert.deepEqual(app.stored(),latest);
+});
+test("Saving Today next-step wording does not leave a stale draft",()=>{
+ const app=load([goal,step]);finishAndOpen(app);
+ handoffDraft(app,"Ask for a second measurement");submit(app);app.tab("Long-term · 1");
+ assert.equal(app.goalStepField("g").value,"Ask for a second measurement");
+ assert.equal(app.goalStepField("g").disabled,false);
+ assert.equal(app.entryNode("next-recovery-g"),undefined);
+});
+
+test("Collapsing the Today form retains text but never stages an unconfirmed linked-task choice",()=>{
+ const app=load([goal,step,nextTask]);finishAndOpen(app);
+ const before=app.stored();handoffDraft(app,"Check both sides");
+ reuse(app).value=nextTask.id;reuse(app).onchange();
+ app.entryNode("focus-goal-next-toggle").onclick();
+ app.entryNode("focus-goal-next-toggle").onclick();
+ assert.equal(reuse(app).value,"");
+ assert.equal(app.entryNode("focus-goal-next-value").value,"Check both sides");
+ assert.deepEqual(app.stored(),before);
+});
