@@ -1592,7 +1592,7 @@ test("Fresh start offers separate ready queues without repeating a task name or 
  assert.equal(Boolean(panel.open),false);
  assert.equal(ui.get("restart-ready-summary").textContent,"Ready to check");
  assert.match(contents(panel),/Follow-ups to check · 1/);
- assert.match(contents(panel),/Returned Inbox notes · 2/);
+ assert.match(contents(panel),/Review Inbox · 2 · 2 back for review/);
  assert.doesNotMatch(contents(panel),/synthetic reply|Future note/);
  assert.match(contents(ui.body),/Due or overdue · 1/);
  assert.deepEqual(ui.app.stored(),rows);
@@ -1625,7 +1625,7 @@ test("Fresh start follow-ups reuse Check now, restore Back focus and keep explic
 
 test("Fresh start opens existing Today Inbox review at the first returned note without writing",()=>{
  const rows=[row("ordinary",{created:30}),row("today",{reviewOn:today,created:20}),row("earlier",{reviewOn:yesterday,created:10})];
- const ui=run(rows);ui.plan("Fresh start");ui.press("Returned Inbox notes · 2");
+ const ui=run(rows);ui.plan("Fresh start");ui.press("Review Inbox · 3 · 2 back for review");
  assert.equal(ui.get("dialog").open,false);
  assert.equal(ui.app.review().open,true);
  assert.equal(ui.app.entryNode("review-entry-earlier").focused,true);
@@ -1642,13 +1642,13 @@ test("Fresh start guards stale ready links and refreshes them after midnight",()
  const saved=store([row("current",{reviewOn:today}),row("next",{reviewOn:"2026-12-10"})]);
  const now=[2026,11,9,23,59];const ui=run([],{sharedStore:saved,now});
  ui.plan("Fresh start");now[2]=10;now[3]=0;
- ui.press("Returned Inbox notes · 1");
+ ui.press("Review Inbox · 1 · 1 back for review");
  assert.equal(ui.get("title").textContent,"Fresh start");
  assert.equal(ui.get("restart-ready-summary").focused,true);
  assert.equal(ui.get("restart-ready").open,true);
- assert.match(contents(ui.body),/Returned Inbox notes · 2/);
+ assert.match(contents(ui.body),/Review Inbox · 2 · 2 back for review/);
  saved.set(key,JSON.stringify([]));
- ui.press("Returned Inbox notes · 2");
+ ui.press("Review Inbox · 2 · 2 back for review");
  assert.equal(ui.get("dialog").open,true);
  assert.match(ui.note(),/list changed in another window/);
  assert.equal(ui.app.writes.length,0);
@@ -1859,4 +1859,28 @@ test("finishing a What fits task can be undone without adding it to either plan"
  assert.ok(ui.app.undoVisible());ui.app.undo();
  assert.deepEqual(ui.app.stored(),[small]);
  assert.ok(ui.app.nodes("h3").includes("My priorities · 0/3"));
+});
+
+test("Fresh start brings an ordinary capture to the existing Review Inbox without changing any plan",()=>{
+ const note=row("ordinary",{text:"Synthetic everyday capture"});
+ const rows=[note,row("later",{reviewOn:"2026-12-10"}),row("picked",{plannedFor:today}),row("done",{done:true})];
+ const ui=run(rows);ui.plan("Fresh start");
+ assert.equal(ui.get("restart-ready-summary").textContent,"Ready to check");
+ ui.press("Review Inbox · 1");
+ assert.equal(ui.get("dialog").open,false);
+ assert.equal(ui.app.review().open,true);
+ assert.equal(ui.app.entryNode("review-entry-ordinary").focused,true);
+ assert.deepEqual(ui.app.reviewTitles(),[note.text]);
+ assert.deepEqual(ui.app.stored(),rows);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Fresh start and Today share one count with returned notes as a subset",()=>{
+ const rows=[row("old",{reviewOn:yesterday}),row("new"),row("snoozed",{reviewOn:"2026-12-11"}),row("picked",{reviewOn:today,plannedFor:today})];
+ const ui=run(rows),label="Review Inbox · 2 · 1 back for review";
+ ui.plan("Fresh start");
+ assert.equal(ui.get("restart-ready-inbox").textContent,label);
+ ui.press(label);
+ assert.equal(ui.app.entryNode("review-inbox-summary").textContent,label);
+ assert.deepEqual(ui.app.reviewTitles(),["old","new"]);
+ assert.deepEqual(ui.app.writes,[]);
 });
