@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="283"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="284"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -303,7 +303,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=283">
+<link rel="stylesheet" href="./support.css?v=284">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -336,10 +336,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=283"></script>
-<script src="./routine-qr.js?v=283"></script>
-<script src="./extensions.js?v=283"></script>
-<script src="./support.js?v=283"></script>
+<script src="./planning.js?v=284"></script>
+<script src="./routine-qr.js?v=284"></script>
+<script src="./extensions.js?v=284"></script>
+<script src="./support.js?v=284"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -3266,21 +3266,26 @@ function searchResultNotes(records){
    const date=new Date(e.created);
    if(Number.isNaN(date.getTime()))return "";
    const day=dayKey(date);
-   if(!captureDates.has(day))captureDates.set(day,date.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}));
-   return captureDates.get(day);
+   return day;
   });
   const datesByOpening=new Map();
   openingKeys.forEach((opening,i)=>{
    if(!datesByOpening.has(opening))datesByOpening.set(opening,new Set());
    datesByOpening.get(opening).add(dates[i]);
   });
-  rows.forEach(({e},i)=>{
-   const showDate=dates[i]&&datesByOpening.get(openingKeys[i]).size>1;
-   const context=[distinctOpenings?"Starts with: "+openings[i]:"",showDate?"Captured "+dates[i]:""].filter(Boolean).join(" · ");
-   if(context)notes.set(e.id,context);
+  rows.forEach((record,i)=>{
+   const day=dates[i]&&datesByOpening.get(openingKeys[i]).size>1?dates[i]:"";
+   const opening=distinctOpenings?openings[i]:"";
+   if(day||opening)notes.set(record,{day,opening});
   });
  }
- return notes;
+ // Consider every match for ambiguity, but format dates only for cards being mounted.
+ return record=>{
+  const note=notes.get(record);if(!note)return "";
+  const {day,opening}=note;
+  if(day&&!captureDates.has(day))captureDates.set(day,new Date(record.e.created).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}));
+  return [opening?"Starts with: "+opening:"",day?"Captured "+captureDates.get(day):""].filter(Boolean).join(" · ");
+ };
 }
 const searchSavedOptions={all:"Any time",today:"Today",week:"Past 7 days",month:"Past 30 days",custom:"Custom range"};
 let searchSavedWhen="all",searchSavedFrom="",searchSavedTo="";
@@ -3433,7 +3438,8 @@ function searchView(root){
   const saved=make("div"),cards=make("div");cards.id="search-saved-results";results.append(saved);
   const previously=returnOrigin?records.findIndex(({e})=>e.id===returnOrigin.id&&e.created===returnOrigin.created):-1;
   let pinned=null,dateGroup="",shown=0;
-  function resultCard({e,matchedFirstMove,pastMatch,progressMatch,preview,meta,goalCaption},index){
+  function resultCard(record,index){
+    const {e,matchedFirstMove,pastMatch,progressMatch,preview,meta,goalCaption}=record;
     const card=make("article");card.className="entry";card.append(make("p",preview));
     const label=make("div",meta);label.className="meta";card.append(label);
     if(e.nextStep){const step=make("div",goalStepCaption(e,e.bucket==="long"?linkedStep(e):null));step.className="quiet goal-next-preview";card.append(step)}
@@ -3450,7 +3456,7 @@ function searchView(root){
      const line=make("p","Progress note · "+formatDate(note.date)+": "+excerpt);
      line.id="search-progress-context-"+e.id;line.className="quiet goal-next-preview";card.append(line);contextIds.push(line.id);
     }
-    for(const [prefix,caption] of [["search-context-",notes.get(e.id)],["search-goal-context-",goalCaption]]){
+    for(const [prefix,caption] of [["search-context-",notes(record)],["search-goal-context-",goalCaption]]){
      if(!caption)continue;
      const context=make("p",caption);context.className="quiet goal-next-preview";
      context.id=prefix+e.id;card.append(context);contextIds.push(context.id);

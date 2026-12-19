@@ -166,3 +166,19 @@ test('duplicate capture dates are formatted once per local date even when times 
  assert.equal(app.entryNode('search-context-note-0').textContent,app.entryNode('search-context-note-1').textContent);
  assert.notEqual(app.entryNode('search-context-note-1').textContent,app.entryNode('search-context-note-2').textContent);
 });
+
+test('repeated captures keep date clues but format only the dates on displayed cards',()=>{
+ const items=Array.from({length:70},(_,i)=>task(i,{text:'Synthetic repeated receipt',created:+new Date(2026,2,i+1,12)}));
+ let formats=0;
+ const app=load(items,{onDateFormat:options=>{if(options?.year&&!options.weekday)formats++}});
+ app.tab('Search');app.search('repeated receipt');
+ assert.match(app.entryNode('search-match-count').textContent,/70 matches/);
+ assert.equal(formats,30);
+ assert.match(app.entryNode('search-context-note-69').textContent,/May 9, 2026/);
+ app.entryNode('search-more').onclick();
+ assert.equal(formats,60);
+ assert.match(app.entryNode('search-context-note-39').textContent,/Apr 9, 2026/);
+ app.entryNode('search-more').onclick();assert.equal(formats,70);
+ assert.match(app.entryNode('search-context-note-0').textContent,/Mar 1, 2026/);
+ assert.deepEqual(app.writes,[]);
+});
