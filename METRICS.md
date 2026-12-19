@@ -331,3 +331,7 @@ Previous preview missed a difference when two copies differed only in a progress
 ### v287 capture route recovery
 
 - Simulated same-tab reload keeps intended primary Save in 2/2 tested routes, versus 0/2 in v286. No added taps; available storage and a matching draft are required. Independent tabs still use their own route; no native iPhone reload or tab-eviction result.
+
+### v288 Inbox detour
+
+- Two selected notes across two windows: 0/2 kept after Inbox → Today → Inbox at baseline; 2/2 restored with one explicit Resume filing action after the change. New captures and changed shared entries were not moved by resuming. Synthetic tests only.

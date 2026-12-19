@@ -473,3 +473,7 @@ Duplicate rows still keep the device copy or the first occurrence from the file.
 ## December 19 · Restore capture destination after reload (v287)
 
 Verified v286 still restored only the wording for an ordinary draft, so an Idea could resume with the Inbox save button, and an Inbox draft reopened from Ideas could become an Idea. Keep the destination alongside the exact draft text in the browser's existing tab session. A mismatched shared draft ignores the route; save/discard clears it. No extra control, automatic filing, shared-storage format change or promise of recovery after tab closure. Existing tests still require split choices and conflicting-text copies to be cleared independently. Only synthetic content used.
+
+## December 19 · Resume Inbox filing after a detour (v288)
+
+Leaving Inbox for Today or another list used to discard staged filing choices. Reuse **Resume filing** when returning. Keep the previous mode, revealed window and routes for matching unchanged notes. New or changed entries are not automatically included, nothing is filed until explicit confirmation, and Cancel drops the staged set. Before opening the editor, check for newer saved data and offer Load latest instead of opening stale choices. No new menu, storage key, backup field, or priority rule. The memory is limited to this running page. Browser and storage tests use only synthetic notes.
