@@ -356,3 +356,5 @@ Previous preview missed a difference when two copies differed only in a progress
 - v293: 1,082 tests passed in each of America/New_York and UTC (1,077 baseline + 5 synthetic regressions). Three auxiliary tools surface recovery instead of fresh write controls for malformed storage. No device timing or usability outcome measured.
 
 - v294: 1,085 tests passed per zone (America/New_York and UTC). In a synthetic same-day navigation detour, reselecting the item and reopening its note went from two repeated actions to zero. Planning still requires the same explicit confirmation; no native iPhone timing measured.
+
+- v295: 1,089 tests passed per zone (America/New_York and UTC). Synthetic 33-task picker: “receipt cafe” narrowed options from 33 to one matching note, with zero changes before explicit confirmation. No on-device timing or native text-input outcome measured.

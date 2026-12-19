@@ -120,3 +120,62 @@ test('a new date or newly changed deadline clears the staged plan choice',()=>{
  assert.equal(app.entryNode('tomorrow-pick').value,'');
  assert.deepEqual(app.writes,[]);
 });
+
+const big=Array.from({length:32},(_,i)=>row('ordinary-'+i,{bucket:'short',text:'Synthetic ordinary task '+i}));
+const deep=row('deep-task',{bucket:'short',text:'A deliberately long and repeated opening '.repeat(5)+'\nPick up the café receipt'});
+function filterPlan(app,picker,value){
+ const input=app.entryNode(picker+'-filter');
+ assert.ok(input,'Filter is available for a long list');
+ input.value=value;input.oninput();
+}
+test('the large Tomorrow list filters full text, including accents and words beyond picker labels',()=>{
+ const app=load([...big,deep]);
+ filterPlan(app,'tomorrow','receipt cafe');
+ assert.deepEqual(app.entryNode('tomorrow-pick').childNodes.map(x=>x.value),['',deep.id]);
+ assert.match(app.entryNode('tomorrow-filter-status').textContent,/1 matching task/);
+ assert.deepEqual(app.writes,[]);
+ app.chooseTomorrow(deep.id);
+ assert.equal(noteText(getPreview(app,'tomorrow')),deep.text);
+ app.tab('Short-term · 33');app.tab('Today');
+ assert.equal(app.entryNode('tomorrow-filter').value,'receipt cafe');
+ assert.equal(app.entryNode('tomorrow-pick').value,deep.id);
+ assert.deepEqual(app.writes,[]);
+});
+
+test('the undated filter preserves an explicit selection without replacing it with a search match',()=>{
+ const app=load([...big,deep]);
+ app.chooseUndated(deep.id);
+ filterPlan(app,'today-undated','no such task');
+ assert.deepEqual(app.entryNode('today-undated-pick').childNodes.map(x=>x.value),['',deep.id]);
+ assert.match(app.entryNode('today-undated-filter-status').textContent,/No matching tasks.*selected task/i);
+ assert.equal(app.entryNode('today-undated-pick').value,deep.id);
+ assert.deepEqual(app.writes,[]);
+ app.chooseUndated('');
+ filterPlan(app,'today-undated','no such task');
+ assert.deepEqual(app.entryNode('today-undated-pick').childNodes.map(x=>x.value),['']);
+ assert.equal(app.entryNode('today-undated-form').childNodes.at(-1).disabled,true);
+});
+
+test('planning filters stay out of small lists and reset for a different date',()=>{
+ const briefApp=load([a,b,brief]);
+ assert.equal(briefApp.entryNode('tomorrow-filter'),undefined);
+ assert.equal(briefApp.entryNode('today-undated-filter'),undefined);
+ const now=[2026,11,9,23,59],app=load([...big,deep],{now});
+ filterPlan(app,'tomorrow','receipt');
+ now.splice(0,5,2026,11,10,0,1);
+ app.tab('Short-term · 33');app.tab('Today');
+ assert.equal(app.entryNode('tomorrow-filter').value,'');
+ assert.equal(app.entryNode('tomorrow-pick').childNodes.length,34);
+});
+
+test('search-field Enter is not a priority confirmation',()=>{
+ const app=load([...big,deep]);
+ app.chooseTomorrow(deep.id);
+ const input=app.entryNode('tomorrow-filter');
+ let canceled=false;
+ input.onkeydown({key:'Enter',preventDefault(){canceled=true}});
+ assert.equal(canceled,true);assert.deepEqual(app.writes,[]);
+ canceled=false;
+ input.onkeydown({key:'Enter',isComposing:true,preventDefault(){canceled=true}});
+ assert.equal(canceled,false);
+});
