@@ -5989,3 +5989,75 @@ test('reusing a goal ID never attaches an older next-step draft to the replaceme
  assert.equal(app.entryNode('next-recovery-'+a.id),undefined);
  assert.deepEqual(app.writes,[]);
 });
+
+test('unfinished goal task lists survive switching views without replaying a next-step choice',()=>{
+ const goal=row('g',{bucket:'long',nextStep:'Original'}),other=row('other',{bucket:'long'});
+ const app=load([goal,other]);app.tab('Long-term · 2');
+ const wording='  Measure opening\n\nBuy brackets ';
+ const {pick}=reviewGoalTaskList(app,'g',wording);pick.value='2';
+ goalTaskListDraft(app,'other','A separate goal task');
+ app.tab('Today');app.tab('Long-term · 2');
+ assert.equal(app.entryNode('related-task-add-g').textContent,'Resume related task draft');
+ app.entryNode('related-task-add-g').onclick();
+ assert.equal(app.entryNode('related-task-text-g').value,wording);
+ assert.equal(app.entryNode('related-task-batch-g').hidden,true);
+ app.entryNode('related-task-review-g').onclick();
+ assert.equal(app.entryNode('related-task-batch-next-g').value,'');
+ assert.deepEqual(app.writes,[]);
+ app.entryNode('related-task-batch-save-g').onclick();
+ assert.equal(app.entryNode('related-task-add-g').textContent,'Add related task');
+ assert.equal(app.entryNode('related-task-add-other').textContent,'Resume related task draft');
+ assert.deepEqual(app.stored().find(e=>e.id==='g'),goal);
+ app.tab('Today');assert.ok(app.nodes('h3').includes('My priorities · 0/3'));
+});
+
+test('reopening a goal task draft after loading latest reviews new duplicates',()=>{
+ const goal=row('g',{bucket:'long'}),store=new Map([['quick-capture-v1',JSON.stringify([goal])]]);
+ const app=load([goal],{sharedStore:store});app.tab('Long-term · 1');
+ const draft=reviewGoalTaskList(app,'g','Measure opening\nBuy brackets');
+ const latest=[goal,row('new',{bucket:'short',goalId:'g',text:'Buy brackets'})];
+ store.set('quick-capture-v1',JSON.stringify(latest));draft.save.onclick();app.refresh();
+ const toggle=app.entryNode('related-task-add-g');toggle.onclick();
+ assert.equal(app.entryNode('related-task-text-g').value,'Measure opening\nBuy brackets');
+ app.entryNode('related-task-review-g').onclick();
+ assert.match(app.entryNode('related-task-batch-summary-g').textContent,/1 new task.*1 duplicate/);
+ assert.deepEqual(app.stored(),latest);assert.deepEqual(app.writes,[]);
+});
+
+test('cancel discards the task draft without affecting another goal or saving anything',()=>{
+ const g=row('g',{bucket:'long'}),other=row('other',{bucket:'long'});
+ const app=load([g,other]);app.tab('Long-term · 2');
+ goalTaskListDraft(app,'other','Keep me');
+ const draft=goalTaskListDraft(app,'g','Discard me');
+ draft.form.onkeydown({key:'Escape',isComposing:true,preventDefault(){assert.fail('IME should be preserved')}});
+ assert.equal(draft.field.value,'Discard me');
+ draft.form.onkeydown({key:'Escape',preventDefault(){}});
+ app.tab('Today');app.tab('Long-term · 2');
+ assert.equal(app.entryNode('related-task-add-g').textContent,'Add related task');
+ assert.equal(app.entryNode('related-task-add-other').textContent,'Resume related task draft');
+ assert.deepEqual(app.writes,[]);
+});
+
+test('a replacement goal with a reused ID does not inherit the prior task draft',()=>{
+ const goal=row('g',{bucket:'long',created:12}),store=new Map([['quick-capture-v1',JSON.stringify([goal])]]);
+ const app=load([goal],{sharedStore:store});app.tab('Long-term · 1');
+ const draft=goalTaskListDraft(app,'g','Only for the first goal');
+ const replacement={...goal,created:42,text:'Replacement goal'};
+ store.set('quick-capture-v1',JSON.stringify([replacement]));
+ draft.form.onsubmit({preventDefault(){}});app.refresh();
+ const toggle=app.entryNode('related-task-add-g');
+ assert.equal(toggle.textContent,'Add related task');toggle.onclick();
+ assert.equal(app.entryNode('related-task-text-g').value,'');
+ assert.deepEqual(app.writes,[]);
+});
+
+test('failed single-task save retains the exact draft on returning to the goal',()=>{
+ const goal=row('g',{bucket:'long'}),app=load([goal],{failPrimary:true});app.tab('Long-term · 1');
+ const wording='  An interrupted task  ';
+ const {form}=goalTaskListDraft(app,'g',wording);
+ form.onsubmit({preventDefault(){}});
+ app.tab('Today');app.tab('Long-term · 1');
+ const toggle=app.entryNode('related-task-add-g');assert.equal(toggle.textContent,'Resume related task draft');
+ toggle.onclick();assert.equal(app.entryNode('related-task-text-g').value,wording);
+ assert.deepEqual(app.stored(),[goal]);assert.deepEqual(app.writes,[]);
+});
