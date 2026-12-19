@@ -14,7 +14,7 @@ In **Review separate items**, deadlines are optional and start unchecked. When d
 
 After saving separate items, **Open first saved item** takes you to the first note so you can review the batch in Inbox. It does not choose a priority or change a deadline.
 
-If two copies of the same item in a backup differ, **Compare** shows the first row and the copy being skipped. An item already on your device is never replaced.
+If two copies of the same item in a backup differ, **Compare** shows the first row and the copy being skipped. It also flags differences in saved priority dates and order, goal next-step wording, and repeat rules. An item already on your device is never replaced.
 
 ## Batch-file longer captures
 
