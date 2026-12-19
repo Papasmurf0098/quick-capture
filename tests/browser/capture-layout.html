@@ -33,8 +33,8 @@ const storageShim=seed=>`<script>
 <\/script>`;
 const backupFixtureScript=`<script>
 const qaBackupRows=[
- {id:"qa-backup-compare",text:"Synthetic goal",bucket:"long",done:false,created:1,due:"",nextStep:"Measure the frame"},
- {id:"qa-backup-compare",text:"Synthetic goal",bucket:"long",done:false,created:1,due:"",nextStep:"Check the hinge"}
+ {id:"qa-backup-compare",text:"Synthetic goal",bucket:"long",done:false,created:1,due:"",nextStep:"Measure the frame",milestone:"Frame ready",progressNotes:[{id:"qa-backup-log",date:"2026-12-18",text:"Synthetic blue folder note"}]},
+ {id:"qa-backup-compare",text:"Synthetic goal",bucket:"long",done:false,created:1,due:"",nextStep:"Check the hinge",milestone:"Frame ready",milestoneReached:true,progressNotes:[{id:"qa-backup-log",date:"2026-12-18",text:"Synthetic red folder note"}]}
 ];
 const qaBackupTools=document.createElement("section");
 qaBackupTools.setAttribute("aria-label","Synthetic backup controls");

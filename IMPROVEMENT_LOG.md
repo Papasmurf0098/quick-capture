@@ -424,3 +424,6 @@ Progress log drafts are retained per goal identity across a view change or Load 
 
 ### v272 — Find old goal progress by what it said
 Search now matches saved progress wording, shows a dated excerpt and opens to the exact note in the existing log. A query can combine goal wording with one matching progress note, but does not combine separate notes into a false hit. Exact task and goal titles keep their rank. Done goals show the existing read-only log, damaged logs and unsaved drafts aren't indexed, and changed storage blocks opening a stale result.
+
+### v273 — Preview goal-history differences in backups
+Duplicate rows still keep the device copy or the first occurrence from the file. Review now calls out changed current milestones and the first differing goal progress note, with counts and bounded excerpts that reach the point of divergence. It does not show damaged note text or combine competing copies. Any backup import remains separately confirmed.
