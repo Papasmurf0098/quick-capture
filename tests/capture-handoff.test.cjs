@@ -143,3 +143,68 @@ test("a capture made while another task is in Focus cannot replace that Focus se
  assert.equal(app.stored().length,2);
  assert.equal(app.stored()[1].id,source.id);
 });
+
+function captureSwap(app,source){
+ const pick=id=>control(app,"capture-swap-"+id+source.id);
+ const trigger=pick("");
+ assert.equal(trigger.textContent,"Swap into Today");
+ trigger.onclick();
+ return {trigger,pick:pick("pick-"),form:pick("form-"),confirm:pick("confirm-"),
+  submit(id){this.pick.value=id;this.pick.onchange();this.form.onsubmit({preventDefault(){}})}};
+}
+function fullCapture({now,secondText="Replace this"}={}){
+ const slots=[row("a",{plannedFor:today,todayRank:0}),row("b",{text:secondText,plannedFor:tm,extraPlanFor:today,extraPlanRank:1,due:today}),row("c",{plannedFor:today,todayRank:2})];
+ const sharedStore=new Map([[key,JSON.stringify(slots)]]),app=load([],{sharedStore,now});
+ app.tab("Short-term · 0");app.jumpToCapture();app.capture("Urgent synthetic thought");
+ const data=app.stored(),source=data[0];
+ openActions(app);return {app,source,data,sharedStore};
+}
+
+test("a just-saved capture can replace a chosen Today slot and undo from the original screen",()=>{
+ const {app,source,data}=fullCapture();
+ const swap=captureSwap(app,source);
+ assert.equal(swap.pick.value,"");assert.equal(swap.confirm.disabled,true);assert.deepEqual(app.stored(),data);
+ swap.submit("b");
+ assert.equal(app.heading(),"Short-term");assert.equal(app.stored()[0].bucket,"inbox");
+ assert.equal(app.stored()[0].plannedFor,today);assert.equal(app.stored()[0].todayRank,1);
+ assert.equal(app.stored().find(x=>x.id==="b").plannedFor,tm);
+ assert.equal(app.stored().find(x=>x.id==="b").due,today);
+ assert.equal(app.entryNode("today-swap-undo").focused,true);
+ app.click("Undo swap");assert.deepEqual(app.stored(),data);
+ assert.equal(app.captureReceiptVisible(),true);
+ assert.equal(control(app,"capture-swap-"+source.id).focused,true);
+});
+
+test("the exact outgoing note is readable before the swap, then cancel makes no write",()=>{
+ const note="Same opening words ".repeat(8)+"\nKeep the blue copy.";
+ const {app,source,data}=fullCapture({secondText:note});
+ const swap=captureSwap(app,source);swap.pick.value="b";swap.pick.onchange();
+ const details=control(app,"capture-swap-note-"+source.id);
+ assert.equal(details.tag,"details");assert.equal(details.childNodes[1].textContent,note);
+ control(app,"capture-swap-cancel-"+source.id).onclick();
+ assert.equal(swap.trigger.focused,true);assert.deepEqual(app.stored(),data);
+ swap.submit("a");assert.deepEqual(app.stored(),data);
+});
+
+test("a capture swap cannot replay against a changed plan, day or receipt",()=>{
+ for(const change of ["disk","day","capture"]){
+  const now=[2026,11,9,23,59],{app,source,data,sharedStore}=fullCapture({now});
+  const swap=captureSwap(app,source);
+  const latest=change==="disk"?data.map(e=>e.id==="b"?{...e,text:"Changed elsewhere"}:e):data;
+  if(change==="disk")sharedStore.set(key,JSON.stringify(latest));
+  if(change==="capture"){app.jumpToCapture();app.typeDraft("Second synthetic thought")}
+  if(change==="day"){now[2]=10;now[3]=0}
+  swap.submit("b");assert.deepEqual(app.stored(),latest);
+  if(change==="disk")assert.equal(app.refreshVisible(),true);
+  if(change==="day")assert.match(app.status(),/new day/i);
+  if(change==="capture")assert.equal(app.draft(),"Second synthetic thought");
+ }
+});
+
+test("Escape inside the capture swap cancels only the swap, not its parent actions",()=>{
+ const {app,source,data}=fullCapture(),swap=captureSwap(app,source);
+ let stopped=false;
+ swap.form.onkeydown({key:"Escape",preventDefault(){},stopPropagation(){stopped=true}});
+ assert.equal(stopped,true);assert.equal(control(app,"capture-plan-options").hidden,false);
+ assert.equal(swap.trigger.focused,true);assert.deepEqual(app.stored(),data);
+});

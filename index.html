@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="273"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="274"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -296,11 +296,11 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=273">
+<link rel="stylesheet" href="./support.css?v=274">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
-<form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" aria-describedby="capture-limit" rows="2" required></textarea><p id="capture-limit" class="hint" role="status" hidden></p><div class="row"><button id="capture-submit" class="primary" type="submit">Save to Inbox</button><button id="capture-to-ideas" type="button" hidden>Save to Ideas</button><button id="capture-with-deadline" type="button" hidden>Save with deadline</button><span class="hint">Type or use your keyboard mic</span><button id="review-capture-lines" type="button" aria-expanded="false" aria-controls="capture-lines-preview" hidden>Review separate items</button></div><section id="capture-lines-preview" aria-labelledby="capture-lines-heading" hidden><h2 id="capture-lines-heading" tabindex="-1">Review separate items</h2><p>Each line becomes one Inbox item.</p><p id="capture-lines-date-hint" class="hint" hidden>Check only the deadlines you want to keep.</p><ol id="capture-lines-list"></ol><div class="actions"><button id="save-capture-lines" class="primary" type="button">Save separate items</button><button id="cancel-capture-lines" type="button">Cancel split</button></div><p id="capture-lines-status" role="status"></p></section><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="copy-recovery-draft" type="button" hidden>Copy draft</button><button id="discard-draft" type="button">Discard draft</button></div></form><div id="capture-feedback"><div id="status" role="status"></div><button id="open-capture-receipt" type="button" hidden>Open saved item</button><button id="plan-capture-receipt" type="button" hidden aria-expanded="false" aria-controls="capture-plan-options">Start or plan saved item</button><section id="capture-plan-options" aria-label="Start or plan the saved item" hidden><p class="hint">Focus without using a priority slot, or pick a day. The deadline and list stay the same.</p><div class="actions"><button id="capture-start-focus" type="button" hidden>Focus now</button><button id="capture-plan-today" type="button">Add to Today</button><button id="capture-plan-tomorrow" type="button">Add to tomorrow</button></div></section></div><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
+<form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" aria-describedby="capture-limit" rows="2" required></textarea><p id="capture-limit" class="hint" role="status" hidden></p><div class="row"><button id="capture-submit" class="primary" type="submit">Save to Inbox</button><button id="capture-to-ideas" type="button" hidden>Save to Ideas</button><button id="capture-with-deadline" type="button" hidden>Save with deadline</button><span class="hint">Type or use your keyboard mic</span><button id="review-capture-lines" type="button" aria-expanded="false" aria-controls="capture-lines-preview" hidden>Review separate items</button></div><section id="capture-lines-preview" aria-labelledby="capture-lines-heading" hidden><h2 id="capture-lines-heading" tabindex="-1">Review separate items</h2><p>Each line becomes one Inbox item.</p><p id="capture-lines-date-hint" class="hint" hidden>Check only the deadlines you want to keep.</p><ol id="capture-lines-list"></ol><div class="actions"><button id="save-capture-lines" class="primary" type="button">Save separate items</button><button id="cancel-capture-lines" type="button">Cancel split</button></div><p id="capture-lines-status" role="status"></p></section><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="copy-recovery-draft" type="button" hidden>Copy draft</button><button id="discard-draft" type="button">Discard draft</button></div></form><div id="capture-feedback"><div id="status" role="status"></div><button id="open-capture-receipt" type="button" hidden>Open saved item</button><button id="plan-capture-receipt" type="button" hidden aria-expanded="false" aria-controls="capture-plan-options">Start or plan saved item</button><section id="capture-plan-options" aria-label="Start or plan the saved item" hidden><p class="hint">Focus without using a priority slot, or pick a day. The deadline and list stay the same.</p><div class="actions"><button id="capture-start-focus" type="button" hidden>Focus now</button><button id="capture-plan-today" type="button">Add to Today</button><button id="capture-plan-tomorrow" type="button">Add to tomorrow</button></div><div id="capture-swap-host"></div></section></div><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
 <nav aria-label="Lists" id="views"></nav>
 <section aria-labelledby="heading"><div class="view-header"><h2 id="heading" tabindex="-1"></h2><p id="today-date" class="quiet" hidden></p></div><div id="qc-controls" hidden>
   <button type="button" class="qc-command" id="qc-plan"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/><circle cx="7" cy="5" r="2"/><circle cx="13" cy="10" r="2"/><circle cx="8" cy="15" r="2"/></svg>Plan my day</button>
@@ -329,10 +329,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=273"></script>
-<script src="./routine-qr.js?v=273"></script>
-<script src="./extensions.js?v=273"></script>
-<script src="./support.js?v=273"></script>
+<script src="./planning.js?v=274"></script>
+<script src="./routine-qr.js?v=274"></script>
+<script src="./extensions.js?v=274"></script>
+<script src="./support.js?v=274"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -353,13 +353,13 @@ const keepLaterDate=e=>{laterDateTarget={id:e.id,created:e.created}};
 function tomorrowKey(){const next=new Date();next.setDate(next.getDate()+1);return dayKey(next)}
 function humanDate(date){const [y,m,d]=date.split("-").map(Number);const local=new Date(0);local.setFullYear(y,m-1,d);local.setHours(12,0,0,0);return local.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",...(y!==new Date().getFullYear()?{year:"numeric"}:{})})}
 const captureReceipt=get("open-capture-receipt"),capturePlanner=get("plan-capture-receipt"),capturePlanPanel=get("capture-plan-options");
-const captureStartFocus=get("capture-start-focus");
+const captureStartFocus=get("capture-start-focus"),captureSwapHost=get("capture-swap-host");
 const capturePlanToday=get("capture-plan-today"),capturePlanTomorrow=get("capture-plan-tomorrow");
 let captureReceiptItem=null;
 const findReceiptItem=identity=>identity&&entries.find(e=>e.id===identity.id&&e.created===identity.created);
 function closeCapturePlan(){
  capturePlanPanel.hidden=true;capturePlanner.setAttribute("aria-expanded","false");
- captureStartFocus.hidden=true;captureStartFocus.onclick=null;capturePlanToday.onclick=null;capturePlanTomorrow.onclick=null;
+ captureStartFocus.hidden=true;captureStartFocus.onclick=null;capturePlanToday.onclick=null;capturePlanTomorrow.onclick=null;captureSwapHost.replaceChildren();
 }
 function clearCaptureReceipt(){
  captureReceiptItem=null;
@@ -1728,9 +1728,9 @@ function importantDateEditor(e,card){
  return trigger;
 }
 let lastTodaySwap=null;
-function todaySwapReceipt(today){
+function todaySwapReceipt(today,capture=false){
  const swap=lastTodaySwap;
- if(!swap||swap.day!==today||entries!==swap.after||(view!=="today"&&view!==swap.originView))return null;
+ if(!swap||Boolean(swap.capture)!==capture||swap.day!==today||entries!==swap.after||(view!=="today"&&view!==swap.originView))return null;
  const receipt=make("div");receipt.className="today-swap-receipt";
  const line=make("p","Priority swapped. Both items are still saved.");line.className="quiet";
  const undo=make("button","Undo swap");undo.id="today-swap-undo";undo.type="button";
@@ -1738,14 +1738,18 @@ function todaySwapReceipt(today){
   if((view!=="today"&&view!==swap.originView)||lastTodaySwap!==swap||entries!==swap.after)return;
   if(!confirmToday(today,"today-priorities-heading"))return;
   if(save(swap.before,"Priority swap undone.",null,"Couldn’t undo the swap. Your current plan is unchanged.")){
+   if(swap.capture&&view===swap.originView){
+    const item=entries.find(e=>e.id===swap.incoming&&e.created===swap.created);
+    if(item){showCaptureReceipt(item,true);(get("capture-swap-"+item.id)??capturePlanner).focus();return}
+   }
    const original=view===swap.originView?(get("list-swap-"+swap.incoming)??get("entry-"+swap.incoming)):null;
    (original??(view==="short"?get("short-filter"):null)??get("priority-"+swap.outgoing)??get("today-priorities-heading")??get("heading")).focus();
   }
  };
  receipt.append(line,undo);return receipt;
 }
-function swapTodayPriority(e,card,day,{source="review",inLater=false,overflowGroup=""}={}){
- const listSource=source==="list", originView=listSource?view:"today";
+function swapTodayPriority(e,card,day,{source="review",inLater=false,overflowGroup="",checkCapture=null}={}){
+ const capture=source==="capture",listSource=source==="list", originView=listSource||capture?view:"today";
  const trigger=make("button","Swap into Today");trigger.type="button";trigger.id=source+"-swap-"+e.id;
  if(source==="deadline"||listSource)trigger.setAttribute("aria-label","Swap into Today: "+plannerTitle(e));
  trigger.setAttribute("aria-expanded","false");
@@ -1758,15 +1762,17 @@ function swapTodayPriority(e,card,day,{source="review",inLater=false,overflowGro
  };
  const reset=message=>{
   preserveGroup();render();announce(message);
+  if(capture){showCaptureReceipt(e,true);(get(trigger.id)??capturePlanner).focus();return}
   (listSource?(get(trigger.id)??get(card.id)??get("heading")):(get(source==="review"?"review-inbox-summary":"today-deadlines-heading")??get("heading"))).focus();
  };
  trigger.onclick=()=>{
   const close=()=>{form?.remove();form=null;trigger.setAttribute("aria-expanded","false");trigger.focus()};
   if(form){close();return}
-  if(view!==originView||card.isConnected===false)return;
+  if(view!==originView||card.isConnected===false||capture&&(!card.contains(trigger)||!checkCapture()))return;
   const order=prioritiesOn(day);
   if(day!==dayKey()||order.length!==MAX_PRIORITIES){reset("Today changed. Review your current priorities.");return}
   form=make("form");form.id=source+"-swap-form-"+e.id;form.className="deadline-editor priority-swap";
+  const activeForm=form;
   trigger.setAttribute("aria-expanded","true");trigger.setAttribute("aria-controls",form.id);
   const label=make("label","Which priority should this replace?"),select=make("select");select.id=source+"-swap-pick-"+e.id;label.htmlFor=select.id;
   const empty=make("option","Choose a priority…");empty.value="";select.append(empty);
@@ -1780,17 +1786,25 @@ function swapTodayPriority(e,card,day,{source="review",inLater=false,overflowGro
   const confirm=make("button","Confirm swap"),cancel=make("button","Cancel");
   confirm.id=source+"-swap-confirm-"+e.id;confirm.type="submit";confirm.className="primary";confirm.disabled=true;
   cancel.id=source+"-swap-cancel-"+e.id;cancel.type="button";cancel.onclick=close;
-  select.onchange=()=>{confirm.disabled=!order.some(task=>task.id===select.value)};
-  form.onkeydown=event=>{if(event.key==="Escape"&&!composingKey(event)){event.preventDefault();close()}};
+  const selectedNote=make("div"),noteId=source+"-swap-note-"+e.id;
+  select.onchange=()=>{
+   const selected=order.find(task=>task.id===select.value);
+   confirm.disabled=!selected;
+   updatePlanningNote(selectedNote,selected,noteId,"outgoing priority");
+   if(realDate(selected?.due)){
+    const due=make("p","Deadline: "+humanDate(selected.due));due.className="quiet";selectedNote.append(due);
+   }
+  };
+  form.onkeydown=event=>{if(event.key==="Escape"&&!composingKey(event)){event.preventDefault();if(capture)event.stopPropagation();close()}};
   const notice=make("p");notice.setAttribute("role","status");
   form.onsubmit=event=>{
    event.preventDefault();
-   if(view!==originView||!form||form.isConnected===false)return;
+   if(view!==originView||form!==activeForm||form.isConnected===false||capture&&(!card.contains(form)||!checkCapture()))return;
    if(day!==dayKey()){reset("It’s a new day. Nothing was swapped.");return}
    const current=prioritiesOn(day),incoming=entries.find(item=>item.id===e.id);
    const slot=current.findIndex(item=>item.id===select.value);
    const sourceMatches=listSource?incoming?.bucket===e.bucket&&!incoming.kind:
-    source==="review"?incoming?.bucket==="inbox":incoming?.due===e.due&&realDate(incoming?.due);
+    source==="review"||capture?incoming?.bucket==="inbox"&&!incoming.kind:incoming?.due===e.due&&realDate(incoming?.due);
    if(current.length!==MAX_PRIORITIES||current.some((task,i)=>task.id!==order[i]?.id)||!sourceMatches||
     !incoming||incoming.created!==e.created||incoming.done||!canPlan(incoming)||isPriorityOn(incoming,day)){reset("Today changed. Nothing was swapped.");return}
    if(slot===-1){notice.textContent="Choose a current priority to replace.";select.focus();return}
@@ -1803,14 +1817,20 @@ function swapTodayPriority(e,card,day,{source="review",inLater=false,overflowGro
    preserveGroup();
    if(listSource&&originView==="short")shortWindowLastAction={id:e.id,created:e.created};
    const previous=lastTodaySwap;
-   lastTodaySwap={day,before:entries,after:next,outgoing:outgoing.id,incoming:e.id,originView};
+   lastTodaySwap={day,before:entries,after:next,outgoing:outgoing.id,incoming:e.id,originView,capture,created:e.created};
    const message=source==="review"?"Today priority swapped. Both tasks are still saved.":"Today priority swapped. Both items and their deadlines are still saved.";
    if(!save(next,message,null,"Couldn’t save the swap. Your priorities are unchanged.")){
-    lastTodaySwap=previous;notice.textContent=get("status").textContent;return;
+    lastTodaySwap=previous;
+    if(capture){
+     const refresh=get("refresh-entries");
+     showCaptureReceipt(e,refresh.hidden);
+     (refresh.hidden?(get(trigger.id)??capturePlanner):refresh).focus();
+    }else notice.textContent=get("status").textContent;
+    return;
    }
-   (listSource?(get("today-swap-undo")??get(card.id)??get("heading")):(get("priority-"+e.id)??get("heading"))).focus();
+   (capture?(get("today-swap-undo")??get("heading")):listSource?(get("today-swap-undo")??get(card.id)??get("heading")):(get("priority-"+e.id)??get("heading"))).focus();
   };
-  actions.append(confirm,cancel);form.append(label,select,help,actions,notice);card.append(form);select.focus();
+  actions.append(confirm,cancel);form.append(label,select,selectedNote,help,actions,notice);card.append(form);select.focus();
  };
  return trigger;
 }
@@ -4404,6 +4424,7 @@ function renderLists(openNoteId){
  get("capture-label").textContent=view==="ideas"?"What idea do you want to save?":"What do you need to get done?";
  syncCaptureLines();
  for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"||support?.quiet()?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key&&(key!=="inbox"||!reviewWaiting(e,renderDay))).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}if(key==="inbox"){inboxLimit=INBOX_BATCH;inboxWaitingLimit=INBOX_BATCH;inboxWindowTarget=null;inboxActionTarget=null}if(key==="done"){doneLimit=DONE_BATCH;doneTarget=null}if(key==="short"){shortWindowFilter=null;shortWindowTarget=null;shortWindowLastAction=null}weeklyReturn=null;dateReturn=null;searchReturnId=null;goalReferenceReturn=null;focusedTask=null;todayMilestoneOrigin=null;goalOverviewOpen=false;goalOverviewSelected=null;view=key;render();get("heading").focus()};get("views").append(b)}
+ const captureUndo=todaySwapReceipt(renderDay,true);if(captureUndo)get("entries").append(captureUndo);
  if(view==="today"){
   const today=dayKey();
   const task=focusedTask?.day===today?entries.find(e=>e.id===focusedTask.id&&((!focusedTask.goalSource&&focusedTask.trial===undefined&&isPriorityOn(e,today))||isCurrentTemporaryFocus(e,today))):null;
@@ -5032,13 +5053,19 @@ function showCaptureReceipt(item,expand=false,split=false){
   captureStartFocus.onclick=start;
   offer(capturePlanToday,today,"Today","On Today");
   offer(capturePlanTomorrow,tomorrow,"tomorrow","In tomorrow’s plan");
-  if(focus)(!captureStartFocus.hidden?captureStartFocus:!capturePlanToday.disabled?capturePlanToday:!capturePlanTomorrow.disabled?capturePlanTomorrow:capturePlanner).focus();
+  captureSwapHost.replaceChildren();
+  const saved=findReceiptItem(identity);
+  const swap=saved&&!focusedTask&&!isPriorityOn(saved,today)&&todayIsFull(today)&&canPlan(saved)&&
+   swapTodayPriority(saved,captureSwapHost,today,{source:"capture",checkCapture:()=>current(true)});
+  capturePlanToday.hidden=Boolean(swap);
+  if(swap)captureSwapHost.append(swap);
+  if(focus)(!captureStartFocus.hidden?captureStartFocus:swap||(!capturePlanToday.disabled?capturePlanToday:!capturePlanTomorrow.disabled?capturePlanTomorrow:capturePlanner)).focus();
  }
  capturePlanner.onclick=()=>{
   if(capturePlanPanel.hidden){if(current(true))openPlanner(true)}else{closeCapturePlan();capturePlanner.focus();}
  };
  capturePlanPanel.onkeydown=event=>{
-  if(event.key==="Escape"){event.preventDefault();closeCapturePlan();capturePlanner.focus();}
+  if(event.key==="Escape"&&!composingKey(event)){event.preventDefault();closeCapturePlan();capturePlanner.focus();}
  };
  if(expand)openPlanner();
 }

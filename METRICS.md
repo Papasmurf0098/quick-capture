@@ -301,3 +301,5 @@ A synthetic accent-insensitive lookup previously returned zero goal matches. It 
 
 ### v273 — Goal-history restore comparisons
 Previous preview missed a difference when two copies differed only in a progress note or milestone state. New synthetic tests surface both, distinguish a missing log, and preserve the comparison’s eight-row limit. A shared 351-character prefix no longer obscures differing ends; malformed wording is not quoted, and preview/cancel write nothing. No native iPhone Files test.
+
+- v274 urgent capture: after Save, Start or plan saved item → Swap into Today → choose slot → Confirm swap. Previously the capture actions could not complete this workflow; the user had to leave them. This is a scripted workflow count, not observed behavior. Both time zones: 1,019 passing tests. One-tap ordinary capture and three manually chosen priorities unchanged.
