@@ -322,3 +322,5 @@ Unfinished wording typed in **Set the goal’s next step** is also available on 
 After saving a single Inbox note, choose **Start or plan saved item → Focus now** to work on it without using a priority slot. **Back to saved item** returns to the same open receipt that day. If you capture something while already in Focus, the new note stays in Inbox and does not replace your current Focus task.
 
 When Today’s **Later dates** has more than 30 entries, it opens with the first 30 in date order. **Show more later dates** reveals the next group without replacing any open editor. **Browse by month** still covers all dates, including those not in the first group.
+
+In **Paused & parked**, tap a parked thought to read the full note without leaving the review. **Mark this reviewed** clears only that item from the review list; the note stays saved and the remaining thoughts stay waiting. **Open saved note** still opens its regular task or list view.
