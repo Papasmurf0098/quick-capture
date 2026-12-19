@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="277"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="278"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -296,7 +296,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=277">
+<link rel="stylesheet" href="./support.css?v=278">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -329,10 +329,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=277"></script>
-<script src="./routine-qr.js?v=277"></script>
-<script src="./extensions.js?v=277"></script>
-<script src="./support.js?v=277"></script>
+<script src="./planning.js?v=278"></script>
+<script src="./routine-qr.js?v=278"></script>
+<script src="./extensions.js?v=278"></script>
+<script src="./support.js?v=278"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -4308,8 +4308,9 @@ const taskToolsToKeep=e=>Boolean(taskEstimate(e)||startCueText(e)||firstStepText
  e.needs||e.outcome||e.fallback||e.workspace||e.units||e.talk||e.interruptible===true||e.transferId||e.handoffNote||e.verifyOf||e.confirmation);
 const protectsTask=e=>protectsIdea(e)||taskToolsToKeep(e);
 const allowsRoute=(e,dest)=>dest==="short"||(["ideas","long"].includes(dest)&&!protectsTask(e));
+const FILING_PAGE=30;
 function inboxBatchForm(){
- const state=inboxBatch,mixed=state.mixed;
+ const state=inboxBatch,mixed=state.mixed,day=dayKey(),candidates=batchCandidates();
  const form=make("form");form.id="inbox-batch-form";
  const title=make("h3","File several Inbox items");title.tabIndex=-1;title.id="inbox-batch-heading";
  const hint=make("p",mixed?"Choose a list for each note you want to move. Leave the rest in Inbox.":"Check the items to move. Unchecked items stay in the Inbox.");hint.className="quiet";
@@ -4328,8 +4329,11 @@ function inboxBatchForm(){
  const cancel=make("button","Cancel");cancel.id="inbox-batch-cancel";cancel.type="button";
  const actions=make("div");actions.className="actions";actions.append(go,cancel);
  const list=make("div");
- for(const [index,e] of batchCandidates().entries()){
-  const item=make("div");item.className="inbox-batch-item";
+ const windowCount=make("p");windowCount.className="quiet";
+ const more=make("button");more.id="inbox-batch-more";more.type="button";
+ let mounted=0;
+ function filingRow(e,index){
+  const item=make("div");item.className="inbox-batch-item";let editor;
   const row=make("label");row.className="inbox-batch-row"+(mixed?" inbox-route-row":"");
   const text=make("span"),line=make("span",e.text);line.className="inbox-note-text";
   const excerpt=Array.from(e.text.trim().replace(/\s+/g," ")).slice(0,65).join("");
@@ -4357,15 +4361,43 @@ function inboxBatchForm(){
     else{state.routes.delete(e.id);route.value=""}
     refresh();
    };
-   row.append(text,route);
+   row.append(text,route);editor=route;
   }else{
    const box=make("input");box.type="checkbox";box.id="inbox-batch-pick-"+e.id;box.checked=state.ids.has(e.id);box.setAttribute("aria-label","Select "+description);
    box.onchange=()=>{if(box.checked)state.ids.add(e.id);else state.ids.delete(e.id);refresh()};
-   row.append(box,text);
+   row.append(box,text);editor=box;
   }
   item.append(row);if(preview)item.append(preview);
-  list.append(item);
+  return {item,editor};
  }
+ function showWindow(){
+  const limit=Math.min(state.limit??FILING_PAGE,candidates.length);
+  let target=null;
+  while(mounted<limit){
+   const {item,editor}=filingRow(candidates[mounted],mounted);
+   target??=editor;list.append(item);mounted++;
+  }
+  const remaining=candidates.length-mounted;
+  more.hidden=!remaining;more.textContent=remaining?"Show "+Math.min(FILING_PAGE,remaining)+" more":"";
+  windowCount.hidden=candidates.length<=FILING_PAGE;
+  windowCount.textContent=windowCount.hidden?"":"Showing "+mounted+" of "+candidates.length+" Inbox notes";
+  return target;
+ }
+ more.onclick=()=>{
+  if(inboxBatch!==state||form.isConnected===false||state.mixed!==mixed||more.hidden)return;
+  try{
+   if(localStorage.getItem(KEY)!==loadedRaw){
+    showRefresh(true);announce("The Inbox changed in another tab. Load latest entries to resume filing.");
+    get("refresh-entries").focus();return;
+   }
+  }catch{announce("Couldn’t check the Inbox. Your filing choices are still here.");return;}
+  if(day!==dayKey()){
+   render();announce("It’s a new day. Review the updated Inbox before filing.");
+   get("inbox-batch-heading").focus();return;
+  }
+  state.limit=mounted+FILING_PAGE;
+  showWindow()?.focus();
+ };
  const chosen=()=>batchCandidates().filter(e=>mixed?state.routes.has(e.id):state.ids.has(e.id));
  function refresh(){
   const selected=chosen(),n=selected.length,dest=state.destination;
@@ -4400,7 +4432,7 @@ function inboxBatchForm(){
  };
  form.append(title,hint,mode);
  if(!mixed)form.append(options);
- form.append(list,readout,actions);refresh();return form;
+ form.append(list,windowCount,more,readout,actions);showWindow();refresh();return form;
 }
 function render(openNoteId=null){
  support?.beforeRender();

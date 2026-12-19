@@ -61,6 +61,7 @@ document.querySelector("footer").prepend(qaBackupTools);
   const html=await response.text();
   const modes=new URLSearchParams(location.search);
   const seedReady=modes.get("scenario")==="ready", seedDates=modes.get("scenario")==="inline-dates";
+  const seedFiling=modes.get("scenario")==="filing-window";
   const seedFreshDue=modes.get("scenario")==="fresh-due";
   const seedSwap=modes.get("scenario")==="capture-swap";
   const seedTomorrow=modes.get("scenario")==="tomorrow-obligations";
@@ -81,7 +82,7 @@ document.querySelector("footer").prepend(qaBackupTools);
   const day=[localDay.getFullYear(),String(localDay.getMonth()+1).padStart(2,"0"),String(localDay.getDate()).padStart(2,"0")].join("-");
   const tomorrow=new Date(localDay);tomorrow.setDate(tomorrow.getDate()+1);
   const tomorrowKey=[tomorrow.getFullYear(),String(tomorrow.getMonth()+1).padStart(2,"0"),String(tomorrow.getDate()).padStart(2,"0")].join("-");
-  const rows=seedFreshDue?[
+  const rows=seedFiling?Array.from({length:65},(_,i)=>note(i,"Synthetic filing note "+(i+1))):seedFreshDue?[
     note(0,"Synthetic morning appointment",{bucket:"short",kind:"date",due:day}),
     note(1,"Synthetic second appointment",{bucket:"short",kind:"date",due:day}),
     note(2,"Synthetic first deadline",{bucket:"short",due:day}),

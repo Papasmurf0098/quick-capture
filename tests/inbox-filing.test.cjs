@@ -124,3 +124,48 @@ test('batch filing does not hide paused work, replies, progress or a transferred
  assert.equal(app.entryNode('inbox-batch-submit').disabled,true);submitInbox(app);
  assert.deepEqual(app.stored(),rows);assert.deepEqual(app.writes,[]);
 });
+
+test('large batch filing mounts thirty rows first and appends more without rebuilding pending choices',()=>{
+ const rows=Array.from({length:1200},(_,i)=>row("bulk"+i,{text:"Synthetic batch capture "+(i+1)}));
+ const app=load(rows);openMixedInbox(app,rows.length);
+ assert.equal(app.nodes("select").length,30);
+ const first=routeInbox(app,"bulk0","ideas");
+ const more=app.entryNode("inbox-batch-more");
+ assert.equal(more.textContent,"Show 30 more");
+ more.onclick();
+ assert.equal(app.nodes("select").length,60);assert.equal(app.entryNode("inbox-route-bulk0"),first);
+ assert.equal(first.value,"ideas");
+ assert.equal(app.entryNode("inbox-route-bulk30").focused,true);
+ routeInbox(app,"bulk55","long");
+ assert.match(app.entryNode("inbox-batch-note").textContent,/1 to Ideas.*1 to Long-term.*1198 stay in Inbox/);
+ submitInbox(app);
+ assert.equal(app.stored()[0].bucket,"ideas");assert.equal(app.stored()[55].bucket,"long");
+ assert.equal(app.stored()[1199].bucket,"inbox");
+ app.entryNode("inbox-batch-undo").onclick();assert.deepEqual(app.stored(),rows);
+});
+
+test('paging keeps exact notes, route choices and the revealed window across a mode switch',()=>{
+ const rows=Array.from({length:36},(_,i)=>row("bulk"+i,{text:"Same synthetic opening ".repeat(24)+"Tail "+i}));
+ const app=load(rows);openMixedInbox(app,rows.length);app.entryNode("inbox-batch-more").onclick();
+ const read=app.entryNode("inbox-batch-read-bulk35");read.onclick();routeInbox(app,"bulk35","ideas");
+ app.entryNode("inbox-batch-mode").onclick();
+ assert.ok(app.entryNode("inbox-batch-pick-bulk35"));
+ assert.equal(app.entryNode("inbox-batch-read-bulk35").getAttribute("aria-expanded"),"true");
+ app.entryNode("inbox-batch-mode").onclick();
+ assert.equal(app.entryNode("inbox-route-bulk35").value,"ideas");
+ assert.deepEqual(app.writes,[]);
+});
+
+test('a stale load-more holds the visible filing draft and never reveals older cached wording',()=>{
+ const rows=Array.from({length:34},(_,i)=>row("bulk"+i));
+ const key="quick-capture-v1",sharedStore=new Map([[key,JSON.stringify(rows)]]),app=load([],{sharedStore});
+ openMixedInbox(app,rows.length);routeInbox(app,"bulk0","ideas");
+ sharedStore.set(key,JSON.stringify(rows.map((e,i)=>i===30?{...e,text:"Changed elsewhere"}:e)));
+ app.entryNode("inbox-batch-more").onclick();
+ assert.equal(app.entryNode("inbox-route-bulk30"),undefined);assert.equal(app.refreshVisible(),true);
+ app.refresh();app.entryNode("inbox-batch-resume").onclick();
+ assert.equal(app.entryNode("inbox-route-bulk0").value,"ideas");
+ app.entryNode("inbox-batch-more").onclick();
+ assert.match(app.entryNode("inbox-route-bulk30").getAttribute("aria-label"),/Changed elsewhere/);
+ assert.deepEqual(app.writes,[]);
+});

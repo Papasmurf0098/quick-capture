@@ -444,3 +444,8 @@ Duplicate rows still keep the device copy or the first occurrence from the file.
 ## v277: Return to the obligation you were reviewing
 - Opening an obligation from Fresh start previously lost the morning panel, including the expanded same-day list. A single Back to Fresh start returns to the original row and disclosure. Existing behavior of opening a chosen Today priority in Focus is unchanged.
 - Reuses saved-item navigation for list cards and restores the original launcher on Close. If local midnight has passed, shows the current day's Fresh start; changed on-device entries require Load latest rather than reopening old wording. No entry or plan writes required. Five regression tests passed in both zones with 1,031 total per zone.
+
+## v278: File a large Inbox without mounting every row
+- Normal Inbox used windows, but File several still mounted every eligible note, including both kinds of per-note controls. It now starts with 30 and adds up to 30 at a time, preserving earlier choices, exact-note disclosures and both filing modes.
+- New batches focus the first newly shown field. The counts and submission still include earlier selections; older eligible notes remain reachable. Cross-tab changes require Load latest and keep confirmed-unchanged selections. Undo still restores the original lists. Five-thousand-note hardware latency was not measured; synthetic 1,200 reduced the initial route controls from 1,200 to 30.
+- Three new regression tests plus the existing older-note reachability test now exercising paging. 1,034 tests passed per time zone and offline digests verified.
