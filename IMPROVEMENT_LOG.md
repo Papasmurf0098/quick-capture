@@ -403,3 +403,6 @@ Two long synthetic notes had identical 100-character match labels, so choosing t
 
 ### v265 — Protect saved object locations
 Where I left it previously treated unreadable, malformed and missing records alike. A malformed collection or repeated read failure could therefore be overwritten when recording a new location. Reused the routines' read-status distinction for objects, guard all object writes by exact saved bytes, and preserve typed edits on failed reads or saves. Recovery can download damaged text unchanged; Search makes unavailable object results explicit without hiding matching tasks.
+
+### v266 — Keep a safe way back after interruptions
+A failed local read could make Take a detour behave as though no return path existed. A stale Continue detour could also focus the old destination. The current saved path now has to be readable and unchanged before switching, continuing, resuming, skipping or ending. Unreadable paths offer retry or an exact recovery copy when bytes are available. An unsuccessful switch keeps the return cue and selected task in the form.
