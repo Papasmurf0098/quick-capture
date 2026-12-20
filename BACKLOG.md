@@ -168,3 +168,5 @@ Scenario walk-through (source plus existing tests; not live users): rushed morni
 **v311 morning follow-through:** Fresh start shows the next arrival and keeps an earlier leave cutoff visible separately. Existing manual priorities and date editing stay unchanged. Do not add an alternate morning timeline solely to repeat this ordering.
 
 **v312 follow-through:** The copied plan now includes arrival and leave times with local zone labels and the previous date for overnight departures. No new controls. Today and Fresh start share the same single-day arrival ranking; no need for a duplicate order setting.
+
+**v313 Search follow-through:** The bounded text cache already avoids re-folding every loaded note on every query. Profiling showed avoidable character folding inside contextual snippets, now removed for ASCII. Do not add another index unless a measured warm-cache bottleneck warrants its memory cost.

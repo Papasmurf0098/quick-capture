@@ -582,3 +582,6 @@ Same-day appointments previously led with the first saved record, even after its
 
 ### v312 · Carry appointment order and timing into Today and its copy
 Today now uses the same arrival order as Fresh start for today's important dates: next timed arrivals, untimed dates, then elapsed arrivals. Copy today’s plan keeps that order and includes the appointment's arrival and, if different, leave time. An overnight leave line includes its previous date and a time-zone label. Invalid/absent times are not invented. The preview and clipboard still use identical text, and no dates or plans are written. Three new regressions; 1,140 tests passed per zone.
+
+### v313 · Skip repeated ASCII folding while showing a deep Search match
+Profiling long notes found that Search re-normalized each simple character while mapping the folded match to the original excerpt. Single ASCII code units now take the fixed-length path; whitespace runs and non-ASCII clusters keep their original mapping. Exact accented wording, emoji, duplicate context and result order stay intact. In a mixed synthetic note, ASCII single-character normalizations fell from 599 to zero. The full suite passed 1,141 tests in each time zone.
