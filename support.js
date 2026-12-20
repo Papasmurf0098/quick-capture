@@ -1,6 +1,6 @@
 "use strict";
 // Optional helpers for the existing Inbox, Focus and Today views. No third party services.
-function createSupport(P) {
+function createSupport(P,refreshArrivals=()=>{}) {
   const storage = name => KEY+"-support-"+name;
   function read(name) {
     try { return JSON.parse(localStorage.getItem(storage(name))); } catch { return null; }
@@ -1760,6 +1760,7 @@ function createSupport(P) {
   function tick() {
     if (timerTimeout) clearTimeout(timerTimeout);
     if (document.hidden) {if (timerPanel) timerPanel.nudge.hidden=true;return;}
+    refreshArrivals();
     refreshFit?.();
     for (const [node,e] of stamps) {
       const now=timeText(e);

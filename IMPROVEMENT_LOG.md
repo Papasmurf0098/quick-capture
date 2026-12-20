@@ -608,3 +608,7 @@ Today’s linked goal button already opened the right goal but had no scoped ret
 ### v319 · Refresh arrival order when you return to Today
 
 Reproduced a noon appointment staying above a later commitment after the app resumed at 12:05. A same-day resume now recalculates the existing arrival order, retaining the original cards and moving around any focused card rather than detaching it. A plan copy preview uses current arrival order when opened or reopened. An already-open preview stays as shown until deliberately refreshed, and clipboard bytes remain exactly what was previewed. No changes to dates, manual priorities, data format or backup. Tests include clock advance, unchanged focused node, preview before and after reopen, and zero writes. A previous v318 copy remains data-compatible.
+
+### v320 · Keep arrival order current while Today stays open
+
+The visible clock already updated each appointment's departure cue, but a passed arrival stayed above an upcoming one until focus or visibility changed. Sync both on the same existing tick; recalculate order only after an arrival boundary or on return. Keep the exact active control, do not reorder a previous day's Today snapshot, and never write priorities or entries. v319 remains data-compatible for offline fallback. Native iPhone suspension and VoiceOver are not covered by the clock simulation.

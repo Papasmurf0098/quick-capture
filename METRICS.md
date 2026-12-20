@@ -451,3 +451,7 @@ Synthetic Today → linked goal → return: zero scoped Back controls before, on
 ### v319 same-day arrival transition
 
 With a noon arrival, 2 PM arrival and untimed date at 11:50, the noon arrival was first. At 12:05 on resume, before v319 the noon card remained first; with v319 the 2 PM card is first, then untimed, then elapsed noon. Same DOM card instances; zero plan writes. A new copy preview follows that order, while an open preview returns exactly its displayed bytes. Simulated clock, not a native suspend/resume timing claim.
+
+### v320 foreground arrivals
+
+In the synthetic noon/2 PM/untimed sequence without reopening Today, the number of elapsed appointments above the upcoming one changed from 1 to 0 on the next existing clock tick. Added timers: 0. Removed focused cards: 0. Entry or plan writes: 0. Not a measured iPhone refresh delay.
