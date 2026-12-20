@@ -579,3 +579,6 @@ A linked archived idea used to lose Back to goal when restored, and opening a re
 
 ### v311 · Put the next timed appointment in Fresh start
 Same-day appointments previously led with the first saved record, even after its scheduled arrival passed. The first card now shows the nearest upcoming timed appointment, then an untimed date if no arrival remains. Arrival and leave cues are explicit; a different appointment whose leave time is sooner still gets its own Time window. Earlier arrivals remain reviewable, not marked missed or done. Back keeps the same appointment in focus if the ordering changes, without mounting more than six extra rows. Five new scenarios, 1,137 passing tests per time zone. This is a prioritization of date visibility, not of tasks.
+
+### v312 · Carry appointment order and timing into Today and its copy
+Today now uses the same arrival order as Fresh start for today's important dates: next timed arrivals, untimed dates, then elapsed arrivals. Copy today’s plan keeps that order and includes the appointment's arrival and, if different, leave time. An overnight leave line includes its previous date and a time-zone label. Invalid/absent times are not invented. The preview and clipboard still use identical text, and no dates or plans are written. Three new regressions; 1,140 tests passed per zone.

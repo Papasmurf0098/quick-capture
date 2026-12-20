@@ -422,3 +422,6 @@ Synthetic flow after Restore: **0 direct return actions available → 1 tap on B
 
 ### v311 · Find the next appointment
 Synthetic mixed morning (past appointment, two still upcoming, untimed date, task deadline): the first date card changed from the earlier arrival to the nearest upcoming one, with **zero disclosure taps** and zero plan writes. Extra obligations remain limited to six rendered entries plus the link to all dates, even when returning to a row outside that first batch.
+
+### v312 · Timing survives the copy
+Timed sample appointment with an overnight departure: **0 → 2** exact time cues in the existing plaintext output; no additional taps or inputs. Untimed and invalid-time samples get no extra lines. Synthetic clipboard bytes match the visible preview.
