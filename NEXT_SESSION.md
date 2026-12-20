@@ -3,7 +3,8 @@
 ## Verified product baseline
 - [v304](https://github.com/Papasmurf0098/quick-capture/pull/133) was verified live at merge f9c22e3; Pages 50572666519. A synthetic old backup restored a task selectable in Tomorrow in phone-width Chrome. It does not migrate already-saved rows or guess at blank links.
 - [v305](https://github.com/Papasmurf0098/quick-capture/pull/134) verified live at merge 5f9b868 (Pages 50575412878). Synthetic backup preview went from 118 to 40 ms in desktop Node, not on iPhone.
-- v306 carries the temporary Focus move forward to Pause. Full tests 1,116 in each zone; verify the latest live asset version before describing it as deployed.
+- [v306](https://github.com/Papasmurf0098/quick-capture/pull/135) verified live at merge b8fab3e (Pages 50577982518). Phone-width Chrome verified carrying a Focus trial into Pause, without retyping or changing priorities.
+- v307 restores a parked thought’s review position after opening the saved entry. 1,121 tests passed in each zone; verify the exact published assets before calling this release live.
 - v303 makes Fresh start show the soonest closing window; missed overnight leave times for future-date events are folded separately while the arrival is upcoming. It does not change priorities.
 - v302 defers building folded progress history; exact note Search was verified in phone-width Chrome. v301 keeps the opt-in Last opened cue tied to the original task and protects recent cues from an older tab’s Forget action. Local task data and backup format are unchanged.
 

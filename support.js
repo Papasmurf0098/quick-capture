@@ -202,17 +202,17 @@ function createSupport(P) {
     return commit(entries.map(item=>item===e?{...e,...fields}:item),msg,after,retainUndo);
   }
   const taskMenu = e => ()=>tools(e);
-  function openItem(e,freshReturn=null) {
-    const current=freshReturn?entries.find(item=>item===e):find(e.id);
+  function openItem(e,supportReturn=null) {
+    const current=supportReturn?entries.find(item=>item===e):find(e.id);
     if (!current) return;
     if (box.open) close(false);
     if (P.open(current) && isPriorityOn(current,dayKey())) {
       view="today";
-      focusedTask={id:current.id,day:dayKey(),freshReturn};
+      focusedTask={id:current.id,day:dayKey(),supportReturn};
       remember(current);
       render();
       get("focus-task-heading")?.focus();
-    } else openSavedItem(current,false,"all",null,null,freshReturn);
+    } else openSavedItem(current,false,"all",null,null,supportReturn);
   }
   function resumePaused(e,returnTo,fromList=false) {
     const current=find(e.id);
@@ -424,7 +424,7 @@ function createSupport(P) {
       if(box.open)close(false);
       view="today";
       focusedTask={id:e.id,day:today,timerResume:e.created,
-        freshReturn:{kind:"fresh",today,group,id:e.id,created:e.created}};
+        supportReturn:{kind:"fresh",today,group,id:e.id,created:e.created}};
       render();get("focus-task-heading")?.focus();
     }
     const showDue=(host,due,group="main")=>{
@@ -945,7 +945,20 @@ function createSupport(P) {
       const items=unreviewed(),at=items.indexOf(e),next=items[at+1]??items[at-1];
       patch(e,{parkReviewed:true},"Thought reviewed. It’s still saved.",()=>returns(place(next)),true);
     },"park-review-one");
-    button(row,"Open saved note",()=>{if(guard())openItem(e)},"qc-link","park-open-saved");
+    button(row,"Open saved note",()=>{
+      if(!guard())return;
+      const source=view==="today"&&focusedTask?find(focusedTask.id):null;
+      const resume=source&&P.open(source)?{state:{...focusedTask},created:source.created}:null;
+      openItem(e,{kind:"parked",id:e.id,created:e.created,launcher,resume});
+    },"qc-link","park-open-saved");
+  }
+  function returnToParkedReview(context){
+    const state=context.resume?.state,task=state&&find(state.id);
+    view="today";
+    focusedTask=state?.day===dayKey()&&P.open(task)&&task.created===context.resume.created?state:null;
+    render();
+    returns({parkedReturn:true,parked:{id:context.id,created:context.created},
+      launcher:focusedTask?"qc-review-parked":context.launcher});
   }
   function returns(place) {
     sheet("Paused & parked","Review only what you want. Each thought is already saved.",hub);
@@ -1985,7 +1998,7 @@ function createSupport(P) {
     message,close,fresh,commit,patch,openItem,itemButton,read,write,readAuxBytes,find,label,fmt,clockOf,numeric,hub,tools,
     fit,estimateEditor,reminder,copy,stuck,tiny,waitEditor,opportunity,departure,taskMenu,
     refresh:fn=>{refreshFit=fn;tick();},timer:()=>localTimer,page:()=>currentPage});
-  return {beforeRender,afterRender,home,focus,returnToPaused:returns,returnToFreshStart:restart,cardTools,quiet,remember,saveCompact,compact:()=>pref("compact"),
+  return {beforeRender,afterRender,home,focus,returnToPaused:returns,returnToFreshStart:restart,returnToParkedReview,cardTools,quiet,remember,saveCompact,compact:()=>pref("compact"),
     tomorrow,exported,previewImport,setup,tick,searchLocations:extra.searchLocations,completionNote:extra.completionNote,deferred:extra.deferred,
     weekly:panel=>{
       button(panel,"Weekly experiment",experiment,"qc-link","week");
