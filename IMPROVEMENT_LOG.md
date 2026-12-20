@@ -585,3 +585,6 @@ Today now uses the same arrival order as Fresh start for today's important dates
 
 ### v313 · Skip repeated ASCII folding while showing a deep Search match
 Profiling long notes found that Search re-normalized each simple character while mapping the folded match to the original excerpt. Single ASCII code units now take the fixed-length path; whitespace runs and non-ASCII clusters keep their original mapping. Exact accented wording, emoji, duplicate context and result order stay intact. In a mixed synthetic note, ASCII single-character normalizations fell from 599 to zero. The full suite passed 1,141 tests in each time zone.
+
+### v314 · Protect Weekly experiment history if its storage cannot be read
+A failed read or invalid JSON used to look like a new experiment, and an unfamiliar log row could be dropped by the next write. The experiment now distinguishes empty, temporarily unreadable and damaged/unsupported records. Unreadable data offers Retry; damaged data additionally offers an exact local recovery copy. Saves recheck the original bytes and never overwrite a newer tab or a damaged record. The valid existing format and explicit delete remain unchanged. Five new regressions; 1,146 tests passed per zone.

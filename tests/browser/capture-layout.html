@@ -162,6 +162,7 @@ document.querySelector("footer").prepend(qaBackupTools);
   if(seedFreshClock)seed.push(["quick-capture-v1-support-timer",JSON.stringify({
     id:"qa-backup-note-0",mode:"work",wrap:2,started:+localDay,end:+localDay+15*60000
   })]);
+  if(modes.get("scenario")==="experiment-recovery")seed.push(["quick-capture-v1-support-trial",'{"question":"Synthetic unfinished experiment"']);
   if(seedTimer)seed.push(["quick-capture-v1-support-timer",'{"id":']);
   if(modes.get("scenario")==="optional-recovery")seed.push(...["deferrals","pairs","machine"].map(tool=>
     ["quick-capture-v1-support-"+tool,'{"synthetic unfinished record":']));

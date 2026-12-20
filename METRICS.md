@@ -428,3 +428,6 @@ Timed sample appointment with an overnight departure: **0 → 2** exact time cue
 
 ### v313 · Deep Search excerpts
 `node scripts/measure-search-typing.cjs`, 5,000 synthetic notes, five measured samples per case in desktop Node. Median broad query: **164 → 140 ms**; accented exact phrase: **62 → 49 ms**; shortcut phrase: **29 → 24 ms**; no-match: **4 → 3 ms**. These are observed run medians, not native iPhone results. The mixed-note regression measured 599 → 0 ASCII single-character normalization calls with exact visible accents retained.
+
+### v314 · Preserve optional experiment history
+Five synthetic guard scenarios: damaged JSON, read failure and retry, unsupported attempt row, failed read during save, and a newer experiment in another tab. No rejected action changed the stored bytes. The recovery download matched the original bytes exactly; native iPhone download placement remains untested.

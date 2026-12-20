@@ -170,3 +170,5 @@ Scenario walk-through (source plus existing tests; not live users): rushed morni
 **v312 follow-through:** The copied plan now includes arrival and leave times with local zone labels and the previous date for overnight departures. No new controls. Today and Fresh start share the same single-day arrival ranking; no need for a duplicate order setting.
 
 **v313 Search follow-through:** The bounded text cache already avoids re-folding every loaded note on every query. Profiling showed avoidable character folding inside contextual snippets, now removed for ASCII. Do not add another index unless a measured warm-cache bottleneck warrants its memory cost.
+
+**v314 storage audit:** Confirmed the optional experiment was a remaining path that confused read failure/damage with empty data, and could discard unfamiliar attempts. It now follows the retry-and-recovery pattern without changing good records. The existing guarded routines, trail, pairs, timer and deferrals should not be duplicated. Keep real device testing separate from synthetic filesystem checks.

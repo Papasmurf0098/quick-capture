@@ -10,7 +10,8 @@
 - [v310](https://github.com/Papasmurf0098/quick-capture/pull/139) verified live at merge 72115bb (Pages 50588132852). Back after restoring an idea restored the exact reference and overview filter in phone-width Chrome.
 - [v311](https://github.com/Papasmurf0098/quick-capture/pull/140) verified live at merge b1839d4 (Pages 50590813060). Fresh start shows the next arrival, separates earlier leave cutoffs, and leaves priorities unchanged.
 - [v312](https://github.com/Papasmurf0098/quick-capture/pull/141) verified live at merge 6d8aee0 (Pages 50593448161). Today and its copy preview keep appointment order and explicit times.
-- v313 reduces repeated character folding in Search excerpts; 1,141 tests passed per zone. Verify Pages before reporting live. After five releases v309–313, reassess the next highest-value problem rather than extending the same features.
+- [v313](https://github.com/Papasmurf0098/quick-capture/pull/142) verified live at merge 55e9ef4 (Pages 50596121161). Deep Search keeps original accented excerpts and distinguishing context; 1,141 tests per zone.
+- v314 protects Weekly experiment history when data is unreadable, damaged or has unsupported attempts. 1,146 tests per zone; verify Pages before reporting live.
 - v303 makes Fresh start show the soonest closing window; missed overnight leave times for future-date events are folded separately while the arrival is upcoming. It does not change priorities.
 - v302 defers building folded progress history; exact note Search was verified in phone-width Chrome. v301 keeps the opt-in Last opened cue tied to the original task and protects recent cues from an older tab’s Forget action. Local task data and backup format are unchanged.
 
