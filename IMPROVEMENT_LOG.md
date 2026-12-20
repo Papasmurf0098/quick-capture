@@ -537,3 +537,6 @@ A pending clipboard failure could select a newer label, and a previously reveale
 
 ### v303 — Make Fresh start time cues more useful
 - Among available time windows that aren’t already shown, Fresh start now displays the one that closes first, not the one that started first. A missed leave time for an upcoming overnight appointment is separately tucked under a disclosure while arrival time is still ahead, so it cannot hide a live window. Already visible appointments still show timing on their own card. No priorities, deadlines, alerts or reminders change.
+
+### Dec 20 UTC audit checkpoint (documentation only, v303 remains live)
+- Reconstructed main and ran 1,105 tests in each time zone. Added a scored 15-candidate audit to Backlog, with a scenario map and research limits. A synthetic restore reproduced a blank task ID accepted from a backup and colliding with Tomorrow’s placeholder. Archived the full handoff by linking its exact Git revision and condensed the active checkpoint. No app or data format changes.

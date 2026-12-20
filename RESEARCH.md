@@ -38,3 +38,9 @@ No evidence that the selected batch tools improve emotional regulation, reward s
 ### Keyboard and navigation reliability
 
 [WebKit report 324380](https://bugs.webkit.org/show_bug.cgi?id=324380) documents a macOS Web App case where a composition-confirming Enter is exposed with keyCode 229 but isComposing false. The synthetic capture test replays those flags without claiming native input-method testing. Quick Capture leaves those events to the input method, not to its save or dismiss shortcuts. [W3C ARIA Button Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/button/) recommends a stable name for controls using a pressed state; Quiet view keeps its wording and reports the existing on/off state. [W3C COGA](https://www.w3.org/TR/coga-usable/) informs cutting unnecessary navigation while keeping an explicit Back path.
+
+### Dec 20 evidence check: resume and recovery
+- [W3C COGA usable-content guidance](https://www.w3.org/TR/coga-usable/) supports recognizable context, reversible actions, and clear recovery. It is design guidance, not proof of conformance or clinical efficacy.
+- [Gilbert (2015), original experiments](https://pmc.ncbi.nlm.nih.gov/articles/PMC4448673/) found that external cues assisted delayed intentions in structured tasks; the association with a naturalistic task was weak. Use a cue near the existing action, not more prompts by default.
+- [Leroy & Glomb (2018), original study](https://pubsonline.informs.org/doi/10.1287/orsc.2017.1184) studied ready-to-resume plans under anticipated time pressure. Preserving a short resume cue is a reasonable design application; the study did not validate this app or identify effects for a diagnosed population.
+- Product inference: prioritize reliable recovery, exact return context, and testing current cues before adding duplicate reminders. Keep deadlines visible and priority choice manual.
