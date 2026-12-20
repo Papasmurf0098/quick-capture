@@ -214,3 +214,5 @@ Scenario check (synthetic/source, not participants): rushed morning → Today pr
 **v322 five-minute scenario:** Measured 65 match buttons mounted for a long unplanned list. The bounded list shows the first 20 in the same order, keeps larger results reachable, and makes Focus return and duplicate wording work beyond the first batch. Investigate long conflict and deadline detail lists separately only if their distinct render costs warrant it.
 
 **v323 backup continuation:** Protects the existing preview across a conflicting tab or read failure and recomputes only after explicit reload. This is not automatic synchronization or native Files picker testing.
+
+**v324 timer integrity:** Reproduced an initial read failure causing destructive missing-task cleanup. Render is now read-only for timers. Completion compares the previously observed timer with what is currently saved before deleting it. No separate timer settings or new notification paths.
