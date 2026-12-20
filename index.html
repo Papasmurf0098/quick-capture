@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="317"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="318"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -303,7 +303,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=317">
+<link rel="stylesheet" href="./support.css?v=318">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -336,10 +336,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=317"></script>
-<script src="./routine-qr.js?v=317"></script>
-<script src="./extensions.js?v=317"></script>
-<script src="./support.js?v=317"></script>
+<script src="./planning.js?v=318"></script>
+<script src="./routine-qr.js?v=318"></script>
+<script src="./extensions.js?v=318"></script>
+<script src="./support.js?v=318"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -914,6 +914,19 @@ function milestoneLine(e){
  return line;
 }
 let todayMilestoneOrigin=null;
+let todayPriorityGoalOrigin=null;
+const isTodayPriorityGoal=e=>todayPriorityGoalOrigin?.goalId===e.id&&todayPriorityGoalOrigin.goalCreated===e.created;
+function backToTodayPriorityGoal(editor=null,original=""){
+ const origin=todayPriorityGoalOrigin;
+ const back=make("button","Back to Today’s priority");back.type="button";back.id="back-to-today-priority-goal";
+ return guardMilestoneReturn(back,()=>{
+  if(!origin||todayPriorityGoalOrigin!==origin||back.isConnected===false)return;
+  todayPriorityGoalOrigin=null;view="today";render();
+  const task=origin.day===dayKey()?entries.find(e=>e.id===origin.id&&e.created===origin.created&&isPriorityOn(e,origin.day)):null;
+  const sameGoal=task&&task.goalId===origin.goalId&&entries.some(e=>e.id===origin.goalId&&e.created===origin.goalCreated);
+  (sameGoal&&get("today-priority-goal-"+task.id)||task&&get("priority-"+task.id)||get("today-priorities-heading")||get("heading")).focus();
+ },editor,original);
+}
 function isTodayMilestone(e){
  return todayMilestoneOrigin?.id===e.id&&todayMilestoneOrigin.created===e.created;
 }
@@ -930,6 +943,7 @@ function todayMilestoneButton(goal,today){
   }catch{announce("Couldn’t check the latest entries. Try again.");return}
   weeklyReturn=null;dateReturn=null;searchReturnId=null;goalReferenceReturn=null;
   goalOverviewOpen=false;goalOverviewSelected=null;
+  todayPriorityGoalOrigin=null;
   todayMilestoneOrigin={id:goal.id,created:goal.created};
   view="long";render();
   (get("milestone-summary-"+goal.id)??get("heading")).focus();
@@ -948,6 +962,9 @@ function backToTodayMilestone(editor=null,original=""){
   if(target&&overflow?.contains(target)){overflow.open=true;extraGoalsOpen=true}
   (target??get("today-goals-heading")??get("heading")).focus();
  };
+ return guardMilestoneReturn(back,returnToToday,editor,original);
+}
+function guardMilestoneReturn(back,returnToToday,editor,original){
  if(!editor){back.onclick=returnToToday;return back}
  const actions=make("div");actions.className="actions";
  const discard=make("button","Discard edit and go back");discard.type="button";discard.hidden=true;
@@ -961,7 +978,7 @@ function backToTodayMilestone(editor=null,original=""){
  };
  actions.append(back,discard);return actions;
 }
-function milestoneEditor(e){
+function milestoneEditor(e,card){
  const panel=make("details");panel.className="milestone-editor";
  if(isTodayMilestone(e))panel.open=true;
  const summary=make("summary",e.milestone?milestoneLabel(e):"Add a milestone");summary.id="milestone-summary-"+e.id;
@@ -999,6 +1016,10 @@ function milestoneEditor(e){
   row.append(toggle);
  }
  panel.append(summary,label,hint,row);
+ if(isTodayPriorityGoal(e)){
+  card.insertBefore(backToTodayPriorityGoal(field,e.milestone||""),card.childNodes[0]);
+  return panel;
+ }
  if(!isTodayMilestone(e))return panel;
  const group=make("div");group.append(panel,backToTodayMilestone(field,e.milestone||""));return group;
 }
@@ -2784,9 +2805,19 @@ function todayView(root){
      const context=make("p","Goal: "+goal.text);context.className="quiet";card.append(context);
     }else{
      const open=make("button","Goal: "+(compactNote(goal,true)??goal.text));
-     open.type="button";open.className="priority-goal-link";
+     open.type="button";open.className="priority-goal-link";open.id="today-priority-goal-"+e.id;
      open.setAttribute("aria-label","Open goal: "+goal.text);
-     open.onclick=()=>openSavedItem(goal);card.append(open);
+     open.onclick=()=>{
+      if(view!=="today"||open.isConnected===false||!confirmToday(today,"today-priorities-heading")||
+         !entries.includes(e)||!entries.includes(goal))return;
+      try{
+       if(localStorage.getItem(KEY)!==loadedRaw){
+        showRefresh(true);announce("Load the latest entries before opening this goal.");get("refresh-entries").focus();return;
+       }
+      }catch{announce("Couldn’t check the saved goal. Try again.");return}
+      openSavedItem(goal,false,"all",null,null,null,null,{id:e.id,created:e.created,day:today,goalId:goal.id,goalCreated:goal.created});
+     };
+     card.append(open);
     }
    }
   }
@@ -3219,8 +3250,8 @@ function searchReturnButton(){
  back.onclick=returnToSearch;return back;
 }
 let progressSearchTarget=null;
-function openSavedItem(e,fromSearch=false,initialShortFilter="all",referenceGoal=null,reviewSource=null,dateSource=null,progressNote=null){
- todayMilestoneOrigin=null;
+function openSavedItem(e,fromSearch=false,initialShortFilter="all",referenceGoal=null,reviewSource=null,dateSource=null,progressNote=null,priorityGoal=null){
+ todayMilestoneOrigin=null;todayPriorityGoalOrigin=priorityGoal;
  weeklyReturn=reviewSource;dateReturn=dateSource;
  goalReferenceReturn=referenceGoal;
  searchReturnId=fromSearch?e.id:null;
@@ -4790,7 +4821,7 @@ function renderLists(openNoteId){
  }
  if(lastInboxFiling&&entries!==lastInboxFiling.after)lastInboxFiling=null;
  if(resumableFiling&&entries!==resumableFiling.revision)resumableFiling=null;
- if(view!=="long"){todayMilestoneOrigin=null;goalOverviewOpen=false;goalOverviewSelected=null;}
+ if(view!=="long"){todayPriorityGoalOrigin=null;todayMilestoneOrigin=null;goalOverviewOpen=false;goalOverviewSelected=null;}
  clearCaptureReceipt();reviewStatusNode=null;reviewFiledButton=null;refreshSearchDay=null;refreshLongDay=null;
  get("today-date").hidden=view!=="today";
  const undo=get("undo-completion");undo.hidden=undoDoneId===null;undo.className=view==="short"?"short-undo-sticky":"";
@@ -4800,7 +4831,7 @@ function renderLists(openNoteId){
  if(view==="inbox")viewedInboxDay=renderDay;
  get("views").replaceChildren();get("entries").replaceChildren();get("heading").textContent=views[view]??labels[view];
  syncCaptureLines();
- for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"||support?.quiet()?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key&&(key!=="inbox"||!reviewWaiting(e,renderDay))).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}if(key==="inbox"){inboxLimit=INBOX_BATCH;inboxWaitingLimit=INBOX_BATCH;inboxWindowTarget=null;inboxActionTarget=null}if(key==="done"){doneLimit=DONE_BATCH;doneTarget=null}if(key==="short"){shortWindowFilter=null;shortWindowTarget=null;shortWindowLastAction=null}weeklyReturn=null;dateReturn=null;searchReturnId=null;goalReferenceReturn=null;focusedTask=null;todayMilestoneOrigin=null;goalOverviewOpen=false;goalOverviewSelected=null;view=key;render();get("heading").focus()};get("views").append(b)}
+ for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"||support?.quiet()?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key&&(key!=="inbox"||!reviewWaiting(e,renderDay))).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}if(key==="inbox"){inboxLimit=INBOX_BATCH;inboxWaitingLimit=INBOX_BATCH;inboxWindowTarget=null;inboxActionTarget=null}if(key==="done"){doneLimit=DONE_BATCH;doneTarget=null}if(key==="short"){shortWindowFilter=null;shortWindowTarget=null;shortWindowLastAction=null}weeklyReturn=null;dateReturn=null;searchReturnId=null;goalReferenceReturn=null;focusedTask=null;todayPriorityGoalOrigin=null;todayMilestoneOrigin=null;goalOverviewOpen=false;goalOverviewSelected=null;view=key;render();get("heading").focus()};get("views").append(b)}
  const captureUndo=todaySwapReceipt(renderDay,true);if(captureUndo)get("entries").append(captureUndo);
  if(view==="today"){
   const today=dayKey();
@@ -4845,6 +4876,8 @@ function renderLists(openNoteId){
  const visibleGoals=view==="long"?list.filter(goal=>goal.hideGoalPreview!==true):[];
  const firstGoal=visibleGoals.find(goal=>goal.showGoalFirst===true);
  if(view==="long"){
+  if(todayPriorityGoalOrigin&&(!list.some(isTodayPriorityGoal)||goalOverviewOpen&&goalOverviewSelected!==todayPriorityGoalOrigin.goalId))
+   get("entries").append(backToTodayPriorityGoal());
   if(todayMilestoneOrigin&&(!list.some(isTodayMilestone)||goalOverviewOpen&&goalOverviewSelected!==todayMilestoneOrigin.id))get("entries").append(backToTodayMilestone());
   if(goalOverviewOpen){
    if(!list.some(e=>e.id===goalOverviewSelected))goalOverviewSelected=null;
@@ -5041,7 +5074,7 @@ function renderLists(openNoteId){
     goalDayUpdates.push(refresh);refresh(displayedToday,displayedTomorrow);
    }
   }
-  card.append(editor,milestoneEditor(e));
+  card.append(editor,milestoneEditor(e,card));
   const linked=linkedByGoal?.get(e.id);
   const canChooseLinked=()=>{
    if(conflict||input.value!==original){announce("Save or discard your next-step draft before choosing a linked task.");(conflict?copy:input).focus();return false}
