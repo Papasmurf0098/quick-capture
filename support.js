@@ -289,7 +289,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
     if (!write("compact",value)) announce("Layout changed for this session only.");
   }
   function settings() {
-    sheet("Display & privacy","These choices stay on this device.",hub);
+    sheet("Display & privacy","These choices stay on this device.",()=>hub("display"));
     const fallback=check(body,"Remember the last task I opened in Focus",pref("remember"));
     hint(body,"If you leave suddenly, reopen the task at its saved first step. An explicit pause note takes priority.");
     const silent=check(body,"Quiet view · hide counts and fold extra actions",quiet());
@@ -339,20 +339,32 @@ function createSupport(P,refreshArrivals=()=>{}) {
     }
     menu(body,"Make a reminder","Copy one alert or open an installed Shortcut",()=>reminder(e));
   }
-  function hub(returnToStart=false) {
+  function restoreMenuRow(row) {
+    if(!row)return;
+    row.focus({preventScroll:true});
+    const bounds=body.getBoundingClientRect?.(),item=row.getBoundingClientRect?.();
+    if(!bounds||!item)return;
+    // Move only the drawer body, not the underlying Today page.
+    const gap=8;
+    if(item.top<bounds.top+gap||item.height>bounds.height-2*gap)
+      body.scrollTop+=item.top-bounds.top-gap;
+    else if(item.bottom>bounds.bottom-gap)
+      body.scrollTop+=item.bottom-bounds.bottom+gap;
+  }
+  function hub(returnTo=null) {
     sheet("Plan my day");
     const start=menu(body,"Fresh start","Dates, goals and follow-ups",()=>restart());
     start.id=fieldId("start-menu");
     menu(body,"What fits?","Choose a task for the time you have",fit);
     menu(body,"Routines","Run a checklist one step at a time",extra.routines);
-    menu(body,"More tools","Choose, find, review or import a task",extra.utilities);
+    const more=menu(body,"More tools","Choose, find, review or import a task",()=>extra.utilities());
     menu(body,"When this happens","Find an action by its start cue",triggers);
     menu(body,"Waiting & follow-ups","Check open replies and resolve them",waitingList);
     menu(body,"What unlocks the most?","Find tasks holding up other steps",unlocks);
     menu(body,"Paused & parked","Reopen an earlier task or review saved distractions",returns);
     menu(body,"Weekly experiment","Compare two approaches on this device",experiment);
-    menu(body,"Display & privacy","Compact layout, quiet view and last task",settings);
-    if(returnToStart===true)start.focus({preventScroll:true});
+    const display=menu(body,"Display & privacy","Compact layout, quiet view and last task",settings);
+    restoreMenuRow(returnTo==="display"?display:returnTo==="more"?more:returnTo==="fresh"?start:null);
   }
   function home(today) {
     const root=get("qc-home");
@@ -467,7 +479,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
   }
   function restart(place) {
     if (box.open && openedDay!==dayKey()) close();
-    sheet("Fresh start","Pick one thing. Everything else stays where you left it.",()=>hub(true));
+    sheet("Fresh start","Pick one thing. Everything else stays where you left it.",()=>hub("fresh"));
     const today=dayKey(),now=new Date(),page=currentPage;
     const dueReturn=place?.dueReturn;
     const clock=readTimerRecord();
@@ -2237,7 +2249,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
     tick();
   }
   const extra=createExtensions(P,{body,sheet,add,button,main,menu,field,select,check,hint,callout,section,actions,
-    message,close,fresh,commit,patch,openItem,itemButton,read,write,readAuxBytes,find,label,fmt,clockOf,numeric,hub,tools,
+    message,close,fresh,commit,patch,openItem,itemButton,read,write,readAuxBytes,find,label,fmt,clockOf,numeric,hub,tools,restoreMenuRow,
     fit,estimateEditor,reminder,copy,stuck,tiny,waitEditor,opportunity,departure,taskMenu,
     refresh:fn=>{refreshFit=fn;tick();},timer:()=>localTimer,page:()=>currentPage});
   return {beforeRender,afterRender,home,focus,settleCompletedTimer,returnToPaused:returns,returnToFreshStart:restart,returnToParkedReview,cardTools,quiet,remember,saveCompact,compact:()=>pref("compact"),

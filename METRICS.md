@@ -1,5 +1,8 @@
 # Verification and usability metrics
 
+- v333 baseline 320 CSS px / 200% Chrome: the Display & privacy row began about 1,348 CSS px below the drawer’s visible bottom after Back. Desired result: exact row focused and visible with no outer page scroll. This is a fixture geometry check, not a physical iPhone observation.
+
+
 - v332 synthetic two-note fixture: 2 visually identical estimate options → 2 distinguishable choices, with full original line breaks available. Switching tasks preserved 9 and 6 minutes separately; one explicit save changed only its selected estimate.
 
 
