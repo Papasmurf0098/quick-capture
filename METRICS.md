@@ -377,3 +377,6 @@ Two synthetic cases previously opened an unrelated replacement or erased a newer
 
 ### v302 log work on opening Long-term
 Two synthetic 80-note goals previously mounted 160 hidden note rows. The new initial view mounts zero history rows; opening one log mounts its 80 rows, and reopening it adds no duplicates. This is a synthetic DOM count, not a timing claim.
+
+### v303 time-window scenarios
+In a two-window synthetic fixture, the 5:00 p.m. closing window now appears instead of the older 6:30 p.m. one. A separate overnight fixture keeps an open time window visible and reveals a late departure only if opened, then restores the exact action on Back. Both scenarios preserve exact stored data with no writes.

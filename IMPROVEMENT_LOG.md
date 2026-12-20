@@ -534,3 +534,6 @@ A pending clipboard failure could select a newer label, and a previously reveale
 
 ### v302 — Defer closed goal progress histories
 - A folded progress log previously sorted, dated and built every saved note and editing control. Existing note history now builds once when a log opens. Search and draft recovery open it as before. Edit and remove controls and exact confirmation semantics are unchanged.
+
+### v303 — Make Fresh start time cues more useful
+- Among available time windows that aren’t already shown, Fresh start now displays the one that closes first, not the one that started first. A missed leave time for an upcoming overnight appointment is separately tucked under a disclosure while arrival time is still ahead, so it cannot hide a live window. Already visible appointments still show timing on their own card. No priorities, deadlines, alerts or reminders change.
