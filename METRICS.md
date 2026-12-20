@@ -531,3 +531,6 @@ In the synthetic overnight-trip case, preparation cues in the copied plan increa
 
 ### v342 · Locate a rescheduled deadline
 In a synthetic crowded week, the new date control went from absent after Save to immediately focused. The initial reveal mounts 15 folded entries plus the exact moved task rather than building the entire hidden queue. Selecting a date already visible leaves the hidden queue closed. These are synthetic view and focus checks, not timing or hardware results.
+
+### v345 – Plan tomorrow obligations
+In a synthetic group of 37 tomorrow deadlines, opening overflow used to mount all 35 extra rows. It now mounts 15, then 30 and 35 on request; outside the fold, the first two remain in place. The separate appointments group has the same bound. Direct Open → Back replaces searching or switching lists to find a known item. These are harness-measured DOM counts and a workflow comparison, not timings or iPhone outcomes.

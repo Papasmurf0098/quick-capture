@@ -719,3 +719,6 @@ Long-term and Today already preserved unsaved next-step wording on navigation, b
 
 ### v344 — keep a selected deadline available after interruption
 An ordinary deadline date already followed a task across lists but was lost on reload. Same-tab recovery now preserves the absolute date (including a Tomorrow shortcut chosen before midnight), without writing an entry. A changed date or repeat rule requires a fresh choice; a replacement task gets no prior draft. Explicit Save or Cancel clears recovery, while a write failure retains it. The one-at-a-time overdue review stays separate. Six tests cover the behavior; native date picker and installed iPhone reload remain unverified.
+
+### v345 — turn Tomorrow’s obligations into navigable items
+Tomorrow's deadlines and appointments were readable but required a separate search or list visit to open. Existing saved-item navigation now opens each directly and returns to the same visible button, with the plan disclosure as a safe fallback after a move or midnight. Keep the first two obligations per group and reveal the rest 15 at a time, focusing the first newly revealed button. No extra plan slot, automatic prioritization, storage changes, or new menu. This applies COGA guidance on recognizable context and clear returns; not an efficacy claim.
