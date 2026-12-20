@@ -525,3 +525,6 @@ A pending clipboard failure could select a newer label, and a previously reveale
 ### v299 — Keep long priority pickers manageable
 - Today’s undated picker and Tomorrow previously built every option, even on broad filter queries. Both now start with up to 60 matching tasks, expose the total, and let the user reveal 60 more at a time. The full-text filter still searches every eligible saved task and keeps an explicit selection (at most one extra option).
 - Native select, exact-note preview, ordering of visible matches, small lists, and manual priority confirmation are preserved. Expanding or filtering writes no entries. A hidden last “Show more” returns focus to the select rather than the page body.
+
+### v300 — Defer formatting hidden priority candidates
+- v299 bounded option nodes, but Today still formatted deadline labels for unmounted unique Tomorrow candidates. Unique deadlines now format when needed; within one render a date is formatted only once in that picker. Exact labels, same-name disambiguation, pick order, and manual priority confirmation are unchanged.

@@ -211,3 +211,17 @@ test('priority picker filtering scans the entire collection and retains an expli
  assert.equal(menu.value,'wide-150');
  assert.deepEqual(app.writes,[]);
 });
+
+test('unique distant deadlines are formatted only for mounted Tomorrow choices',()=>{
+ const distant=Array.from({length:151},(_,i)=>row('distant-'+i,{bucket:'short',created:i+5,text:i?'Distant item '+i:'Unique parcel',due:i?'2027-02-10':'2027-02-11'}));
+ let formatted=0;
+ const app=load(distant,{onDateFormat:options=>{if(options?.year)formatted++}});
+ assert.equal(app.entryNode('tomorrow-pick').childNodes.length,61);
+ assert.ok(formatted<=3,formatted);
+ const initial=formatted;
+ assert.match(app.entryNode('tomorrow-pick').childNodes[1].textContent,/Due .*2027.*Distant item 150/);
+ const filter=app.entryNode('tomorrow-filter');filter.value='unique parcel';filter.oninput();
+ assert.equal(formatted,initial+1);
+ assert.match(app.entryNode('tomorrow-pick').childNodes[1].textContent,/Due .*2027.*Unique parcel/);
+ assert.deepEqual(app.writes,[]);
+});
