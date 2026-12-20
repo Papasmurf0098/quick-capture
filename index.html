@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="342"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="343"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -304,7 +304,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=342">
+<link rel="stylesheet" href="./support.css?v=343">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -337,10 +337,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=342"></script>
-<script src="./routine-qr.js?v=342"></script>
-<script src="./extensions.js?v=342"></script>
-<script src="./support.js?v=342"></script>
+<script src="./planning.js?v=343"></script>
+<script src="./routine-qr.js?v=343"></script>
+<script src="./extensions.js?v=343"></script>
+<script src="./support.js?v=343"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -1782,14 +1782,48 @@ function movePicker(e,review=false,card=null){
 // one-at-a-time overdue review has its own drafts so Skip never erases those.
 const deadlineDrafts=new Map(),overdueDeadlineDrafts=new Map();
 // Keep unsaved wording separate from saved tasks and backups.
-const goalNextDrafts=new Map();
+const goalNextDrafts=new Map(),goalNextStorageWarnings=new Map();
+const goalNextStorageKey=key=>"quick-capture-goal-next-draft-v1:"+key;
+function readGoalNextDraft(key){
+ if(goalNextDrafts.has(key))return goalNextDrafts.get(key);
+ try{
+  const draft=JSON.parse(globalThis.sessionStorage?.getItem(goalNextStorageKey(key))??"null");
+  if(!draft||typeof draft.baseline!=="string"||typeof draft.value!=="string"||draft.value.length>200)return null;
+  const baseline=JSON.parse(draft.baseline);
+  if(!Array.isArray(baseline)||baseline.length!==5)return null;
+  goalNextDrafts.set(key,draft);return draft;
+ }catch{return null}
+}
+function storeGoalNextDraft(key,draft){
+ const previous=goalNextDrafts.get(key);
+ goalNextDrafts.set(key,draft);
+ if(!draft&&!previous&&!goalNextStorageWarnings.has(key))return true;
+ try{
+  const storage=globalThis.sessionStorage;
+  if(!storage)throw Error();
+  if(draft){
+   if(draft.value.length>200)throw Error();
+   storage.setItem(goalNextStorageKey(key),JSON.stringify(draft));
+  }else storage.removeItem(goalNextStorageKey(key));
+  goalNextStorageWarnings.delete(key);return true;
+ }catch{
+  goalNextStorageWarnings.set(key,draft?"Draft recovery is unavailable. This wording could disappear if you reload.":"An older next-step draft could still appear after reload. It won’t change the saved step.");
+  return false;
+ }
+}
 const entryDraftKey=goal=>JSON.stringify([goal.id,goal.created]);
 const goalNextBaseline=(goal,step,text)=>JSON.stringify([goal.nextStep??"",goal.nextStepTaskId??null,step?.id??null,step?.created??null,text]);
 function saveGoalNextWithDraft(key,baseline,write){
- const old=goalNextDrafts.get(key);
+ const old=readGoalNextDraft(key);
  const clear=old?.baseline===baseline;
- if(clear)goalNextDrafts.delete(key);
- if(write())return true;
+ if(clear)goalNextDrafts.set(key,null);
+ if(write()){
+  if(clear){
+   goalNextDrafts.set(key,old);
+   if(!storeGoalNextDraft(key,null))announce(get("status").textContent+" "+goalNextStorageWarnings.get(key));
+  }
+  return true;
+ }
  if(clear)goalNextDrafts.set(key,old);
  return false;
 }
@@ -2600,23 +2634,24 @@ function goalNextHandoff(today){
   const label=make("label","What’s the next action?");label.htmlFor="focus-goal-next-value";
   const input=make("input");input.id="focus-goal-next-value";input.maxLength=200;input.placeholder="One concrete next step";
   const original=goalStepText(goal,step);
-  const draftKey=entryDraftKey(goal),baseline=goalNextBaseline(goal,step,original),draft=goalNextDrafts.get(draftKey);
+  const draftKey=entryDraftKey(goal),baseline=goalNextBaseline(goal,step,original),draft=readGoalNextDraft(draftKey);
   const conflict=Boolean(draft&&draft.baseline!==baseline);
   if(draft&&!conflict)input.value=draft.value;
   const restoreOpenedDraft=()=>{
    if(conflict)return;
-   if(draft)goalNextDrafts.set(draftKey,draft);
-   else goalNextDrafts.delete(draftKey);
+   if(!storeGoalNextDraft(draftKey,draft))announce(goalNextStorageWarnings.get(draftKey));
   };
   const cancelDraft=()=>{restoreOpenedDraft();close()};
   input.oninput=()=>{
    if(!currentForm()||view!=="today"||conflict||latestFinishedGoalStep(today)?.goal!==goal)return;
-   if(input.value.trim()&&input.value!==original)goalNextDrafts.set(draftKey,{baseline,value:input.value});
-   else goalNextDrafts.delete(draftKey);
+   storeGoalNextDraft(draftKey,input.value.trim()&&input.value!==original?{baseline,value:input.value}:null);
+   refreshDraftHint();
   };
   const help=make("p",conflict?"The saved next step changed. Open Long-term to review your unfinished wording first.":
-   "Saving won’t make a task or change your priorities. Unfinished wording is available in Long-term until you reload.");
-  help.className="hint";input.disabled=conflict;
+   "Saving won’t make a task or change your priorities. Find unfinished wording in Long-term, including after a reload in this tab.");
+  const storageHint=make("p");storageHint.className="hint";storageHint.setAttribute("role","status");
+  const refreshDraftHint=()=>{storageHint.textContent=goalNextStorageWarnings.get(draftKey)||"";storageHint.hidden=!storageHint.textContent};
+  refreshDraftHint();help.className="hint";input.disabled=conflict;
   const candidates=entries.filter(task=>!task.done&&goalTask(task,goal)).sort((a,b)=>
    (a.due||"9999-99-99").localeCompare(b.due||"9999-99-99")||b.created-a.created);
   const picker=candidates.length?make("select"):null;
@@ -2668,7 +2703,7 @@ function goalNextHandoff(today){
   };
   form.onkeydown=event=>{if(currentForm()&&event.key==="Escape"&&!composingKey(event)){event.preventDefault();cancelDraft()}};
   if(conflict&&picker)picker.disabled=true;
-  actions.append(apply,cancel);form.append(label,input,help,actions,notice);wrap.append(form);
+  actions.append(apply,cancel);form.append(label,input,help,storageHint,actions,notice);wrap.append(form);
   toggle.setAttribute("aria-expanded","true");(conflict?cancel:input).focus();
  };
  return wrap;
@@ -5313,7 +5348,7 @@ function renderLists(openNoteId){
   const input=make("input");input.id="next-"+e.id;input.setAttribute("aria-label","Next step for "+e.text);input.placeholder="One concrete next step";input.maxLength=200;
   const step=e.nextStep?linkedStep(e):null;
   const original=goalStepText(e,step);
-  const draftKey=entryDraftKey(e),baseline=goalNextBaseline(e,step,original),draft=goalNextDrafts.get(draftKey);
+  const draftKey=entryDraftKey(e),baseline=goalNextBaseline(e,step,original),draft=readGoalNextDraft(draftKey);
   let conflict=Boolean(draft&&draft.baseline!==baseline),recovery=null,copy=null;
   input.value=draft&&!conflict?draft.value:original;
   input.disabled=conflict;
@@ -5323,12 +5358,15 @@ function renderLists(openNoteId){
   const reuse=priorCue?make("button","Use saved first step"):null;
   if(reuse){reuse.type="button";reuse.id="use-first-step-"+e.id;reuse.className="goal-step-done";reuse.disabled=!discard.hidden}
   const button=make("button","Save next step");button.type="button";button.disabled=conflict;
+  const storageHint=make("p");storageHint.className="hint";storageHint.id="next-storage-"+e.id;storageHint.setAttribute("role","status");
+  const refreshDraftHint=()=>{storageHint.textContent=goalNextStorageWarnings.get(draftKey)||"";storageHint.hidden=!storageHint.textContent};
+  refreshDraftHint();
   const active=()=>input.isConnected!==false&&entries.includes(e);
   const stage=()=>{
    if(!active()||conflict)return;
    discard.hidden=input.value===original;
-   if(discard.hidden)goalNextDrafts.delete(draftKey);
-   else goalNextDrafts.set(draftKey,{baseline,value:input.value});
+   storeGoalNextDraft(draftKey,discard.hidden?null:{baseline,value:input.value});
+   refreshDraftHint();
    if(reuse)reuse.disabled=!discard.hidden;
   };
   input.oninput=stage;
@@ -5357,7 +5395,7 @@ function renderLists(openNoteId){
    recovery.append(make("p",draft.value?"The saved next step changed. Copy any unfinished wording you want to keep, then discard this draft.":"The saved next step changed. Your unsaved draft had cleared it. Discard this draft before editing the saved step."),label,copy);
    editor.append(recovery);
   }
-  editor.append(discard);
+  editor.append(discard,storageHint);
   if(reuse){
    const note=make("p","Saved first step: "+priorCue);note.className="quiet goal-step-state";
    reuse.onclick=()=>{if(conflict||!active()||input.value!==original)return;input.value=priorCue;stage();button.focus()};
