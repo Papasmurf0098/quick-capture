@@ -19,7 +19,8 @@
 - [v319](https://github.com/Papasmurf0098/quick-capture/pull/148) verified live at a3f4ccf (Pages 50613003303); 1,165 tests per zone. Chrome verified order and copy preview at phone width.
 - [v320](https://github.com/Papasmurf0098/quick-capture/pull/149) verified live at 2c1f0d9 (Pages 50615876447); 1,167 tests per zone. Existing clock refreshes the arrival order; foreground clock boundary simulated, published layout checked in phone-width Chrome.
 - [v321](https://github.com/Papasmurf0098/quick-capture/pull/150) verified live at 079293c (Pages 50618769897); 1,172 tests per zone. Phone-width Chrome restored exact focus after a synthetic cross-tab edit.
-- v322 shows What fits matches in batches of 20 and remembers the expanded set on return from Focus. No changes to matching, manual priorities or notes. v321 remains compatible offline. Verify Pages before reporting live.
+- [v322](https://github.com/Papasmurf0098/quick-capture/pull/151) verified live at 7d480ec (Pages 50621619847); 1,175 tests per zone. Phone-width Chrome revealed 5 more matches and returned to the exact choice from Focus.
+- v323 restores a fresh preview when saved entries change during backup import, without writing or asking for the file again. v322 is data-compatible offline. Verify Pages before reporting live.
 - v303 makes Fresh start show the soonest closing window; missed overnight leave times for future-date events are folded separately while the arrival is upcoming. It does not change priorities.
 - v302 defers building folded progress history; exact note Search was verified in phone-width Chrome. v301 keeps the opt-in Last opened cue tied to the original task and protects recent cues from an older tab’s Forget action. Local task data and backup format are unchanged.
 

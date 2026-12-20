@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="322"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="323"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -303,7 +303,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=322">
+<link rel="stylesheet" href="./support.css?v=323">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -324,7 +324,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
  <p id="qc-restore" class="hint"></p>
  <details id="import-examples"><summary>Preview new items</summary><p id="import-examples-count" class="quiet"></p><ul id="import-example-list"></ul></details>
  <p id="import-note" role="status"></p>
- <div class="actions"><button id="confirm-import" class="primary" type="button">Import items</button><button id="cancel-import" type="button">Cancel</button></div>
+ <div class="actions"><button id="confirm-import" class="primary" type="button">Import items</button><button id="import-reload" class="primary" type="button" hidden>Load latest entries</button><button id="cancel-import" type="button">Cancel</button></div>
 </section><div class="actions"><button type="button" id="cancel-backup-read" hidden>Cancel reading backup</button><progress id="backup-read-progress" aria-label="Backup reading progress" max="100" hidden></progress></div><p id="import-result" role="status"></p><div id="import-result-differences"></div></footer>
 </main>
 <dialog id="qc-dialog" aria-labelledby="qc-title">
@@ -336,10 +336,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=322"></script>
-<script src="./routine-qr.js?v=322"></script>
-<script src="./extensions.js?v=322"></script>
-<script src="./support.js?v=322"></script>
+<script src="./planning.js?v=323"></script>
+<script src="./routine-qr.js?v=323"></script>
+<script src="./extensions.js?v=323"></script>
+<script src="./support.js?v=323"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -429,7 +429,14 @@ get("refresh-entries").onclick=()=>{
  try{
   const raw=localStorage.getItem(KEY);
   readStored(raw);readBlocked=false;undoDoneId=null;undoRepeatId=null;undoRepeatSignature=null;
- }catch{announce("Couldn’t load the latest entries. Try again.");return}
+ }catch{
+  announce("Couldn’t load the latest entries. Try again.");
+  if(pendingImport?.awaitingReload){
+   importNote.textContent="Couldn’t load saved entries. Your backup is still selected. Retry or cancel.";
+   get("import-reload").focus();
+  }
+  return;
+ }
  try{recoveryCopy=localStorage.getItem(RECOVERY_KEY)}catch{}
  showRefresh(false);inboxBatch=null;
  const filingNotice=filing?prepareFilingResume(filing,oldEntries):"";
@@ -438,6 +445,11 @@ get("refresh-entries").onclick=()=>{
  announce(filingNotice||(wasBlocked?(unreadable!==null?"Some saved data couldn’t be read. Download the original recovery data.":"Your saved entries are loaded."):saved?(receipt.split?"Latest entries loaded. Open the first saved item.":"Latest entries loaded. Open the saved item or choose a plan again."):receipt?"Latest entries loaded. The saved item is no longer in this copy.":"Latest entries loaded. Retry your change."));
  if(saved)showCaptureReceipt(saved,false,receipt.split);
  if(!get("capture").hidden)syncDraftReceipt();
+ if(pendingImport?.awaitingReload){
+  const {data,name}=pendingImport,day=dayKey();
+  showImport(data,planImport(data,day),day,name,(wasBlocked?"Saved entries reloaded.":"Entries changed.")+" Review this preview before importing.");
+  return;
+ }
  (!get("capture").hidden&&get("thought").value?get("thought"):get("inbox-batch-resume")??(saved?captureReceipt:retry?todayPriorityReturnTarget(retry):get("heading"))).focus();
 };
 function save(next,message,undoId=null,diskError="",newStepRecord=false,repeatId=null){
@@ -5930,8 +5942,19 @@ function showImportDifferences(host,plan){
  };
  host.append(comparison);
 }
+function backupReloadControls(needed){
+ get("confirm-import").disabled=needed;get("confirm-import").hidden=needed;
+ const reload=get("import-reload");reload.hidden=!needed;
+ if(needed)reload.textContent=readBlocked?"Retry loading entries":"Load latest entries";
+}
+function requestBackupReload(){
+ pendingImport.awaitingReload=true;showRefresh(true);backupReloadControls(true);
+ importNote.textContent=(readBlocked?"Couldn’t check saved entries. Retry loading entries before importing.":"Entries changed. Load latest entries to update this preview.")+" Your backup is still selected. Nothing imported.";
+ get("import-reload").focus();
+}
+get("import-reload").onclick=()=>{if(pendingImport?.awaitingReload)get("refresh-entries").onclick()};
 function closeImport(message="",focus=false){
- setImportName();
+ backupReloadControls(false);setImportName();
  get("cancel-backup-read").hidden=true;get("backup-read-progress").hidden=true;pendingImport=null;importPreview.hidden=true;importNote.textContent="";importResult.textContent=message;
  resetImportExamples();importDifferences.replaceChildren();importResultDifferences.replaceChildren();get("import-routes").textContent="";get("import-skipped").textContent="";
  get("qc-restore").textContent="";
@@ -5943,7 +5966,7 @@ function showImport(data,plan,day,name,note=""){
   showImportDifferences(importResultDifferences,plan);return;
  }
  pendingImport={data,plan,day,name,revision:entries};
- setImportName(name);
+ backupReloadControls(false);setImportName(name);
  support?.previewImport(plan);
  const counts=new Map();
  for(const e of plan.imported){const route=importTarget(e);counts.set(route,(counts.get(route)??0)+1)}
@@ -6017,7 +6040,10 @@ get("file").onchange=async(event)=>{
  }catch{if(read===importRead)closeImport("Couldn’t read that Quick Capture backup. Check that the file is available on this device, then select it again. Nothing imported.",true)}
 };
 get("confirm-import").onclick=()=>{
- if(!pendingImport)return;
+ if(!pendingImport||pendingImport.awaitingReload)return;
+ let current=false;
+ try{current=localStorage.getItem(KEY)===loadedRaw}catch{readBlocked=true;storageNotice()}
+ if(readBlocked||!current){requestBackupReload();return}
  const {data,plan,day:previewDay,name,revision}=pendingImport,day=dayKey();
  let next=plan;
  if(revision!==entries||day!==previewDay){
@@ -6034,6 +6060,7 @@ get("confirm-import").onclick=()=>{
  const message="Imported "+itemCount(next.imported.length)+"."+notes+importDateRepairNote(next,true)+importIdRepairNote(next,true);
  if(save([...entries,...next.imported],message,null,"Backup not saved. Check available storage or export your existing entries, then try again."))
   closeImport(message,true);
+ else if(get("refresh-entries").hidden===false)requestBackupReload();
  else importNote.textContent=get("status").textContent;
 };
 support?.setup();

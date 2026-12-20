@@ -620,3 +620,7 @@ A Today priority's goal shortcut correctly rejected stale entries, but loading t
 ### v322 · Show a manageable number of What fits matches
 
 A 65-task synthetic list rendered every matching action at once when Include unplanned tasks was enabled. Show 20 initially and append up to 20 more per action, reporting the count. The same selection algorithm, visible order and match totals remain. Distinguish a clipped match even if its similar sibling is in a later batch. Return from temporary Focus to the exact revealed match and keep the chosen window and expanded notes; a clock refresh restores the focused surviving choice. There is no new storage, setting or priority selection. Closing-window conflicts and the existing deadline review are separate and unchanged. v321 remains data-compatible offline.
+
+### v323 · Reload a stale backup preview without reselecting the file
+
+Another tab may save an item while a backup is being reviewed. When a mismatch is detected at confirmation, replace Import with an in-context Load latest entries action; a local read failure offers Retry instead. Either action recomputes the preview from the same parsed backup and focus returns to the updated preview. It never imports automatically. If nothing remains to import, close the preview with the existing skipped result. An ordinary save failure still leaves the prior preview intact. No file, format, plan or entry changes on reload; v322 is compatible for offline fallback.

@@ -617,3 +617,48 @@ test("a duplicated primary and extra day consumes one slot and clears both only 
  const {extraPlanRank,...withoutRanks}=withRoom;
  assert.deepEqual(full.stored().at(-1),{...withoutRanks,plannedFor:"",extraPlanFor:""});
 });
+
+test("a stale backup can reload from its preview and immediately show which rows are still new",async()=>{
+ const local=row("local"), a=row("backupA"), b=row("backupB"),shared=storeRows([local]),app=load([local],{sharedStore:shared});
+ await app.previewRows([a,b]);
+ shared.set("quick-capture-v1",JSON.stringify([local,a]));
+ app.confirmImport();
+ assert.equal(app.receiptControl("import-reload").hidden,false);
+ assert.equal(app.receiptControl("confirm-import").disabled,true);
+ assert.equal(app.receiptControl("import-reload").focused,true);
+ app.confirmImport();assert.deepEqual(app.writes,[]);
+ app.receiptControl("import-reload").onclick();
+ assert.equal(app.receiptControl("import-heading").focused,true);
+ assert.match(app.previewText(),/1 new item · 1 skipped/);
+ assert.match(app.previewNotice(),/Entries changed.*Review/);
+ assert.deepEqual(app.stored(),[local,a]);assert.deepEqual(app.writes,[]);
+ assert.equal(app.receiptControl("confirm-import").disabled,false);
+ app.confirmImport();assert.deepEqual(app.stored(),[local,a,b]);
+ assert.deepEqual(app.writes,["quick-capture-v1"]);
+});
+
+test("backup reload keeps file context through a repeated entry read failure, then restores confirmation",async()=>{
+ let blocked=false;
+ const local=row("local"), incoming=row("incoming"),app=load([local],{failRead:k=>k==="quick-capture-v1"&&blocked});
+ await app.previewRows([incoming]);
+ blocked=true;app.confirmImport();
+ const retry=app.receiptControl("import-reload");
+ assert.equal(retry.textContent,"Retry loading entries");
+ retry.onclick();
+ assert.match(app.previewNotice(),/Couldn’t load.*still selected/);
+ assert.equal(app.previewOpen(),true);assert.deepEqual(app.writes,[]);
+ blocked=false;retry.onclick();
+ assert.match(app.previewNotice(),/Review this preview/);
+ assert.deepEqual(app.writes,[]);
+ app.confirmImport();assert.deepEqual(app.stored(),[local,incoming]);
+});
+
+test("if a newer tab already restored the whole backup, refreshing shows no new items without writing",async()=>{
+ const rowA=row("backupA"),shared=storeRows([]),app=load([],{sharedStore:shared});
+ await app.previewRows([rowA]);shared.set("quick-capture-v1",JSON.stringify([rowA]));
+ app.confirmImport();app.receiptControl("import-reload").onclick();
+ assert.equal(app.previewOpen(),false);
+ assert.match(app.importResult(),/No new items/);
+ app.confirmImport();assert.deepEqual(app.writes,[]);assert.deepEqual(app.stored(),[rowA]);
+});
+function storeRows(rows){return new Map([["quick-capture-v1",JSON.stringify(rows)]]);}
