@@ -214,13 +214,13 @@ function createSupport(P) {
       get("focus-task-heading")?.focus();
     } else openSavedItem(current,false,"all",null,null,supportReturn);
   }
-  function resumePaused(e,returnTo,fromList=false) {
+  function resumePaused(e,returnTo,fromList=false,limits) {
     const current=find(e.id);
     if (!P.open(current)||current.created!==e.created||!P.checkpoint(current)) {
       if (box.open) return message("This pause changed. Reopen the task to continue.");
       render();get("heading").focus();return;
     }
-    const pausedList=fromList?{id:current.id,created:current.created,launcher:origin?.id,source:fromList==="restart"?"restart":"paused"}:null;
+    const pausedList=fromList?{id:current.id,created:current.created,launcher:origin?.id,source:fromList==="restart"?"restart":"paused",limits}:null;
     if (box.open) close(false);
     view="today";
     focusedTask={id:current.id,day:dayKey(),paused:current.created,returnTo,pausedList};
@@ -822,8 +822,8 @@ function createSupport(P) {
     if (saved && editable) button(row,"Clear note",()=>removeCheckpoint(e));
     fieldNote.focus();
   }
-  function late(e) {
-    sheet("Finish a late shift",humanDate(dayKey())+" · Today’s priorities stay as chosen.");
+  function late(e,back) {
+    sheet("Finish a late shift",humanDate(dayKey())+" · Today’s priorities stay as chosen.",back);
     section(body,label(e));
     const note=P.checkpoint(e)?.note||firstStepText(e);
     if (note) callout(body,note);
@@ -932,8 +932,8 @@ function createSupport(P) {
     const source=candidate&&(e.parkedFromCreated===undefined||e.parkedFromCreated===candidate.created)?candidate:null;
     return labels[e.bucket]+(source?" · From "+label(source):"");
   }
-  function reviewParked(e,launcher) {
-    const place=item=>({parkedReturn:true,parked:item?{id:item.id,created:item.created}:null,launcher});
+  function reviewParked(e,launcher,limits) {
+    const place=item=>({parkedReturn:true,parked:item?{id:item.id,created:item.created}:null,launcher,limits});
     const back=()=>returns(place(e));
     sheet("Parked thought",parkedContext(e),back);
     callout(body,e.text);
@@ -949,7 +949,7 @@ function createSupport(P) {
       if(!guard())return;
       const source=view==="today"&&focusedTask?find(focusedTask.id):null;
       const resume=source&&P.open(source)?{state:{...focusedTask},created:source.created}:null;
-      openItem(e,{kind:"parked",id:e.id,created:e.created,launcher,resume});
+      openItem(e,{kind:"parked",id:e.id,created:e.created,launcher,resume,limits});
     },"qc-link","park-open-saved");
   }
   function returnToParkedReview(context){
@@ -958,7 +958,7 @@ function createSupport(P) {
     focusedTask=state?.day===dayKey()&&P.open(task)&&task.created===context.resume.created?state:null;
     render();
     returns({parkedReturn:true,parked:{id:context.id,created:context.created},
-      launcher:focusedTask?"qc-review-parked":context.launcher});
+      launcher:focusedTask?"qc-review-parked":context.launcher,limits:context.limits});
   }
   function returns(place) {
     sheet("Paused & parked","Review only what you want. Each thought is already saved.",hub);
@@ -969,30 +969,74 @@ function createSupport(P) {
     for (const e of drafts) menu(body,label(e)+" · Draft",P.open(e)?"Finish editing":"Copy or discard",()=>pause(e,false));
     if (pauseRecovery.length) section(body,"Pause recovery copies");
     for (const d of pauseRecovery) menu(body,d.label+" · Recovery copy","Copy or discard in this tab",()=>recoverPause(d));
+    const today=dayKey(),page=currentPage;
+    openedDay=today;
+    const guard=()=>page===currentPage&&fresh(true);
+    const batch=20,limits={paused:batch,parked:batch,...place?.limits};
+    function reviewWindow(list,group,target,renderRow) {
+      if(!list.length)return;
+      const rows=add(body,"div","qc-review-window");
+      const targetIndex=list.findIndex(e=>e.id===target?.id&&e.created===target?.created);
+      let limit=Math.min(list.length,limits[group]),targetRow,pinned,more,shown;
+      function append(index,host=rows){
+        const row=renderRow(host,list[index]);
+        if(index===targetIndex)targetRow=row;
+        return row;
+      }
+      for(let i=0;i<limit;i++)append(i);
+      if(targetIndex>=limit){
+        pinned=add(body,"div","qc-review-pinned");
+        hint(pinned,"Your last opened item");
+        append(targetIndex,pinned);
+      }
+      if(limit<list.length){
+        shown=hint(body,"");shown.setAttribute("aria-live","polite");
+        more=button(body,"",()=>{
+          if(!guard())return;
+          const end=Math.min(limit+batch,list.length);
+          if(pinned&&targetIndex<end){pinned.remove();pinned=null}
+          let next;
+          for(let i=limit;i<end;i++){
+            const row=append(i);
+            if(!next)next=row;
+          }
+          limits[group]=limit=end;
+          updateMore();
+          next?.focus();
+        },"qc-link","returns-more-"+group);
+        updateMore();
+      }
+      function updateMore(){
+        more.hidden=limit===list.length;
+        shown.textContent="Showing "+limit+" of "+list.length+(pinned?". Your last opened item is also shown.":".");
+        more.textContent="Show "+Math.min(batch,list.length-limit)+" more "+(group==="paused"?"paused tasks":"parked thoughts");
+      }
+      return targetRow;
+    }
     const pausedHeading=section(body,"Paused work");pausedHeading.tabIndex=-1;
-    let returnRow;
     const paused=P.paused(entries);
     if (!paused.length) hint(body,"No saved pause notes.");
-    for (const e of paused) {
-      const entry=menu(body,label(e),e.checkpoint.note,()=>resumePaused(e,"qc-returns",true));
-      if (place?.id===e.id&&place.created===e.created) returnRow=entry;
-      if (dayKey(new Date(e.checkpoint.at))<dayKey()) button(body,"Finish late shift",()=>late(e),"qc-link");
-    }
+    const returnRow=reviewWindow(paused,"paused",place,(host,e)=>{
+      const entry=menu(host,label(e),e.checkpoint.note,()=>{if(guard())resumePaused(e,"qc-returns",true,limits)});
+      if (dayKey(new Date(e.checkpoint.at))<today){
+        const finish=button(host,"Finish late shift",()=>{
+          if(guard())late(e,()=>returns({id:e.id,created:e.created,launcher:origin?.id,limits}));
+        },"qc-link");
+        finish.setAttribute("aria-label","Finish late shift for "+label(e));
+      }
+      return entry;
+    });
     const items=unreviewed();
     const parkedHeading=section(body,"Parked thoughts · "+items.length);
     parkedHeading.tabIndex=-1;
     if (!items.length) hint(body,"All caught up.");
-    const page=currentPage;
-    let parkedRow;
-    for (const e of items) {
-      const entry=menu(body,label(e),parkedContext(e),()=>{
-        if(page===currentPage&&fresh(true))reviewParked(e,origin?.id);
-      });
-      if(place?.parked?.id===e.id&&place.parked.created===e.created)parkedRow=entry;
-    }
+    const parkedRow=reviewWindow(items,"parked",place?.parked,(host,e)=>
+      menu(host,label(e),parkedContext(e),()=>{if(guard())reviewParked(e,origin?.id,limits)}));
+    if(items.length>batch)hint(body,"Mark all reviewed applies to all "+items.length+" parked thoughts.");
     if (items.length) main(actions(body),"Mark all reviewed",()=>{
-      const ids=new Set(items.map(e=>e.id));
-      commit(entries.map(e=>ids.has(e.id)?{...e,parkReviewed:true}:e),"Review complete. Your thoughts are still saved.",null,true);
+      if(!guard())return;
+      const all=new Set(items);
+      commit(entries.map(e=>all.has(e)?{...e,parkReviewed:true}:e),"Review complete. Your thoughts are still saved.",null,true);
     });
     if(place?.parkedReturn){
       origin=(place.launcher&&get(place.launcher))||get("focus-task-heading")||get("qc-plan");

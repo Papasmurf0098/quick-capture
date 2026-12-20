@@ -2337,3 +2337,57 @@ test("moving an opened parked idea to Short-term keeps the route back to its rev
  assert.deepEqual(ui.item("one"),{...note,bucket:"short",plannedFor:""});
  assert.equal(ui.app.writes.length,1);
 });
+
+const returnSamples=(count=45)=>[
+ ...Array.from({length:count},(_,i)=>row("pause-"+i,{bucket:"short",text:"Synthetic paused "+i,created:i+1,checkpoint:{note:"Return step "+i,at:i+1}})),
+ ...Array.from({length:count},(_,i)=>parked("sample-"+i,{created:101+i}))
+];
+const returnRows=(ui,prefix)=>tree(ui.body).filter(n=>n.tag==="button"&&n.childNodes[0]?.textContent?.startsWith(prefix));
+test("long paused and parked lists mount separate batches and focus the first newly shown row",()=>{
+ const ui=run(returnSamples());ui.plan("Paused & parked");
+ const paused=()=>returnRows(ui,"Synthetic paused "),parkedRows=()=>returnRows(ui,"Synthetic parked sample-");
+ assert.equal(paused().length,20);assert.equal(parkedRows().length,20);
+ ui.click("returns-more-parked");
+ assert.equal(paused().length,20);assert.equal(parkedRows().length,40);assert.equal(parkedRows()[20].focused,true);
+ ui.click("returns-more-paused");
+ assert.equal(paused().length,40);assert.equal(paused()[20].focused,true);assert.equal(parkedRows().length,40);
+ assert.match(tree(ui.body).find(n=>n.getAttribute("aria-label")?.startsWith("Finish late shift for ")).getAttribute("aria-label"),/Synthetic paused /);
+ assert.deepEqual(ui.app.writes,[]);
+});
+test("returning from a later parked or paused note keeps both expanded batches",()=>{
+ const ui=run(returnSamples());ui.plan("Paused & parked");ui.click("returns-more-parked");ui.click("returns-more-paused");
+ const pick=(prefix)=>returnRows(ui,prefix)[24],prefix="Synthetic parked sample-";
+ const name=pick(prefix).childNodes[0].textContent;ui.press(name);ui.press("Open saved note");ui.app.click("Back to Paused & parked");
+ assert.equal(parkedChoice(ui,name).focused,true);assert.equal(returnRows(ui,prefix).length,40);
+ const pause=pick("Synthetic paused ").childNodes[0].textContent;ui.press(pause);ui.app.click("Back to Paused & parked");
+ assert.equal(parkedChoice(ui,pause).focused,true);assert.equal(returnRows(ui,"Synthetic paused ").length,40);
+ assert.equal(returnRows(ui,prefix).length,40);assert.deepEqual(ui.app.writes,[]);
+});
+test("Mark all reviewed still includes parked thoughts outside the visible batch",()=>{
+ const rows=returnSamples(),ui=run(rows);ui.plan("Paused & parked");
+ assert.equal(returnRows(ui,"Synthetic parked sample-").length,20);
+ ui.press("Mark all reviewed");
+ assert.equal(ui.app.stored().filter(e=>e.parkReviewed).length,45);
+ assert.deepEqual(ui.app.stored().filter(e=>!e.parkReviewed),rows.filter(e=>!e.parkedFrom));
+ assert.deepEqual(ui.app.writes,[key]);
+});
+test("show more parked thoughts does not reveal stale hidden rows after a different tab edits",()=>{
+ const rows=returnSamples(),shared=store(rows),ui=run([],{sharedStore:shared});ui.plan("Paused & parked");
+ shared.set(key,JSON.stringify(rows.slice(0,-1)));ui.click("returns-more-parked");
+ assert.equal(returnRows(ui,"Synthetic parked sample-").length,20);
+ assert.match(ui.note(),/Load latest entries/i);assert.deepEqual(ui.app.writes,[]);
+});
+test("an exact parked return shifted by new notes pins one row instead of mounting every intervening row",()=>{
+ const prior=returnSamples(),shared=store(prior),ui=run([],{sharedStore:shared});ui.plan("Paused & parked");
+ const note=prior.find(e=>e.id==="sample-3");
+ ui.press(note.text);ui.press("Open saved note");
+ const added=Array.from({length:50},(_,i)=>parked("extra-"+i,{created:1000+i}));
+ shared.set(key,JSON.stringify([...added,...prior]));ui.app.refresh();ui.app.click("Back to Paused & parked");
+ assert.equal(parkedChoice(ui,note.text).focused,true);
+ const all=()=>returnRows(ui,"Synthetic parked ");
+ assert.equal(all().length,21);
+ ui.click("returns-more-parked");assert.equal(all().length,41);
+ ui.click("returns-more-parked");assert.equal(all().length,60);
+ assert.equal(all().filter(e=>e.childNodes[0].textContent===note.text).length,1);
+ assert.deepEqual(ui.app.writes,[]);
+});
