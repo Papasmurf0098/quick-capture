@@ -1898,9 +1898,11 @@ test('a crowded week tucks away only extra task deadlines, not urgent work or im
  assert.equal(panel.open,false);
  assert.equal(panel.childNodes[0].textContent,'Show 3 more deadlines this week');
  assert.deepEqual(group.childNodes.filter(n=>n.tag==='article').map(n=>n.childNodes[0].textContent),['Tomorrow','Task 11','Task 12','Task 13','Important event']);
- assert.deepEqual(panel.childNodes.filter(n=>n.tag==='article').map(n=>n.childNodes[0].textContent),['Task 14','Task 15','Task 16']);
+ assert.equal(panel.childNodes.filter(n=>n.tag==='article').length,0);
  assert.ok(app.nodes('h4').includes('Due today'));assert.ok(app.nodes('h4').includes('Overdue'));
- panel.open=true;panel.ontoggle();app.tab('Today');assert.equal(app.entryNode('extra-week-deadlines').open,true);
+ panel.open=true;panel.ontoggle();
+ assert.deepEqual(group.childNodes.filter(n=>n.tag==='article').map(n=>n.childNodes[0].textContent),['Tomorrow','Task 11','Task 12','Task 13','Task 14','Task 15','Task 16','Important event']);
+ app.tab('Today');assert.equal(app.entryNode('extra-week-deadlines').open,true);
  assert.deepEqual(app.stored(),data);assert.deepEqual(app.writes,[]);
 });
 test('a light week does not add a disclosure to reach its deadlines',()=>{
@@ -3381,7 +3383,7 @@ test('adding a deadline from a folded week keeps focus on that deadline and keep
  const tasks=Array.from({length:6},(_,i)=>row('week-'+i,{bucket:'short',due:'2026-12-'+(11+i)}));
  const app=load(tasks);
  const panel=app.entryNode('extra-week-deadlines');
- assert.ok(panel);panel.open=true;
+ assert.ok(panel);panel.open=true;panel.ontoggle();
  const before=app.entryNode('today-deadline-card-week-5');assert.ok(before);
  before.childNodes.find(n=>n.className==='actions').childNodes.find(n=>n.textContent==='Add to Today').onclick();
  assert.equal(app.entryNode('extra-week-deadlines').open,true);

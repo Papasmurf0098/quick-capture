@@ -102,6 +102,10 @@ document.querySelector("footer").prepend(qaBackupTools);
   const day=[localDay.getFullYear(),String(localDay.getMonth()+1).padStart(2,"0"),String(localDay.getDate()).padStart(2,"0")].join("-");
   const tomorrow=new Date(localDay);tomorrow.setDate(tomorrow.getDate()+1);
   const tomorrowKey=[tomorrow.getFullYear(),String(tomorrow.getMonth()+1).padStart(2,"0"),String(tomorrow.getDate()).padStart(2,"0")].join("-");
+  const fixtureDay=offset=>{
+   const d=new Date(localDay);d.setDate(d.getDate()+offset);
+   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+  };
   const clockAt=offset=>{
    const min=Math.max(0,Math.min(1439,localDay.getHours()*60+localDay.getMinutes()+offset));
    return String(Math.floor(min/60)).padStart(2,"0")+":"+String(min%60).padStart(2,"0");
@@ -160,6 +164,10 @@ document.querySelector("footer").prepend(qaBackupTools);
    note(0,"Synthetic goal with a date",{bucket:"long",due:"2026-12-21"}),
    note(1,"Synthetic inbox item"),
    note(2,"Synthetic important date",{bucket:"short",kind:"date",due:"2026-12-23"})
+  ]:modes.get("scenario")==="today-week-window"?[
+   ...Array.from({length:43},(_,i)=>note(i,"Synthetic deadline "+i,{bucket:"short",due:fixtureDay(2+Math.floor(i/8))})),
+   note(100,"Synthetic appointment between deadlines",{bucket:"short",kind:"date",due:fixtureDay(4)}),
+   note(101,"Synthetic item due tomorrow",{bucket:"short",due:tomorrowKey})
   ]:modes.get("scenario")==="today-folded-window"?[
    ...Array.from({length:43},(_,i)=>note(i,"Synthetic goal "+i,{bucket:"long",nextStep:"Sample step "+i,milestone:"Sample milestone "+i})),
    ...Array.from({length:35},(_,i)=>note(i+100,"Synthetic unfinished "+i,{bucket:"short",plannedFor:"2000-01-01"})),
