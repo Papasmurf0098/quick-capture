@@ -368,3 +368,6 @@ Synthetic regression fixtures: three attempted Undo/Restore interactions deleted
 
 ### v299 priority picker option counts
 With 151 eligible synthetic tasks, each unfiltered picker starts with 60 task options plus the placeholder instead of 151 plus the placeholder (182 fewer option nodes across both). All 151 remain reachable by expansion; filtering searches all rows even before expansion, and can retain one selected option outside the first 60. These are mounted option counts, not native iPhone latency or a user-trial result.
+
+### v300 Tomorrow label work
+A synthetic 151-task list with two distant dates called the year-bearing date formatter 152 times when rendering Today on v299. In v300 the test bounds initial calls at three and verifies one additional call when filtering for the off-window task on the second date. This is a count in the desktop Node harness, not an iPhone timing result.
