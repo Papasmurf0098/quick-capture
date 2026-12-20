@@ -374,3 +374,6 @@ A synthetic 151-task list with two distant dates called the year-bearing date fo
 
 ### v301 last-opened cue reliability
 Two synthetic cases previously opened an unrelated replacement or erased a newer tab’s cue. Both now preserve the exact entry collection and write zero entry records. Chrome and iPhone are separate test platforms; the two-tab conflict is verified in the Node harness.
+
+### v302 log work on opening Long-term
+Two synthetic 80-note goals previously mounted 160 hidden note rows. The new initial view mounts zero history rows; opening one log mounts its 80 rows, and reopening it adds no duplicates. This is a synthetic DOM count, not a timing claim.

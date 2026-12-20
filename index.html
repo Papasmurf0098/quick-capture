@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="301"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="302"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -303,7 +303,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=301">
+<link rel="stylesheet" href="./support.css?v=302">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -336,10 +336,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=301"></script>
-<script src="./routine-qr.js?v=301"></script>
-<script src="./extensions.js?v=301"></script>
-<script src="./support.js?v=301"></script>
+<script src="./planning.js?v=302"></script>
+<script src="./routine-qr.js?v=302"></script>
+<script src="./extensions.js?v=302"></script>
+<script src="./support.js?v=302"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -4119,7 +4119,6 @@ function goalProgressLog(goal){
   const warning=make("p","The saved progress log couldn’t be read. Its original data is still in your backup.");
   warning.className="quiet";panel.append(warning);return panel;
  }
- const ordered=[...notes].sort((a,b)=>b.date.localeCompare(a.date));
  const choices=make("div");choices.className="goal-log-editors";
  const field=make("textarea"),form=make("form"),label=make("label");
  let editing=null,removing=null,recovering=null;
@@ -4207,13 +4206,15 @@ function goalProgressLog(goal){
   const resumed=original?notes.find(n=>n.id===original.id&&n.date===original.date&&n.text===original.text):null;
   showEditor(resumed??null,false,draft);
  }
- if(ordered.length){
+ let history;
+ function showHistory(initial=false){
+  if(history||!panel.open||!notes.length||!initial&&panel.isConnected===false)return;
   const list=make("ul");
-  for(const note of ordered){
+  for(const note of [...notes].sort((a,b)=>b.date.localeCompare(a.date))){
    const item=make("li",note.text);
    if(note===searchNote){item.tabIndex=-1;progressSearchTarget.focus=item}
-   // Use a year when the log spans calendar years.
-   item.append(make("small",humanDate(note.date)));
+   const shown=humanDate(note.date);
+   item.append(make("small",shown));
    if(!goal.done){
     const actions=make("div");actions.className="actions";
     let edit=button("Edit progress note",()=>{if(canSwitch())showEditor(note)});
@@ -4228,14 +4229,15 @@ function goalProgressLog(goal){
      const prompt=make("p","Remove this progress note? Your goal and next step will stay as they are.");
      choices.replaceChildren(prompt,confirm,keep);keep.focus();
     });
-    edit.setAttribute("aria-label","Edit progress note, "+humanDate(note.date)+": "+note.text.slice(0,40));
-    remove.setAttribute("aria-label","Remove progress note, "+humanDate(note.date)+": "+note.text.slice(0,40));
+    edit.setAttribute("aria-label","Edit progress note, "+shown+": "+note.text.slice(0,40));
+    remove.setAttribute("aria-label","Remove progress note, "+shown+": "+note.text.slice(0,40));
     actions.append(edit,remove);item.append(actions);
    }
    list.append(item);
   }
-  panel.append(list);
+  history=list;panel.append(list);
  }
+ panel.ontoggle=()=>showHistory();showHistory(true);
  return panel;
 }
 function goalHistory(goal,steps){
