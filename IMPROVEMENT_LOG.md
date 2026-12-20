@@ -1,5 +1,10 @@
 # Improvement log
 
+## Dec 20 · v331 · Keep a Focus timer with its original task
+- A synthetic clock was attached to a replacement task with the same ID; completing the replacement could erase the clock. New and extended clocks record the original creation time in addition to ID. Text edits still retain the timer. Today, Focus, Fresh start and Pause do not act on a timer belonging to a different creation time. Unmatched timer data remains on-device; a new timer requires explicit replacement.
+- Legacy timers without the extra field remain functional for unique IDs; they cannot inherently distinguish replacements. v330 offline fallback remains format-compatible, but the older app does not enforce the new identity check. Task and backup formats are unchanged.
+
+
 ## Dec 20 · v330 · Scan Today’s deadlines in shorter groups
 - The v329 overflow fixture still mounted every due-today task below the priorities. Large Due today groups now start at 15 with an exact total and explicit reveal. Each reveal appends the next group in saved order, keeps earlier controls mounted and focuses the first new row.
 - Moving a deadline to today or undoing a completion reveals its exact row when needed, without loading the backlog between. Important dates are unchanged and no task, deadline or priority is changed by reading the list. The COGA manageable-grouping guideline informed this design; no user efficacy measured.

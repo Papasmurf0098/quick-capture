@@ -2664,3 +2664,29 @@ test("Today folds all expired closing windows while keeping their deadlines and 
  ui.press("Write report");assert.equal(fields(ui.body,"Closes at")[0].value,"08:00");
  assert.deepEqual(ui.app.stored(),[e]);assert.deepEqual(ui.app.writes,[]);
 });
+
+test("a Focus clock stays attached to its original task across edits, not a replacement with the same ID",()=>{
+ const original=task({created:100}),replacement=task({text:"Replacement task",created:200});
+ const saved=store([original]),now=[2026,11,9,12,0];
+ let ui=run([],{sharedStore:saved,now});ui.start();ui.app.click("Focus timer");ui.press("Start timer");
+ const bytes=saved.get(pref+"timer");assert.equal(JSON.parse(bytes).taskCreated,100);
+ saved.set(key,JSON.stringify([{...original,text:"Edited original"}]));
+ ui=run([],{sharedStore:saved,now});assert.match(contents(ui.home),/Session in progress.*Edited original/);
+ saved.set(key,JSON.stringify([replacement]));
+ ui=run([],{sharedStore:saved,now});assert.doesNotMatch(contents(ui.home),/Session in progress/);
+ ui.plan("Fresh start");assert.doesNotMatch(contents(ui.body),/Resume timer|Session in progress/);ui.click("close");
+ ui.start();ui.app.click("Pause");ui.set("Where should you pick this up?","Replacement pause note");ui.press("Save & pause");
+ assert.equal(saved.get(pref+"timer"),bytes);
+ ui.start();ui.app.click("Focus timer");assert.match(contents(ui.body),/cannot be matched to its saved task/i);
+ ui.press("Start timer");assert.equal(saved.get(pref+"timer"),bytes);
+ ui.check("Replace the saved timer");ui.press("Start timer");
+ assert.equal(JSON.parse(saved.get(pref+"timer")).taskCreated,200);
+});
+
+test("a task completed under a reused ID does not delete the original saved timer",()=>{
+ const replacement=task({created:200}),saved=store([replacement]),now=[2026,11,9,12,0];
+ const bytes=JSON.stringify({id:"a",taskCreated:100,mode:"work",wrap:1,end:+new Date(2026,11,9,12,10)});
+ saved.set(pref+"timer",bytes);
+ const ui=run([],{sharedStore:saved,now});ui.start();ui.app.click("Mark done");
+ assert.equal(ui.item().done,true);assert.equal(saved.get(pref+"timer"),bytes);
+});
