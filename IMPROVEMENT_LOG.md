@@ -604,3 +604,7 @@ Reproduced a capture that committed its entry but failed to clear the draft: rel
 ### v318 · Return to the priority after checking its goal
 
 Today’s linked goal button already opened the right goal but had no scoped return. The goal card now offers Back to Today’s priority and restores focus to the exact launcher or task card. A removed, replaced or rolled-over priority returns to the current priorities heading. A stale tab checks the latest revision before opening. The existing milestone edit guard also applies to this return; saved edits are not replayed, and opening/back never writes either plan. Tests cover the exact route, stale revision, source replacement, removed goal, midnight and unfinished milestone text. v317 is data-compatible for offline fallback. Phone-width Chrome is separate from VoiceOver.
+
+### v319 · Refresh arrival order when you return to Today
+
+Reproduced a noon appointment staying above a later commitment after the app resumed at 12:05. A same-day resume now recalculates the existing arrival order, retaining the original cards and moving around any focused card rather than detaching it. A plan copy preview uses current arrival order when opened or reopened. An already-open preview stays as shown until deliberately refreshed, and clipboard bytes remain exactly what was previewed. No changes to dates, manual priorities, data format or backup. Tests include clock advance, unchanged focused node, preview before and after reopen, and zero writes. A previous v318 copy remains data-compatible.
