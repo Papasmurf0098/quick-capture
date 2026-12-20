@@ -1,6 +1,6 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const version=335;
+const version=336;
 const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
@@ -85,10 +85,10 @@ async function cachedShell(){
  try{return await (await caches.open(cacheName)).match(shell)}
  catch{return undefined}
 }
-// v335 changes only the in-dialog comparison workflow. Do not
+// v336 changes only pre-import backup checks. Do not
 // automatically open old code against newer local data, or carry approval
 // into the next release without a new compatibility review.
-const compatibleRollback=334;
+const compatibleRollback=335;
 async function rollbackShell(){
  if(compatibleRollback!==version-1)return;
  const n=compatibleRollback,cacheName=prefix+"v"+n;

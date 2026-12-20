@@ -1,5 +1,9 @@
 # Improvement log
 
+## Dec 20 · v336 · Keep Cancel available while checking a large backup
+
+Native file reading was cancellable, but finishing the read previously immediately parsed and checked every row, then built the preview without returning control. Large backups now yield before parsing large text, between validation groups of 500 rows, and before preparing the preview. Progress describes the phase, Cancel and newer file selection invalidate the old check, and no entry changes before confirmation. The original bad row number and full preview semantics remain. JSON parsing and preview calculation still run synchronously, and there is no added size limit or format change. v335 remains offline-compatible.
+
 ## Dec 20 · v335 · Keep and recognize comparison choices
 
 Back and See all choices restore the original shortlist and the Compare choices button. Identical short labels receive consistent option numbers and optional full wording, which is mounted on demand. Comparisons also let you read long wording before choosing. A changed saved task blocks starting an out-of-date comparison. Finishing, closing or leaving the tool still clears temporary selections. Choosing a candidate still requires explicit confirmation before changing Today; no extra priority, storage schema or backup changes. v334 remains valid for offline fallback.

@@ -1,5 +1,9 @@
 # Verification and usability metrics
 
+## v336 backup checking
+
+Desktop Node stage probe (synthetic): a 4,971,075-byte file median was 47.4 ms total (5.6 ms JSON parse, 19.9 ms validation, 20.6 ms plan); at 13,824,276 bytes total was 75.5 ms (11.7/30.0/32.2 ms). These benchmarks exclude native file I/O and paint. v336 measures cancellation points, not speed: one logical validation block of 1,501 rows became four groups of at most 500, with zero writes on cancel, malformed row or file replacement. No native iPhone performance or memory improvement claimed.
+
 ## v335 task comparison
 
 Synthetic comparison: 0/3 → 3/3 retained shortlist choices on Back; two equal-looking labels now have distinct option numbers and their exact multiline notes available on request. Zero writes when comparing, returning or exposing text. Chrome fixture does not establish VoiceOver or device performance.

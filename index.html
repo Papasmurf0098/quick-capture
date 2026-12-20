@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="335"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="336"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -303,7 +303,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=335">
+<link rel="stylesheet" href="./support.css?v=336">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -336,10 +336,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=335"></script>
-<script src="./routine-qr.js?v=335"></script>
-<script src="./extensions.js?v=335"></script>
-<script src="./support.js?v=335"></script>
+<script src="./planning.js?v=336"></script>
+<script src="./routine-qr.js?v=336"></script>
+<script src="./extensions.js?v=336"></script>
+<script src="./support.js?v=336"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -6049,6 +6049,17 @@ function showImport(data,plan,day,name,note=""){
 get("import").onclick=()=>{if(!readBlocked)get("file").click()};
 const cancelBackupRead=get("cancel-backup-read");
 const backupProgress=get("backup-read-progress");
+// Let large checks give the phone time to respond to Cancel or a newer file.
+// This is a scheduling threshold, not a file size or entry limit.
+const backupCheckBatch=500;
+const nextBackupCheck=()=>new Promise(resolve=>setTimeout(resolve,0));
+function checkingBackup(showRows=false){
+ importResult.textContent="Checking backup…";
+ cancelBackupRead.textContent="Cancel backup check";
+ backupProgress.setAttribute("aria-label","Backup checking progress");
+ backupProgress.value=0;
+ backupProgress.hidden=!showRows;
+}
 function abortBackupRead(){
  const reader=activeBackupRead;activeBackupRead=null;
  if(reader?.readyState===1)reader.abort();
@@ -6084,22 +6095,50 @@ get("file").onchange=async(event)=>{
  const read=++importRead,name=typeof file.name==="string"?file.name:"";
  abortBackupRead();
  closeImport("Reading backup…");
+ cancelBackupRead.textContent="Cancel reading backup";
+ backupProgress.setAttribute("aria-label","Backup reading progress");
  cancelBackupRead.hidden=false;
  cancelBackupRead.focus();
  try{
   const contents=await readBackupText(file,read);
   if(read!==importRead)return;
-  cancelBackupRead.hidden=true;backupProgress.hidden=true;
-  importResult.textContent="";
+  backupProgress.hidden=true;
+  const contentsText=String(contents);
+  const largeText=file.size>=1048576||contentsText.length>=524288;
+  if(largeText){
+   checkingBackup();
+   await nextBackupCheck();
+   if(read!==importRead)return;
+  }
   let data;
-  try{data=JSON.parse(String(contents).replace(/^\uFEFF/,""))}
+  try{data=JSON.parse(contentsText.replace(/^\uFEFF/,""))}
   catch{closeImport("This file is not valid JSON. Try the original backup file. Nothing imported.",true);return}
   if(!Array.isArray(data)){
    closeImport("This file doesn’t contain a Quick Capture entry list. Choose the JSON from Export backup. Nothing imported.",true);
    return;
   }
-  const invalid=data.findIndex(e=>!valid(e));
+  const staged=largeText||data.length>=backupCheckBatch*2;
+  let invalid=-1;
+  if(staged){
+   checkingBackup(data.length>0);
+   for(let offset=0;offset<data.length;offset+=backupCheckBatch){
+    await nextBackupCheck();
+    if(read!==importRead)return;
+    const end=Math.min(offset+backupCheckBatch,data.length);
+    for(let i=offset;i<end;i++)if(!valid(data[i])){invalid=i;break}
+    if(invalid!==-1)break;
+    backupProgress.value=Math.floor(100*end/data.length);
+   }
+  }else invalid=data.findIndex(e=>!valid(e));
   if(invalid!==-1){closeImport("Couldn’t read that Quick Capture backup. Item "+(invalid+1)+" isn’t a valid entry. Nothing imported.",true);return}
+  if(staged){
+   backupProgress.hidden=true;
+   importResult.textContent="Preparing backup preview…";
+   await nextBackupCheck();
+   if(read!==importRead)return;
+  }
+  cancelBackupRead.hidden=true;
+  importResult.textContent="";
   const day=dayKey();
   showImport(data,planImport(data,day),day,name);
  }catch{if(read===importRead)closeImport("Couldn’t read that Quick Capture backup. Check that the file is available on this device, then select it again. Nothing imported.",true)}
