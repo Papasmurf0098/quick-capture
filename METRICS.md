@@ -1,5 +1,8 @@
 # Verification and usability metrics
 
+- v327 synthetic Today overnight scenario: taps to read the saved departure time 1 → 0. A simulated clock transition updated the same focused control. Not physical iPhone or usage data.
+
+
 All tap counts refer to named synthetic workflows, not field studies. No app analytics are collected.
 
 | Check | Baseline v175 | Cycle 1 v176 |
