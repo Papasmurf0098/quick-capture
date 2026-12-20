@@ -447,3 +447,7 @@ Synthetic baseline: after entry save succeeds and draft removal throws, reload o
 ### v318 linked goal return
 
 Synthetic Today → linked goal → return: zero scoped Back controls before, one after. In the normal case the exact priority launcher receives focus instead of the Today heading; no plan fields or entry storage writes change. If a priority disappears, the priorities heading is used rather than a replacement card. This measures route/focus, not everyday time saved.
+
+### v319 same-day arrival transition
+
+With a noon arrival, 2 PM arrival and untimed date at 11:50, the noon arrival was first. At 12:05 on resume, before v319 the noon card remained first; with v319 the 2 PM card is first, then untimed, then elapsed noon. Same DOM card instances; zero plan writes. A new copy preview follows that order, while an open preview returns exactly its displayed bytes. Simulated clock, not a native suspend/resume timing claim.

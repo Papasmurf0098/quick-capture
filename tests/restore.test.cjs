@@ -6334,3 +6334,48 @@ test("Search jumps into long mixed notes without re-normalizing each ASCII chara
  app.search("ledger sample");assert.match(app.cardTitles()[0],/Cafe\u0301 ledger sample/u);
  assert.equal(asciiSingles,0);assert.deepEqual(app.writes,[]);
 });
+
+test("Today reorders elapsed appointments on same-day resume without rebuilding the focused card or changing plans",()=>{
+ const date=(name,at,created)=>row(name,{bucket:"short",kind:"date",due:today,created,...at&&{departure:{at,prep:0,travel:0,buffer:0}}});
+ const rows=[date("Noon appointment","12:00",1),date("Later appointment","14:00",2),date("Untimed appointment",null,3),row("Manual priority",{plannedFor:today})];
+ const now=[2026,11,9,11,50],app=load(rows,{now});
+ const section=app.todaySections().find(x=>x.childNodes[0]?.textContent==="Deadlines & dates");
+ const group=section.childNodes.find(x=>x.childNodes[0]?.textContent==="Happening today");
+ const [noon,later,untimed]=group.childNodes.slice(1);
+ const focusedPart=noon.childNodes[0];app.setActive(focusedPart);
+ let disconnects=0;const remove=noon.remove.bind(noon);noon.remove=()=>{disconnects++;remove()};
+ now.splice(3,2,12,5);app.resume("visibilitychange");
+ assert.equal(group.childNodes[1],later);
+ assert.equal(group.childNodes[2],untimed);
+ assert.equal(group.childNodes[3],noon);
+ assert.equal(noon.childNodes[0],focusedPart);
+ assert.equal(disconnects,0);
+ assert.match(openPortableToday(app).value,/Later appointment[\s\S]*Untimed appointment[\s\S]*Noon appointment/);
+ assert.deepEqual(app.stored(),rows);assert.deepEqual(app.writes,[]);
+});
+test("a copy preview opened after an arrival passes uses the current order even without a visibility event",()=>{
+ const trip=at=>({at,prep:0,travel:0,buffer:0});
+ const rows=[row("Noon sample",{bucket:"short",kind:"date",due:today,departure:trip("12:00")}),
+  row("Afternoon sample",{bucket:"short",kind:"date",due:today,departure:trip("14:00")})];
+ const now=[2026,11,9,11,50],app=load(rows,{now});
+ now.splice(3,2,12,5);
+ assert.match(openPortableToday(app).value,/Afternoon sample[\s\S]*Noon sample/);
+ assert.deepEqual(app.writes,[]);
+});
+
+test("an open plan preview stays as shown and reopening refreshes the appointment order",async()=>{
+ const trip=at=>({at,prep:0,travel:0,buffer:0});
+ const rows=[row("Early fixture",{bucket:"short",kind:"date",due:today,departure:trip("12:00")}),
+  row("Late fixture",{bucket:"short",kind:"date",due:today,departure:trip("14:00")})];
+ const now=[2026,11,9,11,50];let copied;
+ const app=load(rows,{now,clipboard:{async writeText(text){copied=text}}});
+ const field=openPortableToday(app),original=field.value,panel=app.entryNode("today-plan-copy");
+ now.splice(3,2,12,5);app.resume("focus");
+ assert.equal(field.value,original);
+ await app.entryNode("today-plan-copy-button").onclick();
+ assert.equal(copied,original);
+ panel.open=false;panel.ontoggle();panel.open=true;panel.ontoggle();
+ assert.equal(app.entryNode("today-plan-text"),field);
+ assert.match(field.value,/Late fixture[\s\S]*Early fixture/);
+ assert.deepEqual(app.writes,[]);
+});

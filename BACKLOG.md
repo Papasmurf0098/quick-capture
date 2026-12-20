@@ -204,3 +204,5 @@ Scenario check (synthetic/source, not participants): rushed morning → Today pr
 **v317 follow-through:** Reproduced and addressed the capture-cleanup failure identified in the v316 audit. A same-tab receipt links to the verified original after cleanup failure, without deleting the old text or guessing from similar notes. Hardware and simultaneous storage-failure verification remain separate.
 
 **v318 Today continuity:** Use the linked goal and return to the same chosen priority without scanning Today again. Preserve the existing milestone safety check and skip stale identities. No separate goal dashboard, automatic picks or new plan setting.
+
+**v319 morning continuity:** Reproduced stale on-screen arrival ordering within the same day and refreshed it on return using the existing cards. Keep an open plain-text preview stable; opening or reopening gets current order. Do not add a repeating alarm or rebuild Today just to sort appointments.
