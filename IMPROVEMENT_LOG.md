@@ -703,3 +703,8 @@ Back from importing a task, comparing choices or captures, reviewing deferrals, 
 - Next 7 days no longer constructs folded task deadlines on startup. Expanding shows the first 15 extra task deadlines; Show more reveals up to 15 in date order and focuses the first added card. Tomorrow’s deadlines and all appointments remain mounted, visible and in the same order.
 - Closing returns focus from a hidden card to the disclosure. Reopening reuses the cards. Adding or swapping a later deadline and undoing a swap keep the loaded slice without changing dates or the Tomorrow plan.
 - Five new tests cover bounded reveal, appointment order, close/reopen, exact return from manual priority selection, midnight and swap/Undo. 1,235 tests per zone. Data, backups and optional notification behavior unchanged.
+
+### v341 · Carry preparation and departures into the copied plan
+- Copy today’s plan still shows the exact text that will go to the clipboard. It now includes saved preparation times. After today’s own appointments and deadlines, it shows future arrivals that need preparation or departure today, in preparation order, without repeating them under later dates.
+- A passed leave cutoff gets an explicit past-time label rather than an instruction. A past arrival is shown as scheduled, not as proof of attendance. Untimed dates stay untimed; no duplicate leave time when there is no travel or buffer.
+- Five new synthetic tests cover overnight timing, prepared-in-advance arrival, passed cutoffs, no redundant cues, and stable exact copy as time moves. 1,240 tests per zone. No storage, priority, calendar-export or reminder changes.

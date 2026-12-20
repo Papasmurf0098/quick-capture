@@ -37,7 +37,8 @@
 - [v337](https://github.com/Papasmurf0098/quick-capture/pull/166) verified live at a075993; Pages 50669195902, 1,219 tests per zone. Phone-width Chrome confirmed Save step & focus adds one unplanned linked task and restores the exact launcher.
 - [v338](https://github.com/Papasmurf0098/quick-capture/pull/167) verified live at ab40a08; Pages 50672397868. Chrome confirmed 0 → 15 → 30 cards per opened section and the exact milestone return. 1,224 tests per zone.
 - [v339](https://github.com/Papasmurf0098/quick-capture/pull/168) verified live at a9687a7; Pages 50675393701. Phone-width Chrome with seeded values verified exact ordinary-edit recovery and copy-only conflict. 1,230 tests per zone.
-- v340 stages extra deadlines in Next 7 days without hiding appointments or tomorrow’s deadlines. 1,235 tests per zone. Verify Pages and the crowded-week browser fixture.
+- [v340](https://github.com/Papasmurf0098/quick-capture/pull/169) verified live at e370b3a; Pages 50678469842. Narrow Chrome verified Next 7 days at 5→20→35→5 total visible cards, with the same appointment order and expected focus. 1,235 tests per zone.
+- v341 adds saved preparation times and highlights departures starting today for future appointments in the copied plan. 1,240 tests per zone. Verify Pages and the overnight-today fixture before claiming published behavior.
 - v303 makes Fresh start show the soonest closing window; missed overnight leave times for future-date events are folded separately while the arrival is upcoming. It does not change priorities.
 - v302 defers building folded progress history; exact note Search was verified in phone-width Chrome. v301 keeps the opt-in Last opened cue tied to the original task and protects recent cues from an older tab’s Forget action. Local task data and backup format are unchanged.
 
