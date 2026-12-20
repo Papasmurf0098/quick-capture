@@ -722,3 +722,6 @@ An ordinary deadline date already followed a task across lists but was lost on r
 
 ### v345 — turn Tomorrow’s obligations into navigable items
 Tomorrow's deadlines and appointments were readable but required a separate search or list visit to open. Existing saved-item navigation now opens each directly and returns to the same visible button, with the plan disclosure as a safe fallback after a move or midnight. Keep the first two obligations per group and reveal the rest 15 at a time, focusing the first newly revealed button. No extra plan slot, automatic prioritization, storage changes, or new menu. This applies COGA guidance on recognizable context and clear returns; not an efficacy claim.
+
+### v346 — fix a real-browser overflow failure caught in release verification
+The v345 Node harness returned an array for childNodes but Chrome returned a NodeList. Use the standard lastChild property to focus the first newly rendered obligation. v345 passed VM tests, but its live overflow check failed; v346 supersedes it. Added a targeted assertion rather than weakening the existing interaction tests.

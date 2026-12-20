@@ -37,3 +37,9 @@ test("a return after midnight opens the new plan without focusing the previous o
  app.click("Back to Plan tomorrow");assert.ok(app.entryNode("tomorrow-summary").focused);
  assert.equal(app.entryNode(id(0)),undefined);assert.deepEqual(app.writes,[]);
 });
+
+test("overflow uses a DOM-compatible last-child lookup, not Array.at on a NodeList",()=>{
+ const markup=require("node:fs").readFileSync(require("node:path").join(__dirname,"..","index.html"),"utf8");
+ const fill=markup.slice(markup.indexOf("function tomorrowObligations"),markup.indexOf("const stagedPlanChoices"));
+ assert.doesNotMatch(fill,/\.childNodes\.at\(/);
+});
