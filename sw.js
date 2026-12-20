@@ -1,6 +1,6 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const version=316;
+const version=317;
 const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
@@ -85,10 +85,10 @@ async function cachedShell(){
  try{return await (await caches.open(cacheName)).match(shell)}
  catch{return undefined}
 }
-// v316 changes capture presentation, not saved data. Do not automatically
-// open arbitrarily old code against newer local data, or carry approval
+// v317 adds an optional session-only capture receipt, not entry fields. Do not
+// automatically open old code against newer local data, or carry approval
 // into the next release without a new compatibility review.
-const compatibleRollback=315;
+const compatibleRollback=316;
 async function rollbackShell(){
  if(compatibleRollback!==version-1)return;
  const n=compatibleRollback,cacheName=prefix+"v"+n;

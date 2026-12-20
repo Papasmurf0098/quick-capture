@@ -24,3 +24,5 @@ For extra same-day obligations use `?scenario=fresh-due&text=200`: Plan my day �
 For large Inbox filing use `?scenario=filing-window&text=200`: open Inbox → File several, select a note, then Show 30 more. The list grows from 30 to 60 of 65 and the first new field takes focus without losing the original selection. Reveal the final five and cancel; the original Inbox still contains 65 synthetic notes.
 
 The filing-window fixture also contains “Synthetic café receipt” at position 64. In File several expand Find a note, enter “cafe receipt,” and open the matching row. Confirm the row takes focus, the first regular selection remains checked, and Cancel preserves all 65 synthetic Inbox notes.
+
+For a capture whose draft cleanup previously failed, open `?scenario=capture-cleanup&text=200`. Resume draft, verify the already-saved message, then open the existing item. Inbox should still contain exactly one item and the draft should remain until a deliberate discard or save. This fixture seeds the post-failure state in memory; storage removal failure itself is simulated in Node.

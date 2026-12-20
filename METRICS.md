@@ -439,3 +439,7 @@ Desktop synthetic worker check, with a missing active shell plus one complete re
 ### v316 capture accessibility checks
 
 For two synthetic lines with the same date, the checkbox labels went from one distinct visible label to two; both remain unchecked. Two successive ordinary draft edits previously reassigned the unchanged status text twice and now do so zero times (DOM-mutation proxy; not measured speech). A 4,001-character input exposes its limit and becomes valid when reduced to 4,000. Capture taps and storage writes are unchanged. This is not a VoiceOver or clinical claim.
+
+### v317 saved-draft recovery
+
+Synthetic baseline: after entry save succeeds and draft removal throws, reload offered zero links to the saved item. After: one verified link, zero entry writes to open it, and the Inbox remains at one item. A split only offers the link if all saved identities and text match. Normal capture has no new recovery metadata write. Physical iPhone storage errors were not tested.

@@ -13,7 +13,8 @@
 - [v313](https://github.com/Papasmurf0098/quick-capture/pull/142) verified live at merge 55e9ef4 (Pages 50596121161). Deep Search keeps original accented excerpts and distinguishing context; 1,141 tests per zone.
 - [v314](https://github.com/Papasmurf0098/quick-capture/pull/143) verified live at merge 308851c (Pages 50598563381). Damaged Weekly experiment history stayed in recovery after Retry in phone-width Chrome. 1,146 tests per zone.
 - [v315](https://github.com/Papasmurf0098/quick-capture/pull/144) verified live at merge 0efb4c0; Pages 50601496981. Simulated missing shell recovered from v314; 1,150 tests per zone. Native installed mode remains unverified.
-- v316 identifies each split deadline, exposes oversize capture validity, and stops redundant draft-status updates. v315 is explicitly compatible as rollback; reassess that contract each release. Verify Pages before reporting live.
+- [v316](https://github.com/Papasmurf0098/quick-capture/pull/145) verified live at a9cd477 (Pages 50604257817). Same-date split items had distinct unchecked labels in phone-width Chrome; 1,153 tests per zone.
+- v317 offers the verified saved item when a failed cleanup leaves the text showing as a draft. It writes no new entry fields and v316 is a reviewed offline fallback. Check Pages before reporting live.
 - v303 makes Fresh start show the soonest closing window; missed overnight leave times for future-date events are folded separately while the arrival is upcoming. It does not change priorities.
 - v302 defers building folded progress history; exact note Search was verified in phone-width Chrome. v301 keeps the opt-in Last opened cue tied to the original task and protects recent cues from an older tab’s Forget action. Local task data and backup format are unchanged.
 
