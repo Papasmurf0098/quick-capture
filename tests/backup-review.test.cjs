@@ -662,3 +662,82 @@ test("if a newer tab already restored the whole backup, refreshing shows no new 
  app.confirmImport();assert.deepEqual(app.writes,[]);assert.deepEqual(app.stored(),[rowA]);
 });
 function storeRows(rows){return new Map([["quick-capture-v1",JSON.stringify(rows)]]);}
+
+const startCheckedBackup=(app,rows,name="synthetic-large.json")=>app.receiptControl("file").onchange({
+ target:{value:name,files:[{name,text:async()=>JSON.stringify(rows)}]}
+});
+const nextBackupTurn=()=>new Promise(resolve=>setImmediate(resolve));
+async function advanceBackup(app,until,max=30){
+ for(let i=0;i<max&&!until();i++){
+  app.tick();
+  await nextBackupTurn();
+ }
+ assert.ok(until(),"expected backup stage was not reached");
+}
+
+test("large backup validation can be canceled between row batches without writing",async()=>{
+ const app=load([row("keep")]),rows=Array.from({length:1501},(_,i)=>row("incoming-"+i));
+ const task=startCheckedBackup(app,rows);await nextBackupTurn();
+ const cancel=app.receiptControl("cancel-backup-read"),progress=app.receiptControl("backup-read-progress");
+ assert.match(app.importResult(),/checking backup/i);assert.equal(cancel.hidden,false);
+ assert.equal(progress.value,0);
+ await advanceBackup(app,()=>progress.value>0);
+ assert.ok(progress.value<100);assert.deepEqual(app.writes,[]);
+ cancel.onkeydown({key:"Escape",preventDefault(){}});
+ app.tick();await task;
+ assert.match(app.importResult(),/canceled.*no entries changed/i);
+ assert.equal(app.previewOpen(),false);assert.equal(progress.hidden,true);
+ assert.deepEqual(app.stored(),[row("keep")]);assert.deepEqual(app.writes,[]);
+});
+
+test("a new file replaces an older large backup during validation",async()=>{
+ const app=load([]),older=startCheckedBackup(app,Array.from({length:1201},(_,i)=>row("older-"+i)));
+ await nextBackupTurn();
+ assert.match(app.importResult(),/checking backup/i);
+ await startCheckedBackup(app,[row("newer")],"newer.json");
+ app.tick();await older;
+ assert.match(app.previewText(),/1 new item/);
+ assert.equal(app.previewOpen(),true);assert.deepEqual(app.writes,[]);
+ app.confirmImport();assert.deepEqual(app.stored(),[row("newer")]);
+});
+
+test("a bad row across the batch boundary keeps its exact row number and blocks all writes",async()=>{
+ const app=load([]),rows=Array.from({length:1501},(_,i)=>i===1049?null:row("entry-"+i));
+ const task=startCheckedBackup(app,rows);await nextBackupTurn();
+ assert.equal(app.previewOpen(),false);
+ await advanceBackup(app,()=>/Item 1050/.test(app.importResult()));
+ await task;assert.match(app.importResult(),/Item 1050.*Nothing imported/);
+ assert.equal(app.previewOpen(),false);assert.deepEqual(app.writes,[]);
+});
+
+test("a large intact backup finishes a read-only preview after validation and requires confirmation",async()=>{
+ const app=load([]),rows=Array.from({length:1050},(_,i)=>row("entry-"+i));
+ const task=startCheckedBackup(app,rows);await nextBackupTurn();
+ assert.equal(app.previewOpen(),false);
+ await advanceBackup(app,()=>/preparing backup preview/i.test(app.importResult()));
+ assert.equal(app.receiptControl("cancel-backup-read").hidden,false);
+ assert.deepEqual(app.writes,[]);
+ app.tick();await task;
+ assert.match(app.previewText(),/1050 new items/);assert.deepEqual(app.writes,[]);
+ assert.equal(app.receiptControl("cancel-backup-read").hidden,true);
+ app.confirmImport();assert.equal(app.stored().length,1050);
+});
+
+test("cancel remains usable when a validated large backup is preparing a preview",async()=>{
+ const app=load([]),rows=Array.from({length:1000},(_,i)=>row("entry-"+i));
+ const task=startCheckedBackup(app,rows);await nextBackupTurn();
+ await advanceBackup(app,()=>/preparing backup preview/i.test(app.importResult()));
+ app.receiptControl("cancel-backup-read").onclick();app.tick();await task;
+ assert.equal(app.previewOpen(),false);assert.match(app.importResult(),/canceled/i);
+ assert.deepEqual(app.writes,[]);
+});
+
+test("a large text file can be canceled before synchronous JSON parsing",async()=>{
+ const app=load([]),input=app.receiptControl("file");
+ const task=input.onchange({target:{files:[{size:1200000,text:async()=>"not JSON".repeat(100000)}]}});
+ await nextBackupTurn();
+ assert.match(app.importResult(),/checking backup/i);
+ app.receiptControl("cancel-backup-read").onclick();app.tick();await task;
+ assert.match(app.importResult(),/canceled/i);assert.equal(app.previewOpen(),false);
+ assert.deepEqual(app.writes,[]);
+});

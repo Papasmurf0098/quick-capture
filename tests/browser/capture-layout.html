@@ -32,7 +32,7 @@ const storageShim=(seed,sessionSeed,failFirstEntryRead)=>`<script>
   }});
  }
 <\/script>`;
-const backupFixtureScript=(retry=false)=>`<script>
+const backupFixtureScript=(retry=false,large=false)=>`<script>
 const qaBackupRows=[
  {id:"qa-backup-compare",text:"Synthetic goal",bucket:"long",done:false,created:1,due:"",nextStep:"Measure the frame",milestone:"Frame ready",progressNotes:[{id:"qa-backup-log",date:"2026-12-18",text:"Synthetic blue folder note"}]},
  {id:"qa-backup-compare",text:"Synthetic goal",bucket:"long",done:false,created:1,due:"",nextStep:"Check the hinge",milestone:"Frame ready",milestoneReached:true,progressNotes:[{id:"qa-backup-log",date:"2026-12-18",text:"Synthetic red folder note"}]},
@@ -45,7 +45,7 @@ function qaBackupButton(label,name,contents){
  const button=document.createElement("button");button.type="button";button.textContent=label;
  button.onclick=()=>{
   const input=document.getElementById("file"),files=new DataTransfer();
-  files.items.add(new File([contents],name,{type:"application/json"}));
+  files.items.add(new File([typeof contents==="function"?contents():contents],name,{type:"application/json"}));
   input.files=files.files;
   input.dispatchEvent(new Event("change",{bubbles:true}));
  };
@@ -54,6 +54,9 @@ function qaBackupButton(label,name,contents){
 qaBackupButton("Load synthetic backup","synthetic-backup.json",JSON.stringify(qaBackupRows));
 qaBackupButton("Load missing-ID sample","synthetic-missing-id.json",JSON.stringify([{id:"",text:"Synthetic task from older backup",bucket:"short",done:false,created:741,due:""}]));
 qaBackupButton("Load malformed sample","synthetic-malformed.json","[{");
+${large?`qaBackupButton("Load large synthetic backup","synthetic-large-backup.json",()=>JSON.stringify(Array.from({length:2501},(_,i)=>({
+ id:"qa-large-"+i,text:"Synthetic backup row "+i+" "+("Sample only. ".repeat(42)),bucket:"inbox",done:false,created:i+1,due:""
+}))));`:""}
 ${retry?`const sampleBackupEdit=document.createElement("button");sampleBackupEdit.type="button";sampleBackupEdit.textContent="Simulate one item restored in another tab";
 sampleBackupEdit.onclick=()=>window.localStorage.setItem("quick-capture-v1",JSON.stringify([qaBackupRows[0]]));
 qaBackupTools.append(sampleBackupEdit);`:""}
@@ -91,7 +94,8 @@ document.querySelector("footer").prepend(qaBackupTools);
   const seedParkedBatch=modes.get("scenario")==="parked-batch";
   const seedParked=seedParkedBatch||modes.get("scenario")==="parked-review";
   const backupRetry=modes.get("scenario")==="backup-retry";
-  const backupTest=backupRetry||modes.get("scenario")==="backup-compare";
+  const backupLarge=modes.get("scenario")==="backup-large-check";
+  const backupTest=backupLarge||backupRetry||modes.get("scenario")==="backup-compare";
   const seedInbox=!seedRoutine&&!seedFit&&!backupTest&&!seedParked&&!seedLater&&!seedReady&&!seedDates&&!seedWaiting&&!seedGoal&&modes.get("inbox")==="30";
   const note=(i,text,fields={})=>({id:"qa-backup-note-"+i,text,bucket:"inbox",done:false,created:i+1,due:"",...fields});
   const localDay=new Date();
@@ -236,7 +240,7 @@ sampleUpdate.onclick=()=>{
 };
 document.querySelector("footer").prepend(sampleUpdate);
 <\/script>`:"";
-  frame.srcdoc=fixtureHtml.replace("</body>",(backupTest?backupFixtureScript(backupRetry):"")+retryFixtureScript+"</body>").replace("<head>",`<head><meta http-equiv="Content-Security-Policy" content="form-action 'none'"><base href="${base}">`+storageShim(seed,sessionSeed,timerEntryRetry)+textStyle);
+  frame.srcdoc=fixtureHtml.replace("</body>",(backupTest?backupFixtureScript(backupRetry,backupLarge):"")+retryFixtureScript+"</body>").replace("<head>",`<head><meta http-equiv="Content-Security-Policy" content="form-action 'none'"><base href="${base}">`+storageShim(seed,sessionSeed,timerEntryRetry)+textStyle);
   statusOut.textContent="Build "+version+" · 320 CSS px wide · temporary test storage only"+(dark?" · forced dark palette":"")+(largeText?" · 200% root text":"")+(seedInbox?" · 30 synthetic Inbox notes":"")+(seedReady?" · synthetic morning review":"")+(seedDates?" · synthetic inline dates":"")+(seedWaiting?" · 44 synthetic follow-ups":"")+(seedFit?" · synthetic What fits matches":"")+(seedRoutine?" · synthetic routine in progress":"")+(seedGoal?" · synthetic goal handoff":"")+(seedGoalWindow?" · 65 synthetic goals":"")+(seedSearchReceipts?" · 65 synthetic repeated receipts":"")+(seedLater?" · 65 synthetic later dates":"")+(seedParked?" · synthetic parked-thought review":"")+(backupTest?" · synthetic backup preview":"");
  }catch{statusOut.textContent="Could not load the Quick Capture test copy."}
 })();
