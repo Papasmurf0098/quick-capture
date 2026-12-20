@@ -35,7 +35,8 @@
 - [v335](https://github.com/Papasmurf0098/quick-capture/pull/164) verified live at 5313d48 (Pages 50662834086); 1,209 tests per zone. At 320 CSS px and 200% root text in Chrome, exact note and two retained choices were verified with Today unchanged.
 - [v336](https://github.com/Papasmurf0098/quick-capture/pull/165) verified live at 6a5217e (Pages 50665974361); 1,215 tests per zone. Phone-width Chrome previewed 2,501 synthetic entries and canceled the preview. Native Files remains untested.
 - [v337](https://github.com/Papasmurf0098/quick-capture/pull/166) verified live at a075993; Pages 50669195902, 1,219 tests per zone. Phone-width Chrome confirmed Save step & focus adds one unplanned linked task and restores the exact launcher.
-- v338 builds neither folded Today section until opened, then mounts 15 at a time, preserving the exact milestone/Focus return. Passed 1,224 tests per zone. Verify Pages and the folded-list fixture before reporting live.
+- [v338](https://github.com/Papasmurf0098/quick-capture/pull/167) verified live at ab40a08; Pages 50672397868. Chrome confirmed 0 → 15 → 30 cards per opened section and the exact milestone return. 1,224 tests per zone.
+- v339 restores ordinary item edits after same-tab reload; a changed original is copy-only. Passed 1,230 tests per zone. Verify Pages and the seeded edit-recovery fixture; the fixture does not emulate native tab eviction.
 - v303 makes Fresh start show the soonest closing window; missed overnight leave times for future-date events are folded separately while the arrival is upcoming. It does not change priorities.
 - v302 defers building folded progress history; exact note Search was verified in phone-width Chrome. v301 keeps the opt-in Last opened cue tied to the original task and protects recent cues from an older tab’s Forget action. Local task data and backup format are unchanged.
 

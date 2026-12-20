@@ -76,3 +76,66 @@ test('failed local storage keeps an ordinary edit available after switching view
  assert.equal(app.entryNode('idea-topic-draft').value,'Workshop');
  assert.deepEqual(app.writes,[]);
 });
+
+test('reload in the same tab restores an ordinary edit and explicit Save clears it',()=>{
+ const item=note(),tabStore=new Map(),sharedStore=new Map([['quick-capture-v1',JSON.stringify([item])]]);
+ const inbox=options=>{const app=load([],{sharedStore,...options});app.tab('Inbox · 1');return app};
+ const first=inbox({tabStore});first.click('Edit');
+ type(first,'edit-draft','Keep this exact line\nAnd the second ');
+ type(first,'first-step-draft','Find the folder');type(first,'estimate-minutes-draft','23');
+ assert.deepEqual(first.writes,[]);
+ const other=inbox({});assert.ok(!other.nodes('button').includes('Resume edit'));
+ const resumed=inbox({tabStore});resumed.click('Resume edit');
+ assert.equal(resumed.entryNode('edit-draft').value,'Keep this exact line\nAnd the second ');
+ assert.equal(resumed.entryNode('first-step-draft').value,'Find the folder');
+ assert.equal(resumed.entryNode('estimate-minutes-draft').value,'23');
+ resumed.submitEntryEdit('draft');assert.equal(tabStore.size,0);
+ assert.equal(resumed.stored()[0].text,'Keep this exact line\nAnd the second');
+ assert.ok(!inbox({tabStore}).nodes('button').includes('Resume edit'));
+});
+test('reloaded drafts cannot overwrite changed notes or attach to a replacement item',()=>{
+ const item=note(),tabStore=new Map(),app=load([item],{tabStore});app.tab('Inbox · 1');app.click('Edit');
+ type(app,'edit-draft','Keep my copy');
+ const newer=load([note({text:'Changed in another tab'})],{tabStore});newer.tab('Inbox · 1');newer.click('Resume edit');
+ assert.equal(newer.entryNode('edit-recovery-draft').value,'Text: Keep my copy');
+ assert.ok(!newer.nodes('button').includes('Save edit'));assert.deepEqual(newer.writes,[]);
+ const replacement=load([note({created:22})],{tabStore});replacement.tab('Inbox · 1');
+ assert.ok(!replacement.nodes('button').includes('Resume edit'));
+ newer.click('Discard draft and edit saved item');assert.equal(tabStore.size,0);
+});
+test('failed primary save preserves reload recovery; cancel or reverting to the original clears it',()=>{
+ const item=note(),tabStore=new Map(),inbox=options=>{const app=load([item],{tabStore,...options});app.tab('Inbox · 1');return app};
+ const app=inbox({failPrimary:true});app.click('Edit');type(app,'edit-draft','Try after reload');app.submitEntryEdit('draft');
+ const after=inbox({});after.click('Resume edit');assert.equal(after.entryNode('edit-draft').value,'Try after reload');
+ after.click('Cancel');assert.equal(tabStore.size,0);
+ after.click('Edit');type(after,'edit-draft','Temporary edit');type(after,'edit-draft',item.text);
+ assert.equal(tabStore.size,0);assert.deepEqual(after.writes,[]);
+});
+test('blocked session storage warns once that the draft can survive navigation but not reload',()=>{
+ const app=load([note()],{failTabDraft:true});app.tab('Inbox · 1');app.click('Edit');type(app,'edit-draft','Still here');
+ const notice=app.entryNode('edit-draft-local-draft');
+ assert.match(notice.textContent,/not survive a reload/i);
+ app.tab('Today');app.tab('Inbox · 1');app.click('Resume edit');
+ assert.equal(app.entryNode('edit-draft').value,'Still here');assert.deepEqual(app.writes,[]);
+});
+test('a failed draft cleanup after save cannot replay the saved edit over newer wording',()=>{
+ const original=note(),key='quick-capture-v1',sharedStore=new Map([[key,JSON.stringify([original])]]);
+ class TabStore extends Map {delete(id){if(id.startsWith('quick-capture-item-edit-v1:'))throw Error('Cleanup unavailable');return super.delete(id)}}
+ const tabStore=new TabStore();
+ const inbox=()=>{const app=load([],{sharedStore,tabStore});app.tab('Inbox · 1');return app};
+ const app=inbox();app.click('Edit');type(app,'edit-draft','Saved once');app.submitEntryEdit('draft');
+ assert.match(app.status(),/older draft copy may appear/);
+ assert.equal(app.stored()[0].text,'Saved once');
+ sharedStore.set(key,JSON.stringify([note({text:'Newer text'})]));
+ const after=inbox();after.click('Resume edit');
+ assert.equal(after.entryNode('edit-recovery-draft').value,'Text: Saved once');
+ assert.ok(!after.nodes('button').includes('Save edit'));assert.deepEqual(after.writes,[]);
+});
+test('malformed draft data does not change the saved item or offer a resume action',()=>{
+ const key='quick-capture-item-edit-v1:'+JSON.stringify(['draft',21]);
+ for(const raw of ['{',JSON.stringify({baseline:'anything',values:{text:'Bad',arbitrary:'bad'},original:{text:'Before',arbitrary:'before'}})]){
+  const tabStore=new Map([[key,raw]]),app=load([note()],{tabStore});app.tab('Inbox · 1');
+  assert.ok(!app.nodes('button').includes('Resume edit'));assert.deepEqual(app.writes,[]);
+  assert.equal(tabStore.get(key),raw);
+ }
+});

@@ -309,7 +309,7 @@ If a deployment is still reaching GitHub Pages, a previously installed copy can 
 
 If a Focus task has a prerequisite, **Review prerequisites** shows where the chain starts, including a saved pause or a reply you’re waiting on. Opening that task doesn’t schedule it or change your chosen priorities.
 
-**Resume edit** brings back unfinished text and optional fields after switching lists or refreshing entries *inside* the app on the same open tab. If the saved version changed, you can copy your unsaved wording before editing the newer copy. Ordinary item edits are not saved to the backup and do not survive closing or reloading the tab. This is separate from the quick capture draft.
+**Resume edit** brings back unfinished text and optional fields after switching lists or reloading the same tab. If the saved version changed, you can copy your unsaved wording without replacing the newer copy. Save or Cancel clears the draft. It’s not included in backups, and closing the tab can clear it. If the browser can’t keep the draft for reload, the editor tells you. This is separate from the quick capture draft.
 
 Under **Today → Later dates → Browse by month**, turn on **Dates only** to see just the days with upcoming deadlines or important dates, with a short preview of each day. Tap a day for the full list, or turn the option off to see clear days on the calendar again. The choice stays in this open app session and does not change either plan.
 
