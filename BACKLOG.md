@@ -156,3 +156,5 @@ Scenario walk-through (source plus existing tests; not live users): rushed morni
 **v304 follow-through:** New blank-ID backup copies now receive a collision-free ID with an explicit preview; old on-device blank IDs and ambiguous links are untouched. Simulate native Files restore and profile main-thread backup parse next. Two old blank IDs in one file still follow the original first-copy rule rather than assuming distinct identity.
 
 **v305 profiling follow-through:** Reduced measured main-thread preview planning ahead of exploring a worker. Parse and row validation are still synchronous; test actual Files flows before adding a file-size limit or worker. Keep cancellation/no-write guarantees and the existing backup format.
+
+**v306 interrupt-and-resume follow-through:** Kept the current Focus trial move in the existing Pause flow, without automatically saving or changing priorities, an existing note, or an unfinished draft. The older no-note exit hypothesis is already shipped; don't add a second exit.

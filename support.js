@@ -717,12 +717,17 @@ function createSupport(P) {
     sheet(editable?"Save my place":"Pause draft",label(e));
     const openedTimer=timerRecord;
     const saved=P.checkpoint(e);
-    const initial=saved?.note||firstStepText(e);
+    const baseline=saved?.note||firstStepText(e);
+    const trial=editable&&leave&&focusedTask?.id===e.id&&focusedTask.trial===e.created&&focusedTask.day===dayKey()?
+      P.text(focusedTask.trialStep,120):"";
+    const initial=saved?.note||trial||baseline;
     let previous=draftFor(e);
     const fieldNote=field(body,editable?"Where should you pick this up?":"Unfinished pause note","textarea",previous?.note||initial);
     fieldNote.readOnly=!editable;
     fieldNote.placeholder="Compare take B at 02:14";
-    const guidance=hint(body,editable?"Unfinished edits stay on this device until you save or discard them.":
+    const guidance=hint(body,editable?(trial&&!saved&&!previous?
+      "This is the move you were trying. It won’t be saved unless you choose Save & pause.":
+      "Unfinished edits stay on this device until you save or discard them."):
       "This task is no longer open. Copy any text you want to keep before discarding the draft.");
     if (saved && previous) callout(body,"Last saved · "+saved.note);
     const row=actions(body);
@@ -732,7 +737,7 @@ function createSupport(P) {
     const unreadable="Couldn’t read the saved pause drafts.";
     const differs=list=>JSON.stringify(draftFor(e,list))!==JSON.stringify(previous);
     function protect(reason,note) {
-      if (!P.text(note) || note===initial) return message(reason);
+      if (!P.text(note) || note===baseline) return message(reason);
       const kept=rememberPauseRecovery(e,note);
       selectCopy.hidden=false;
       guidance.textContent=kept?"Recovery is limited to this tab. Copy it before closing the tab.":
@@ -766,7 +771,7 @@ function createSupport(P) {
       let list;
       try {list=currentPauseDrafts()} catch {return protect(unreadable,fieldNote.value)}
       if (differs(list)) return protect(changed,fieldNote.value);
-      patch(e,{checkpoint:{note,at:Date.now()}},"Your place is saved.",()=>{
+      const kept=patch(e,{checkpoint:{note,at:Date.now()}},"Your place is saved.",()=>{
         const cleared=persist(null,false);
         const left=pauseRecovery.filter(d=>d.id!==e.id||d.created!==e.created||P.text(d.note)!==note);
         if(left.length!==pauseRecovery.length&&persistPauseRecovery(left)){pauseRecovery=left;refreshDrafts=true;}
@@ -776,7 +781,18 @@ function createSupport(P) {
         if(!cleared||timerIssue)announce("Place saved."+(timerIssue?" "+timerIssue:"")+(!cleared?" Check Paused & parked for a remaining draft.":""));
         (get("focus-task-heading")||get("qc-resume")||get("heading")).focus();
       });
+      if(!kept&&trial===note&&trial!==baseline)protect(notice.textContent,fieldNote.value);
     },"pause-save");
+    const useTrial=saved&&trial&&trial!==baseline?button(row,"Use current first move",()=>{
+      if(useTrial.hidden)return;
+      fieldNote.value=trial;
+      fieldNote.oninput();
+      fieldNote.focus();
+    },"qc-link"):null;
+    function updateTrialChoice(){
+      if(useTrial)useTrial.hidden=Boolean(previous)||fieldNote.value!==initial;
+    }
+    updateTrialChoice();
     if (editable && goBack) {
       button(row,"Leave Focus without a new note",()=>{
         const draft=P.text(fieldNote.value);
@@ -795,7 +811,9 @@ function createSupport(P) {
     discard.hidden=!previous;
     if (editable) fieldNote.oninput=()=>{
       const note=fieldNote.value;
-      if (!persist(P.text(note) && note!==initial?note:null)) return;
+      const kept=persist(P.text(note) && note!==initial?note:null);
+      updateTrialChoice();
+      if (!kept) return;
       discard.hidden=!previous;
       notice.textContent="";
       selectCopy.hidden=true;
