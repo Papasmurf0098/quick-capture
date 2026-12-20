@@ -332,3 +332,5 @@ When Today’s **Later dates** has more than 30 entries, it opens with the first
 In **Paused & parked**, tap a parked thought to read the full note without leaving the review. **Mark this reviewed** clears only that item from the review list; the note stays saved and the remaining thoughts stay waiting. **Open saved note** still opens its regular task or list view.
 
 Before confirming a backup import, check **Selected file** in the preview. If the file is damaged or isn’t an entries backup, Quick Capture explains what to select instead and leaves your saved entries unchanged.
+
+In **Plan tomorrow → Tomorrow’s deadlines & dates**, use **Open task** or **Open date** to see the saved item. **Back to Plan tomorrow** returns to the same obligation when it’s still visible. Opening an obligation does not add it to your three priorities.
