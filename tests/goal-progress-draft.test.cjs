@@ -2,6 +2,7 @@ const {test}=require("node:test"),assert=require("node:assert/strict");
 const {load,row,today,yesterday}=require("./harness.cjs");
 const key="quick-capture-v1";
 const g=(id,extras={})=>row(id,{bucket:"long",...extras});
+const openLog=(app,id)=>{const panel=app.entryNode("goal-log-"+id);panel.open=true;panel.ontoggle?.();};
 const field=(app,id)=>app.entryNode("goal-log-note-"+id);
 const enter=(app,id,text)=>{const f=field(app,id);f.value=text;f.oninput?.();};
 const save=(app,id)=>app.entryNode("goal-log-form-"+id).onsubmit({preventDefault(){}});
@@ -22,7 +23,7 @@ test("unsaved progress notes survive a navigation detour independently for two g
 });
 test("an edited progress note resumes with exact text and Cancel restores the unchanged original",()=>{
  const note={id:"prior",date:yesterday,text:"Original note"}, rows=[g("orchard",{progressNotes:[note]})], app=load(rows);
- app.tab("Long-term · 1");app.click("Edit progress note");
+ app.tab("Long-term · 1");openLog(app,"orchard");app.click("Edit progress note");
  enter(app,"orchard","New wording\nAnd detail");back(app,1);
  assert.equal(field(app,"orchard").value,"New wording\nAnd detail");
  assert.ok(app.nodes("button").includes("Save note changes"));
@@ -32,7 +33,7 @@ test("an edited progress note resumes with exact text and Cancel restores the un
 test("a changed saved progress note cannot be overwritten by an old draft after Load latest",()=>{
  const note={id:"prior",date:yesterday,text:"Original note"}, rows=[g("orchard",{progressNotes:[note]})];
  const sharedStore=new Map([[key,JSON.stringify(rows)]]),app=load([],{sharedStore});
- app.tab("Long-term · 1");app.click("Edit progress note");enter(app,"orchard","Keep my exact draft");
+ app.tab("Long-term · 1");openLog(app,"orchard");app.click("Edit progress note");enter(app,"orchard","Keep my exact draft");
  const current=[g("orchard",{progressNotes:[{...note,text:"Newer saved wording"}]})];sharedStore.set(key,JSON.stringify(current));
  app.resume("focus");app.refresh();
  assert.equal(field(app,"orchard").value,"Keep my exact draft");
@@ -75,7 +76,7 @@ test("progress drafts survive reload in the same browser session and clear after
 test("reload checks the original note and goal creation before attaching a progress draft",()=>{
  const note={id:"old",date:yesterday,text:"Original"};
  const before=[g("orchard",{created:1,progressNotes:[note]}),g("shed",{created:1})];
- const tabStore=new Map(),app=load(before,{tabStore});app.tab("Long-term · 2");app.click("Edit progress note");
+ const tabStore=new Map(),app=load(before,{tabStore});app.tab("Long-term · 2");openLog(app,"orchard");app.click("Edit progress note");
  enter(app,"orchard","My wording");enter(app,"shed","Keep on original only");
  const current=[g("orchard",{created:1,progressNotes:[{...note,text:"Newer text"}]}),g("shed",{created:2})];
  const reloaded=load(current,{tabStore});reloaded.tab("Long-term · 2");
@@ -90,4 +91,18 @@ test("a failed entry save retains reload recovery and disabled session storage k
  const fallback=load(rows,{failTabDraft:true});fallback.tab("Long-term · 1");enter(fallback,"orchard","On-page only");
  back(fallback,1);assert.equal(field(fallback,"orchard").value,"On-page only");
  assert.equal(fallback.entryNode("goal-log-form-orchard").childNodes.at(-2).hidden,false);
+});
+
+test("collapsed goal progress logs do not build hidden rows and still open in full",()=>{
+ const notes=Array.from({length:80},(_,i)=>({id:"note-"+i,date:yesterday,text:"Synthetic progress "+i}));
+ const rows=[g("orchard",{progressNotes:notes}),g("shed",{progressNotes:notes})],app=load(rows);
+ app.tab("Long-term · 2");
+ const log=id=>app.entryNode("goal-log-"+id), list=id=>log(id).childNodes.find(n=>n.tag==="ul");
+ assert.equal(log("orchard").open,false);assert.ok(!list("orchard"));assert.ok(!list("shed"));
+ log("orchard").open=true;log("orchard").ontoggle();
+ assert.equal(list("orchard").childNodes.length,80);assert.equal(list("shed"),undefined);
+ log("orchard").open=false;log("orchard").ontoggle();
+ log("orchard").open=true;log("orchard").ontoggle();
+ assert.equal(list("orchard").childNodes.length,80);
+ assert.deepEqual(app.stored(),rows);assert.deepEqual(app.writes,[]);
 });

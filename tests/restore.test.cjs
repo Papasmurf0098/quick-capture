@@ -4150,6 +4150,9 @@ test('portable Today refuses to copy yesterday’s open preview after midnight',
  assert.doesNotMatch(app.entryNode('today-plan-text').value,/Old choice/);
 });
 
+function openProgressLog(app){
+ const panel=app.entryNode("goal-log-Garden");panel.open=true;panel.ontoggle?.();
+}
 function goalLogApp(rows,settings){
  const app=load(rows,settings);
  app.tab('Long-term · 1');
@@ -4181,10 +4184,10 @@ test('goal progress records a dated local note without changing the goal or addi
 });
 test('progress log reloads and leaves completion and restore separate from notes',()=>{
  const goal=row('Garden',{bucket:'long',progressNotes:[{id:'n1',date:yesterday,text:'Old sample'},{id:'n2',date:today,text:'New sample'}]});
- const app=goalLogApp([goal]);
+ const app=goalLogApp([goal]);openProgressLog(app);
  assert.deepEqual(app.nodes('li').filter(n=>/sample/.test(n)),['New sample','Old sample']);
  app.click('Complete goal');
- app.tab('Done · 1');
+ app.tab('Done · 1');openProgressLog(app);
  assert.deepEqual(app.nodes('li').filter(n=>/sample/.test(n)),['New sample','Old sample']);
  assert.equal(app.entryNode('goal-log-form-Garden'),undefined);
  app.click('Restore');
@@ -4192,7 +4195,7 @@ test('progress log reloads and leaves completion and restore separate from notes
 });
 test('progress log edits preserve the recorded day and removal requires a second click',()=>{
  const note={id:'n1',date:yesterday,text:'Original note'};
- const app=goalLogApp([row('Garden',{bucket:'long',progressNotes:[note]})]);
+ const app=goalLogApp([row('Garden',{bucket:'long',progressNotes:[note]})]);openProgressLog(app);
  app.click('Edit progress note');
  submitProgress(app,'Garden','Revised note');
  assert.deepEqual(app.stored()[0].progressNotes,[{...note,text:'Revised note'}]);
@@ -4220,7 +4223,7 @@ test('goal progress survives an export and import and invalid note data does not
  const target=load([]);
  await target.importRows(JSON.parse(await source.downloads[0].text()));
  assert.deepEqual(target.stored(),[goal]);
- target.tab('Long-term · 1');
+ target.tab('Long-term · 1');openProgressLog(target);
  assert.equal(target.nodes('li').includes('Restore this note'),true);
  const broken={...goal,progressNotes:[{id:'n1',date:'bad',text:'Keep this original'}]};
  const safe=goalLogApp([broken]);

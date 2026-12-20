@@ -531,3 +531,6 @@ A pending clipboard failure could select a newer label, and a previously reveale
 
 ### v301 — Keep the last-opened task cue tied to the right task
 - Reproduced a replacement task inheriting an old cue and an older tab clearing a newer cue using Forget. Last opened now records both the ID and creation time and checks the saved cue before forgetting or opening it. Existing ID-only cues still work; no task or backup format changed.
+
+### v302 — Defer closed goal progress histories
+- A folded progress log previously sorted, dated and built every saved note and editing control. Existing note history now builds once when a log opens. Search and draft recovery open it as before. Edit and remove controls and exact confirmation semantics are unchanged.
