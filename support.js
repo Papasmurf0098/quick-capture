@@ -380,7 +380,7 @@ function createSupport(P) {
     if (!e.done && e.kind==="date") {
       const trip=P.trip(shownDate(e,today),e.departure);
       if (trip && trip.arrive>now && dayKey(trip.prepare)<=today)
-        return {start:trip.prepare,cutoff:trip.leave,caption:trip.leave<=now?
+        return {start:trip.prepare,cutoff:trip.leave,arrival:trip.arrive,caption:trip.leave<=now?
           "Planned leave time passed · Arrive by "+fmt(trip.arrive):
           "Get ready · "+fmt(trip.prepare)+" · Leave by "+fmt(trip.leave),open:departure};
     }
@@ -441,12 +441,18 @@ function createSupport(P) {
     const saved=P.open(recent)?P.checkpoint(recent):null;
     const overdueRecent=fallback&&fallback.e===recent&&(!saved||recent===clockTask);
     const covered=new Set([...visible.map(({e})=>e),fallback?.e,recent]);
-    let timingRow, timingId;
-    const nextWindow=entries.reduce((best,e)=>{
-      if (covered.has(e)) return best;
+    let timingRow, timingId, nextWindow, lateDeparture;
+    for(const e of entries){
+      if(covered.has(e))continue;
       const timing=restartTiming(e,today,now);
-      return timing && timing.cutoff>now && (!best || timing.start<best.timing.start)?{e,timing}:best;
-    },null);
+      if(!timing)continue;
+      if(timing.cutoff>now){
+        if(!nextWindow||timing.cutoff<nextWindow.timing.cutoff||
+          +timing.cutoff===+nextWindow.timing.cutoff&&timing.start<nextWindow.timing.start)nextWindow={e,timing};
+      }else if(timing.arrival&&shownDate(e,today)>today&&(!lateDeparture||timing.arrival<lateDeparture.timing.arrival)){
+        lateDeparture={e,timing};
+      }
+    }
     if (nextWindow) {
       const {e,timing}=nextWindow;
       section(body,"Time window");
@@ -457,6 +463,27 @@ function createSupport(P) {
         current.open(e,()=>restart({timing:timingId}));
       }));
     }
+    if(lateDeparture){
+      const {e}=lateDeparture,id={id:e.id,created:e.created};
+      const panel=add(body,"details","qc-remember");panel.id=fieldId("restart-passed-departure");
+      const summary=add(panel,"summary","","Review a passed leave time");
+      function reveal(){
+        if(page!==currentPage||panel.isConnected===false||!panel.open||panel.childNodes.length>1)return;
+        if(dayKey()!==today)return restart(place);
+        if(!diskFresh())return;
+        const current=restartTiming(e,today,new Date());
+        if(!entries.includes(e)||!current?.arrival)return restart();
+        const action=menu(panel,label(e),current.caption,go(()=>{
+          const latest=restartTiming(e,today,new Date());
+          if(!entries.includes(e)||!latest?.arrival)return restart();
+          latest.open(e,()=>restart({late:id}));
+        }));
+        action.id=fieldId("restart-passed-row");
+        if(place?.late)(place.late.id===id.id&&place.late.created===id.created?action:summary).focus();
+      }
+      panel.ontoggle=reveal;
+      if(place?.late){panel.open=true;reveal();}
+    }else if(place?.late)when.focus();
     // Show only obligations not already visible as an event, deadline, restart or time window.
     const extraDue=dates.filter(({e,day})=>day===today&&!covered.has(e)&&nextWindow?.e!==e);
     if(extraDue.length){

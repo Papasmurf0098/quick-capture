@@ -2225,3 +2225,25 @@ test("Forget from an older tab does not clear a more recently opened task",()=>{
  assert.match(contents(old.home),/Newer test task/);
  assert.deepEqual(old.app.writes,[]);
 });
+
+test("Fresh start next time window shows what closes first, not what opened first",()=>{
+ const late=row("late",{text:"Longer open window",bucket:"short",due:"2026-12-13",windowEnd:{day:today,time:"18:30",cost:360,due:"2026-12-13"}});
+ const soon=row("soon",{text:"Closing soon",bucket:"short",due:"2026-12-13",windowEnd:{day:today,time:"17:00",cost:30,due:"2026-12-13"}});
+ const ui=run([late,soon],{now:[2026,11,9,16,45]});ui.plan("Fresh start");
+ assert.match(contents(ui.body),/Time window.*Closing soon.*Closes/);
+ assert.doesNotMatch(contents(ui.body),/Longer open window/);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Fresh start can reveal an overnight missed departure without displacing the live window",()=>{
+ const trip=row("trip",{text:"Overnight arrival",bucket:"short",kind:"date",due:"2026-12-10",departure:{at:"00:30",prep:10,travel:60,buffer:0}});
+ const work=row("work",{text:"Closing window",bucket:"short",due:"2026-12-13",windowEnd:{day:today,time:"23:55",cost:10,due:"2026-12-13"}});
+ const ui=run([trip,work],{now:[2026,11,9,23,40]});ui.plan("Fresh start");
+ assert.match(contents(ui.body),/Time window.*Closing window/);
+ const details=tree(ui.body).find(n=>n.id==="qc-restart-passed-departure");
+ assert.ok(details);assert.ok(!details.open);
+ details.open=true;details.ontoggle();
+ assert.match(contents(details),/Overnight arrival.*Planned leave time passed.*Arrive by/);
+ ui.press("Overnight arrival");assert.equal(ui.get("title").textContent,"Plan my departure");
+ ui.click("back");const shown=tree(ui.body).find(n=>n.id==="qc-restart-passed-row");
+ assert.ok(shown?.focused);assert.match(contents(ui.body),/Closing window/);assert.deepEqual(ui.app.writes,[]);
+});
