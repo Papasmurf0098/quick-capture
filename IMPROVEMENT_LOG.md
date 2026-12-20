@@ -1,5 +1,10 @@
 # Improvement log
 
+## Dec 20 · v328 · What fits? conflict review
+- In synthetic overflow, 18 closed-window rows appeared before the first usable task; 45 due tasks all mounted in the deadline review. Initially show five closing-window rows and 20 deadline rows with counts, reveal the remainder explicitly, and focus the first added row. Keep prior controls mounted on reveal. Returning from closing-window details restores the expanded batch, exact choice and original budget. Nothing is marked or scheduled.
+- W3C COGA guidance on clear, manageable groupings informs this change. This fixture demonstrates fewer initial controls, not clinical benefit or device performance.
+
+
 ## Dec 20 · v327 · Overnight departure on Today
 - Reproduced generic “Preparation starts today or earlier” even with an exact saved plan. Today now previews readiness, leave and arrival, putting unpassed departure cutoffs first when rendered. The existing foreground tick switches the same card to “Planned leave time passed” without moving focus. No storage changes.
 - Synthetic acceptance: a 12:10 AM arrival with a 60-minute trip and 20-minute prep shows 10:50 PM and 11:10 PM the prior day. After 11:10 PM, arrival remains visible but the old preparation cue is removed. Date tools still open the same plan; no priority slots are changed.

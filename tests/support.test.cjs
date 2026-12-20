@@ -2603,3 +2603,35 @@ test("completion never clears a timer updated by another tab after the task open
  assert.equal(ui.item().done,true);
  assert.doesNotMatch(contents(ui.home),/Session in progress/);
 });
+
+test("What fits keeps a usable task visible with many closing conflicts and restores the expanded window choice",()=>{
+ const now=[2026,11,9,12,0], rows=[
+  ...Array.from({length:18},(_,i)=>row("Window "+i,{bucket:"short",due:today,estimateMinutes:15,windowEnd:{day:today,time:"11:00",cost:15,due:today}})),
+  task({estimateMinutes:5})
+ ];
+ const ui=run(rows,{now});ui.click("fit");ui.check("Include unplanned tasks");
+ const choices=()=>tree(ui.body).filter(n=>n.tag==="button"&&n.childNodes[0]?.textContent?.startsWith("Review window · "));
+ assert.equal(choices().length,5);
+ assert.match(contents(ui.body),/5 of 18 closing windows.*Try first Write report/);
+ const first=choices()[0];ui.press("Show 5 more windows");assert.equal(choices()[0],first);
+ assert.equal(choices()[5].focused,true);
+ ui.press("Review window · Window 7");ui.click("back");
+ assert.equal(choices().length,10);assert.equal(choices()[7].focused,true);
+ ui.app.setActive(choices()[7]);now[4]=1;now[5]=2;ui.app.tick();
+ assert.equal(choices().length,10);assert.equal(choices()[7].focused,true);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Deadline conflicts opens in bounded groups and returns to the unchanged fit budget",()=>{
+ const rows=[task({estimateMinutes:5}),...Array.from({length:45},(_,i)=>row("Overdue "+i,{bucket:"short",due:yesterday,estimateMinutes:30}))];
+ const ui=run(rows);ui.click("fit");ui.set("Free minutes",8);
+ ui.press("Due or overdue outside these matches · 45");
+ const choices=()=>tree(ui.body).filter(n=>n.tag==="button"&&n.childNodes[0]?.textContent?.startsWith("Overdue "));
+ assert.equal(choices().length,20);assert.match(contents(ui.body),/20 of 45 tasks/);
+ const first=choices()[0];ui.press("Show 20 more tasks");
+ assert.equal(choices()[0],first);assert.equal(choices()[20].focused,true);
+ ui.press("Show 5 more tasks");assert.equal(choices().length,45);
+ ui.click("back");assert.equal(fields(ui.body,"Free minutes")[0].value,"8");
+ assert.equal(tree(ui.body).find(n=>n.childNodes[0]?.textContent==="Due or overdue outside these matches · 45"&&n.tag==="button").focused,true);
+ assert.deepEqual(ui.app.writes,[]);
+});

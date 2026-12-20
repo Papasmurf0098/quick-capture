@@ -24,7 +24,8 @@
 - [v324](https://github.com/Papasmurf0098/quick-capture/pull/153) verified live at b09e8e6 (Pages 50627530160); 1,183 tests per zone. Simulated startup read failure preserved a running clock in phone-width Chrome.
 - [v325](https://github.com/Papasmurf0098/quick-capture/pull/154) verified live at 82d7a24 (Pages 50630597881); 1,186 tests per zone. Phone-width Chrome verified that clearing synthetic unreadable progress required confirmation and kept the template.
 - [v326](https://github.com/Papasmurf0098/quick-capture/pull/155) verified live at a7dc694 (Pages 50633766189); 1,188 tests per zone. Phone-width Chrome verified arrival order and prior-day times in Plan tomorrow.
-- v327 adds saved overnight preparation, departure and arrival times to Today. The existing clock updates a missed leave cutoff without replacing the focused card. No entry changes; verify Pages before reporting live.
+- [v327](https://github.com/Papasmurf0098/quick-capture/pull/156) verified live at 6bb20cd (Pages 50636970821); 1,189 tests per zone. Phone-width Chrome verified overnight departure times and the original details sheet.
+- v328 bounds What fits? closing-window and deadline conflict controls, preserving explicit review, input budget and closing-window return focus. No schema changes. Verify Pages before reporting live.
 - v303 makes Fresh start show the soonest closing window; missed overnight leave times for future-date events are folded separately while the arrival is upcoming. It does not change priorities.
 - v302 defers building folded progress history; exact note Search was verified in phone-width Chrome. v301 keeps the opt-in Last opened cue tied to the original task and protects recent cues from an older tab’s Forget action. Local task data and backup format are unchanged.
 
