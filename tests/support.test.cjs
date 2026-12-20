@@ -2247,3 +2247,44 @@ test("Fresh start can reveal an overnight missed departure without displacing th
  ui.click("back");const shown=tree(ui.body).find(n=>n.id==="qc-restart-passed-row");
  assert.ok(shown?.focused);assert.match(contents(ui.body),/Closing window/);assert.deepEqual(ui.app.writes,[]);
 });
+
+function tryFocusStep(ui,wording){
+ ui.start();ui.app.click("I’m stuck");ui.press("It feels too big");
+ ui.set("Start with",wording);ui.press("Try without saving");
+}
+test("Pause carries the exact temporary move into a reviewable cue without changing the normal first step",()=>{
+ const e=task({firstStep:"Open the original folder"}),ui=run([e]);
+ tryFocusStep(ui,"Find page nine");ui.app.click("Pause");
+ assert.equal(fields(ui.body,"Where should you pick this up?")[0].value,"Find page nine");
+ assert.deepEqual(ui.app.writes,[]);
+ ui.press("Save & pause");assert.equal(ui.item().checkpoint.note,"Find page nine");
+ assert.equal(ui.item().firstStep,e.firstStep);assert.equal(ui.item().plannedFor,today);
+ button(ui.home,"Resume");assert.match(contents(ui.app.entryNode("focus-task-panel")),/Continue here.*Find page nine/);
+});
+test("a saved pause note stays put unless the current move is explicitly chosen",()=>{
+ const e=task({checkpoint:{note:"Saved restart",at:15}}),ui=run([e]);
+ tryFocusStep(ui,"Find page nine");ui.app.click("Pause");
+ assert.equal(fields(ui.body,"Where should you pick this up?")[0].value,"Saved restart");
+ ui.press("Use current first move");
+ assert.equal(fields(ui.body,"Where should you pick this up?")[0].value,"Find page nine");
+ assert.deepEqual(ui.item(),e);
+ ui.press("Save & pause");assert.equal(ui.item().checkpoint.note,"Find page nine");
+});
+test("a temporary step never supplants an unfinished pause draft",()=>{
+ const e=task({checkpoint:{note:"Saved restart",at:15}}),saved=store([e]);
+ saved.set(pref+"pauses",JSON.stringify([{id:e.id,created:e.created,note:"Unfinished restart",at:16}]));
+ const ui=run([],{sharedStore:saved});tryFocusStep(ui,"Find page nine");ui.app.click("Pause");
+ assert.equal(fields(ui.body,"Where should you pick this up?")[0].value,"Unfinished restart");
+ assert.ok(!tree(ui.body).some(n=>n.tag==="button"&&n.textContent==="Use current first move"&&!n.hidden));
+ assert.deepEqual(ui.app.writes,[]);assert.deepEqual(ui.item(),e);
+});
+test("when saving a prefilled temporary step fails, a conflicting newer task is left untouched",()=>{
+ const e=task(),shared=store([e]),tabStore=new Map(),ui=run([],{sharedStore:shared,tabStore});
+ tryFocusStep(ui,"Find page nine");ui.app.click("Pause");
+ const newer={...e,text:"Newer work"};shared.set(key,JSON.stringify([newer]));
+ ui.press("Save & pause");assert.match(ui.note(),/recover your text/i);
+ assert.equal(ui.get("dialog").open,true);assert.deepEqual(ui.item(),newer);
+ const reload=run([],{sharedStore:shared,tabStore});
+ button(reload.home,"Recover pause text");
+ assert.equal(fields(reload.body,"Recovered text")[0].value,"Find page nine");
+});

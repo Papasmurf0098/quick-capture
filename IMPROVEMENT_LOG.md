@@ -552,3 +552,9 @@ A pending clipboard failure could select a newer label, and a previously reveale
 - Profiled parsing, row validation and preview planning separately before changing anything. The preview's planning work was the largest stage in the synthetic date-heavy fixtures. Cache repeated repair-date checks in the current preview only, and count each saved plan day once without repeating eligibility checks when applying fixes.
 - Existing import, skip, capacity, priority rank, legacy date and explicit-confirm rules remain unchanged. No size limit, worker, additional app control, or storage format change. The preview still never writes.
 - Two new regressions cover repeated real/impossible dates and identical primary/extra planned days (one slot; both removed on overflow). Full suite: 1,112 in each time zone. See Metrics for synthetic timing and remaining large-file work.
+
+### v306 — Carry the Focus first move into Pause
+
+- Reproduced the interruption: **Try without saving** showed the new move in Focus, but opening **Pause** brought back the older first step or a blank field. The exact temporary move now appears in the pause field if there is no prior cue or unfinished pause draft. **Save & pause** is still explicit, and only changes the pause cue, not the first step or priority.
+- A saved pause cue stays in place unless the user chooses **Use current first move**; that shortcut is unavailable while an unfinished note would be replaced. If saving the temporary cue loses to an edit in another tab or fails, the recovery copy stays separate on the current tab and does not overwrite newer data. Leaving without a new note still leaves the timer and saved task alone.
+- Design rationale: reuse the short ready-to-resume cue from the existing workflow, not a new decision on the common path (see Research). 1,116 automated tests passed in each zone; no device-level or clinical outcome claim.

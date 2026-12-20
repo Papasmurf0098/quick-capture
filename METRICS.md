@@ -399,3 +399,8 @@ Same synthetic date-heavy files and code path, Node 24.24.0, America/New_York, s
 | 0 / 12,000 | 13,824,276 | 131.2 | 67.4 |
 
 The repeated-day regression counts 64 repair-date constructions before and 2 after on a two-date synthetic file. Full suite: 1,112 in America/New_York and 1,112 in UTC. Reproduce with `TZ=America/New_York node --expose-gc scripts/measure-backup-stages.cjs [checkout]`. This is not an iPhone speed claim. Parsing and validation can still block briefly for unusually large files; only revisit a worker with actual device evidence and a tested offline strategy.
+
+## v306 interruption and return
+
+- Focus trial → Pause → save the same wording: one manual re-entry in v305 → zero when there is no saved pause note or unfinished draft. Save remains explicit. Existing saved cue can be used as-is; choosing the trial instead adds one optional button press and no repeated typing. Simulated workflows, not device or clinical outcomes.
+- Full suite: 1,116 in America/New_York and 1,116 in UTC, including timer, stale-tab and draft protections. Offline asset digests verified.
