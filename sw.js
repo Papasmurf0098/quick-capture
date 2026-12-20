@@ -1,6 +1,6 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const version=338;
+const version=339;
 const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
@@ -85,10 +85,10 @@ async function cachedShell(){
  try{return await (await caches.open(cacheName)).match(shell)}
  catch{return undefined}
 }
-// v338 changes presentation only; it writes no new entry fields. Do not
+// v339 adds browser-session-only drafts and no new entry fields. Do not
 // automatically open old code against newer local data, or carry approval
 // into the next release without a new compatibility review.
-const compatibleRollback=337;
+const compatibleRollback=338;
 async function rollbackShell(){
  if(compatibleRollback!==version-1)return;
  const n=compatibleRollback,cacheName=prefix+"v"+n;

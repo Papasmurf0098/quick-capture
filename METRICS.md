@@ -519,3 +519,6 @@ Five synthetic tool-entry returns previously focused the heading instead of the 
 
 ### v338 · Today folded collections
 In the synthetic harness (43 goals, of which 40 are folded, and 35 unfinished priorities), the two folded sections mount **75 → 0** cards at startup and **75 → 30** with both newly expanded. After a midnight return to a late milestone, the 45-goal overflow shows the first 15 plus the returning card (16), then reveals the rest in order without duplication. These are mounted card counts, not evidence of elapsed-time gains or improved attention.
+
+### v339 · Interrupted ordinary edit
+The same-tab synthetic reload test previously recovered zero of three edited fields (text, first step and estimate); all three now reappear exactly through Resume edit. An independent tab gets no such prompt. Conflict recovery is copy-only and performs no primary storage writes. No user behavior or physical iPhone lifecycle measured.

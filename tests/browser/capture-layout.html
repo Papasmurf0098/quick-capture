@@ -180,6 +180,17 @@ document.querySelector("footer").prepend(qaBackupTools);
   ]:seedLater?Array.from({length:65},(_,i)=>note(i,"Synthetic later date "+(i+1),{bucket:"short",due:i<35?"2099-01-12":"2099-02-16"})):seedWaiting?Array.from({length:44},(_,i)=>note(i,"Synthetic "+(i<22?"ready":"later")+" follow-up "+(i%22+1),{bucket:"short",waiting:{on:"Sample only",day:i<22?"2000-01-01":"2099-01-01"}})):seedInbox?Array.from({length:30},(_,i)=>note(i,"Synthetic backup note "+(i+1))):[];
   const seed=rows.length?[["quick-capture-v1",JSON.stringify(rows)]]:[];
   const sessionSeed=[];
+  if(modes.get("scenario")==="item-edit-recovery"){
+   const samples=[note(0,"Synthetic original task"),note(1,"Synthetic newer saved task")];
+   seed.push(["quick-capture-v1",JSON.stringify(samples)]);
+   for(const [i,e] of samples.entries()){
+    const original={text:i?"Synthetic original wording":e.text,step:"",cue:"",estimate:""};
+    const baseline=JSON.stringify(["inbox",null,false,original.text,"","","",0]);
+    sessionSeed.push(["quick-capture-item-edit-v1:"+JSON.stringify([e.id,e.created]),JSON.stringify({
+     baseline,original,values:{...original,text:"Synthetic recovered edit "+i+"\nSecond line",step:"Find the sample folder",estimate:"23"}
+    })]);
+   }
+  }
   const timerEntryRetry=modes.get("scenario")==="timer-entry-retry";
   if(timerEntryRetry){
    const running=note(0,"Synthetic timed task",{bucket:"short",plannedFor:day});

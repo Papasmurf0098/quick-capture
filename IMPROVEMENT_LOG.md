@@ -693,3 +693,8 @@ Back from importing a task, comparing choices or captures, reviewing deferrals, 
 - Today no longer builds hidden extra-goal or unfinished-priority cards. Open either section for the first 15, then reveal up to 15 more in the existing order; focus moves to the first newly shown card. Capture, dates and the manually chosen plans are unchanged.
 - For a milestone or Focus return, mount a single late source goal if needed, not the intervening cards. Reviewed date changes, another tab adding earlier rows, a deleted/hidden source, no duplicate reveal, and same-day carry-forward. No data format or offline compatibility change.
 - Five new tests reproduce the old behavior and pass with the fix, including stale paging after midnight. Full gate: 1,224 tests in each of America/New_York and UTC. Published review is separate from simulated Node checks.
+
+### v339 · Recover unsaved edits after reload
+- The existing Resume edit action now restores unfinished ordinary edits, including task cues, estimates and idea topics, after a same-tab reload. No new actions or prompts on the happy path and no draft content in entry storage or backups. Closing a tab can still clear the draft.
+- Drafts bind to item ID, creation time and editable baseline. A conflicting saved edit remains intact; the older text is available to copy. Save, Cancel or reverting to the original clears that draft. Storage failures keep the editor usable and disclose reload limitations; failed cleanup never replays an old write.
+- Six new synthetic tests cover recovery and clearing, changed and replacement items, failed save, blocked session storage, cleanup failure and malformed records. 1,230 tests per time zone; browser QA is a separate seeded fixture.

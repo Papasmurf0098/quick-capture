@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="338"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="339"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -304,7 +304,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=338">
+<link rel="stylesheet" href="./support.css?v=339">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -337,10 +337,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=338"></script>
-<script src="./routine-qr.js?v=338"></script>
-<script src="./extensions.js?v=338"></script>
-<script src="./support.js?v=338"></script>
+<script src="./planning.js?v=339"></script>
+<script src="./routine-qr.js?v=339"></script>
+<script src="./extensions.js?v=339"></script>
+<script src="./support.js?v=339"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -565,20 +565,60 @@ function ideaTopicList(items,root){
  controls.append(label,picker);root.append(controls);
  return ideasTopicFilter?items.filter(e=>ideaTopicValue(ideaTopicText(e))===ideasTopicFilter):items;
 }
-// Ordinary edits survive view rebuilds in this tab, never entering backups or disk storage.
-const itemEditDrafts=new Map();
+// Unsaved edits are isolated to this browser session and never enter task backups.
+const itemEditDrafts=new Map(),volatileItemEdits=new Set(),storedItemEdits=new Set();
+const itemEditStorageKey=key=>"quick-capture-item-edit-v1:"+key;
+const itemEditLimits={text:4000,step:120,cue:START_CUE_LIMIT,topic:IDEA_TOPIC_LIMIT,estimate:4};
+function readableItemEdit(draft){
+ if(!draft||typeof draft.baseline!=="string"||draft.baseline.length>32000||
+    !draft.values||!draft.original||typeof draft.values.text!=="string")return false;
+ const keys=Object.keys(draft.values);
+ return keys.length===Object.keys(draft.original).length&&keys.some(k=>draft.values[k]!==draft.original[k])&&
+  keys.every(k=>Object.hasOwn(itemEditLimits,k)&&Object.hasOwn(draft.original,k)&&
+   typeof draft.original[k]==="string"&&typeof draft.values[k]==="string"&&
+   draft.original[k].length<=itemEditLimits[k]&&draft.values[k].length<=itemEditLimits[k]);
+}
+function readItemEdit(key){
+ if(itemEditDrafts.has(key))return itemEditDrafts.get(key);
+ let draft=null;
+ try{
+  const raw=globalThis.sessionStorage?.getItem(itemEditStorageKey(key));
+  const candidate=raw&&raw.length<=96000?JSON.parse(raw):null;
+  if(readableItemEdit(candidate)){draft=candidate;storedItemEdits.add(key)}
+ }catch{}
+ itemEditDrafts.set(key,draft);return draft;
+}
+function keepItemEdit(key,draft){
+ itemEditDrafts.set(key,draft);
+ if(!draft)volatileItemEdits.delete(key);
+ if(!draft&&!storedItemEdits.has(key))return true;
+ try{
+  const storage=globalThis.sessionStorage;
+  if(!storage)throw Error();
+  if(draft){
+   if(!readableItemEdit(draft))throw Error();
+   storage.setItem(itemEditStorageKey(key),JSON.stringify(draft));storedItemEdits.add(key);
+  }else{
+   storage.removeItem(itemEditStorageKey(key));storedItemEdits.delete(key);
+  }
+  volatileItemEdits.delete(key);return true;
+ }catch{
+  if(draft)volatileItemEdits.add(key);
+  return false;
+ }
+}
 function editButton(e,card,allowFirstStep=false,formHost=card){
  const key=JSON.stringify([e.id,e.created]);
  const baseline=JSON.stringify([e.bucket,e.kind,e.done,e.text,firstStepText(e),startCueText(e),ideaTopicText(e),taskEstimate(e)]);
  const edit=make("button");edit.type="button";
  const labelEdit=()=>{
-  const label=itemEditDrafts.has(key)?"Resume edit":"Edit";
+  const label=readItemEdit(key)?"Resume edit":"Edit";
   edit.textContent=label;edit.setAttribute("aria-label",label+" "+e.text);
  };
  labelEdit();
  edit.onclick=()=>{
   if(edit.disabled||edit.isConnected===false)return;
-  const draft=itemEditDrafts.get(key);
+  const draft=readItemEdit(key);
   if(draft&&draft.baseline!==baseline){
    const recovery=make("div");recovery.className="edit-entry";
    const label=make("label","Unsaved edit"),content=make("textarea");
@@ -592,7 +632,10 @@ function editButton(e,card,allowFirstStep=false,formHost=card){
    const discard=make("button","Discard draft and edit saved item"),close=make("button","Close");
    discard.type=close.type="button";
    close.onclick=()=>{recovery.remove();edit.disabled=false;edit.focus()};
-   discard.onclick=()=>{itemEditDrafts.delete(key);labelEdit();close.onclick();edit.onclick()};
+   discard.onclick=()=>{
+    const cleared=keepItemEdit(key,null);labelEdit();close.onclick();edit.onclick();
+    if(!cleared)announce("The draft was closed here. An older copy may appear on reload.");
+   };
    recovery.onkeydown=event=>{if(event.key==="Escape"&&!composingKey(event)){event.preventDefault();close.onclick()}};
    actions.append(discard,close);recovery.append(label,content,help,actions);formHost.append(recovery);edit.disabled=true;content.focus();
    return;
@@ -635,16 +678,28 @@ function editButton(e,card,allowFirstStep=false,formHost=card){
   if(draft){
    for(const [name,control] of available)if(Object.hasOwn(draft.values,name))control.value=draft.values[name];
   }
+  const localNotice=make("p","");localNotice.id="edit-draft-local-"+e.id;
+  localNotice.className="quiet";localNotice.setAttribute("role","status");
+  const showRecoveryLimit=message=>{
+   if(localNotice.textContent!==message)localNotice.textContent=message;
+   localNotice.hidden=!message;
+  };
+  const limited="Your latest edits are on this page but may not survive a reload.";
+  showRecoveryLimit(volatileItemEdits.has(key)?limited:"");
   const remember=()=>{
    const current=values();
-   if(available.some(([name])=>current[name]!==original[name]))itemEditDrafts.set(key,{baseline,values:current,original});
-   else itemEditDrafts.delete(key);
+   const changed=available.some(([name])=>current[name]!==original[name]);
+   const kept=keepItemEdit(key,changed?{baseline,values:current,original}:null);
+   showRecoveryLimit(kept?"":changed?limited:"An older draft copy may appear on reload.");
   };
   for(const [,control] of available)control.oninput=remember;
   const saveEdit=make("button","Save edit");saveEdit.className="primary";saveEdit.type="submit";
   const cancel=make("button","Cancel");cancel.type="button";
   const warning=make("p","");warning.setAttribute("role","status");
-  cancel.onclick=()=>{itemEditDrafts.delete(key);labelEdit();form.remove();edit.disabled=false;edit.focus()};
+  cancel.onclick=()=>{
+   const cleared=keepItemEdit(key,null);labelEdit();form.remove();edit.disabled=false;edit.focus();
+   if(!cleared)announce("The draft was closed here. An older copy may appear on reload.");
+  };
   form.onsubmit=event=>{
    event.preventDefault();if(form.isConnected===false)return;
    remember();const revised=field.value.trim();
@@ -668,8 +723,9 @@ function editButton(e,card,allowFirstStep=false,formHost=card){
    const patch={text:revised,...(changeStep?{firstStep:nextStep||undefined}:{}),...(changeCue?{startCue:cue||undefined}:{}),...(changeTopic?{ideaTopic:topic||undefined}:{}),...(changeEstimate?{estimateMinutes:estimate||undefined}:{})};
    const previousFilter=ideasTopicFilter;
    if(changeTopic&&view==="ideas"&&ideasTopicFilter&&ideaTopicValue(topic)!==ideasTopicFilter)ideasTopicFilter="";
-   const submittedDraft=itemEditDrafts.get(key);itemEditDrafts.delete(key);
+   const submittedDraft=readItemEdit(key);itemEditDrafts.set(key,null);
    if(update(e.id,patch,"Item updated.",null,"Couldn’t save this edit.")){
+    if(!keepItemEdit(key,null))announce("Item updated. An older draft copy may appear on reload.");
     ((card.id?get(card.id):null)??get("heading")).focus();
    }else{
     if(submittedDraft)itemEditDrafts.set(key,submittedDraft);
@@ -684,7 +740,7 @@ function editButton(e,card,allowFirstStep=false,formHost=card){
   if(stepField)form.append(stepLabel,stepField,cueLabel,cueField,cueHint);
   if(topicField)form.append(topicLabel,topicField);
   if(estimateField)form.append(estimateLabel,estimateField);
-  form.append(actions,warning);formHost.append(form);edit.disabled=true;field.focus();
+  form.append(localNotice,actions,warning);formHost.append(form);edit.disabled=true;field.focus();
  };
  return edit;
 }
