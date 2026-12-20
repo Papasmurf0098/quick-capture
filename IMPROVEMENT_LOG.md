@@ -1,5 +1,10 @@
 # Improvement log
 
+## Dec 20 · v332 · Estimate the correct dictated task
+- Two notes with identical clipped titles appeared indistinguishable in What fits? → Add time estimate. Reuse planning’s disambiguated labels and read-full-note control. Short titles stay readable without another disclosure.
+- Switching tasks keeps each typed number with its task in the current view. Only explicit Save updates the chosen task; the original window and priorities remain unchanged. This reduces reliance on memory and follows the existing COGA guidance. No app or symptom efficacy claims.
+
+
 ## Dec 20 · v331 · Keep a Focus timer with its original task
 - A synthetic clock was attached to a replacement task with the same ID; completing the replacement could erase the clock. New and extended clocks record the original creation time in addition to ID. Text edits still retain the timer. Today, Focus, Fresh start and Pause do not act on a timer belonging to a different creation time. Unmatched timer data remains on-device; a new timer requires explicit replacement.
 - Legacy timers without the extra field remain functional for unique IDs; they cannot inherently distinguish replacements. v330 offline fallback remains format-compatible, but the older app does not enforce the new identity check. Task and backup formats are unchanged.

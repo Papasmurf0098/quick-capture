@@ -1303,20 +1303,37 @@ function createSupport(P,refreshArrivals=()=>{}) {
   function estimateEditor(host,results,show,launcher) {
     const editor=add(host,"div","qc-estimate-editor");
     let mins=null;
+    const drafts=new Map();
     const active=()=>editor.childNodes.length>0;
     const guard=()=>!active()||message("Save or cancel your estimate before switching views.",mins);
     function open(candidates) {
       if(!fresh(true)||active()||!candidates.length)return;
       const page=currentPage;
-      const task=select(editor,"Task to estimate",candidates.map(e=>[e.id,label(e)]),candidates[0].id);
+      const describe=tomorrowContext(candidates);
+      const task=select(editor,"Task to estimate",candidates.map(e=>[e.id,describe(e)]),candidates[0].id);
       task.parentNode.hidden=candidates.length===1;
-      if(candidates.length===1)section(editor,label(candidates[0]));
-      mins=field(editor,"Estimated minutes","number","",1440);
+      const preview=add(editor,"div","");
+      const selected=()=>candidates.find(e=>e.id===task.value);
+      let current=selected();
+      mins=field(editor,"Estimated minutes","number",drafts.get(entryDraftKey(current))??"",1440);
       mins.min="1";mins.step="1";
+      const showNote=()=>updatePlanningNote(preview,current,"qc-estimate-full-note","task to estimate");
+      showNote();
+      task.onchange=()=>{
+        const next=selected();
+        if(!next||next===current)return;
+        const typed=mins.value;
+        if(typed!=="")drafts.set(entryDraftKey(current),typed);
+        else drafts.delete(entryDraftKey(current));
+        current=next;
+        mins.value=drafts.get(entryDraftKey(current))??"";
+        showNote();
+        if(typed!=="")message("Those minutes stay with the previous task. This field is for the selected task.");
+      };
       const row=actions(editor);
       main(row,"Save estimate",()=>{
         if(page!==currentPage||!fresh(true))return;
-        const item=candidates.find(e=>e.id===task.value);
+        const item=selected();
         const value=numeric(mins);
         if(!P.minutes(value,1))return message("Use whole minutes from 1 to 1,440.",mins);
         if(!item||!entries.includes(item)||!P.open(item))return message("This task changed. Reopen What fits?");
@@ -1326,12 +1343,12 @@ function createSupport(P,refreshArrivals=()=>{}) {
           "Estimate saved.",undoDoneId,"Couldn’t save the estimate. Your minutes are still here.",undoAddedStep,undoRepeatId);
         refreshFit=refresh;
         if(!saved)return message(get("status").textContent,mins);
-        revision=entries;
+        revision=entries;drafts.delete(entryDraftKey(item));
         editor.replaceChildren();mins=null;show();tick();results().focus();
-        message("Estimate saved. Matches updated.");
+        message(drafts.size?"Estimate saved. Other typed minutes are still available in Add time estimate.":"Estimate saved. Matches updated.");
       });
       button(row,"Cancel estimate",()=>{
-        editor.replaceChildren();mins=null;notice.textContent="";show();
+        drafts.clear();editor.replaceChildren();mins=null;notice.textContent="";show();
         (launcher()||results()).focus();
       });
       show();mins.focus();
