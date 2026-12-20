@@ -192,6 +192,12 @@ document.querySelector("footer").prepend(qaBackupTools);
     ["quick-capture-v1-support-"+tool,'{"synthetic unfinished record":']));
   if(modes.get("scenario")==="object-recovery")seed.push(["quick-capture-v1-support-objects",'{"synthetic unfinished object":']);
   if(modes.get("scenario")==="detour-recovery")seed.push(["quick-capture-v1-support-trail",'{"stack": [']);
+  if(modes.get("scenario")==="routine-progress-recovery"){
+   const steps=[{id:"qa-step",text:"Find the sample keys"}];
+   seed.push(["quick-capture-v1-support-routines",JSON.stringify([{
+    name:"Synthetic unreadable checklist",code:"9876543210abcdef",steps,run:{steps,events:["unknown"]}
+   }])]);
+  }
   if(seedRoutine){
    const steps=[{id:"qa-routine-1",text:"Find the sample bag"},{id:"qa-routine-2",text:"Put the synthetic key inside"}];
    seed.push(["quick-capture-v1-support-routines",JSON.stringify([{name:"Synthetic leaving routine",code:"9876543210abcdef",steps,run:{steps,events:["done"]}}])]);

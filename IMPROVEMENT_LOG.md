@@ -628,3 +628,7 @@ Another tab may save an item while a backup is being reviewed. When a mismatch i
 ### v324 · Preserve the Focus clock when task storage is unavailable
 
 Startup previously deleted the timer if it could not find the associated task in memory, even when a failed or partial task read was the reason it was missing. Rendering now hides a clock whose task cannot be found and never deletes its saved bytes. A successful retry can show the stored clock again. An explicit task completion can end only the exact clock the app had loaded, after the task save succeeds; another tab’s changed timer is left alone. Normal End timer and Pause still use their existing checks. v323 remains data-compatible offline.
+
+### v325 · Keep unreadable routine progress recoverable
+
+A malformed saved run looked ready to start over, while an unknown action counted as a reviewed step. Routines now distinguish either case from a fresh or valid run. Download the selected routine with its previous progress for recovery; it is not a normal transferable routine template. Clearing requires a separate checkbox and only resets that run, preserving its template and all other runs. The existing saved-data comparison prevents a stale clear from erasing a newer run. No changes to priorities, deadlines, data format or normal routine exports. v324 remains data-compatible offline.

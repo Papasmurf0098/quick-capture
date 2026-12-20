@@ -1098,3 +1098,42 @@ test("restoring from Done protects a confirmation until it is explicitly cleared
   ui.app.click("Completion details");ui.press("Clear confirmation");ui.app.click("Restore");
   assert.equal(ui.item().done,false);assert.equal(ui.item().confirmation,undefined);
 });
+
+test("unreadable routine progress can be downloaded without resetting the checklist",async()=>{
+ const steps=[{id:"keys",text:"Find keys"},{id:"bag",text:"Grab bag"}];
+ const broken={name:"Synthetic routine",code:"8484848484848484",steps,run:{steps,events:["done","skip","done"]}};
+ const healthy={name:"Other routine",code:"7171717171717171",steps,run:{steps,events:["done"]}};
+ const saved=store([]),raw=JSON.stringify([broken,healthy]);saved.set(pref+"routines",raw);
+ const ui=run([],{sharedStore:saved});ui.plan("Routines");
+ assert.match(contents(ui.body),/Synthetic routine.*Review saved progress/);
+ ui.press("Synthetic routine");
+ assert.doesNotMatch(contents(ui.body),/Start routine|Step done/);
+ ui.press("Download progress recovery copy");
+ assert.deepEqual(JSON.parse(await ui.app.downloads.at(-1).text()),broken);
+ ui.press("Clear unreadable progress");
+ assert.equal(saved.get(pref+"routines"),raw);
+ ui.check("Clear only this routine’s unreadable progress");ui.press("Clear unreadable progress");
+ assert.deepEqual(JSON.parse(saved.get(pref+"routines")),[{...broken,run:null},healthy]);
+ ui.press("Other routine");assert.match(contents(ui.body),/1 of 2 reviewed.*Grab bag/);
+});
+
+test("an unrecognized routine action is not treated as a completed step",()=>{
+ const steps=[{id:"keys",text:"Find keys"},{id:"bag",text:"Grab bag"}];
+ const broken={name:"Synthetic routine",code:"8484848484848484",steps,run:{steps,events:["other action"]}};
+ const saved=store([]),raw=JSON.stringify([broken]);saved.set(pref+"routines",raw);
+ const ui=run([],{sharedStore:saved});ui.plan("Routines");ui.press("Synthetic routine");
+ assert.match(contents(ui.body),/couldn’t read the saved progress/i);
+ assert.doesNotMatch(contents(ui.body),/1 of 2 reviewed|Step done/);
+ assert.equal(saved.get(pref+"routines"),raw);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("clearing unreadable progress never resets a newer run from another tab",()=>{
+ const steps=[{id:"keys",text:"Find keys"},{id:"bag",text:"Grab bag"}];
+ const broken={name:"Synthetic routine",code:"8484848484848484",steps,run:{steps,events:["other action"]}};
+ const saved=store([]);saved.set(pref+"routines",JSON.stringify([broken]));
+ const ui=run([],{sharedStore:saved});ui.plan("Routines");ui.press("Synthetic routine");
+ ui.check("Clear only this routine’s unreadable progress");
+ const latest=JSON.stringify([{...broken,run:{steps,events:["skip"]}}]);saved.set(pref+"routines",latest);
+ ui.press("Clear unreadable progress");
+ assert.equal(saved.get(pref+"routines"),latest);assert.match(ui.note(),/changed in another window/i);
+});
