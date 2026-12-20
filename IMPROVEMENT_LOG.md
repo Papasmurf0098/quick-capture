@@ -1,5 +1,10 @@
 # Improvement log
 
+## Dec 20 · v329 · Keep Today’s plan visible
+- The published v328 fixture showed 26 already-closed windows above the manually selected priorities. On a new Today render, show up to two still-open closing windows; move all others behind one counted entry. The separate review starts at 15, restores the expanded batch and exact choice after previewing a window, and does not change deadlines or priorities. Inline labels still update at the clock boundary without replacing the control.
+- This is based on a reproduced accessibility-tree/ordering issue and follows the already documented COGA guidance on reducing distraction while preserving explicit access. No user efficacy claim.
+
+
 ## Dec 20 · v328 · What fits? conflict review
 - In synthetic overflow, 18 closed-window rows appeared before the first usable task; 45 due tasks all mounted in the deadline review. Initially show five closing-window rows and 20 deadline rows with counts, reveal the remainder explicitly, and focus the first added row. Keep prior controls mounted on reveal. Returning from closing-window details restores the expanded batch, exact choice and original budget. Nothing is marked or scheduled.
 - W3C COGA guidance on clear, manageable groupings informs this change. This fixture demonstrates fewer initial controls, not clinical benefit or device performance.

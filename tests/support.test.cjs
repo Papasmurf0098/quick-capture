@@ -2635,3 +2635,32 @@ test("Deadline conflicts opens in bounded groups and returns to the unchanged fi
  assert.equal(tree(ui.body).find(n=>n.childNodes[0]?.textContent==="Due or overdue outside these matches · 45"&&n.tag==="button").focused,true);
  assert.deepEqual(ui.app.writes,[]);
 });
+
+test("Today keeps actionable closing windows above expired ones without burying the plan",()=>{
+ const window=(id,time)=>row(id,{text:id,bucket:"short",due:today,windowEnd:{day:today,time,cost:15,due:today}});
+ const rows=[...Array.from({length:24},(_,i)=>window("Expired "+i,"11:00")),window("Third open","16:00"),window("First open","14:00"),window("Second open","15:00"),task()];
+ const ui=run(rows,{now:[2026,11,9,12,0]});
+ const home=contents(ui.home);
+ assert.match(home,/First open.*Second open.*More closing windows · 25/);
+ assert.doesNotMatch(home,/Third open|Expired 0/);
+ const opener=tree(ui.home).find(n=>n.tag==="button"&&n.id==="qc-home-windows");
+ ui.app.setActive(opener);
+ button(ui.home,"More closing windows · 25");
+ assert.match(contents(ui.body),/Third open.*Expired 0.*15 of 25 windows/);
+ assert.doesNotMatch(contents(ui.body),/Expired 23/);
+ ui.press("Show 10 more windows");ui.press("Expired 20");ui.click("back");
+ assert.match(contents(ui.body),/25 of 25 windows/);
+ assert.equal(tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent==="Expired 20").focused,true);
+ ui.click("close");assert.equal(opener.focused,true);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Today folds all expired closing windows while keeping their deadlines and individual tools",()=>{
+ const e=task({due:today,windowEnd:{day:today,time:"08:00",cost:15,due:today}});
+ const ui=run([e],{now:[2026,11,9,12,0]});
+ assert.doesNotMatch(contents(ui.home),/Write report/);
+ button(ui.home,"Closed windows · 1");
+ assert.match(contents(ui.body),/Write report.*Window closed/);
+ ui.press("Write report");assert.equal(fields(ui.body,"Closes at")[0].value,"08:00");
+ assert.deepEqual(ui.app.stored(),[e]);assert.deepEqual(ui.app.writes,[]);
+});

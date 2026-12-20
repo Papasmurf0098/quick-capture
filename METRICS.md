@@ -1,5 +1,8 @@
 # Verification and usability metrics
 
+- v329 synthetic Today fixture: 26 closed-window cards above priorities → one counted action. An additional fixture kept two open cues before the single action for 25 remaining windows. Task rows and deadlines were unchanged. These are DOM counts, not physical iPhone timing.
+
+
 - v328 synthetic What fits collections: 18 → 5 initial closing-window choices before matches; 45 → 20 initial deadline-review choices. Counts stayed exact; reveal kept the preceding controls and focused the first added choice. These are DOM counts, not measured mobile speed.
 
 

@@ -382,12 +382,41 @@ function createSupport(P,refreshArrivals=()=>{}) {
       if (prior) button(row,"Finish late shift",()=>late(e),"qc-link","late");
       if (!saved && !clockTask && remembered) button(row,"Forget",()=>forgetRemembered(remembered),"qc-link");
     }
+    const now=new Date();
     const windows=entries.map(task=>[task,P.opportunity(task)])
       .filter(([,o])=>o && dayKey(o.start)<=today)
-      .sort((a,b)=>a[1].start-b[1].start);
-    for (const [task] of windows) {
-      const b=menu(root,label(task),timeText(task),()=>opportunity(task));
+      .sort(([,a],[,b])=>Number(a.end<=now)-Number(b.end<=now) || a.start-b.start);
+    const nextWindows=windows.filter(([,o])=>o.end>now).slice(0,2);
+    for (const [task,window] of nextWindows) {
+      const b=menu(root,label(task),windowText(window),()=>opportunity(task));
       stamps.push([b.childNodes[0].lastChild,task]);
+    }
+    const remaining=windows.slice(nextWindows.length);
+    if(remaining.length) {
+      const currentEntries=entries;
+      const openWindows=()=>{
+        if(currentEntries!==entries || today!==dayKey()){
+          render();(get("qc-home-windows")||get("today-priorities-heading"))?.focus();
+          return announce("The day or list changed. Review today’s updated windows.");
+        }
+        let limit=15;
+        const list=(selected=null)=>{
+          sheet("Closing windows","A closed window does not clear the task or its deadline.");
+          if(!fresh(true))return;
+          let focus;
+          const page=currentPage;
+          const current=()=>page===currentPage&&fresh(true);
+          stagedChoices(body,remaining,{size:15,limit,unit:"windows",moreUnit:"windows",id:"home-window-more",guard:current,
+            expanded:n=>{limit=n;},mount:(host,[task,window])=>{
+              const b=menu(host,label(task),windowText(window),()=>{if(current())opportunity(task,()=>list(task));});
+              if(task===selected)focus=b;
+              return b;
+            }});
+          focus?.focus();
+        };
+        list();
+      };
+      button(root,(nextWindows.length?"More closing windows":"Closed windows")+" · "+remaining.length,openWindows,"qc-link","home-windows");
     }
     const pending=entries.filter(x=>P.waiting(x)?.day<=today);
     const parked=unreviewed(),parkedDraft=parkRecovery||readParkedDraft()?.data;
@@ -396,7 +425,6 @@ function createSupport(P,refreshArrivals=()=>{}) {
       if (pending.length) button(row,"Follow up · "+pending.length,()=>waitingList({launcher:"qc-waiting"}),"qc-link","waiting");
       if (parked.length || parkedDraft?.text || paused.some(item=>item!==e)) button(row,"Paused & parked",returns,"qc-link","returns");
     }
-    const now=new Date();
     const upcoming=entries.filter(x=>!x.done && x.kind==="date" && shownDate(x,today)>today)
       .map(x=>[x,P.trip(shownDate(x,today),x.departure)])
       .filter(([,trip])=>trip && dayKey(trip.prepare)<=today)
