@@ -2391,3 +2391,57 @@ test("an exact parked return shifted by new notes pins one row instead of mounti
  assert.equal(all().filter(e=>e.childNodes[0].textContent===note.text).length,1);
  assert.deepEqual(ui.app.writes,[]);
 });
+
+test("Fresh start leads with the nearest upcoming timed appointment, not the newest saved date",()=>{
+ const ap=(id,text,at)=>row(id,{text,bucket:"short",kind:"date",due:today,...(at?{departure:{at,prep:10,travel:15,buffer:0}}:{})});
+ const rows=[ap("past","Earlier visit","09:00"),ap("late","Evening check","18:00"),ap("any","Untimed errand"),ap("next","Next appointment","12:30"),row("file",{text:"File sample form",due:today})];
+ const ui=run(rows,{now:[2026,11,9,11,0]});ui.plan("Fresh start");
+ const more=ui.get("restart-due-more");
+ assert.match(contents(ui.body),/Next appointment.*Arrive by.*File sample form.*Due today/);
+ assert.doesNotMatch(contents(ui.body),/Earlier visit|Evening check|Untimed errand/);
+ more.open=true;more.ontoggle();
+ assert.match(contents(more),/Evening check.*Untimed errand.*Earlier visit.*Arrival time passed/);
+ assert.deepEqual(ui.app.stored(),rows);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Fresh start keeps untimed obligations visible after all timed arrivals have passed",()=>{
+ const rows=[row("past",{text:"Earlier scheduled visit",bucket:"short",kind:"date",due:today,departure:{at:"09:00",prep:0,travel:10,buffer:0}}),
+  row("untimed",{text:"Untimed commitment",bucket:"short",kind:"date",due:today})];
+ const ui=run(rows,{now:[2026,11,9,12,0]});ui.plan("Fresh start");
+ assert.match(contents(ui.body),/Untimed commitment/);
+ assert.doesNotMatch(contents(ui.body),/Earlier scheduled visit/);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Fresh start returns to the same appointment when its arrival passes while away",()=>{
+ const now=[2026,11,9,10,55],appt=(id,text,at)=>row(id,{text,bucket:"short",kind:"date",due:today,departure:{at,prep:0,travel:10,buffer:0}});
+ const rows=[appt("first","First timed visit","11:00"),appt("next","Next timed visit","14:00")],ui=run(rows,{now});
+ ui.plan("Fresh start");ui.press("First timed visit");
+ now[3]=11;now[4]=5;
+ ui.app.click("Back to Fresh start");
+ const more=ui.get("restart-due-more");
+ assert.equal(more.open,true);
+ assert.equal(tree(more).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent==="First timed visit").focused,true);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("an appointment with a later arrival can still have the earlier actionable leave time",()=>{
+ const first=row("first",{text:"First arrival",bucket:"short",kind:"date",due:today,departure:{at:"13:00",prep:5,travel:10,buffer:0}});
+ const second=row("second",{text:"Earlier leave",bucket:"short",kind:"date",due:today,departure:{at:"14:00",prep:10,travel:120,buffer:0}});
+ const ui=run([second,first],{now:[2026,11,9,11,45]});ui.plan("Fresh start");
+ assert.match(contents(ui.body),/First arrival.*Arrive by.*Time window.*Earlier leave.*Leave by/);
+ assert.doesNotMatch(contents(ui.body),/More due today/);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("a returned appointment that drops past the six-row limit gets focused without growing the batch",()=>{
+ const now=[2026,11,9,9,55];
+ const apt=(id,text,at)=>row(id,{text,bucket:"short",kind:"date",due:today,departure:{at,prep:0,travel:0,buffer:0}});
+ const rows=[apt("first","Previously first appointment","10:00"),...Array.from({length:10},(_,i)=>apt("visit"+i,"Appointment "+i,(11+i)+":00"))];
+ const ui=run(rows,{now});ui.plan("Fresh start");ui.press("Previously first appointment");
+ now[3]=10;now[4]=5;ui.app.click("Back to Fresh start");
+ const more=ui.get("restart-due-more");
+ assert.equal(tree(more).filter(n=>n.tag==="button").length,7);
+ assert.equal(tree(more).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent==="Previously first appointment").focused,true);
+ assert.deepEqual(ui.app.writes,[]);
+});

@@ -405,7 +405,13 @@ function createSupport(P) {
       .filter(({e,day})=>day<=today && (e.kind!=="date" || day===today))
       .sort((a,b)=>Number(b.day===today)-Number(a.day===today)||a.day.localeCompare(b.day));
     const when=section(body,"Due or overdue · "+dates.length);when.tabIndex=-1;
-    const appointment=dates.find(({e})=>e.kind==="date");
+    const appointments=dates.filter(({e})=>e.kind==="date")
+      .map(due=>({...due,trip:P.trip(due.day,due.e.departure)}));
+    const arrivalGroup=({trip})=>trip?(trip.arrive>=now?0:2):1;
+    appointments.sort((a,b)=>arrivalGroup(a)-arrivalGroup(b)||
+      (a.trip&&b.trip?(arrivalGroup(a)===2?b.trip.arrive-a.trip.arrive:a.trip.arrive-b.trip.arrive):0));
+    const appointment=appointments[0];
+    const trips=new Map(appointments.filter(x=>x.trip).map(x=>[x.e,x.trip]));
     const deadline=dates.find(({e})=>e.kind!=="date");
     const fallback=appointment&&deadline&&deadline.day!==today?deadline:null;
     const visible=[appointment,fallback?null:deadline].filter(Boolean);
@@ -429,7 +435,12 @@ function createSupport(P) {
     }
     const showDue=(host,due,group="main")=>{
       const e=due.e,caption=due.day===today?(e.kind==="date"?"Today · Important date":"Due today"):"Overdue · "+humanDate(due.day);
-      const row=menu(host,label(e),[caption,e===clockTask?"Resume timer":null,restartTiming(e,today,now)?.caption,firstStepText(e)].filter(Boolean).join(" · "),
+      const trip=trips.get(e),timing=restartTiming(e,today,now);
+      const arrival=trip?(trip.arrive<now?"Arrival time passed · "+fmt(trip.arrive):
+        trip.arrive.getTime()===now.getTime()?"Arrival now · "+fmt(trip.arrive):
+        trip.leave>now?"Arrive by "+fmt(trip.arrive):null):null;
+      const leave=timing?.caption;
+      const row=menu(host,label(e),[caption,e===clockTask?"Resume timer":null,arrival,leave,firstStepText(e)].filter(Boolean).join(" · "),
         go(()=>{if(e===clockTask)resumeClock(e,group);else if(entries.includes(e))openItem(e,{kind:"fresh",today,group,id:e.id,created:e.created});else restart(place);}));
       dueRows.set(e,row);return row;
     };
@@ -446,6 +457,8 @@ function createSupport(P) {
       if(covered.has(e))continue;
       const timing=restartTiming(e,today,now);
       if(!timing)continue;
+      // Don't promote a second same-day trip solely to repeat a later leave time.
+      if(trips.has(e)&&appointment?.trip?.leave>now&&timing.cutoff>=appointment.trip.leave)continue;
       if(timing.cutoff>now){
         if(!nextWindow||timing.cutoff<nextWindow.timing.cutoff||
           +timing.cutoff===+nextWindow.timing.cutoff&&timing.start<nextWindow.timing.start)nextWindow={e,timing};
@@ -485,7 +498,8 @@ function createSupport(P) {
       if(place?.late){panel.open=true;reveal();}
     }else if(place?.late)when.focus();
     // Show only obligations not already visible as an event, deadline, restart or time window.
-    const extraDue=dates.filter(({e,day})=>day===today&&!covered.has(e)&&nextWindow?.e!==e);
+    const extraDue=[...appointments,...dates.filter(({e})=>e.kind!=="date")]
+      .filter(({e,day})=>day===today&&!covered.has(e)&&nextWindow?.e!==e);
     if(extraDue.length){
       const more=moreDue=add(body,"details","qc-remember");more.id=fieldId("restart-due-more");
       add(more,"summary","","More due today · "+extraDue.length);
@@ -495,10 +509,12 @@ function createSupport(P) {
         if(!more.open){host.replaceChildren();for(const {e} of extraDue)dueRows.delete(e);return;}
         if(dayKey()!==today){restart(place);return;}
         if(host.childNodes.length||!diskFresh())return;
-        const ordered=extraDue.filter(({e})=>e.kind==="date").concat(extraDue.filter(({e})=>e.kind!=="date"));
-        for(const due of ordered.slice(0,6))showDue(host,due,"more");
-        if(ordered.length>6){
-          hint(host,"Showing 6 of "+ordered.length+" more due today.");
+        const batch=extraDue.slice(0,6);
+        const returning=dueReturn?.today===today&&extraDue.find(({e})=>e.id===dueReturn.id&&e.created===dueReturn.created);
+        if(returning&&!batch.includes(returning))batch[batch.length-1]=returning;
+        for(const due of batch)showDue(host,due,"more");
+        if(extraDue.length>6){
+          hint(host,"Showing 6 of "+extraDue.length+" more due today.");
           button(host,"See all in Deadlines & dates",go(()=>jumpTodaySection("today-deadlines-heading")));
         }
       };
@@ -556,9 +572,10 @@ function createSupport(P) {
     if(entries.some(isOpenGoalPreview)) button(row,"See long-term goals",go(()=>jumpTodaySection("today-goals-heading")));
     button(row,"Find something short",()=>fit(undefined,undefined,()=>restart()));
     if(dueReturn){
-      const group=dueReturn.today===today&&(dueReturn.group==="more"?moreDue:dueReturn.group==="overdue"?overduePanel:null);
-      if(group){group.open=true;group.ontoggle();}
       const current=dueReturn.today===today&&entries.find(e=>e.id===dueReturn.id&&e.created===dueReturn.created);
+      const group=dueReturn.today===today&&!dueRows.has(current)&&
+        (extraDue.some(({e})=>e===current)||dueReturn.group==="more"?moreDue:dueReturn.group==="overdue"?overduePanel:null);
+      if(group){group.open=true;group.ontoggle();}
       (dueRows.get(current)||(dueReturn.group==="timer"&&current&&current===recent?resumeRow:null)||group?.childNodes?.[0]||when).focus();
     }
     if(place?.timing){

@@ -70,6 +70,7 @@ document.querySelector("footer").prepend(qaBackupTools);
   const seedGoalIdeas=modes.get("scenario")==="goal-ideas";
   const seedGoalWindow=modes.get("scenario")==="goal-window";
   const seedFiling=modes.get("scenario")==="filing-window";
+  const seedFreshTimes=modes.get("scenario")==="fresh-arrivals";
   const seedFreshDue=modes.get("scenario")==="fresh-due";
   const seedSwap=modes.get("scenario")==="capture-swap";
   const seedTomorrow=modes.get("scenario")==="tomorrow-obligations";
@@ -91,7 +92,15 @@ document.querySelector("footer").prepend(qaBackupTools);
   const day=[localDay.getFullYear(),String(localDay.getMonth()+1).padStart(2,"0"),String(localDay.getDate()).padStart(2,"0")].join("-");
   const tomorrow=new Date(localDay);tomorrow.setDate(tomorrow.getDate()+1);
   const tomorrowKey=[tomorrow.getFullYear(),String(tomorrow.getMonth()+1).padStart(2,"0"),String(tomorrow.getDate()).padStart(2,"0")].join("-");
-  const rows=modes.get("scenario")==="repeat-undo"?[note(0,"Synthetic weekly errand",{bucket:"short",due:day,plannedFor:day,weeklyRepeat:true})]:seedFreshClock?[
+  const clockAt=offset=>{
+   const min=Math.max(0,Math.min(1439,localDay.getHours()*60+localDay.getMinutes()+offset));
+   return String(Math.floor(min/60)).padStart(2,"0")+":"+String(min%60).padStart(2,"0");
+  };
+  const timed=(id,title,offset)=>note(id,title,{bucket:"short",kind:"date",due:day,
+   departure:{at:clockAt(offset),prep:3,travel:4,buffer:0}});
+  const rows=seedFreshTimes?[timed(0,"Synthetic earlier visit",-20),timed(1,"Synthetic later appointment",25),
+   timed(2,"Synthetic next appointment",10),note(3,"Synthetic deadline",{due:day,plannedFor:day}),
+   note(4,"Synthetic untimed date",{bucket:"short",kind:"date",due:day})]:modes.get("scenario")==="repeat-undo"?[note(0,"Synthetic weekly errand",{bucket:"short",due:day,plannedFor:day,weeklyRepeat:true})]:seedFreshClock?[
     note(0,"Synthetic active clock",{bucket:"short"}),
     note(1,"Synthetic manual priority",{bucket:"short",plannedFor:day}),
     note(2,"Synthetic earlier pause",{bucket:"short",checkpoint:{note:"Open sample folder",at:2}}),

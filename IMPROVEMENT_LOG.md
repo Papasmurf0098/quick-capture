@@ -576,3 +576,6 @@ A synthetic collection of 40 goals and 600 saved ideas created 24,000 candidate 
 
 ### v310 · Keep the goal context when reviewing an idea
 A linked archived idea used to lose Back to goal when restored, and opening a reference out of Goal overview dropped the filtered overview. Back now follows the exact goal identity, restores its references and focus, and survives restoring the idea. If the goal was completed it reopens in Done; if replaced it never opens the replacement. No automatic task, deadline or plan changes. Four scenario tests cover restored, replaced, unlinked and completed entries; 1,132 tests passed in each zone.
+
+### v311 · Put the next timed appointment in Fresh start
+Same-day appointments previously led with the first saved record, even after its scheduled arrival passed. The first card now shows the nearest upcoming timed appointment, then an untimed date if no arrival remains. Arrival and leave cues are explicit; a different appointment whose leave time is sooner still gets its own Time window. Earlier arrivals remain reviewable, not marked missed or done. Back keeps the same appointment in focus if the ordering changes, without mounting more than six extra rows. Five new scenarios, 1,137 passing tests per time zone. This is a prioritization of date visibility, not of tasks.

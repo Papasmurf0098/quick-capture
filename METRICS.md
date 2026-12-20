@@ -419,3 +419,6 @@ The repeated-day regression counts 64 repair-date constructions before and 2 aft
 
 ### v310 · Return from linked ideas
 Synthetic flow after Restore: **0 direct return actions available → 1 tap on Back to goal**. The goal and filtered overview remain available without rebuilding the route by hand. Four regression scenarios exercise the original and changed records. Not a real-user measure.
+
+### v311 · Find the next appointment
+Synthetic mixed morning (past appointment, two still upcoming, untimed date, task deadline): the first date card changed from the earlier arrival to the nearest upcoming one, with **zero disclosure taps** and zero plan writes. Extra obligations remain limited to six rendered entries plus the link to all dates, even when returning to a row outside that first batch.
