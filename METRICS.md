@@ -528,3 +528,6 @@ With 43 future tasks eligible for folding, the extra-task subset is 40. Before: 
 
 ### v341 · Portable plan timing
 In the synthetic overnight-trip case, preparation cues in the copied plan increase from 0 to 1 and the trip appears exactly once. Today's own obligations still come first, and deadlines beyond the current day follow the highlighted departures. The selected text and clipboard remain identical even when the clock changes while the preview is open. These checks are against the rendered plan; no real travel, productivity, or physical iPhone result measured.
+
+### v342 · Locate a rescheduled deadline
+In a synthetic crowded week, the new date control went from absent after Save to immediately focused. The initial reveal mounts 15 folded entries plus the exact moved task rather than building the entire hidden queue. Selecting a date already visible leaves the hidden queue closed. These are synthetic view and focus checks, not timing or hardware results.
