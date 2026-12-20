@@ -475,3 +475,7 @@ A synthetic startup task-read failure removed one of one saved timer records bef
 ### v325 malformed routine state
 
 For one simulated overlong run and one unknown saved action, normal Start or Step done was offered before and neither is offered now. The selected routine has one recovery download and zero saves until explicit clear. A second valid routine resumed its original step; a newer version in another tab was not reset.
+
+### v326 tomorrow planning
+
+For a synthetic 12:20 AM appointment with 45 minutes of travel and 10 minutes of preparation, the existing Tomorrow list displayed zero times. It now shows three saved times, with 11:25 PM preparation and 11:35 PM departure explicitly marked Today. Added menus or priority writes: zero. The two initial date rows now show the two timed dates before untimed entries in the synthetic fixture.

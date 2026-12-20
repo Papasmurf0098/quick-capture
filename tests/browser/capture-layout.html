@@ -121,6 +121,11 @@ document.querySelector("footer").prepend(qaBackupTools);
     note(0,"Synthetic priority one",{bucket:"short",plannedFor:day,todayRank:0}),
     note(1,"Synthetic long dictated task ".repeat(5)+"\nUse the blue folder",{bucket:"short",plannedFor:tomorrowKey,extraPlanFor:day,extraPlanRank:1,due:day}),
     note(2,"Synthetic priority three",{bucket:"short",plannedFor:day,todayRank:2})
+  ]:modes.get("scenario")==="tomorrow-arrivals"?[
+    note(0,"Synthetic untimed date",{bucket:"short",kind:"date",due:tomorrowKey}),
+    note(1,"Synthetic evening visit",{bucket:"short",kind:"date",due:tomorrowKey,departure:{at:"18:30",travel:0,prep:0,buffer:0}}),
+    note(2,"Synthetic midnight visit",{bucket:"short",kind:"date",due:tomorrowKey,departure:{at:"00:20",travel:45,prep:10,buffer:0}}),
+    note(3,"Synthetic manually picked task",{bucket:"short",plannedFor:tomorrowKey,todayRank:1})
   ]:seedTomorrow?[
     note(0,"Synthetic appointment tomorrow",{bucket:"short",kind:"date",due:tomorrowKey}),
     note(1,"Synthetic deadline tomorrow",{bucket:"short",due:tomorrowKey}),

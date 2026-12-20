@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="325"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="326"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -298,12 +298,12 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 #goal-jump select,#goal-jump button{min-height:44px}
 #extra-goals-today summary{min-height:44px;padding-block:10px}
 .whole-goal-action{min-height:44px;max-width:100%;overflow-wrap:anywhere}
-.tomorrow-obligations{border-block-end:1px solid var(--line);padding-block-end:8px;margin-block-end:10px}.tomorrow-obligations h4,.tomorrow-obligations h5{margin:6px 0}.tomorrow-obligations ul{padding-inline-start:1.3em;margin:0 0 6px}.tomorrow-obligations summary{min-height:44px;padding-block:10px;overflow-wrap:anywhere}.tomorrow-obligations .today-tag{margin-inline-start:6px}
+.tomorrow-obligations{border-block-end:1px solid var(--line);padding-block-end:8px;margin-block-end:10px}.tomorrow-obligations h4,.tomorrow-obligations h5{margin:6px 0}.tomorrow-obligations ul{padding-inline-start:1.3em;margin:0 0 6px}.tomorrow-obligations summary{min-height:44px;padding-block:10px;overflow-wrap:anywhere}.tomorrow-obligations .today-tag{margin-inline-start:6px}.tomorrow-date-times{display:block;color:var(--sub);margin-block:2px 6px;overflow-wrap:anywhere}
 .tomorrow-plan .tomorrow-full-note{margin-top:2px}.tomorrow-full-note summary{min-height:44px;padding-block:10px}.tomorrow-full-note p{margin:0 0 6px}
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=325">
+<link rel="stylesheet" href="./support.css?v=326">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -336,10 +336,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=325"></script>
-<script src="./routine-qr.js?v=325"></script>
-<script src="./extensions.js?v=325"></script>
-<script src="./support.js?v=325"></script>
+<script src="./planning.js?v=326"></script>
+<script src="./routine-qr.js?v=326"></script>
+<script src="./extensions.js?v=326"></script>
+<script src="./support.js?v=326"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -1228,6 +1228,14 @@ function tomorrowObligations(day){
  if(!due.length)return null;
  const section=make("section");section.id="tomorrow-obligations";section.className="tomorrow-obligations";
  section.append(make("h4","Tomorrow’s deadlines & dates"));
+ const now=new Date(),today=dayKey(now);
+ const arrivals=Planning.arrivalOrder(due.filter(e=>e.kind==="date").map(e=>({e,day})),now);
+ const timeByDate=new Map(arrivals.map(({e,trip})=>[e,trip]));
+ function appointmentTime(time){
+  const local=dayKey(time);
+  const prefix=local===day?"":local===today?"Today, ":humanDate(local)+", ";
+  return prefix+time.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+ }
  function addGroup(key,title,items){
   if(!items.length)return;
   section.append(make("h5",title+" · "+items.length));
@@ -1236,6 +1244,14 @@ function tomorrowObligations(day){
    for(const e of rows){
     const line=make("li",plannerTitle(e)),note=fullPlanningNote(e);
     if(isPriorityOn(e,day)){const tag=make("span","In tomorrow’s plan");tag.className="today-tag";line.append(tag)}
+    const trip=timeByDate.get(e);
+    if(trip){
+     const times=[];
+     if(trip.prepare<trip.leave)times.push("Get ready: "+appointmentTime(trip.prepare));
+     if(trip.leave<trip.arrive)times.push("Leave by: "+appointmentTime(trip.leave));
+     times.push("Arrive by: "+appointmentTime(trip.arrive));
+     const info=make("span",times.join(" · "));info.className="quiet tomorrow-date-times";line.append(info);
+    }
     if(note)line.append(note);
     ul.append(line);
    }
@@ -1253,7 +1269,7 @@ function tomorrowObligations(day){
   };
   section.append(more);
  }
- addGroup("dates","Important dates",due.filter(e=>e.kind==="date"));
+ addGroup("dates","Important dates",arrivals.map(({e})=>e));
  addGroup("deadlines","Deadlines",due.filter(e=>e.kind!=="date"));
  return section;
 }
