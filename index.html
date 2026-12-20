@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="343"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="344"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -304,7 +304,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=343">
+<link rel="stylesheet" href="./support.css?v=344">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -337,10 +337,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=343"></script>
-<script src="./routine-qr.js?v=343"></script>
-<script src="./extensions.js?v=343"></script>
-<script src="./support.js?v=343"></script>
+<script src="./planning.js?v=344"></script>
+<script src="./routine-qr.js?v=344"></script>
+<script src="./extensions.js?v=344"></script>
+<script src="./support.js?v=344"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -1780,7 +1780,30 @@ function movePicker(e,review=false,card=null){
 }
 // Ordinary deadline edits follow the same task across lists. The temporary
 // one-at-a-time overdue review has its own drafts so Skip never erases those.
-const deadlineDrafts=new Map(),overdueDeadlineDrafts=new Map();
+const deadlineDrafts=new Map(),overdueDeadlineDrafts=new Map(),deadlineDraftWarnings=new Map();
+const deadlineDraftStorageKey=key=>"quick-capture-deadline-draft-v1:"+key;
+function readDeadlineDraft(key){
+ if(deadlineDrafts.has(key))return deadlineDrafts.get(key);
+ try{
+  const draft=JSON.parse(globalThis.sessionStorage?.getItem(deadlineDraftStorageKey(key))??"null");
+  if(!draft||typeof draft.baseline!=="string"||typeof draft.value!=="string"||!realDate(draft.value))return null;
+  deadlineDrafts.set(key,draft);return draft;
+ }catch{return null}
+}
+function storeDeadlineDraft(key,draft){
+ const old=deadlineDrafts.get(key);
+ deadlineDrafts.set(key,draft);
+ if(!draft&&!old&&!deadlineDraftWarnings.has(key))return;
+ try{
+  const storage=globalThis.sessionStorage;
+  if(!storage)throw Error();
+  if(draft)storage.setItem(deadlineDraftStorageKey(key),JSON.stringify(draft));
+  else storage.removeItem(deadlineDraftStorageKey(key));
+  deadlineDraftWarnings.delete(key);
+ }catch{
+  deadlineDraftWarnings.set(key,draft?"This date choice could disappear if you reload.":"An older date choice could appear after reload. It won’t change your saved deadline.");
+ }
+}
 // Keep unsaved wording separate from saved tasks and backups.
 const goalNextDrafts=new Map(),goalNextStorageWarnings=new Map();
 const goalNextStorageKey=key=>"quick-capture-goal-next-draft-v1:"+key;
@@ -1838,15 +1861,23 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false,c
  toggle.setAttribute("aria-label",e.due?"Change deadline for "+e.text+" ("+dateLabel+")":"Add deadline for "+e.text);
  toggle.setAttribute("aria-expanded","false");
  let editor=null;
- const key=entryDraftKey(e),drafts=source==="overdue-review"?overdueDeadlineDrafts:deadlineDrafts;
+ const key=entryDraftKey(e),temporary=source==="overdue-review";
+ const baseline=JSON.stringify([e.due,e.weeklyRepeat??null,e.monthlyRepeatDay??null]);
+ const readDraft=()=>temporary?overdueDeadlineDrafts.get(key):readDeadlineDraft(key);
+ const storeDraft=draft=>{if(temporary){if(draft)overdueDeadlineDrafts.set(key,draft);else overdueDeadlineDrafts.delete(key)}else storeDeadlineDraft(key,draft)};
+ const draftWarning=()=>temporary?"":deadlineDraftWarnings.get(key)||"";
  let staged;
- const clearDraft=()=>{if(staged&&drafts.get(key)===staged)drafts.delete(key);staged=undefined};
- const close=()=>{clearDraft();editor?.remove();editor=null;toggle.setAttribute("aria-expanded","false");toggle.focus()};
+ const clearDraft=()=>{if(staged&&readDraft()===staged)storeDraft(null);staged=undefined};
+ const close=()=>{
+  clearDraft();editor?.remove();editor=null;toggle.setAttribute("aria-expanded","false");toggle.focus();
+  if(draftWarning())announce(draftWarning());
+ };
  toggle.onclick=()=>{
   if(editor){close();return}
   if(toggle.isConnected===false)return;
-  staged=drafts.get(key);
-  if(staged&&staged.original!==e.due){drafts.delete(key);staged=undefined}
+  staged=readDraft();
+  const stale=Boolean(staged&&staged.baseline!==baseline);
+  if(stale)clearDraft();
   editor=make("form");editor.id=formId;editor.className="deadline-editor";
   toggle.setAttribute("aria-expanded","true");
   const label=make("label","New deadline"),date=make("input");date.id=prefix+"deadline-day-"+e.id;
@@ -1860,16 +1891,18 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false,c
   nearToday.type=nearTomorrow.type="button";
   nearToday.setAttribute("aria-label","Set date to today");
   nearTomorrow.setAttribute("aria-label","Set date to tomorrow");
+  const withWarning=message=>[message,draftWarning()].filter(Boolean).join(" ");
   function showStagedDate(){
-   notice.textContent=humanDate(date.value)+" selected. Save deadline to apply."+(e.monthlyRepeatDay!==undefined?" Monthly repeat will use day "+monthDay(date.value)+".":"");
+   notice.textContent=withWarning(humanDate(date.value)+" selected. Save deadline to apply."+(e.monthlyRepeatDay!==undefined?" Monthly repeat will use day "+monthDay(date.value)+".":""));
   }
   function stageDate(){
    if(!editor||editor.isConnected===false)return;
-   if(!realDate(date.value)||date.value===e.due){clearDraft();notice.textContent="";return}
-   staged={original:e.due,value:date.value};
-   drafts.set(key,staged);showStagedDate();
+   if(!realDate(date.value)||date.value===e.due){clearDraft();notice.textContent=withWarning("");return}
+   staged={baseline,value:date.value};
+   storeDraft(staged);showStagedDate();
   }
   if(staged)showStagedDate();
+  else notice.textContent=withWarning(stale?"The saved deadline or repeat rule changed. Choose a date again.":"");
   function previewDate(value){date.value=value;stageDate()}
   nearToday.onclick=()=>previewDate(dayKey());nearTomorrow.onclick=()=>previewDate(tomorrowKey());
   date.oninput=date.onchange=stageDate;
@@ -1894,7 +1927,9 @@ function deadlineToggle(e,card,{inLater=false,source="today",dueTomorrow=false,c
     null,"Deadline not saved. Your original date is unchanged. Try again.")){
     laterDateTarget=priorLater;todayOverdueTarget=priorOverdue;notice.textContent=get("status").textContent;return;
    }
-   deadlineDrafts.delete(key);overdueDeadlineDrafts.delete(key);
+   if(readDeadlineDraft(key)||deadlineDraftWarnings.has(key))storeDeadlineDraft(key,null);
+   overdueDeadlineDrafts.delete(key);
+   if(deadlineDraftWarnings.has(key))announce(get("status").textContent+" "+deadlineDraftWarnings.get(key));
    if(afterSave){afterSave();return}
    if(source==="priority"){(get(id)??get("priority-"+e.id)??get("heading")).focus();return}
    if(source==="inbox"){(get(id)??get("review-inbox-summary")??get("heading")).focus();return}

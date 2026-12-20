@@ -62,3 +62,5 @@ The automated suite exercises the interface in a simulated browser, plus offline
 - [x] QC-36 · **Continue on my Mac** An unrelated note never appears in the file. A changed original shows a conflict preview. A repeated import creates no duplicates.
 
 Goal next-step drafts share one session-scoped recovery record per goal identity. Long-term and the Today goal handoff use the same draft and compare the original saved next step and linked task before allowing a write. An out-of-date draft is copy-only in Long-term. Recovery does not use primary storage or backups; an independently opened tab normally sees only saved entries (Duplicate Tab can copy browser session storage).
+
+Ordinary task deadline selections share a session draft across eligible Today, Inbox, and Short-term entry points. The draft uses the absolute selected date and is bound to the task identity and the original saved date and repeat rules. Changed baselines require a new choice. The one-at-a-time overdue review keeps its separate in-memory drafts; skipping it does not erase the ordinary draft.
