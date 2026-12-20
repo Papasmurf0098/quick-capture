@@ -616,3 +616,7 @@ The visible clock already updated each appointment's departure cue, but a passed
 ### v321 · Keep your place when a linked goal changes in another tab
 
 A Today priority's goal shortcut correctly rejected stale entries, but loading them sent the user to the top of Today. Restore focus to the same launch control after a successful load. If the goal changed identity, focus the surviving task card. If the task is gone, replaced or no longer on today's plan, focus the current priorities heading. A read failure offers the normal Retry loading entries path; it does not masquerade as empty storage. Nothing opens automatically and no note or plan writes happen on retry. v320 is data-compatible offline.
+
+### v322 · Show a manageable number of What fits matches
+
+A 65-task synthetic list rendered every matching action at once when Include unplanned tasks was enabled. Show 20 initially and append up to 20 more per action, reporting the count. The same selection algorithm, visible order and match totals remain. Distinguish a clipped match even if its similar sibling is in a later batch. Return from temporary Focus to the exact revealed match and keep the chosen window and expanded notes; a clock refresh restores the focused surviving choice. There is no new storage, setting or priority selection. Closing-window conflicts and the existing deadline review are separate and unchanged. v321 remains data-compatible offline.

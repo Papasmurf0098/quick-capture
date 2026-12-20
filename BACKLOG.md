@@ -210,3 +210,5 @@ Scenario check (synthetic/source, not participants): rushed morning → Today pr
 **v320 foreground arrival consistency:** Existing v319 focus/return ordering also updates when the already-visible clock moves past a same-day arrival. No new timer, setting, reminder or automatic plan selection. Native view suspension remains a separate validation task.
 
 **v321 targeted storage retry:** Reproduced lost place after rejected priority-goal shortcut and missing retry for a read failure. Reuses the exact task and goal identity check, with visible task or heading fallback, instead of a new dialog or replaying the previous action. Other storage retry paths retain their existing behavior.
+
+**v322 five-minute scenario:** Measured 65 match buttons mounted for a long unplanned list. The bounded list shows the first 20 in the same order, keeps larger results reachable, and makes Focus return and duplicate wording work beyond the first batch. Investigate long conflict and deadline detail lists separately only if their distinct render costs warrant it.

@@ -2485,3 +2485,43 @@ test("a stale empty experiment form never replaces a newer log",()=>{
  ui.plan("Weekly experiment");saved.set(pref+"trial",raw);ui.press("Start experiment");
  assert.match(ui.note(),/changed.*another window/i);assert.equal(saved.get(pref+"trial"),raw);
 });
+
+test("What fits mounts the first twenty matches and appends more without replacing earlier choices",()=>{
+ const rows=Array.from({length:65},(_,i)=>row("quick-"+i,{bucket:"short",text:"Synthetic quick task "+i,estimateMinutes:3}));
+ const ui=run(rows);ui.get("fit").onclick();ui.check("Include unplanned tasks");
+ const matches=()=>tree(ui.body).filter(n=>n.tag==="button"&&n.childNodes[0]?.textContent?.startsWith("Synthetic quick task "));
+ assert.equal(matches().length,20);
+ assert.match(contents(ui.body),/20 of 65 matches/);
+ const first=matches()[0];ui.press("Show 20 more matches");
+ assert.equal(matches()[0],first);assert.equal(matches().length,40);
+ assert.equal(matches()[20].focused,true);
+ ui.press("Synthetic quick task 33");ui.app.click("Back to What fits?");
+ assert.equal(matches().length,40);assert.equal(matches()[33].focused,true);
+ ui.press("Show 20 more matches");ui.press("Show 5 more matches");
+ assert.equal(matches().length,65);assert.match(contents(ui.body),/65 of 65 matches/);
+ assert.deepEqual(ui.app.stored(),rows);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("a clipped match is distinguishable even if its similar sibling is not mounted yet",()=>{
+ const head="Synthetic duplicate prefix ".repeat(6);
+ const a=row("clip-first",{bucket:"short",text:head+"\nBring first folder",estimateMinutes:4});
+ const b=row("clip-last",{bucket:"short",text:head+"\nBring second folder",estimateMinutes:4});
+ const fillers=Array.from({length:22},(_,i)=>row("spare"+i,{bucket:"short",estimateMinutes:4}));
+ const ui=run([a,...fillers,b]);ui.get("fit").onclick();ui.check("Include unplanned tasks");
+ const previews=()=>tree(ui.body).filter(n=>n.className==="qc-fit-note");
+ assert.deepEqual(previews().map(n=>n.childNodes[1].textContent),[a.text]);
+ ui.press("Show 4 more matches");
+ assert.deepEqual(previews().map(n=>n.childNodes[1].textContent),[a.text,b.text]);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("a clock refresh restores a focused visible match within the expanded choices",()=>{
+ const now=[2026,11,9,12,0], rows=Array.from({length:25},(_,i)=>row("quick-"+i,{bucket:"short",text:"Synthetic quick task "+i,estimateMinutes:3}));
+ const ui=run(rows,{now});ui.get("fit").onclick();ui.set("Time available","until");ui.set("Stop at","12:20");ui.check("Include unplanned tasks");
+ ui.press("Show 5 more matches");
+ const match=()=>tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent==="Synthetic quick task 23");
+ const old=match();ui.app.setActive(old);
+ now[4]=1;now[5]=2;ui.app.tick();
+ assert.notEqual(match(),old);assert.equal(match().focused,true);
+ assert.deepEqual(ui.app.writes,[]);
+});
