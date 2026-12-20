@@ -121,7 +121,7 @@ document.querySelector("footer").prepend(qaBackupTools);
     note(0,"Synthetic priority one",{bucket:"short",plannedFor:day,todayRank:0}),
     note(1,"Synthetic long dictated task ".repeat(5)+"\nUse the blue folder",{bucket:"short",plannedFor:tomorrowKey,extraPlanFor:day,extraPlanRank:1,due:day}),
     note(2,"Synthetic priority three",{bucket:"short",plannedFor:day,todayRank:2})
-  ]:modes.get("scenario")==="overnight-today"?[
+  ]:modes.get("scenario")==="fit-estimate-notes"?["blue","red"].map((color,i)=>note(i,"Synthetic shared dictated opening. ".repeat(5)+"\nBring the "+color+" folder",{bucket:"short",plannedFor:day,todayRank:i+1})):modes.get("scenario")==="overnight-today"?[
     note(0,"Synthetic later ferry",{bucket:"short",kind:"date",due:tomorrowKey,departure:{at:"00:40",travel:55,prep:5,buffer:0}}),
     note(1,"Synthetic midnight train",{bucket:"short",kind:"date",due:tomorrowKey,departure:{at:"00:20",travel:45,prep:10,buffer:0}}),
     note(2,"Synthetic manually picked task",{bucket:"short",plannedFor:day,todayRank:1})

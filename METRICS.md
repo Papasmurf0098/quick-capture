@@ -1,5 +1,8 @@
 # Verification and usability metrics
 
+- v332 synthetic two-note fixture: 2 visually identical estimate options → 2 distinguishable choices, with full original line breaks available. Switching tasks preserved 9 and 6 minutes separately; one explicit save changed only its selected estimate.
+
+
 - v331 synthetic task replacement: wrong clock shown and auto-cleared on completion → no wrong clock or deletion. Ordinary edits to the original still showed the same clock. Synthetic verification, not real user or device data.
 
 

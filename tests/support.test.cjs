@@ -2690,3 +2690,29 @@ test("a task completed under a reused ID does not delete the original saved time
  const ui=run([],{sharedStore:saved,now});ui.start();ui.app.click("Mark done");
  assert.equal(ui.item().done,true);assert.equal(saved.get(pref+"timer"),bytes);
 });
+
+test("What fits estimates distinguish matching dictated titles and keep minutes with the selected task",()=>{
+ const prefix="Same dictated opening for this estimate. ".repeat(4);
+ const rows=[task({text:prefix+"\nBring the BLUE folder"}),row("other",{text:prefix+"\nBring the RED folder",bucket:"short"})];
+ const ui=run(rows);ui.click("fit");ui.set("Free minutes",20);ui.set("Wrap-up minutes",5);
+ ui.check("Include unplanned tasks");ui.press("Add time estimate");
+ const options=fields(ui.body,"Task to estimate")[0].childNodes;
+ assert.notEqual(options[0].textContent,options[1].textContent);
+ const preview=()=>tree(ui.body).find(n=>n.id==="qc-estimate-full-note");
+ assert.equal(preview().open,false);assert.match(preview().childNodes[1].textContent,/\nBring the BLUE/);
+ ui.set("Estimated minutes",9);
+ ui.set("Task to estimate","other");
+ assert.match(preview().childNodes[1].textContent,/\nBring the RED/);
+ assert.equal(fields(ui.body,"Estimated minutes")[0].value,"");
+ ui.set("Estimated minutes",6);
+ ui.set("Task to estimate","a");
+ assert.equal(fields(ui.body,"Estimated minutes")[0].value,"9");
+ ui.set("Task to estimate","other");
+ assert.equal(fields(ui.body,"Estimated minutes")[0].value,"6");
+ assert.deepEqual(ui.app.writes,[]);
+ ui.press("Save estimate");
+ assert.equal(ui.item().estimateMinutes,undefined);assert.equal(ui.item("other").estimateMinutes,6);
+ assert.match(contents(ui.body),/15 usable minutes/);
+ assert.equal(ui.item().plannedFor,today);assert.equal(ui.item("other").plannedFor,undefined);
+ ui.press("Add time estimate");assert.equal(fields(ui.body,"Estimated minutes")[0].value,"9");
+});
