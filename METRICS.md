@@ -522,3 +522,6 @@ In the synthetic harness (43 goals, of which 40 are folded, and 35 unfinished pr
 
 ### v339 · Interrupted ordinary edit
 The same-tab synthetic reload test previously recovered zero of three edited fields (text, first step and estimate); all three now reappear exactly through Resume edit. An independent tab gets no such prompt. Conflict recovery is copy-only and performs no primary storage writes. No user behavior or physical iPhone lifecycle measured.
+
+### v340 · Next 7 days
+With 43 future tasks eligible for folding, the extra-task subset is 40. Before: all 40 mounted when closed and when first opened. After: 0 mounted when closed on startup, 15 when opened, then 30 and 40 on demand. Three always-visible near-future tasks, tomorrow’s due item and every appointment remain visible. Counts are synthetic DOM checks, not phone timing or observed productivity.

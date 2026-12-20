@@ -30,3 +30,5 @@ For a capture whose draft cleanup previously failed, open `?scenario=capture-cle
 For a priority linked to a goal, open `?scenario=priority-goal-return&text=200`. Open the linked goal and use Back to Today’s priority. Verify the same goal launcher is focused and Today remains 1/3.
 
 For long folded Today lists use `?scenario=today-folded-window&text=200`. Extra goals and unfinished priorities start folded. Expand each to get 15 cards, then reveal 15 more, checking focus on the first new card. Open the milestone of a goal in the second batch, return to the exact launcher, and verify the Today count remains 0/3.
+
+Use `?scenario=today-week-window&text=200` to test a crowded Next 7 days. Tomorrow’s task and the appointment should be visible when the extra dates are folded. Reveal the initial 15 and the next 15, verify the appointment remains in date order, and check focus on the first newly added card. No personal entries are involved.

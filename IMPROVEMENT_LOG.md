@@ -698,3 +698,8 @@ Back from importing a task, comparing choices or captures, reviewing deferrals, 
 - The existing Resume edit action now restores unfinished ordinary edits, including task cues, estimates and idea topics, after a same-tab reload. No new actions or prompts on the happy path and no draft content in entry storage or backups. Closing a tab can still clear the draft.
 - Drafts bind to item ID, creation time and editable baseline. A conflicting saved edit remains intact; the older text is available to copy. Save, Cancel or reverting to the original clears that draft. Storage failures keep the editor usable and disclose reload limitations; failed cleanup never replays an old write.
 - Six new synthetic tests cover recovery and clearing, changed and replacement items, failed save, blocked session storage, cleanup failure and malformed records. 1,230 tests per time zone; browser QA is a separate seeded fixture.
+
+### v340 · Keep a crowded week usable
+- Next 7 days no longer constructs folded task deadlines on startup. Expanding shows the first 15 extra task deadlines; Show more reveals up to 15 in date order and focuses the first added card. Tomorrow’s deadlines and all appointments remain mounted, visible and in the same order.
+- Closing returns focus from a hidden card to the disclosure. Reopening reuses the cards. Adding or swapping a later deadline and undoing a swap keep the loaded slice without changing dates or the Tomorrow plan.
+- Five new tests cover bounded reveal, appointment order, close/reopen, exact return from manual priority selection, midnight and swap/Undo. 1,235 tests per zone. Data, backups and optional notification behavior unchanged.
