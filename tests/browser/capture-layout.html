@@ -51,6 +51,7 @@ function qaBackupButton(label,name,contents){
  qaBackupTools.append(button);
 }
 qaBackupButton("Load synthetic backup","synthetic-backup.json",JSON.stringify(qaBackupRows));
+qaBackupButton("Load missing-ID sample","synthetic-missing-id.json",JSON.stringify([{id:"",text:"Synthetic task from older backup",bucket:"short",done:false,created:741,due:""}]));
 qaBackupButton("Load malformed sample","synthetic-malformed.json","[{");
 document.querySelector("footer").prepend(qaBackupTools);
 <\/script>`;

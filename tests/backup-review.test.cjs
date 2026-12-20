@@ -529,3 +529,64 @@ test("mixed repeat imports keep exact rows quiet and retain the first eight real
  assert.match(details,/Synthetic note 33 changed/);
  app.confirmImport();assert.deepEqual(app.writes,[]);assert.deepEqual(app.stored(),rows);
 });
+
+test("a restored blank-ID task can be chosen for Tomorrow without changing other entries",async()=>{
+ const blank=row("",{text:"Synthetic recoverable task",bucket:"short",created:12345});
+ const local=row("local",{text:"Untouched local entry"}),app=load([local]);
+ const file=[blank,{...blank,text:"Later duplicate",created:12346}];
+ await app.previewRows(file);
+ assert.match(app.previewText(),/1 missing entry ID will be restored/i);
+ assert.deepEqual(app.writes,[]);
+ app.confirmImport();
+ const fixed=app.stored()[1];
+ assert.notEqual(fixed.id,"");
+ assert.deepEqual({...fixed,id:"",restoredBlankId:undefined},{...blank,restoredBlankId:undefined});
+ app.pickTomorrow(fixed.id);
+ assert.ok(app.stored()[1].plannedFor);
+ assert.deepEqual(app.stored()[0],local);
+ const reload=load(app.stored());await reload.previewRows(file);
+ assert.equal(reload.previewOpen(),false);
+ assert.match(reload.importResult(),/already on this device/);
+ assert.deepEqual(reload.writes,[]);
+});
+
+test("blank-ID restoration neither captures an existing reference nor aliases an ordinary ID",async()=>{
+ const blank=row("",{created:31415,bucket:"short",text:"Missing ID"});
+ const reserved="recovered-blank-31415-1";
+ const ref=row("dependent",{needs:reserved}),occupied=row("recovered-blank-31415-2");
+ const app=load([ref]);await app.importRows([blank,occupied]);
+ assert.deepEqual(app.stored(),[ref,{...blank,id:"recovered-blank-31415-3",restoredBlankId:true},occupied]);
+ const again=load([occupied]);await again.previewRows([blank]);
+ assert.equal(again.previewOpen(),true);
+});
+
+test("an already stored legacy blank ID is not rewritten and canceling a repair writes nothing",async()=>{
+ const blank=row("",{bucket:"short",text:"Legacy saved row"});
+ const current=load([blank]);await current.previewRows([blank]);
+ assert.equal(current.previewOpen(),false);assert.deepEqual(current.writes,[]);
+ assert.deepEqual(current.stored(),[blank]);
+ const fresh=load([]);await fresh.previewRows([blank]);fresh.cancelImport();
+ assert.deepEqual(fresh.writes,[]);
+});
+
+test("if a newer tab takes the proposed recovery ID, import asks for review again",async()=>{
+ const blank=row("",{created:9,text:"Missing ID"}),other=row("recovered-blank-9-1");
+ const sharedStore=new Map([["quick-capture-v1","[]"]]);
+ const app=load([],{sharedStore});await app.previewRows([blank]);
+ sharedStore.set("quick-capture-v1",JSON.stringify([other]));app.refresh();app.confirmImport();
+ assert.match(app.previewNotice(),/Entries changed.*Review/);
+ assert.deepEqual(app.stored(),[other]);assert.deepEqual(app.writes,[]);
+ app.confirmImport();
+ const recovered=app.stored()[1];assert.equal(recovered.id,"recovered-blank-9-2");
+ const rebuilt=load([]);await rebuilt.importRows([recovered]);
+ assert.deepEqual(rebuilt.stored(),[recovered]);
+ await rebuilt.previewRows([blank]);assert.equal(rebuilt.previewOpen(),false);
+});
+
+test("a nonempty legacy ID, including whitespace, and valid link remain untouched",async()=>{
+ const goal=row(" ",{bucket:"long",text:"Whitespace-ID goal",nextStep:"Open notebook"});
+ const next=row("child",{bucket:"short",goalId:" "});
+ const app=load([]);await app.importRows([goal,next]);
+ assert.deepEqual(app.stored(),[goal,next]);
+ assert.doesNotMatch(app.importResult(),/missing entry ID/);
+});

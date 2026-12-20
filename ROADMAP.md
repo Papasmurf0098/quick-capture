@@ -10,3 +10,5 @@ Goal: get a thought out of your head quickly, then see today's chosen priorities
 See [prioritized backlog](BACKLOG.md) and [research](RESEARCH.md).
 
 December 17: pause checkpoints now lead directly into temporary Focus without using a Today slot. Retain the original-list path for edits and preserve explicit priority choices.
+
+- v304: Restore can recover a newly imported legacy item with a missing ID. Existing data and ambiguous old links are not rewritten. Native Files and installed-offline checks are still open.
