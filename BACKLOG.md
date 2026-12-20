@@ -212,3 +212,5 @@ Scenario check (synthetic/source, not participants): rushed morning → Today pr
 **v321 targeted storage retry:** Reproduced lost place after rejected priority-goal shortcut and missing retry for a read failure. Reuses the exact task and goal identity check, with visible task or heading fallback, instead of a new dialog or replaying the previous action. Other storage retry paths retain their existing behavior.
 
 **v322 five-minute scenario:** Measured 65 match buttons mounted for a long unplanned list. The bounded list shows the first 20 in the same order, keeps larger results reachable, and makes Focus return and duplicate wording work beyond the first batch. Investigate long conflict and deadline detail lists separately only if their distinct render costs warrant it.
+
+**v323 backup continuation:** Protects the existing preview across a conflicting tab or read failure and recomputes only after explicit reload. This is not automatic synchronization or native Files picker testing.

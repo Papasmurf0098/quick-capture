@@ -463,3 +463,7 @@ With a synthetic edit from a second tab, exact shortcut focus after Load latest 
 ### v322 initial match render
 
 With 65 matching synthetic tasks, first-render match buttons fell from 65 to 20 (45 fewer, 69% reduction). A reveal keeps prior nodes attached and moves focus to its first new choice. All 65 remain reachable; the expanded set returned to match 34 in simulation with no plan writes. This counts action nodes, not measured load time or iPhone performance.
+
+### v323 backup reload
+
+With two synthetic backup rows and one restored by another tab, the refreshed preview now shows one new and one skipped immediately after reload. Before, it still showed two until one additional attempted confirmation. After: zero reselects, zero writes until a new deliberate confirmation, and focus returns directly to the review. No native Files timing claim.
