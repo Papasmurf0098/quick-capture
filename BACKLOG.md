@@ -172,3 +172,5 @@ Scenario walk-through (source plus existing tests; not live users): rushed morni
 **v313 Search follow-through:** The bounded text cache already avoids re-folding every loaded note on every query. Profiling showed avoidable character folding inside contextual snippets, now removed for ASCII. Do not add another index unless a measured warm-cache bottleneck warrants its memory cost.
 
 **v314 storage audit:** Confirmed the optional experiment was a remaining path that confused read failure/damage with empty data, and could discard unfamiliar attempts. It now follows the retry-and-recovery pattern without changing good records. The existing guarded routines, trail, pairs, timer and deferrals should not be duplicated. Keep real device testing separate from synthetic filesystem checks.
+
+**v315 offline follow-through:** Missing active shell can use a verified-structure v314 copy. Retained copies are checked for same-version shell references and readable core assets with expected media types; this does not restore notes or promise recovery after a full browser eviction. Next check the installed upgrade path on hardware. No second offline switch is needed.

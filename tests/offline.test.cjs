@@ -322,3 +322,48 @@ test("a replaced home response cancels the unused network body, but a first visi
   assert.equal(signal.aborted,Boolean(cached));
  }
 });
+
+const rollbackTestRelease=315;
+function rollbackFixture({incomplete=[],mismatched=[],fetch=async()=>{throw Error("Offline")}}={}){
+ const release=rollbackTestRelease,here=release-1,prior=release-2,prefix="quick-capture:"+base+":";
+ const listeners={},paths=["planning.js","routine-qr.js","extensions.js","support.js","support.css"];
+ const cache=n=>new Map([[base+"index.html",responseHTML(marker(mismatched.includes(n)?n-1:n)+
+  paths.map(path=>path.endsWith(".css")?'<link href="./'+path+'?v='+n+'">':'<script src="./'+path+'?v='+n+'"></script>').join("")+" saved app "+n)],
+  ...paths.filter(path=>!incomplete.includes(n)||path!=="support.js").map(path=>[base+path+"?v="+n,assetFile(base+path+"?v="+n)])]);
+ const live=new Map([[prefix+"v"+here,cache(here)],[prefix+"v"+prior,cache(prior)],
+  [prefix+"v"+(release+1),cache(release+1)],["quick-capture:https://example.test/other/:v"+here,cache(here)]]);
+ const lookup=(key,request)=>live.get(key)?.get(typeof request==="string"?request:request.url)?.clone();
+ vm.runInNewContext(script.replace(/const version=\d+;/,"const version="+release+";"),{URL,fetch,TextDecoder,AbortController,setTimeout,clearTimeout,
+  self:{registration:{scope:base},addEventListener(type,handler){listeners[type]=handler}},
+  caches:{async keys(){return [...live.keys()]},async open(k){return {match:q=>lookup(k,q)}},async match(q,{cacheName}){return lookup(cacheName,q)}}});
+ return {here,prior,request(path,mode="navigate"){
+  let job;listeners.fetch({request:{url:new URL(path,base).href,mode,method:"GET"},respondWith(p){job=p}});return job;
+ }};
+}
+test("offline home recovers with the exact prior saved app if the active shell is missing",async()=>{
+ const w=rollbackFixture();
+ assert.match(await (await w.request("./?from=home-screen")).text(),new RegExp("saved app "+w.here));
+ assert.equal(await (await w.request("support.js?v="+w.here,"cors")).text(),await assetFile(base+"support.js?v="+w.here).text());
+});
+test("offline home rejects partial or mixed copies and ignores other caches",async()=>{
+ for(const options of [{incomplete:[rollbackTestRelease-1]},{mismatched:[rollbackTestRelease-1]}]){
+  const w=rollbackFixture(options);
+  await assert.rejects(w.request("index.html"),/Offline/);
+ }
+ const w=rollbackFixture({incomplete:[rollbackTestRelease-1],mismatched:[rollbackTestRelease-2]});
+ await assert.rejects(w.request("./"),/Offline/);
+});
+test("a healthy live shell or missing route is not masked by the older offline shell",async()=>{
+ const matching=rollbackFixture({fetch:async()=>responseHTML(marker(rollbackTestRelease)+" matching live")});
+ assert.match(await (await matching.request("./")).text(),/matching live/);
+ const denied=rollbackFixture({fetch:async()=>new Response("Not available",{status:404})});
+ assert.equal((await denied.request("./")).status,404);
+ await assert.rejects(rollbackFixture().request("other.html"),/Offline/);
+});
+
+test("a temporary server failure can use a complete prior copy, but a live newer home still loads",async()=>{
+ const down=rollbackFixture({fetch:async()=>new Response("Try later",{status:503})});
+ assert.match(await (await down.request("./")).text(),new RegExp("saved app "+down.here));
+ const newer=rollbackFixture({fetch:async()=>responseHTML(marker(rollbackTestRelease+1)+" live newer")});
+ assert.match(await (await newer.request("./")).text(),/live newer/);
+});

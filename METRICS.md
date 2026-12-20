@@ -431,3 +431,7 @@ Timed sample appointment with an overnight departure: **0 → 2** exact time cue
 
 ### v314 · Preserve optional experiment history
 Five synthetic guard scenarios: damaged JSON, read failure and retry, unsupported attempt row, failed read during save, and a newer experiment in another tab. No rejected action changed the stored bytes. The recovery download matched the original bytes exactly; native iPhone download placement remains untested.
+
+### v315 offline cold-launch check
+
+Desktop synthetic worker check, with a missing active shell plus one complete retained prior release: exact home failed with “Offline” before; after, the same home returns the prior shell and its matching saved script. An incomplete-only or mismatched rollback still fails rather than loading broken code. No native iPhone availability or frequency estimate.

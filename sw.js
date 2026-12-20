@@ -1,18 +1,31 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const version=314;
+const version=315;
 const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
 const files=["planning.js","routine-qr.js","extensions.js","support.js","support.css"];
 const assetDigests={"planning.js":"b65312547bffa51565cc5ff87d9f9e73db70b8e9d2386bc263303cb81ed59e90","routine-qr.js":"f1b76a4e261a2884c3f387fb24b9b23f15c676ea32aba5ca905f857a9463a6b0","extensions.js":"e0f82d9bd95f5bfae2594140882f1bf45495da9e0e0b5d5518a928b5666bc5b1","support.js":"44192a603e9522cb4015da4d26e28dae799fb7b1b512bfda2ec21bbb0a9d76f1","support.css":"0b950f20c69acb7d005de482283e37331e0b11458f88eb84e6d1e96ce8a7961f"};
 const versionedPaths=new Set(files.map(path=>new URL(path,base).href));
-const marker='<meta name="quick-capture-release" content="'+version+'">';
+const releaseMarker=n=>'<meta name="quick-capture-release" content="'+n+'">';
+const marker=releaseMarker(version);
+const assetUrl=(path,n)=>new URL(path,base).href+"?v="+n;
 const headLimit=4096;
 const assets=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png"].map(path=>new URL(path,base).href)
  .concat([...versionedPaths].map(path=>path+"?v="+version));
 function mediaType(response){
  return response?.headers?.get("content-type")?.split(";")[0].trim().toLowerCase();
+}
+function hasReleaseShell(text,n){
+ return text.slice(0,headLimit).includes(releaseMarker(n))&&files.every(path=>{
+  const attribute=path.endsWith(".css")?"href":"src";
+  return text.includes(attribute+'="./'+path+'?v='+n+'"');
+ });
+}
+function usableAsset(path,response){
+ const type=mediaType(response);
+ return response?.ok&&(path.endsWith(".css")?type==="text/css":
+  ["application/javascript","text/javascript","application/x-javascript"].includes(type));
 }
 async function install(){
  const cache=await caches.open(cacheName);
@@ -21,16 +34,10 @@ async function install(){
   await cache.addAll(assets.map(url=>new Request(url,{cache:"reload"})));
   const html=await cache.match(shell);
   const text=html?.ok&&mediaType(html)==="text/html"?await html.text():"";
-  if(!text.slice(0,headLimit).includes(marker)||!files.every(path=>{
-   const attribute=path.endsWith(".css")?"href":"src";
-   return text.includes(attribute+'="./'+path+'?v='+version+'"');
-  }))throw Error("Quick Capture shell does not match this release.");
+  if(!hasReleaseShell(text,version))throw Error("Quick Capture shell does not match this release.");
   await Promise.all(files.map(async path=>{
-   const result=await cache.match(new URL(path,base).href+"?v="+version);
-   const type=mediaType(result);
-   if(!result?.ok||!(path.endsWith(".css")?type==="text/css":
-     ["application/javascript","text/javascript","application/x-javascript"].includes(type)))
-    throw Error("Quick Capture asset is unavailable or has the wrong type.");
+   const result=await cache.match(assetUrl(path,version));
+   if(!usableAsset(path,result))throw Error("Quick Capture asset is unavailable or has the wrong type.");
    const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",await result.arrayBuffer()));
    const hex=Array.from(digest,b=>b.toString(16).padStart(2,"0")).join("");
    if(hex!==assetDigests[path])throw Error("Quick Capture asset does not match this release.");
@@ -78,6 +85,21 @@ async function cachedShell(){
  try{return await (await caches.open(cacheName)).match(shell)}
  catch{return undefined}
 }
+// v315 changes only the worker and release URLs. Do not automatically
+// open arbitrarily old code against newer local data, or carry approval
+// into the next release without a new compatibility review.
+const compatibleRollback=314;
+async function rollbackShell(){
+ if(compatibleRollback!==version-1)return;
+ const n=compatibleRollback,cacheName=prefix+"v"+n;
+ try{
+  const page=await caches.match(shell,{cacheName});
+  if(!page?.ok||mediaType(page)!=="text/html"||!hasReleaseShell(await page.clone().text(),n))return;
+  const complete=await Promise.all(files.map(async path=>usableAsset(path,
+   await caches.match(assetUrl(path,n),{cacheName}))));
+  if(complete.every(Boolean))return page;
+ }catch{/* No usable, storage-compatible rollback. */}
+}
 async function matchesActiveRelease(response){
  let reader;
  try{
@@ -107,8 +129,9 @@ async function navigate(request){
  const abort=()=>controller.abort();
  if(request.signal?.aborted)abort();
  else request.signal?.addEventListener("abort",abort,{once:true});
- let timer,cacheLookup;
- const fallback=()=>cacheLookup??=cachedShell();
+ let timer,activeLookup,cacheLookup;
+ const active=()=>activeLookup??=cachedShell();
+ const fallback=()=>cacheLookup??=active().then(cached=>cached??rollbackShell());
  const online=(async()=>{
   let response;
   try{response=await fetch(request,{signal:controller.signal})}catch(error){
@@ -119,9 +142,11 @@ async function navigate(request){
   const type=mediaType(response);
   // A successful status can still be a hosting placeholder instead of an app.
   // Fall back only for the exact home and only when a saved release exists.
-  if(response.status>=500&&response.status<600||response.status===204||response.status===205||
-     response.status===200&&type!==undefined&&(type!=="text/html"||!await matchesActiveRelease(response))){
-   const cached=await fallback();
+  const unavailable=response.status>=500&&response.status<600||response.status===204||response.status===205;
+  if(unavailable||response.status===200&&type!==undefined&&(type!=="text/html"||!await matchesActiveRelease(response))){
+   // Without the active copy, a live HTML release may be newer. Let it load
+   // normally rather than preferring a rollback just because its marker differs.
+   const cached=await (unavailable?fallback():active());
    if(cached){abort();return cached}
   }
   return response;
