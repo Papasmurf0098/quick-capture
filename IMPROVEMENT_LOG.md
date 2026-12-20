@@ -540,3 +540,9 @@ A pending clipboard failure could select a newer label, and a previously reveale
 
 ### Dec 20 UTC audit checkpoint (documentation only, v303 remains live)
 - Reconstructed main and ran 1,105 tests in each time zone. Added a scored 15-candidate audit to Backlog, with a scenario map and research limits. A synthetic restore reproduced a blank task ID accepted from a backup and colliding with Tomorrow’s placeholder. Archived the full handoff by linking its exact Git revision and condensed the active checkpoint. No app or data format changes.
+
+### v304 — Recover selectable entries from a legacy backup
+
+- The restore preview and receipt explain when the first incoming blank ID gets a new internal ID. The row's text, dates, list and plans remain subject to the usual restore rules; on-device copies and the file stay unchanged.
+- The generated ID avoids all present IDs and known stored relationship targets. Old blank references are not guessed or rewritten. The first row still wins among blank IDs in one old file; matching recovered copies prevent the skipped rows from appearing on a retry. Nonempty legacy IDs keep their original meaning.
+- Harness: a previously unselectable restored task could be deliberately added to Tomorrow; regular priorities stayed untouched. Checked cancel, cross-tab collision/review, backup round trip, former duplicates and existing blank data. Physical iPhone Files and assistive tech not tested.

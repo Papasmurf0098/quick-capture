@@ -380,3 +380,9 @@ Two synthetic 80-note goals previously mounted 160 hidden note rows. The new ini
 
 ### v303 time-window scenarios
 In a two-window synthetic fixture, the 5:00 p.m. closing window now appears instead of the older 6:30 p.m. one. A separate overnight fixture keeps an open time window visible and reveals a late departure only if opened, then restores the exact action on Back. Both scenarios preserve exact stored data with no writes.
+
+## v304 legacy backup restore
+
+- Synthetic blank-ID task assignable in Tomorrow: blocked by the picker placeholder → selectable in the normal choose-and-confirm flow.
+- Restore preview/cancel/traversal: zero writes before explicit confirmation; a newly detected ID collision requires re-review and one final import write. This is a regression-harness observation, not iPhone timing.
+- Full suite: 1,110 passing in America/New_York and 1,110 in UTC; offline asset digests verified.
