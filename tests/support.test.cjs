@@ -2201,3 +2201,27 @@ test("undoing repeat completion still preserves an estimate saved on an unrelate
  assert.deepEqual(ui.item(),repeat);assert.equal(ui.item("other").estimateMinutes,9);
  assert.equal(ui.app.stored().length,2);
 });
+
+test("a remembered task cannot silently reopen a replacement with the same ID",()=>{
+ const original=task({created:1}),replacement={...original,text:"Replacement test task",created:2,plannedFor:""};
+ const saved=store([original]);saved.set(pref+"remember","true");
+ let ui=run([],{sharedStore:saved});ui.start();
+ saved.set(key,JSON.stringify([replacement]));
+ ui=run([],{sharedStore:saved});
+ assert.doesNotMatch(contents(ui.home),/Last opened|Replacement test task/);
+ ui.plan("Fresh start");assert.doesNotMatch(contents(ui.body),/Replacement test task/);
+ assert.deepEqual(ui.app.stored(),[replacement]);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Forget from an older tab does not clear a more recently opened task",()=>{
+ const a=task({created:1}),b=row("b",{text:"Newer test task",created:2,plannedFor:today});
+ const saved=store([a,b]);saved.set(pref+"remember","true");
+ let old=run([],{sharedStore:saved});old.start();
+ old=run([],{sharedStore:saved});
+ const current=run([],{sharedStore:saved});current.app.entryNode("focus-today-b").onclick();
+ const recorded=saved.get(pref+"last");
+ button(old.home,"Forget");
+ assert.equal(saved.get(pref+"last"),recorded);
+ assert.match(contents(old.home),/Newer test task/);
+ assert.deepEqual(old.app.writes,[]);
+});

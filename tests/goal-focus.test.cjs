@@ -70,7 +70,7 @@ test("Goal Focus remembers the task only when the existing privacy preference is
   const saved=new Map([[key,JSON.stringify([goal,step])],[key+"-support-remember",JSON.stringify(remember)]]);
   const app=load([],{sharedStore:saved});
   app.entryNode(id).onclick();
-  assert.equal(saved.get(key+"-support-last"),remember?JSON.stringify(step.id):undefined);
+  assert.equal(saved.get(key+"-support-last"),remember?JSON.stringify({id:step.id,created:step.created}):undefined);
  }
 });
 

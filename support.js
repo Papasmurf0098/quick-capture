@@ -45,7 +45,34 @@ function createSupport(P) {
   }
   const parkRecoveryKey=storage("park-recovery-tab");
   let parkRecovery=readParkRecovery(), parkRecoveryStored=Boolean(parkRecovery);
-  let remembered=read("last"), trial=read("trial");
+  let trial=read("trial");
+  function rememberedTask(){
+    if(!pref("remember"))return null;
+    try{
+      const raw=readAuxBytes("last"),value=JSON.parse(raw);
+      // Older versions stored just the task ID. New cues bind to the exact task.
+      const e=find(typeof value==="string"?value:value?.id);
+      return P.open(e)&&(typeof value==="string"||value?.created===e.created)?{raw,e}:null;
+    }catch{return null}
+  }
+  function rememberedStillCurrent(expected){
+    try{return pref("remember")&&readAuxBytes("last")===expected.raw}
+    catch{return false}
+  }
+  function forgetRemembered(expected,inDialog=false){
+    if(!rememberedStillCurrent(expected)){
+      if(inDialog)message("The last opened task changed. Reopen this panel before forgetting it.");
+      else{render();announce("The last opened task changed. Review the updated cue.")}
+      return;
+    }
+    if(!write("last",null)){
+      if(inDialog)message("Couldn’t forget the saved task. Try again.");
+      else announce("Couldn’t forget the saved task. Try again.");
+      return;
+    }
+    if(inDialog)close();
+    render();
+  }
   let revision=entries, currentPage=0;
   let draftBar, refreshDrafts=false, refreshFit=null;
   const create = (tag,cls,content) => {
@@ -211,10 +238,6 @@ function createSupport(P) {
     if (localTimer && (!P.open(find(localTimer.id)) || !P.interval(localTimer,Date.now()))) {
       writeTimer(null);localTimer=null;
     }
-    if (remembered && !P.open(find(remembered))) {
-      if (read("last")===remembered) write("last",null);
-      remembered=null;
-    }
     const root=get("qc-home");
     root.replaceChildren();
     draftBar=null;
@@ -225,7 +248,7 @@ function createSupport(P) {
     document.body.classList?.toggle("qc-quiet",quiet());
   }
   function remember(e) {
-    if (pref("remember") && write("last",e.id)) remembered=e.id;
+    if (pref("remember")) write("last",{id:e.id,created:e.created});
   }
   function saveCompact(value) {
     if (!write("compact",value)) announce("Layout changed for this session only.");
@@ -242,7 +265,7 @@ function createSupport(P) {
       for (const [key,value] of [["remember",fallback.checked],["quiet",silent.checked],["compact",compact.checked],["noClock",hide.checked]]) {
         if (!write(key,value)) return message("Couldn’t save every preference. Check available storage.");
       }
-      if (!fallback.checked) {write("last",null);remembered=null;}
+      if (!fallback.checked) write("last",null);
       compactTodayMode=compact.checked;
       close();render();
     });
@@ -254,7 +277,8 @@ function createSupport(P) {
       heading.focus({preventScroll:true});
       heading.scrollIntoView?.({block:"center"});
     });
-    if (remembered) button(body,"Forget last task",()=>{if (write("last",null)) {remembered=null;render();close();}});
+    const remembered=rememberedTask();
+    if (remembered) button(body,"Forget last task",()=>forgetRemembered(remembered,true));
   }
   function tools(e) {
     sheet(e.kind==="date"?"Date tools":"Task tools",label(e));
@@ -300,7 +324,7 @@ function createSupport(P) {
     root.hidden=false;
     extra.home(root);
     const paused=P.paused(entries);
-    const last=pref("remember") && remembered ? find(remembered) : null;
+    const remembered=rememberedTask(),last=remembered?.e;
     const clockTask=localTimer && find(localTimer.id);
     const e=clockTask || paused[0] || (P.open(last)?last:null);
     if (e) {
@@ -319,11 +343,18 @@ function createSupport(P) {
       if (saved && !isPriorityOn(e,today)) {
         main(row,"Resume in Focus",()=>resumePaused(e,"qc-resume"),"resume");
         button(row,"Open task",()=>openItem(e),"qc-link","open-paused");
-      } else main(row,isPriorityOn(e,today)?"Resume":"Open task",()=>openItem(e),"resume");
+      } else main(row,isPriorityOn(e,today)?"Resume":"Open task",()=>{
+        if(!saved&&!clockTask&&remembered){
+          if(!rememberedStillCurrent(remembered)){render();announce("The last opened task changed. Review the updated cue.");return}
+          try{if(localStorage.getItem(KEY)!==loadedRaw){showRefresh(true);announce("The task list changed. Load latest entries before opening the remembered task.");return}}
+          catch{announce("Couldn’t check the saved task. Try again.");return}
+        }
+        openItem(e);
+      },"resume");
       if (clockTask) timerView(card,e);
       if (saved) button(row,"Edit pause",()=>pause(e,false),"qc-link","edit-pause");
       if (prior) button(row,"Finish late shift",()=>late(e),"qc-link","late");
-      if (!saved && !clockTask) button(row,"Forget",()=>{if(write("last",null)){remembered=null;render();}},"qc-link");
+      if (!saved && !clockTask && remembered) button(row,"Forget",()=>forgetRemembered(remembered),"qc-link");
     }
     const windows=entries.map(task=>[task,P.opportunity(task)])
       .filter(([,o])=>o && dayKey(o.start)<=today)
@@ -404,8 +435,9 @@ function createSupport(P) {
     };
     if(!visible.length)hint(body,"No deadlines or events due right now.");
     for(const due of visible)showDue(body,due);
-    const last=pref("remember")&&remembered?find(remembered):null;
-    const recent=clockTask || P.paused(entries)[0] || prioritiesOn(today)[0] || (P.open(last)?last:null);
+    const remembered=rememberedTask();
+    const first=clockTask || P.paused(entries)[0] || prioritiesOn(today)[0];
+    const recent=first || remembered?.e;
     const saved=P.open(recent)?P.checkpoint(recent):null;
     const overdueRecent=fallback&&fallback.e===recent&&(!saved||recent===clockTask);
     const covered=new Set([...visible.map(({e})=>e),fallback?.e,recent]);
@@ -459,7 +491,7 @@ function createSupport(P) {
     if(recent && (!visible.some(({e})=>e===recent) || saved&&recent!==clockTask)){
       section(body,"Pick up here");
       resumeRow=menu(body,label(recent),[recent===clockTask?"Resume timer":saved?"Resume in Focus":null,overdueRecent?"Overdue · "+humanDate(fallback.day):null,saved?.note||firstStepText(recent),visible.some(({e})=>e===recent)?null:restartTiming(recent,today,now)?.caption].filter(Boolean).join(" · "),
-        go(()=>{if(!entries.includes(recent))return restart(place);
+        go(()=>{if(!entries.includes(recent)||!first&&!rememberedStillCurrent(remembered))return restart(place);
           if(recent===clockTask)resumeClock(recent,"timer");else if(saved&&P.open(recent))resumePaused(recent,"qc-plan","restart");else openItem(recent);
         }));
     }

@@ -528,3 +528,6 @@ A pending clipboard failure could select a newer label, and a previously reveale
 
 ### v300 — Defer formatting hidden priority candidates
 - v299 bounded option nodes, but Today still formatted deadline labels for unmounted unique Tomorrow candidates. Unique deadlines now format when needed; within one render a date is formatted only once in that picker. Exact labels, same-name disambiguation, pick order, and manual priority confirmation are unchanged.
+
+### v301 — Keep the last-opened task cue tied to the right task
+- Reproduced a replacement task inheriting an old cue and an older tab clearing a newer cue using Forget. Last opened now records both the ID and creation time and checks the saved cue before forgetting or opening it. Existing ID-only cues still work; no task or backup format changed.
