@@ -4431,6 +4431,7 @@ test('idea topics survive archiving and backup import without appearing in Today
 });
 
 function addIdeaReference(app,goalId,ideaId){
+ const panel=app.entryNode("goal-ideas-"+goalId);panel.open=true;panel.ontoggle?.();
  const input=app.entryNode('goal-ideas-choice-'+goalId),form=app.entryNode('goal-ideas-form-'+goalId);
  assert.ok(input&&form,'goal has link-to-idea controls');
  input.value=ideaId;input.onchange();
@@ -6251,4 +6252,38 @@ test("a rejected clipboard request does not select text after saved entries chan
  reject(Error("Denied"));await pending;
  assert.notEqual(field.selected,true);assert.equal(app.refreshVisible(),true);
  assert.match(app.entryNode("today-plan-copy-status").textContent,/load latest/i);
+});
+
+test('closed goal reference pickers do not build candidate options until their own panel opens',()=>{
+ const ideas=Array.from({length:101},(_,i)=>row('Idea '+i,{bucket:'ideas',created:i,ideaTopic:'Samples'}));
+ const goal=row('Workshop',{bucket:'long',referenceIdeaIds:[ideas[100].id]});
+ const other=row('Garden',{bucket:'long'});
+ const app=load([goal,other,...ideas]);app.tab("Long-term · 2");
+ const field=id=>app.entryNode('goal-ideas-choice-'+id);
+ const panel=app.entryNode('goal-ideas-Workshop');
+ assert.equal(field(goal.id).childNodes.length,1);
+ assert.equal(field(other.id).childNodes.length,1);
+ panel.open=true;panel.ontoggle?.();
+ assert.equal(field(goal.id).childNodes.length,101);
+ assert.equal(field(other.id).childNodes.length,1);
+ assert.equal(field(goal.id).childNodes[1].textContent,'Idea 99 · Samples');
+ assert.equal(field(goal.id).childNodes.at(-1).value,ideas[0].id);
+ field(goal.id).value=ideas[2].id;field(goal.id).onchange();
+ panel.open=false;panel.ontoggle?.();
+ app.entryNode('goal-ideas-form-'+goal.id).onsubmit({preventDefault(){}});
+ assert.deepEqual(app.writes,[]);
+ panel.open=true;panel.ontoggle?.();
+ assert.equal(field(goal.id).value,ideas[2].id);
+ assert.equal(field(goal.id).childNodes.length,101);
+});
+
+test('linking keeps the reference picker open and omits just the linked candidate on the new card',()=>{
+ const goal=row('Workshop',{bucket:'long'}),first=row('Sketch',{bucket:'ideas'}),second=row('Plan',{bucket:'ideas'});
+ const app=goalLogApp([goal,first,second]);
+ addIdeaReference(app,goal.id,first.id);
+ assert.ok(app.entryNode('goal-ideas-Workshop').open);
+ assert.deepEqual(app.entryNode('goal-ideas-choice-Workshop').childNodes.map(option=>option.value),['',second.id]);
+ addIdeaReference(app,goal.id,second.id);
+ assert.deepEqual(app.stored()[0].referenceIdeaIds,[first.id,second.id]);
+ assert.equal(app.entryNode('goal-ideas-choice-Workshop'),undefined);
 });

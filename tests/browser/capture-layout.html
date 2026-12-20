@@ -66,6 +66,7 @@ document.querySelector("footer").prepend(qaBackupTools);
   const seedReady=modes.get("scenario")==="ready", seedDates=modes.get("scenario")==="inline-dates";
   const seedTimer=modes.get("scenario")==="timer-recovery", seedFreshClock=modes.get("scenario")==="fresh-clock";
   const seedSearchReceipts=modes.get("scenario")==="search-receipts";
+  const seedGoalIdeas=modes.get("scenario")==="goal-ideas";
   const seedGoalWindow=modes.get("scenario")==="goal-window";
   const seedFiling=modes.get("scenario")==="filing-window";
   const seedFreshDue=modes.get("scenario")==="fresh-due";
@@ -94,7 +95,7 @@ document.querySelector("footer").prepend(qaBackupTools);
     note(1,"Synthetic manual priority",{bucket:"short",plannedFor:day}),
     note(2,"Synthetic earlier pause",{bucket:"short",checkpoint:{note:"Open sample folder",at:2}}),
     note(3,"Synthetic morning appointment",{bucket:"short",kind:"date",due:day})
-  ]:seedTimer?[note(0,"Synthetic timer task",{bucket:"short",plannedFor:day})]:seedSearchReceipts?Array.from({length:65},(_,i)=>note(i,"Synthetic repeated receipt",{bucket:"short",created:+new Date(2026,2,i+1,12)})):seedGoalWindow?Array.from({length:65},(_,i)=>note(i,"Synthetic goal "+(i+1),{bucket:"long",created:65-i,...(i<25?{nextStep:"Ready to start"}:{})})):seedFiling?Array.from({length:65},(_,i)=>note(i,i===63?"Synthetic café receipt":("Synthetic filing note "+(i+1)))):seedFreshDue?[
+  ]:seedTimer?[note(0,"Synthetic timer task",{bucket:"short",plannedFor:day})]:seedSearchReceipts?Array.from({length:65},(_,i)=>note(i,"Synthetic repeated receipt",{bucket:"short",created:+new Date(2026,2,i+1,12)})):seedGoalIdeas?[note(0,"Synthetic workshop",{bucket:"long"}),note(1,"Synthetic garden",{bucket:"long"}),...Array.from({length:120},(_,i)=>note(i+2,"Synthetic concept "+i,{bucket:"ideas",ideaTopic:"Workshop"}))]:seedGoalWindow?Array.from({length:65},(_,i)=>note(i,"Synthetic goal "+(i+1),{bucket:"long",created:65-i,...(i<25?{nextStep:"Ready to start"}:{})})):seedFiling?Array.from({length:65},(_,i)=>note(i,i===63?"Synthetic café receipt":("Synthetic filing note "+(i+1)))):seedFreshDue?[
     note(0,"Synthetic morning appointment",{bucket:"short",kind:"date",due:day}),
     note(1,"Synthetic second appointment",{bucket:"short",kind:"date",due:day}),
     note(2,"Synthetic first deadline",{bucket:"short",due:day}),
