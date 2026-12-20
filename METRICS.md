@@ -1,5 +1,8 @@
 # Verification and usability metrics
 
+- v330 synthetic Due today: 41 → 15 initial task cards. A separate edit fixture showed only 16 of 32 (the first 15 plus the exact moved item), and Undo selected the same row. These are DOM counts, not device timing.
+
+
 - v329 synthetic Today fixture: 26 closed-window cards above priorities → one counted action. An additional fixture kept two open cues before the single action for 25 remaining windows. Task rows and deadlines were unchanged. These are DOM counts, not physical iPhone timing.
 
 
