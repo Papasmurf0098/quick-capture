@@ -405,11 +405,7 @@ function createSupport(P) {
       .filter(({e,day})=>day<=today && (e.kind!=="date" || day===today))
       .sort((a,b)=>Number(b.day===today)-Number(a.day===today)||a.day.localeCompare(b.day));
     const when=section(body,"Due or overdue · "+dates.length);when.tabIndex=-1;
-    const appointments=dates.filter(({e})=>e.kind==="date")
-      .map(due=>({...due,trip:P.trip(due.day,due.e.departure)}));
-    const arrivalGroup=({trip})=>trip?(trip.arrive>=now?0:2):1;
-    appointments.sort((a,b)=>arrivalGroup(a)-arrivalGroup(b)||
-      (a.trip&&b.trip?(arrivalGroup(a)===2?b.trip.arrive-a.trip.arrive:a.trip.arrive-b.trip.arrive):0));
+    const appointments=P.arrivalOrder(dates.filter(({e})=>e.kind==="date"),now);
     const appointment=appointments[0];
     const trips=new Map(appointments.filter(x=>x.trip).map(x=>[x.e,x.trip]));
     const deadline=dates.find(({e})=>e.kind!=="date");

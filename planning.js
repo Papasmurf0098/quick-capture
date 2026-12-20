@@ -42,6 +42,13 @@ const Planning = (() => {
     const leave = new Date(arrive.getTime() - (plan.travel+plan.buffer)*60000);
     return {arrive, leave, prepare:new Date(leave.getTime() - plan.prep*60000)};
   }
+  function arrivalOrder(dates,now) {
+    // The input is one local day. Unknown times keep their original order.
+    const group=({trip})=>trip?(trip.arrive>=now?0:2):1;
+    return dates.map(due=>({...due,trip:trip(due.day,due.e.departure)}))
+      .sort((a,b)=>group(a)-group(b)||(a.trip&&b.trip?
+        (group(a)===2?b.trip.arrive-a.trip.arrive:a.trip.arrive-b.trip.arrive):0));
+  }
   function nextTransition(times, now) {
     if (now < times.prepare) return ["Start getting ready",times.prepare];
     if (now < times.leave) return ["Leave by",times.leave];
@@ -229,7 +236,7 @@ const Planning = (() => {
     }
     return best;
   }
-  return {text,task,open,minutes,local,checkpoint,paused,waiting,opportunity,trip,nextTransition,
+  return {text,task,open,minutes,local,checkpoint,paused,waiting,opportunity,trip,arrivalOrder,nextTransition,
     freeMinutes,departures,allowance,gap,graph,series,history,interval,calendarEvent,trialLog,segments,fromModel,memory};
 })();
 if (typeof module!=="undefined") module.exports=Planning;

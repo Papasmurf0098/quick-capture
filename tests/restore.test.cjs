@@ -6287,3 +6287,37 @@ test('linking keeps the reference picker open and omits just the linked candidat
  assert.deepEqual(app.stored()[0].referenceIdeaIds,[first.id,second.id]);
  assert.equal(app.entryNode('goal-ideas-choice-Workshop'),undefined);
 });
+
+test("Today shows the next arrivals before untimed and elapsed dates without changing priorities",()=>{
+ const date=(id,at,created)=>row(id,{bucket:"short",kind:"date",due:today,created,...at&&{departure:{at,prep:0,travel:0,buffer:0}}});
+ const rows=[date("Morning visit","08:00",1),date("Late visit","17:00",2),
+  date("Untimed date",null,3),date("Next visit","12:00",4),row("Manual priority",{plannedFor:today})];
+ const app=load(rows,{now:[2026,11,9,10,0]});
+ const dateSection=app.todaySections().find(x=>x.childNodes[0]?.textContent==="Deadlines & dates");
+ const group=dateSection.childNodes.find(x=>x.className==="deadline-group"&&x.childNodes[0]?.textContent==="Happening today");
+ assert.deepEqual(group.childNodes.slice(1).map(card=>card.childNodes[0].textContent),
+  ["Next visit","Late visit","Untimed date","Morning visit"]);
+ assert.ok(app.nodes("h3").includes("My priorities · 1/3"));
+ assert.match(openPortableToday(app).value,/Next visit[\s\S]*Late visit[\s\S]*Untimed date[\s\S]*Morning visit/);
+ assert.deepEqual(app.stored(),rows);assert.deepEqual(app.writes,[]);
+});
+
+test("copied Today plan preserves arrival and overnight local leave times for timed dates",async()=>{
+ const rows=[row("Timed delivery",{bucket:"short",kind:"date",due:"2026-12-10",departure:{at:"00:20",prep:10,travel:45,buffer:0}}),
+  row("Plain commitment",{bucket:"short",kind:"date",due:"2026-12-11"}),
+  row("Broken time",{bucket:"short",kind:"date",due:"2026-12-12",departure:{at:"24:40",prep:0,travel:0,buffer:0}})];
+ let copied;const app=load(rows,{now:[2026,11,9,10,0],clipboard:{async writeText(t){copied=t}}});
+ const field=openPortableToday(app);
+ assert.match(field.value,/Timed delivery\n   Arrive by: .*12:20.*\n   Leave by: .*Dec 9.*11:35/);
+ assert.doesNotMatch(field.value,/Plain commitment\n +Arrive by|Broken time\n +Arrive by/);
+ await app.entryNode("today-plan-copy-button").onclick();
+ assert.equal(copied,field.value);assert.deepEqual(app.writes,[]);
+});
+
+test("a timed date with no travel prints only its arrival in the Today plan",()=>{
+ const app=load([row("Open at noon",{bucket:"short",kind:"date",due:today,departure:{at:"12:00",prep:0,travel:0,buffer:0}})]);
+ const field=openPortableToday(app);
+ assert.match(field.value,/Open at noon\n   Arrive by: .*12:00/);
+ assert.doesNotMatch(field.value,/Leave by:/);
+ assert.deepEqual(app.writes,[]);
+});

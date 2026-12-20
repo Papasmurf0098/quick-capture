@@ -8,7 +8,8 @@
 - [v308](https://github.com/Papasmurf0098/quick-capture/pull/137) verified live at merge 6df1824 (Pages 50583001892). Paused and parked review initially mounts 20 per section; Chrome verified exact return with 90 samples.
 - [v309](https://github.com/Papasmurf0098/quick-capture/pull/138) verified live at merge 3998e67 (Pages 50585740741). Idea choices load when the user opens that goal’s references; linking passed in phone-width Chrome.
 - [v310](https://github.com/Papasmurf0098/quick-capture/pull/139) verified live at merge 72115bb (Pages 50588132852). Back after restoring an idea restored the exact reference and overview filter in phone-width Chrome.
-- v311 leads Fresh start with the next timed arrival while preserving earlier leave cutoffs and manual priorities. 1,137 tests per zone; verify the exact Pages build before reporting live.
+- [v311](https://github.com/Papasmurf0098/quick-capture/pull/140) verified live at merge b1839d4 (Pages 50590813060). Fresh start shows the next arrival, separates earlier leave cutoffs, and leaves priorities unchanged.
+- v312 shares the arrival order with Today and adds trusted timing to its copy preview; 1,140 tests passed per zone. Verify exact Pages assets before reporting live.
 - v303 makes Fresh start show the soonest closing window; missed overnight leave times for future-date events are folded separately while the arrival is upcoming. It does not change priorities.
 - v302 defers building folded progress history; exact note Search was verified in phone-width Chrome. v301 keeps the opt-in Last opened cue tied to the original task and protects recent cues from an older tab’s Forget action. Local task data and backup format are unchanged.
 
