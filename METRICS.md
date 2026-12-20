@@ -416,3 +416,6 @@ The repeated-day regression counts 64 repair-date constructions before and 2 aft
 
 ### v309 · Long-term idea-picker work
 `node scripts/measure-goal-ideas.cjs`: isolated desktop Node DOM fixture with 40 goals × 600 synthetic ideas, five measured sessions after warm-up. Initial candidate option nodes **24,000 → 0**; median Long-term render **70 ms → 8 ms**. Expanded picker still has **600** choices in the same order. These are simulated desktop measurements, not iPhone latency; no task or priority changes.
+
+### v310 · Return from linked ideas
+Synthetic flow after Restore: **0 direct return actions available → 1 tap on Back to goal**. The goal and filtered overview remain available without rebuilding the route by hand. Four regression scenarios exercise the original and changed records. Not a real-user measure.
