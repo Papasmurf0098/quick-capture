@@ -371,3 +371,6 @@ With 151 eligible synthetic tasks, each unfiltered picker starts with 60 task op
 
 ### v300 Tomorrow label work
 A synthetic 151-task list with two distant dates called the year-bearing date formatter 152 times when rendering Today on v299. In v300 the test bounds initial calls at three and verifies one additional call when filtering for the off-window task on the second date. This is a count in the desktop Node harness, not an iPhone timing result.
+
+### v301 last-opened cue reliability
+Two synthetic cases previously opened an unrelated replacement or erased a newer tab’s cue. Both now preserve the exact entry collection and write zero entry records. Chrome and iPhone are separate test platforms; the two-tab conflict is verified in the Node harness.
