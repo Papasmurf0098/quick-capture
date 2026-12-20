@@ -408,3 +408,8 @@ The repeated-day regression counts 64 repair-date constructions before and 2 aft
 ## v307 parked-review detour
 
 - Returning after **Open saved note**: no direct return to the row → one **Back to Paused & parked** action lands on the exact row (heading if missing). No write for navigation in the synthetic workflow. 1,121 tests in each time zone; no native iPhone screen-reader measurement.
+
+## v308 Paused & parked
+
+- 45 paused tasks + 45 parked thoughts: initial actionable rows 90 → 40, with zero added actions on lists of 20 or less. Revealing 20 more in one group preserves the other group's count and moves focus to the first new row. Retains the exact return row and explicitly distinguishes whole-list review from currently visible rows.
+- 1,126 tests passed in each time zone. No claim of native iPhone speed or VoiceOver behavior.
