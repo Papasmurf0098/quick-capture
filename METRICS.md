@@ -413,3 +413,6 @@ The repeated-day regression counts 64 repair-date constructions before and 2 aft
 
 - 45 paused tasks + 45 parked thoughts: initial actionable rows 90 → 40, with zero added actions on lists of 20 or less. Revealing 20 more in one group preserves the other group's count and moves focus to the first new row. Retains the exact return row and explicitly distinguishes whole-list review from currently visible rows.
 - 1,126 tests passed in each time zone. No claim of native iPhone speed or VoiceOver behavior.
+
+### v309 · Long-term idea-picker work
+`node scripts/measure-goal-ideas.cjs`: isolated desktop Node DOM fixture with 40 goals × 600 synthetic ideas, five measured sessions after warm-up. Initial candidate option nodes **24,000 → 0**; median Long-term render **70 ms → 8 ms**. Expanded picker still has **600** choices in the same order. These are simulated desktop measurements, not iPhone latency; no task or priority changes.

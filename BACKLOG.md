@@ -160,3 +160,5 @@ Scenario walk-through (source plus existing tests; not live users): rushed morni
 **v306 interrupt-and-resume follow-through:** Kept the current Focus trial move in the existing Pause flow, without automatically saving or changing priorities, an existing note, or an unfinished draft. The older no-note exit hypothesis is already shipped; don't add a second exit.
 
 **v308 interruption follow-through:** Long paused/parked review now opens both sections in groups of 20, preserving the exact return position and the full-list review action. Existing no-note exit and v306 trial cue are already in the product. For the next cycle consider a different high-frequency workflow rather than another entry point to Paused & parked.
+
+**v309 goal workflow:** Verified that opening full Long-term cards mounted every unlinked idea for each closed picker. Lazy construction removed those nodes before any disclosure; profile other closed goal controls only if the remaining measured work is material. Goal overview already opens in 30-row windows; do not rebuild it.

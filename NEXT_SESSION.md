@@ -5,7 +5,8 @@
 - [v305](https://github.com/Papasmurf0098/quick-capture/pull/134) verified live at merge 5f9b868 (Pages 50575412878). Synthetic backup preview went from 118 to 40 ms in desktop Node, not on iPhone.
 - [v306](https://github.com/Papasmurf0098/quick-capture/pull/135) verified live at merge b8fab3e (Pages 50577982518). Phone-width Chrome verified carrying a Focus trial into Pause, without retyping or changing priorities.
 - [v307](https://github.com/Papasmurf0098/quick-capture/pull/136) verified live at merge 84be462 (Pages 50580416370). It restored the exact parked row after opening its saved note in phone-width Chrome.
-- v308 caps the initial paused/parked review at 20 rows per section. Both time zones passed 1,126 tests; verify GitHub Pages and the exact assets before reporting live.
+- [v308](https://github.com/Papasmurf0098/quick-capture/pull/137) verified live at merge 6df1824 (Pages 50583001892). Paused and parked review initially mounts 20 per section; Chrome verified exact return with 90 samples.
+- v309 defers closed idea picker options on Long-term. 1,128 tests passed per zone; verify the exact Pages build and native browser disclosure before reporting live.
 - v303 makes Fresh start show the soonest closing window; missed overnight leave times for future-date events are folded separately while the arrival is upcoming. It does not change priorities.
 - v302 defers building folded progress history; exact note Search was verified in phone-width Chrome. v301 keeps the opt-in Last opened cue tied to the original task and protects recent cues from an older tab’s Forget action. Local task data and backup format are unchanged.
 
