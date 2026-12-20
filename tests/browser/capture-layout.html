@@ -159,7 +159,8 @@ document.querySelector("footer").prepend(qaBackupTools);
    seed.push(["quick-capture-v1-draft",raw]);
    sessionSeed.push(["quick-capture-v1-draft-capture-route",JSON.stringify({raw,bucket:"ideas"})]);
   }
-  if(modes.get("scenario")==="priority-goal-return"){
+  const priorityRetry=modes.get("scenario")==="priority-goal-retry";
+  if(priorityRetry||modes.get("scenario")==="priority-goal-return"){
    const samples=[note(0,"Synthetic linked goal",{bucket:"long",milestone:"Prepare the sample"}),
     note(1,"Synthetic chosen priority",{bucket:"short",plannedFor:day,goalId:"qa-backup-note-0"})];
    seed.push(["quick-capture-v1",JSON.stringify(samples)]);
@@ -190,7 +191,17 @@ document.querySelector("footer").prepend(qaBackupTools);
   // navigation send fixture text. The frame remains an opaque origin.
   const fixtureHtml=dark?html.replace("@media (prefers-color-scheme: dark)","@media (min-width: 0px)"):html;
   const textStyle=largeText?'<style id="qa-root-text-scale">html{font-size:200% !important}</style>':"";
-  frame.srcdoc=(backupTest?fixtureHtml.replace("</body>",backupFixtureScript+"</body>"):fixtureHtml).replace("<head>",`<head><meta http-equiv="Content-Security-Policy" content="form-action 'none'"><base href="${base}">`+storageShim(seed,sessionSeed)+textStyle);
+  const retryFixtureScript=priorityRetry?`<script>
+const sampleUpdate=document.createElement("button");
+sampleUpdate.type="button";sampleUpdate.textContent="Simulate an edit in another tab";
+sampleUpdate.onclick=()=>{
+ const rows=JSON.parse(window.localStorage.getItem("quick-capture-v1"));
+ rows[0].milestone="Updated sample milestone";
+ window.localStorage.setItem("quick-capture-v1",JSON.stringify(rows));
+};
+document.querySelector("footer").prepend(sampleUpdate);
+<\/script>`:"";
+  frame.srcdoc=fixtureHtml.replace("</body>",(backupTest?backupFixtureScript:"")+retryFixtureScript+"</body>").replace("<head>",`<head><meta http-equiv="Content-Security-Policy" content="form-action 'none'"><base href="${base}">`+storageShim(seed,sessionSeed)+textStyle);
   statusOut.textContent="Build "+version+" · 320 CSS px wide · temporary test storage only"+(dark?" · forced dark palette":"")+(largeText?" · 200% root text":"")+(seedInbox?" · 30 synthetic Inbox notes":"")+(seedReady?" · synthetic morning review":"")+(seedDates?" · synthetic inline dates":"")+(seedWaiting?" · 44 synthetic follow-ups":"")+(seedFit?" · synthetic What fits matches":"")+(seedRoutine?" · synthetic routine in progress":"")+(seedGoal?" · synthetic goal handoff":"")+(seedGoalWindow?" · 65 synthetic goals":"")+(seedSearchReceipts?" · 65 synthetic repeated receipts":"")+(seedLater?" · 65 synthetic later dates":"")+(seedParked?" · synthetic parked-thought review":"")+(backupTest?" · synthetic backup preview":"");
  }catch{statusOut.textContent="Could not load the Quick Capture test copy."}
 })();

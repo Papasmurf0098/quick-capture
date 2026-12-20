@@ -455,3 +455,7 @@ With a noon arrival, 2 PM arrival and untimed date at 11:50, the noon arrival wa
 ### v320 foreground arrivals
 
 In the synthetic noon/2 PM/untimed sequence without reopening Today, the number of elapsed appointments above the upcoming one changed from 1 to 0 on the next existing clock tick. Added timers: 0. Removed focused cards: 0. Entry or plan writes: 0. Not a measured iPhone refresh delay.
+
+### v321 goal retry focus
+
+With a synthetic edit from a second tab, exact shortcut focus after Load latest moved from 0 of 1 to 1 of 1. The new goal still opens only on deliberate selection. If the goal ID is reused under a different creation identity, exact shortcut focus remains 0 by design, with focus on the surviving task. Entry and priority writes after the load: 0. These are scripted checks, not usability-study data.

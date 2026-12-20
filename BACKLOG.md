@@ -208,3 +208,5 @@ Scenario check (synthetic/source, not participants): rushed morning → Today pr
 **v319 morning continuity:** Reproduced stale on-screen arrival ordering within the same day and refreshed it on return using the existing cards. Keep an open plain-text preview stable; opening or reopening gets current order. Do not add a repeating alarm or rebuild Today just to sort appointments.
 
 **v320 foreground arrival consistency:** Existing v319 focus/return ordering also updates when the already-visible clock moves past a same-day arrival. No new timer, setting, reminder or automatic plan selection. Native view suspension remains a separate validation task.
+
+**v321 targeted storage retry:** Reproduced lost place after rejected priority-goal shortcut and missing retry for a read failure. Reuses the exact task and goal identity check, with visible task or heading fallback, instead of a new dialog or replaying the previous action. Other storage retry paths retain their existing behavior.

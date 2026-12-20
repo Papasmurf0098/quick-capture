@@ -17,7 +17,8 @@
 - [v317](https://github.com/Papasmurf0098/quick-capture/pull/146) verified live at aad612d (Pages 50607051444). The original note opened without duplicating it or discarding its draft in phone-width Chrome. 1,157 tests per zone.
 - [v318](https://github.com/Papasmurf0098/quick-capture/pull/147) verified live at 79810c6; Pages 50609994508. Chrome restored the linked-goal launcher at Today 1/3, Tomorrow 0/3. 1,162 tests per zone.
 - [v319](https://github.com/Papasmurf0098/quick-capture/pull/148) verified live at a3f4ccf (Pages 50613003303); 1,165 tests per zone. Chrome verified order and copy preview at phone width.
-- v320 also refreshes arrival order on the existing visible clock tick, without writing plans, detaching the focused control or starting a timer. v319 is compatible offline. Verify Pages before reporting live.
+- [v320](https://github.com/Papasmurf0098/quick-capture/pull/149) verified live at 2c1f0d9 (Pages 50615876447); 1,167 tests per zone. Existing clock refreshes the arrival order; foreground clock boundary simulated, published layout checked in phone-width Chrome.
+- v321 preserves the Today priority after a linked goal needs Load latest or Retry. Reopen deliberately; no entry writes. v320 is compatible offline. Verify Pages before reporting live.
 - v303 makes Fresh start show the soonest closing window; missed overnight leave times for future-date events are folded separately while the arrival is upcoming. It does not change priorities.
 - v302 defers building folded progress history; exact note Search was verified in phone-width Chrome. v301 keeps the opt-in Last opened cue tied to the original task and protects recent cues from an older tab’s Forget action. Local task data and backup format are unchanged.
 
