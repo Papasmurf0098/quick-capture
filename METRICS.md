@@ -525,3 +525,6 @@ The same-tab synthetic reload test previously recovered zero of three edited fie
 
 ### v340 · Next 7 days
 With 43 future tasks eligible for folding, the extra-task subset is 40. Before: all 40 mounted when closed and when first opened. After: 0 mounted when closed on startup, 15 when opened, then 30 and 40 on demand. Three always-visible near-future tasks, tomorrow’s due item and every appointment remain visible. Counts are synthetic DOM checks, not phone timing or observed productivity.
+
+### v341 · Portable plan timing
+In the synthetic overnight-trip case, preparation cues in the copied plan increase from 0 to 1 and the trip appears exactly once. Today's own obligations still come first, and deadlines beyond the current day follow the highlighted departures. The selected text and clipboard remain identical even when the clock changes while the preview is open. These checks are against the rendered plan; no real travel, productivity, or physical iPhone result measured.

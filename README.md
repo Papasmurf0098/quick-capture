@@ -40,6 +40,8 @@ For a first try, pick three tasks for Today and estimate 10, 15 and 20 minutes. 
 | Date tools → What if my shift moves? | First save a departure. Compare time before preparation for that event and see which priorities gain or lose a slot. Only **Apply to this event** changes the departure. Check other commitments and update any exported reminders separately. |
 | Focus → Focus timer | Optionally set a single check-in before wrap-up. Keep going, return to your intended step or save a detour. Leave the field blank to skip it. The prompt appears in Focus while the app is open. |
 
+In **Today → Plan & review → Copy today’s plan**, review the exact text before sharing it. The plan lists your own priorities first. For an appointment tomorrow that needs preparation or departure tonight, look under **Departures to plan for today**. Times come from your saved arrival, travel and preparation; untimed dates stay untimed. This does not schedule notifications.
+
 ### Use Task tools → Work on this task
 
 | Choose | What you can do |
