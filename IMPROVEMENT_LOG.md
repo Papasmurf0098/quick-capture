@@ -725,3 +725,6 @@ Tomorrow's deadlines and appointments were readable but required a separate sear
 
 ### v346 — fix a real-browser overflow failure caught in release verification
 The v345 Node harness returned an array for childNodes but Chrome returned a NodeList. Use the standard lastChild property to focus the first newly rendered obligation. v345 passed VM tests, but its live overflow check failed; v346 supersedes it. Added a targeted assertion rather than weakening the existing interaction tests.
+
+### v347 — clarify elapsed overnight cues in Plan tomorrow
+Tomorrow previously phrased an already missed preparation or leave time as a current instruction. Label each elapsed cue separately, retain the arrival, and update the text without rebuilding or moving the focused appointment. Open or resume refreshes immediately; the existing app clock handles same-day boundaries while the plan stays open. Nothing is marked missed or complete automatically, and priorities stay manual. This complements Today and its copied plan without adding another reminder.

@@ -1,11 +1,11 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const version=346;
+const version=347;
 const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
 const files=["planning.js","routine-qr.js","extensions.js","support.js","support.css"];
-const assetDigests={"planning.js":"b65312547bffa51565cc5ff87d9f9e73db70b8e9d2386bc263303cb81ed59e90","routine-qr.js":"f1b76a4e261a2884c3f387fb24b9b23f15c676ea32aba5ca905f857a9463a6b0","extensions.js":"ebc15670994346af818a91e8d446ead29499c22edf0c685b097ffdf8bc423e38","support.js":"1483d82cf6af88cf0fde92f872acdfbcfcbf8caa27921b0677f110bb104c100c","support.css":"0b950f20c69acb7d005de482283e37331e0b11458f88eb84e6d1e96ce8a7961f"};
+const assetDigests={"planning.js":"b65312547bffa51565cc5ff87d9f9e73db70b8e9d2386bc263303cb81ed59e90","routine-qr.js":"f1b76a4e261a2884c3f387fb24b9b23f15c676ea32aba5ca905f857a9463a6b0","extensions.js":"ebc15670994346af818a91e8d446ead29499c22edf0c685b097ffdf8bc423e38","support.js":"6bcb18deef0e5ed3477f67eef31b2545f848c641a32d7302f3ad6d3ba20596f9","support.css":"0b950f20c69acb7d005de482283e37331e0b11458f88eb84e6d1e96ce8a7961f"};
 const versionedPaths=new Set(files.map(path=>new URL(path,base).href));
 const releaseMarker=n=>'<meta name="quick-capture-release" content="'+n+'">';
 const marker=releaseMarker(version);
@@ -85,10 +85,10 @@ async function cachedShell(){
  try{return await (await caches.open(cacheName)).match(shell)}
  catch{return undefined}
 }
-// v346 repairs the Tomorrow overflow disclosure without new saved fields. Do not
+// v347 updates Tomorrow readiness labels without new saved fields. Do not
 // automatically open old code against newer local data, or carry approval
 // into the next release without a new compatibility review.
-const compatibleRollback=345;
+const compatibleRollback=346;
 async function rollbackShell(){
  if(compatibleRollback!==version-1)return;
  const n=compatibleRollback,cacheName=prefix+"v"+n;

@@ -133,6 +133,9 @@ document.querySelector("footer").prepend(qaBackupTools);
     note(0,"Synthetic later ferry",{bucket:"short",kind:"date",due:tomorrowKey,departure:{at:"00:40",travel:55,prep:5,buffer:0}}),
     note(1,"Synthetic midnight train",{bucket:"short",kind:"date",due:tomorrowKey,departure:{at:"00:20",travel:45,prep:10,buffer:0}}),
     note(2,"Synthetic manually picked task",{bucket:"short",plannedFor:day,todayRank:1})
+  ]:modes.get("scenario")==="tomorrow-cutoffs"?[
+    note(0,"Synthetic overnight journey",{bucket:"short",kind:"date",due:tomorrowKey,departure:{at:"00:00",travel:960,prep:20,buffer:540}}),
+    note(1,"Synthetic afternoon visit",{bucket:"short",kind:"date",due:tomorrowKey,departure:{at:"14:00",travel:25,prep:15,buffer:5}})
   ]:modes.get("scenario")==="tomorrow-obligation-window"?[
     ...Array.from({length:37},(_,i)=>note(i,"Synthetic tomorrow task "+i,{bucket:"short",due:tomorrowKey})),
     note(100,"Synthetic tomorrow appointment",{bucket:"short",kind:"date",due:tomorrowKey})

@@ -1930,7 +1930,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
   function tick() {
     if (timerTimeout) clearTimeout(timerTimeout);
     if (document.hidden) {if (timerPanel) timerPanel.nudge.hidden=true;return;}
-    refreshArrivals();
+    const pendingTomorrowCue=refreshArrivals();
     refreshFit?.();
     for (const [node,e,overnight] of stamps) {
       const now=overnight?overnightText(overnight,new Date()):timeText(e);
@@ -1953,7 +1953,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
       }
       timerPanel.remaining.textContent=pref("noClock")?"":" · "+Math.floor(state.left/60)+":"+String(state.left%60).padStart(2,"0");
     }
-    if (extra.updateWait() || state?.left || stamps.length || refreshFit) timerTimeout=setTimeout(tick,state?.left?1000:refreshFit?5000:30000);
+    if (extra.updateWait() || state?.left || stamps.length || refreshFit || pendingTomorrowCue) timerTimeout=setTimeout(tick,state?.left?1000:refreshFit?5000:30000);
   }
 
   function stats(e) {
