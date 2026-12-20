@@ -164,3 +164,5 @@ Scenario walk-through (source plus existing tests; not live users): rushed morni
 **v309 goal workflow:** Verified that opening full Long-term cards mounted every unlinked idea for each closed picker. Lazy construction removed those nodes before any disclosure; profile other closed goal controls only if the remaining measured work is material. Goal overview already opens in 30-row windows; do not rebuild it.
 
 **v310 context follow-through:** Reproduced the archived idea return hypothesis. The original goal and overview are preserved, including after Restore; a replaced goal does not inherit the old route. Do not add a duplicate return button.
+
+**v311 morning follow-through:** Fresh start shows the next arrival and keeps an earlier leave cutoff visible separately. Existing manual priorities and date editing stay unchanged. Do not add an alternate morning timeline solely to repeat this ordering.
