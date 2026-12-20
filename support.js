@@ -234,9 +234,9 @@ function createSupport(P,refreshArrivals=()=>{}) {
     stamps=[];
     timerPanel=null;
     if (timerTimeout) clearTimeout(timerTimeout);
-    if (localTimer && (!P.open(find(localTimer.id)) || !P.interval(localTimer,Date.now()))) {
-      writeTimer(null);localTimer=null;
-    }
+    // An empty, partial or stale list is not proof a clock should be erased.
+    timerRecord=readTimerRecord();
+    localTimer=P.open(find(timerRecord.value?.id))?timerRecord.value:null;
     const root=get("qc-home");
     root.replaceChildren();
     draftBar=null;
@@ -614,6 +614,13 @@ function createSupport(P,refreshArrivals=()=>{}) {
     button(more,"Take a detour",()=>extra.detour(e),"qc-link");
     button(more,"Task tools",()=>tools(e),"qc-link","focus-tools");
     if (unreviewed().length||parkRecovery) button(more,"Review parked",returns,"qc-link","review-parked");
+  }
+  function settleCompletedTimer(before,after) {
+    const id=localTimer?.id;
+    if(!id)return "";
+    const task=before.find(e=>e.id===id);
+    if(!P.open(task)||!after.some(e=>e.id===id&&e.created===task.created&&e.done))return "";
+    return writeTimer(null);
   }
   function clearTimer(e) {
     if (localTimer?.id!==e.id) return "";
@@ -2123,7 +2130,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
     message,close,fresh,commit,patch,openItem,itemButton,read,write,readAuxBytes,find,label,fmt,clockOf,numeric,hub,tools,
     fit,estimateEditor,reminder,copy,stuck,tiny,waitEditor,opportunity,departure,taskMenu,
     refresh:fn=>{refreshFit=fn;tick();},timer:()=>localTimer,page:()=>currentPage});
-  return {beforeRender,afterRender,home,focus,returnToPaused:returns,returnToFreshStart:restart,returnToParkedReview,cardTools,quiet,remember,saveCompact,compact:()=>pref("compact"),
+  return {beforeRender,afterRender,home,focus,settleCompletedTimer,returnToPaused:returns,returnToFreshStart:restart,returnToParkedReview,cardTools,quiet,remember,saveCompact,compact:()=>pref("compact"),
     tomorrow,exported,previewImport,setup,tick,searchLocations:extra.searchLocations,completionNote:extra.completionNote,deferred:extra.deferred,
     weekly:panel=>{
       button(panel,"Weekly experiment",experiment,"qc-link","week");

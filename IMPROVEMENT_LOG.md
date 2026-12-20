@@ -624,3 +624,7 @@ A 65-task synthetic list rendered every matching action at once when Include unp
 ### v323 · Reload a stale backup preview without reselecting the file
 
 Another tab may save an item while a backup is being reviewed. When a mismatch is detected at confirmation, replace Import with an in-context Load latest entries action; a local read failure offers Retry instead. Either action recomputes the preview from the same parsed backup and focus returns to the updated preview. It never imports automatically. If nothing remains to import, close the preview with the existing skipped result. An ordinary save failure still leaves the prior preview intact. No file, format, plan or entry changes on reload; v322 is compatible for offline fallback.
+
+### v324 · Preserve the Focus clock when task storage is unavailable
+
+Startup previously deleted the timer if it could not find the associated task in memory, even when a failed or partial task read was the reason it was missing. Rendering now hides a clock whose task cannot be found and never deletes its saved bytes. A successful retry can show the stored clock again. An explicit task completion can end only the exact clock the app had loaded, after the task save succeeds; another tab’s changed timer is left alone. Normal End timer and Pause still use their existing checks. v323 remains data-compatible offline.

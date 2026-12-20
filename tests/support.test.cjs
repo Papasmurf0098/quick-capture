@@ -2525,3 +2525,61 @@ test("a clock refresh restores a focused visible match within the expanded choic
  assert.notEqual(match(),old);assert.equal(match().focused,true);
  assert.deepEqual(ui.app.writes,[]);
 });
+
+test("a startup task read failure never removes the saved Focus timer, and retry restores it",()=>{
+ const rows=[task()],sharedStore=store(rows),now=[2026,11,9,12,0];
+ const raw=JSON.stringify({id:"a",mode:"work",wrap:1,end:+new Date(2026,11,9,12,10)});
+ sharedStore.set(pref+"timer",raw);
+ let blocked=true;
+ const ui=run([],{sharedStore,now,failRead:k=>k===key&&blocked});
+ assert.equal(sharedStore.get(pref+"timer"),raw);
+ assert.doesNotMatch(contents(ui.home),/Session in progress/);
+ blocked=false;ui.app.refresh();
+ assert.match(contents(ui.home),/Session in progress.*Write report/);
+ assert.equal(sharedStore.get(pref+"timer"),raw);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("an incomplete entry file does not erase a timer whose task is absent from the readable rows",()=>{
+ const bytes=JSON.stringify([null,task({id:"different"})]),sharedStore=new Map([[key,bytes]]);
+ const now=[2026,11,9,12,0],raw=JSON.stringify({id:"a",mode:"work",wrap:1,end:+new Date(2026,11,9,12,10)});
+ sharedStore.set(pref+"timer",raw);
+ const ui=run([],{sharedStore,now});
+ assert.equal(sharedStore.get(pref+"timer"),raw);
+ assert.equal(sharedStore.get(key),bytes);assert.deepEqual(ui.app.writes,[]);
+ assert.doesNotMatch(contents(ui.home),/Session in progress/);
+});
+
+test("a task list that does not contain the timer's task shows no phantom clock and preserves bytes",()=>{
+ const sharedStore=store([task({id:"other"})]),now=[2026,11,9,12,0];
+ const raw=JSON.stringify({id:"a",mode:"work",wrap:1,end:+new Date(2026,11,9,12,10)});
+ sharedStore.set(pref+"timer",raw);
+ const ui=run([],{sharedStore,now});
+ assert.equal(sharedStore.get(pref+"timer"),raw);
+ assert.doesNotMatch(contents(ui.home),/Session in progress/);
+ sharedStore.set(key,JSON.stringify([task()]));ui.app.refresh();
+ assert.match(contents(ui.home),/Session in progress.*Write report/);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("a successful completion ends only the timer already associated with that open task",()=>{
+ const now=[2026,11,9,12,0],sharedStore=store([task()]);
+ const raw=JSON.stringify({id:"a",mode:"work",wrap:1,end:+new Date(2026,11,9,12,10)});
+ sharedStore.set(pref+"timer",raw);
+ const ui=run([],{sharedStore,now});ui.start();ui.app.click("Mark done");
+ assert.equal(sharedStore.has(pref+"timer"),false);
+ assert.equal(ui.item().done,true);
+ ui.app.undo();
+ assert.equal(ui.item().done,false);assert.equal(sharedStore.has(pref+"timer"),false);
+});
+
+test("completion never clears a timer updated by another tab after the task opened",()=>{
+ const sharedStore=store([task()]),now=[2026,11,9,12,0];
+ const clock={id:"a",mode:"work",wrap:1,end:+new Date(2026,11,9,12,10)};
+ sharedStore.set(pref+"timer",JSON.stringify(clock));
+ const ui=run([],{sharedStore,now});ui.start();
+ const latest=JSON.stringify({...clock,end:clock.end+600000});
+ sharedStore.set(pref+"timer",latest);ui.app.click("Mark done");
+ assert.equal(sharedStore.get(pref+"timer"),latest);
+ assert.equal(ui.item().done,true);
+ assert.doesNotMatch(contents(ui.home),/Session in progress/);
+});

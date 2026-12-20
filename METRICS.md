@@ -467,3 +467,7 @@ With 65 matching synthetic tasks, first-render match buttons fell from 65 to 20 
 ### v323 backup reload
 
 With two synthetic backup rows and one restored by another tab, the refreshed preview now shows one new and one skipped immediately after reload. Before, it still showed two until one additional attempted confirmation. After: zero reselects, zero writes until a new deliberate confirmation, and focus returns directly to the review. No native Files timing claim.
+
+### v324 timer durability
+
+A synthetic startup task-read failure removed one of one saved timer records before v324. After v324, automatic deletions on that path: zero; one Retry restored the visible clock with identical stored bytes. No task or priority writes occurred on retry. This is not a claim about Safari storage eviction or locked-device behavior.
