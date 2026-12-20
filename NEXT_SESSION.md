@@ -39,7 +39,8 @@
 - [v339](https://github.com/Papasmurf0098/quick-capture/pull/168) verified live at a9687a7; Pages 50675393701. Phone-width Chrome with seeded values verified exact ordinary-edit recovery and copy-only conflict. 1,230 tests per zone.
 - [v340](https://github.com/Papasmurf0098/quick-capture/pull/169) verified live at e370b3a; Pages 50678469842. Narrow Chrome verified Next 7 days at 5→20→35→5 total visible cards, with the same appointment order and expected focus. 1,235 tests per zone.
 - [v341](https://github.com/Papasmurf0098/quick-capture/pull/170) verified live at 9338980; Pages 50681653173. Narrow Chrome verified two overnight departures and all saved cues in preparation order, without duplicates. 1,240 tests per zone.
-- v342 reveals and refocuses a rescheduled deadline even beyond the initial Next 7 days window. 1,244 tests per zone. Verify Pages and the crowded-week fixture before claiming live.
+- [v342](https://github.com/Papasmurf0098/quick-capture/pull/171) verified live at 57fc2b8 (Pages 50684767313). Narrow Chrome verified exact date focus after moving a deadline beyond the initial Next 7 days window. 1,244 tests per zone.
+- v343 makes ordinary and Today goal next-step drafts reloadable in the same session. See the release log for scope and test results; verify Pages before claiming live.
 - v303 makes Fresh start show the soonest closing window; missed overnight leave times for future-date events are folded separately while the arrival is upcoming. It does not change priorities.
 - v302 defers building folded progress history; exact note Search was verified in phone-width Chrome. v301 keeps the opt-in Last opened cue tied to the original task and protects recent cues from an older tab’s Forget action. Local task data and backup format are unchanged.
 

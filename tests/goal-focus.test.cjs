@@ -263,3 +263,16 @@ test("Save step and focus is not offered for existing, hidden or unreadable step
   const app=load(rows);assert.equal(app.entryNode(saveFocus),undefined);
  }
 });
+
+test("Today goal handoff restores typed wording after reload and Cancel restores the earlier draft",()=>{
+ const tabStore=new Map(),app=load([goal,step,nextTask],{tabStore});
+ finishAndOpen(app);handoffDraft(app,"Measure from the window");
+ const sameTab=load(app.stored(),{tabStore});sameTab.tab("Long-term · 1");
+ assert.equal(sameTab.goalStepField("g").value,"Measure from the window");
+ assert.deepEqual(sameTab.writes,[]);
+ app.tab("Long-term · 1");app.tab("Today");app.entryNode("focus-goal-next-toggle").onclick();
+ handoffDraft(app,"Replace temporarily");app.entryNode("focus-goal-next-cancel").onclick();
+ const again=load(app.stored(),{tabStore});again.tab("Long-term · 1");
+ assert.equal(again.goalStepField("g").value,"Measure from the window");
+ assert.deepEqual(again.writes,[]);
+});

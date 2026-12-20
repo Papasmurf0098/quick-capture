@@ -60,3 +60,5 @@ The automated suite exercises the interface in a simulated browser, plus offline
 - [x] QC-34 · **Did I already do it?** Done remains one tap. A new repeat never inherits an old confirmation. Separate user-reported evidence from verified outcomes.
 - [x] QC-35 · **Check the result later** Double taps create one follow-up. Undo never silently deletes an edited follow-up. A check date stays separate from the original deadline.
 - [x] QC-36 · **Continue on my Mac** An unrelated note never appears in the file. A changed original shows a conflict preview. A repeated import creates no duplicates.
+
+Goal next-step drafts share one session-scoped recovery record per goal identity. Long-term and the Today goal handoff use the same draft and compare the original saved next step and linked task before allowing a write. An out-of-date draft is copy-only in Long-term. Recovery does not use primary storage or backups; an independently opened tab normally sees only saved entries (Duplicate Tab can copy browser session storage).
