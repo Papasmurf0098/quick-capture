@@ -100,7 +100,7 @@ function validTransfer(file) {
 
 function createExtensions(P,ui) {
   const {body,sheet,add,button,main,menu,field,select,check,hint,callout,section,actions,
-    message,close,fresh,commit,patch,openItem,itemButton,write,readAuxBytes,find,label,fmt,clockOf,numeric,hub,tools,
+    message,close,fresh,commit,patch,openItem,itemButton,write,readAuxBytes,find,label,fmt,clockOf,numeric,hub,tools,restoreMenuRow,
     fit,estimateEditor,reminder,copy,stuck,tiny,waitEditor,opportunity,departure,taskMenu,refresh,timer,page}=ui;
   const list=value=>Array.isArray(value)?value:[];
   const ref=e=>({id:e.id,created:e.created});
@@ -675,14 +675,15 @@ function createExtensions(P,ui) {
     button(row,"Edit total",()=>units(e),"qc-link");
   }
 
-  function utilities() {
-    sheet("More tools","Use one tool at a time. Everything here works locally.",hub);
+  function utilities(returnTo=null) {
+    sheet("More tools","Use one tool at a time. Everything here works locally.",()=>hub("more"));
     menu(body,"Import one task","Review a file from another device",receive);
     menu(body,"Choose between two","Narrow up to four next actions",choose);
     menu(body,"I already wrote this","Compare captures before linking",duplicates);
     menu(body,"What keeps getting in the way?","Optional deferral review",setbacks);
     menu(body,"Next time we talk","Group topics by the name you choose",people);
-    menu(body,"Where I left it","Record or find an object",locations);
+    const where=menu(body,"Where I left it","Record or find an object",locations);
+    if(returnTo==="where")restoreMenuRow(where);
   }
   function placeCode(snapshot,t) {
     sheet("Scan a place",t.name+" · Save the image to print a label. Scanning opens this routine only when this browser knows it.",()=>routine(snapshot,t));
@@ -782,7 +783,7 @@ function createExtensions(P,ui) {
   }
   function locations() {
     const snapshot=collectionSnapshot("objects");
-    sheet("Where I left it","Save the last place you remember. These entries stay on this device, outside task backups.",utilities);
+    sheet("Where I left it","Save the last place you remember. These entries stay on this device, outside task backups.",()=>utilities("where"));
     if(snapshot.error){
       hint(body,snapshot.error==="damaged"?"Couldn’t read the saved object records. Nothing was replaced.":
         "Couldn’t load object records. Try again before editing.");

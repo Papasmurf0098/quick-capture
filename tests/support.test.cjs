@@ -2716,3 +2716,24 @@ test("What fits estimates distinguish matching dictated titles and keep minutes 
  assert.equal(ui.item().plannedFor,today);assert.equal(ui.item("other").plannedFor,undefined);
  ui.press("Add time estimate");assert.equal(fields(ui.body,"Estimated minutes")[0].value,"9");
 });
+
+test("Back from Display & privacy restores its launcher while Close still returns to Today",()=>{
+ const ui=run();ui.app.setActive(ui.get("plan"));ui.plan("Display & privacy");ui.click("back");
+ assert.equal(ui.get("title").textContent,"Plan my day");
+ const row=tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent==="Display & privacy");
+ assert.equal(row.focused,true);
+ ui.click("close");assert.equal(ui.get("plan").focused,true);
+ ui.click("plan");assert.equal(tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent==="Display & privacy").focused,undefined);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Back through Where I left it and More tools restores each originating row",()=>{
+ const ui=run();ui.app.setActive(ui.get("plan"));ui.plan("More tools");ui.press("Where I left it");
+ ui.click("back");assert.equal(ui.get("title").textContent,"More tools");
+ assert.equal(tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent==="Where I left it").focused,true);
+ ui.click("back");assert.equal(ui.get("title").textContent,"Plan my day");
+ assert.equal(tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent==="More tools").focused,true);
+ let prevented=false;ui.get("dialog").oncancel({preventDefault(){prevented=true}});
+ assert.equal(prevented,true);assert.equal(ui.get("plan").focused,true);
+ assert.deepEqual(ui.app.writes,[]);
+});

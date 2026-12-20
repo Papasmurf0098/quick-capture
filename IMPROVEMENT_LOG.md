@@ -1,5 +1,10 @@
 # Improvement log
 
+## Dec 20 · v333 · Back returns to the drawer row
+- At 320 CSS px and 200% root text in the published v332 fixture, Back from Display & privacy focused the drawer heading at scroll top, leaving the original choice far below the visible body. The return now focuses that choice and reveals it in the drawer only. Where I left it → More tools → Plan my day preserves each parent row. Fresh opening, Close and Escape are unchanged.
+- No new control or storage change. [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) is design guidance, not a conformance or clinical claim.
+
+
 ## Dec 20 · v332 · Estimate the correct dictated task
 - Two notes with identical clipped titles appeared indistinguishable in What fits? → Add time estimate. Reuse planning’s disambiguated labels and read-full-note control. Short titles stay readable without another disclosure.
 - Switching tasks keeps each typed number with its task in the current view. Only explicit Save updates the chosen task; the original window and priorities remain unchanged. This reduces reliance on memory and follows the existing COGA guidance. No app or symptom efficacy claims.
