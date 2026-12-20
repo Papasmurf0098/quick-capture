@@ -1,5 +1,9 @@
 # Verification and usability metrics
 
+## v335 task comparison
+
+Synthetic comparison: 0/3 → 3/3 retained shortlist choices on Back; two equal-looking labels now have distinct option numbers and their exact multiline notes available on request. Zero writes when comparing, returning or exposing text. Chrome fixture does not establish VoiceOver or device performance.
+
 - v333 baseline 320 CSS px / 200% Chrome: the Display & privacy row began about 1,348 CSS px below the drawer’s visible bottom after Back. Desired result: exact row focused and visible with no outer page scroll. This is a fixture geometry check, not a physical iPhone observation.
 
 

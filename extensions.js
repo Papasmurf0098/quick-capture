@@ -847,10 +847,27 @@ function createExtensions(P,ui) {
     },"qc-link");
   }
 
-  function choose() {
+  function choose(selectedBefore=null) {
     sheet("Choose between two","Select two to four options. Up to three comparisons. Plans change only when you confirm.",()=>utilities("choose"));
     const graph=P.graph(entries), held=[], choices=[];
     const candidates=entries.filter(P.open).sort((a,b)=>(a.due||"z").localeCompare(b.due||"z"));
+    const titleCounts=new Map(), optionNumber=new Map();
+    const sameTitle=e=>label(e).toLocaleLowerCase();
+    for(const e of candidates)titleCounts.set(sameTitle(e),(titleCounts.get(sameTitle(e))||0)+1);
+    let ordinal=0;
+    for(const e of candidates)if(titleCounts.get(sameTitle(e))>1)optionNumber.set(e,++ordinal);
+    const named=e=>optionNumber.has(e)?"Option "+optionNumber.get(e)+" · "+label(e):label(e);
+    function note(e,shortlist=false) {
+      const n=optionNumber.get(e);
+      if(shortlist&&!n || !n&&e.text.trim()===label(e))return;
+      const panel=add(body,"details","qc-remember");
+      add(panel,"summary","",n?"Read full text for option "+n:"Read full text · "+label(e));
+      panel.ontoggle=()=>{
+        if(!panel.open)return;
+        panel.ontoggle=null;
+        add(panel,"p","qc-quote",e.text);
+      };
+    }
     const overdue=candidates.filter(e=>e.due && e.due<dayKey());
     const details=e=>[e.due?(e.due<dayKey()?"Overdue ":"Due ")+humanDate(e.due):"",
       P.allowance(e)?P.allowance(e)+" min":"",P.opportunity(e)?"Closes "+fmt(P.opportunity(e).end):"",
@@ -860,26 +877,34 @@ function createExtensions(P,ui) {
       const reason=reviewWaiting(e)?"Set aside":P.waiting(e)?"Waiting":block?block.warning||"Needs "+label(block.previous):
         e.windowEnd && (!P.opportunity(e) || +P.opportunity(e).end<Date.now()+(P.allowance(e)||e.windowEnd.cost)*60000)?"Review closing time":"";
       if (reason) held.push([e,reason]);
-      else choices.push([e,check(body,[label(e),details(e)].filter(Boolean).join(" · "),false)]);
+      else {
+        choices.push([e,check(body,[named(e),details(e)].filter(Boolean).join(" · "),selectedBefore?.has(e))]);
+        note(e,true);
+      }
     }
-    main(actions(body),"Compare choices",()=>{
+    const launch=main(actions(body),"Compare choices",()=>{
       const selected=choices.filter(([,f])=>f.checked).map(([e])=>e);
       if (selected.length<2 || selected.length>4) return message("Choose two, three or four tasks.");
-      if (fresh()) compare(selected,1);
+      if (fresh(true)) compare(selected,1,()=>choose(new Set(selected)));
     });
     if (held.length) section(body,"Waiting or blocked");
     for (const [e,reason] of held) itemButton(body,e,reason+" · "+details(e));
-    function compare(pool,round) {
+    if(selectedBefore)restoreMenuRow(launch);
+    function compare(pool,round,returnShortlist) {
       if (!fresh()) return;
-      sheet(pool.length>=2?"Which comes first?":"Your choice","You can stop here and keep your plan.",choose);
+      sheet(pool.length>=2?"Which comes first?":"Your choice","You can stop here and keep your plan.",returnShortlist);
       if (overdue.length) hint(body,"Overdue · "+overdue.map(label).join(" · "));
       if (pool.length>=2) {
         section(body,"Comparison "+round+" of up to 3");
-        for (const e of pool.slice(0,2)) menu(body,label(e),[firstStepText(e),details(e)].filter(Boolean).join(" · "),()=>compare([e,...pool.slice(2)],round+1));
-        button(actions(body),"Skip both",()=>compare(pool.slice(2),round+1));
+        for (const e of pool.slice(0,2)) {
+          menu(body,named(e),[firstStepText(e),details(e)].filter(Boolean).join(" · "),()=>compare([e,...pool.slice(2)],round+1,returnShortlist));
+          note(e);
+        }
+        button(actions(body),"Skip both",()=>compare(pool.slice(2),round+1,returnShortlist));
       } else if (pool.length) {
         const e=pool[0], today=dayKey(), active=prioritiesOn(today), full=todayIsFull(today);
         itemButton(body,e,details(e));
+        note(e);
         if (!isPriorityOn(e,today)) {
           const replacement=full && select(body,"Remove from Today",[["","Choose a priority"],...active.map(x=>[x.id,label(x)])],"");
           main(actions(body),full?"Confirm swap":"Add to Today",()=>{
@@ -895,7 +920,7 @@ function createExtensions(P,ui) {
           });
         }
       } else hint(body,"No choice made.");
-      button(actions(body),"See all choices",choose);
+      button(actions(body),"See all choices",returnShortlist);
       button(actions(body),"Stop comparing",()=>close(),"qc-link");
     }
   }
