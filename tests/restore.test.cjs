@@ -2327,6 +2327,8 @@ test('a busy Today folds only extra goal previews, leaving deadlines, priorities
  assert.deepEqual(goalsSection.childNodes.filter(n=>n.tag==='article').map(n=>n.childNodes[0].textContent),['Goal 0','Goal 2','Goal 3']);
  const panel=app.entryNode('extra-goals-today');
  assert.equal(panel.open,false);assert.equal(panel.childNodes[0].textContent,'Show 2 more goals');
+ assert.equal(panel.childNodes.filter(n=>n.tag==='article').length,0);
+ panel.open=true;panel.ontoggle();
  assert.deepEqual(panel.childNodes.filter(n=>n.tag==='article').map(n=>n.childNodes[0].textContent),['Goal 4','Goal 5']);
  assert.deepEqual(app.stored(),data);assert.deepEqual(app.writes,[]);
 });

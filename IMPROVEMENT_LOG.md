@@ -688,3 +688,8 @@ The existing Plan tomorrow obligations listed appointments in entry order and ga
 ### v334 · Return to the exact More tools choice
 
 Back from importing a task, comparing choices or captures, reviewing deferrals, or viewing conversation topics now returns to and reveals the original More tools row rather than resetting focus to the drawer heading. Nested conversation lists, file previews, comparisons and deferral review keep their existing first Back destination. A direct entry via Weekly review retains its previous route. No new controls, storage changes or changes to Close/Escape. v333 is data-compatible offline.
+
+### v338 · Keep folded morning lists small
+- Today no longer builds hidden extra-goal or unfinished-priority cards. Open either section for the first 15, then reveal up to 15 more in the existing order; focus moves to the first newly shown card. Capture, dates and the manually chosen plans are unchanged.
+- For a milestone or Focus return, mount a single late source goal if needed, not the intervening cards. Reviewed date changes, another tab adding earlier rows, a deleted/hidden source, no duplicate reveal, and same-day carry-forward. No data format or offline compatibility change.
+- Five new tests reproduce the old behavior and pass with the fix, including stale paging after midnight. Full gate: 1,224 tests in each of America/New_York and UTC. Published review is separate from simulated Node checks.

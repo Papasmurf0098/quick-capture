@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="337"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="338"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -297,13 +297,14 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 #goal-jump select{width:100%;min-width:0;font-size:max(1rem,16px)}
 #goal-jump select,#goal-jump button{min-height:44px}
 #extra-goals-today summary{min-height:44px;padding-block:10px}
+.today-folded-more{min-height:44px}
 .whole-goal-action{min-height:44px;max-width:100%;overflow-wrap:anywhere}
 .tomorrow-obligations{border-block-end:1px solid var(--line);padding-block-end:8px;margin-block-end:10px}.tomorrow-obligations h4,.tomorrow-obligations h5{margin:6px 0}.tomorrow-obligations ul{padding-inline-start:1.3em;margin:0 0 6px}.tomorrow-obligations summary{min-height:44px;padding-block:10px;overflow-wrap:anywhere}.tomorrow-obligations .today-tag{margin-inline-start:6px}.tomorrow-date-times{display:block;color:var(--sub);margin-block:2px 6px;overflow-wrap:anywhere}
 .tomorrow-plan .tomorrow-full-note{margin-top:2px}.tomorrow-full-note summary{min-height:44px;padding-block:10px}.tomorrow-full-note p{margin:0 0 6px}
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=337">
+<link rel="stylesheet" href="./support.css?v=338">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -336,10 +337,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=337"></script>
-<script src="./routine-qr.js?v=337"></script>
-<script src="./extensions.js?v=337"></script>
-<script src="./support.js?v=337"></script>
+<script src="./planning.js?v=338"></script>
+<script src="./routine-qr.js?v=338"></script>
+<script src="./extensions.js?v=338"></script>
+<script src="./support.js?v=338"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -352,6 +353,8 @@ const support=typeof createSupport==="function" && typeof createExtensions==="fu
 const views={today:"Today",inbox:labels.inbox,short:labels.short,long:labels.long,done:labels.done,search:"Search"};
 function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 let viewedDay=dayKey(),extraWeekOpen=false,extraOverdueOpen=false;
+const TODAY_FOLDED_BATCH=15;
+let todayGoalsLimit=TODAY_FOLDED_BATCH,todayPastLimit=TODAY_FOLDED_BATCH,ensureTodayGoal=null;
 const TODAY_DUE_BATCH=15;
 let todayDueLimit=TODAY_DUE_BATCH,todayDueTarget=null,ensureTodayDue=null;
 const TODAY_OVERDUE_BATCH=30;
@@ -978,9 +981,8 @@ function backToTodayMilestone(editor=null,original=""){
   if(!origin||todayMilestoneOrigin!==origin||back.isConnected===false)return;
   todayMilestoneOrigin=null;view="today";render();
   const current=entries.find(e=>e.id===origin.id&&e.created===origin.created&&e.bucket==="long"&&!e.done&&!e.hideGoalPreview);
+  if(current)ensureTodayGoal?.(current);
   const target=current?(get("today-open-milestone-"+current.id)??get("today-goal-"+current.id)):null;
-  const overflow=get("extra-goals-today");
-  if(target&&overflow?.contains(target)){overflow.open=true;extraGoalsOpen=true}
   (target??get("today-goals-heading")??get("heading")).focus();
  };
  return guardMilestoneReturn(back,returnToToday,editor,original);
@@ -2397,7 +2399,7 @@ function renderFocusedTask(root,e,today){
  const pausedList=focusedTask?.pausedList,trialView=focusedTask?.trialView,trialStep=focusedTask?.trialStep,captureReturn=focusedTask?.captureReturn,fitReturn=focusedTask?.fitReturn,supportReturn=focusedTask?.supportReturn;
  const back=make("button",supportReturn?.kind==="parked"?"Back to Paused & parked":supportReturn?"Back to Fresh start":captureReturn?"Back to saved item":fitReturn?"Back to What fits?":trialView&&trialView!=="today"?"Back to "+views[trialView]:pausedList?.source==="restart"?"Back to Fresh start":pausedList?"Back to Paused & parked":"Back to Today");back.type="button";
  const goBack=()=>{
-  const jump=focusedTask?.returnTo, fromGoal=focusedTask?.goalStep===e.created,trialShortLimit=focusedTask?.trialShortLimit,trialInbox=focusedTask?.trialInbox;
+  const jump=focusedTask?.returnTo, goalSource=focusedTask?.goalSource, fromGoal=focusedTask?.goalStep===e.created,trialShortLimit=focusedTask?.trialShortLimit,trialInbox=focusedTask?.trialInbox;
   focusedTask=null;
   if(trialView&&dayKey()===today){
    view=trialView;
@@ -2429,7 +2431,9 @@ function renderFocusedTask(root,e,today){
    return;
   }
   if(pausedList)announce("It’s a new day. Your task is still saved.");
-  const goalReturn=fromGoal && dayKey()===today ? (get(jump)??get("today-goals-heading")) : null;
+  const goal=fromGoal&&dayKey()===today?entries.find(g=>g.id===goalSource?.id&&g.created===goalSource.created&&g.bucket==="long"&&isOpenGoalPreview(g)):null;
+  if(goal)ensureTodayGoal?.(goal);
+  const goalReturn=fromGoal&&dayKey()===today?(goal?(get(jump)??get("today-goal-"+goal.id)):null)??get("today-goals-heading"):null;
   const reveal=goalReturn?.closest?.("details:not([open])");
   if(reveal)reveal.open=true;
   (goalReturn??get("focus-today-"+e.id)??(jump?get(jump):null)??get("today-priorities-heading")??get("heading")).focus();
@@ -2799,7 +2803,7 @@ function applyTodayDensity({key,card,actions,essential,ordered,details,primary})
  }
 }
 function todayView(root){
- const today=dayKey();if(viewedDay!==today){todayDueLimit=TODAY_DUE_BATCH;todayDueTarget=null;laterDateLimit=LATER_DATE_BATCH;laterDateTarget=null;todayOverdueLimit=TODAY_OVERDUE_BATCH;todayOverdueTarget=null;reviewFiled=null;reviewReceipt="";pastPrioritiesOpen=false;inboxReviewLimit=3;extraWeekOpen=false;extraOverdueOpen=false;extraGoalsOpen=false;dateWeekOpen=false;dateWeekSelected="";dateMonthOpen=false;dateMonthChoice="";dateMonthSelected="";overdueReviewOpen=false;skippedOverdue.clear();activeCompactOptions.clear();overdueDeadlineDrafts.clear()}viewedDay=today;
+ const today=dayKey();ensureTodayGoal=null;if(viewedDay!==today){todayGoalsLimit=TODAY_FOLDED_BATCH;todayPastLimit=TODAY_FOLDED_BATCH;todayDueLimit=TODAY_DUE_BATCH;todayDueTarget=null;laterDateLimit=LATER_DATE_BATCH;laterDateTarget=null;todayOverdueLimit=TODAY_OVERDUE_BATCH;todayOverdueTarget=null;reviewFiled=null;reviewReceipt="";pastPrioritiesOpen=false;inboxReviewLimit=3;extraWeekOpen=false;extraOverdueOpen=false;extraGoalsOpen=false;dateWeekOpen=false;dateWeekSelected="";dateMonthOpen=false;dateMonthChoice="";dateMonthSelected="";overdueReviewOpen=false;skippedOverdue.clear();activeCompactOptions.clear();overdueDeadlineDrafts.clear()}viewedDay=today;
  const tomorrow=tomorrowKey();
  get("today-date").textContent=humanDate(today);
  const active=entries.filter(e=>!e.done&&e.bucket!=="ideas");
@@ -2852,6 +2856,7 @@ function todayView(root){
    card.append(due);
   }
   const step=kind==="goal"&&e.nextStep?linkedStep(e):null;
+  if(kind==="past"){card.id="past-priority-"+e.id;card.tabIndex=-1}
   if(kind==="goal"){
    card.id="today-goal-"+e.id;card.tabIndex=-1;
    const next=make("div",goalStepCaption(e,step));next.className="quiet goal-next-preview";
@@ -3337,23 +3342,68 @@ function todayView(root){
  fill(goalsSection,overflowGoals.length?previews.slice(0,3):previews,"goal",goals.length
   ?"All goal previews are hidden. Manage them in Long-term."
   :"Move an inbox item to Long-term to see it here.");
+ // Keep folded sections cheap on startup; reveal in source order without losing the return target.
+ function foldedRows(list,{id,summaryId,caption,moreLabel,kind,open,limit,onOpen,onLimit}){
+  const panel=make("details");panel.id=id;panel.open=open;
+  const summary=make("summary",caption);summary.id=summaryId;panel.append(summary);
+  const more=make("button");more.type="button";more.className="today-folded-more";
+  const shown=new Map();
+  let built=false,next=0,pin=-1;
+  function mount(at){
+   if(shown.has(at))return shown.get(at);
+   const card=row(list[at],kind);
+   const before=at<pin?shown.get(pin):more;
+   if(before?.parentNode===panel)panel.insertBefore(card,before);else panel.append(card);
+   shown.set(at,card);return card;
+  }
+  function update(){
+   const left=list.length-shown.size;
+   if(!left){more.remove();return}
+   more.textContent="Show "+Math.min(TODAY_FOLDED_BATCH,left)+" more "+moreLabel;
+   if(!more.parentNode)panel.append(more);
+  }
+  function build(){
+   if(built)return;
+   built=true;
+   while(next<Math.min(limit,list.length))mount(next++);
+   update();
+  }
+  more.onclick=()=>{
+   if(!panel.open||view!=="today"||more.isConnected===false||more.parentNode!==panel||!confirmToday(today,summaryId))return;
+   let first=null,added=0;
+   while(next<list.length&&added<TODAY_FOLDED_BATCH){
+    const at=next++;
+    if(shown.has(at))continue;
+    const card=mount(at);first??=card;added++;
+   }
+   onLimit(next);update();first?.focus();
+  };
+  panel.ontoggle=()=>{if(panel.isConnected!==false){onOpen(panel.open);if(panel.open)build()}};
+  if(open)build();
+  return {panel,reveal(entry){
+   const at=list.indexOf(entry);
+   if(at<0||panel.isConnected===false)return;
+   panel.open=true;onOpen(true);build();
+   if(!shown.has(at)){mount(at);pin=at;update()}
+  }};
+ }
  if(overflowGoals.length){
-  const panel=make("details");panel.id="extra-goals-today";panel.open=extraGoalsOpen;
-  panel.ontoggle=()=>{if(panel.isConnected!==false)extraGoalsOpen=panel.open};
-  panel.append(make("summary","Show "+overflowGoals.length+" more goals"));
-  for(const goal of overflowGoals)panel.append(row(goal,"goal"));
-  goalsSection.append(panel);
+  const folded=foldedRows(overflowGoals,{
+   id:"extra-goals-today",summaryId:"extra-goals-summary",caption:"Show "+overflowGoals.length+" more goals",
+   moreLabel:"goals",kind:"goal",open:extraGoalsOpen,limit:todayGoalsLimit,
+   onOpen:open=>{extraGoalsOpen=open},onLimit:limit=>{todayGoalsLimit=limit},
+  });
+  goalsSection.append(folded.panel);ensureTodayGoal=folded.reveal;
  }else extraGoalsOpen=false;
  const planning=section("Plan & review");
  planning.append(tomorrowPanel(tomorrow));
  const past=active.filter(e=>canPlan(e)&&!isPriorityOn(e,today)&&planDays(e).some(day=>day<today));
  if(past.length){
-  const details=make("details");
-  details.id="past-priorities";details.open=pastPrioritiesOpen;
-  details.ontoggle=()=>{if(details.isConnected!==false)pastPrioritiesOpen=details.open};
-  const summary=make("summary","Unfinished priorities · "+past.length);summary.id="past-priorities-summary";details.append(summary);
-  for(const e of past)details.append(row(e,"past"));
-  planning.append(details);
+  planning.append(foldedRows(past,{
+   id:"past-priorities",summaryId:"past-priorities-summary",caption:"Unfinished priorities · "+past.length,
+   moreLabel:"unfinished priorities",kind:"past",open:pastPrioritiesOpen,limit:todayPastLimit,
+   onOpen:open=>{pastPrioritiesOpen=open},onLimit:limit=>{todayPastLimit=limit},
+  }).panel);
  }else pastPrioritiesOpen=false;
  if(completed.length){
   const panel=make("details"),summary=make("summary","Completed today · "+completed.length);
