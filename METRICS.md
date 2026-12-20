@@ -500,3 +500,7 @@ For one simulated overlong run and one unknown saved action, normal Start or Ste
 ### v326 tomorrow planning
 
 For a synthetic 12:20 AM appointment with 45 minutes of travel and 10 minutes of preparation, the existing Tomorrow list displayed zero times. It now shows three saved times, with 11:25 PM preparation and 11:35 PM departure explicitly marked Today. Added menus or priority writes: zero. The two initial date rows now show the two timed dates before untimed entries in the synthetic fixture.
+
+### v334 More tools return paths
+
+Five synthetic tool-entry returns previously focused the heading instead of the launcher: 0/5 restored the exact row before, 5/5 after. Back from a nested conversation retains the same return path. These checks produce zero storage writes and add zero actions. Focus order follows existing W3C guidance in Research; simulator checks are not a VoiceOver claim.

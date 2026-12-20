@@ -677,13 +677,20 @@ function createExtensions(P,ui) {
 
   function utilities(returnTo=null) {
     sheet("More tools","Use one tool at a time. Everything here works locally.",()=>hub("more"));
-    menu(body,"Import one task","Review a file from another device",receive);
-    menu(body,"Choose between two","Narrow up to four next actions",choose);
-    menu(body,"I already wrote this","Compare captures before linking",duplicates);
-    menu(body,"What keeps getting in the way?","Optional deferral review",setbacks);
-    menu(body,"Next time we talk","Group topics by the name you choose",people);
-    const where=menu(body,"Where I left it","Record or find an object",locations);
-    if(returnTo==="where")restoreMenuRow(where);
+    const options=[
+      ["import","Import one task","Review a file from another device",receive],
+      ["choose","Choose between two","Narrow up to four next actions",choose],
+      ["duplicates","I already wrote this","Compare captures before linking",duplicates],
+      ["setbacks","What keeps getting in the way?","Optional deferral review",()=>setbacks(()=>utilities("setbacks"))],
+      ["people","Next time we talk","Group topics by the name you choose",people],
+      ["where","Where I left it","Record or find an object",locations]
+    ];
+    let target;
+    for(const [id,title,description,open] of options) {
+      const row=menu(body,title,description,open);
+      if(returnTo===id)target=row;
+    }
+    restoreMenuRow(target);
   }
   function placeCode(snapshot,t) {
     sheet("Scan a place",t.name+" · Save the image to print a label. Scanning opens this routine only when this browser knows it.",()=>routine(snapshot,t));
@@ -736,7 +743,7 @@ function createExtensions(P,ui) {
     if (t) button(body,"Remove topic",()=>patch(e,{talk:undefined},"Topic removed. Task kept."),"qc-link");
   }
   function people() {
-    sheet("Next time we talk","Use Task tools → Work on this task to add a topic. Discussing a topic leaves the task open.",utilities);
+    sheet("Next time we talk","Use Task tools → Work on this task to add a topic. Discussing a topic leaves the task open.",()=>utilities("people"));
     const groups=new Map();
     for (const e of entries.filter(topic)) {
       const key=normalize(e.talk.name);
@@ -841,7 +848,7 @@ function createExtensions(P,ui) {
   }
 
   function choose() {
-    sheet("Choose between two","Select two to four options. Up to three comparisons. Plans change only when you confirm.",utilities);
+    sheet("Choose between two","Select two to four options. Up to three comparisons. Plans change only when you confirm.",()=>utilities("choose"));
     const graph=P.graph(entries), held=[], choices=[];
     const candidates=entries.filter(P.open).sort((a,b)=>(a.due||"z").localeCompare(b.due||"z"));
     const overdue=candidates.filter(e=>e.due && e.due<dayKey());
@@ -898,7 +905,7 @@ function createExtensions(P,ui) {
     const snapshot=pairSnapshot(), raw=snapshot.items, items=entries.filter(P.open).sort((a,b)=>b.created-a.created);
     const pairs=list(raw).filter(r=>resolve(r?.a) && resolve(r?.b));
     const decided=new Set(pairs.map(p=>keyFor(resolve(p.a),resolve(p.b))));
-    sheet("I already wrote this","Compare open captures. Grouping keeps both originals, deadlines and goals. These links stay on this device.",utilities);
+    sheet("I already wrote this","Compare open captures. Grouping keeps both originals, deadlines and goals. These links stay on this device.",()=>utilities("duplicates"));
     if (snapshot.error) return optionalProblem(snapshot,"saved capture groups","capture-groups",duplicates);
     if (items.length<2) return hint(body,"Save at least two open tasks to compare.");
     const pick=items.map(e=>[e.id,label(e)+(e.due?" · "+humanDate(e.due):"")]);
@@ -974,23 +981,23 @@ function createExtensions(P,ui) {
     const since=shiftLocalDay(dayKey(),-13);
     return list(raw?.events).filter(x=>resolve(x) && P.local(x.day) && x.day>=since && x.day<=dayKey());
   }
-  function setbacks() {
+  function setbacks(returnTo=utilities) {
     const snapshot=deferralSnapshot(), raw=snapshot.items, events=deferrals(raw), enabled=raw?.enabled===true;
-    sheet("What keeps getting in the way?","Optional. Only saved Review later choices count. History stays on this device and outside backups.",utilities);
-    if (snapshot.error) return optionalProblem(snapshot,"saved deferral preferences","deferrals",setbacks);
+    sheet("What keeps getting in the way?","Optional. Only saved Review later choices count. History stays on this device and outside backups.",returnTo);
+    if (snapshot.error) return optionalProblem(snapshot,"saved deferral preferences","deferrals",()=>setbacks(returnTo));
     const opt=check(body,"Notice repeated deferrals",enabled);
     const limit=field(body,"Deferrals in 14 days before asking","number",validLimit(raw?.limit)?raw.limit:3,10);limit.min=2;
     main(actions(body),"Save preference",()=>{
       if (!validLimit(numeric(limit))) return message("Choose a number from 2 to 10.",limit);
-      if (storeOptional("deferrals",snapshot,{...raw,enabled:opt.checked,limit:numeric(limit),events,quiet:list(raw?.quiet)},deferralSnapshot)) setbacks();
+      if (storeOptional("deferrals",snapshot,{...raw,enabled:opt.checked,limit:numeric(limit),events,quiet:list(raw?.quiet)},deferralSnapshot)) setbacks(returnTo);
     });
     if (raw) button(body,"Erase deferral history",()=>{
-      if (storeOptional("deferrals",snapshot,{...raw,enabled,limit:raw.limit,events:[],quiet:[]},deferralSnapshot)) setbacks();
+      if (storeOptional("deferrals",snapshot,{...raw,enabled,limit:raw.limit,events:[],quiet:[]},deferralSnapshot)) setbacks(returnTo);
     },"qc-link");
     if (events.length) section(body,"Last 14 days");
     for (const e of new Set(events.map(resolve))) {
       const days=events.filter(x=>resolve(x)===e).map(x=>humanDate(x.day));
-      menu(body,label(e),days.length+" · "+days.join(", "),()=>obstacle(e));
+      menu(body,label(e),days.length+" · "+days.join(", "),()=>obstacle(e,false,returnTo));
     }
   }
   function deferred(e) {
@@ -1004,17 +1011,17 @@ function createExtensions(P,ui) {
     if (live.error || live.raw!==snapshot.raw || !write("deferrals",{...raw,events,quiet})) return announce("Review date saved. Couldn’t record this deferral.");
     if (show) obstacle(e,true);
   }
-  function obstacle(e,justDeferred=false) {
+  function obstacle(e,justDeferred=false,returnTo=utilities) {
     const identity=ref(e), current=resolve(identity);
-    if (!current) return setbacks();
+    if (!current) return setbacks(returnTo);
     const count=deferrals(deferralSnapshot().items).filter(x=>resolve(x)===current).length;
-    const reopen=()=>obstacle(current,justDeferred);
+    const reopen=()=>obstacle(current,justDeferred,returnTo);
     const use=action=>()=>{
       const latest=resolve(identity);
-      if (!latest) return setbacks();
+      if (!latest) return setbacks(returnTo);
       if (fresh(true)) action(latest);
     };
-    sheet("What’s getting in the way?",label(current),justDeferred?null:setbacks);
+    sheet("What’s getting in the way?",label(current),justDeferred?null:()=>setbacks(returnTo));
     if (P.local(current.reviewOn) && current.reviewOn>=dayKey())
       hint(body,"Review again · "+humanDate(current.reviewOn));
     if (count) hint(body,"Set aside "+count+(count===1?" time":" times")+" in the last 14 days.");
@@ -1138,7 +1145,7 @@ function createExtensions(P,ui) {
     });
   }
   function receive() {
-    sheet("Import one task","Choose a Quick Capture task file you trust. Review the differences before saving. No automatic sync.",utilities);
+    sheet("Import one task","Choose a Quick Capture task file you trust. Review the differences before saving. No automatic sync.",()=>utilities("import"));
     importFile("Choose a task file",data=>{
       if (!validTransfer(data)) throw Error();
       const matches=entries.filter(e=>e.transferId===data.id);

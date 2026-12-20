@@ -30,7 +30,8 @@
 - [v330](https://github.com/Papasmurf0098/quick-capture/pull/159) verified live at 5dec895 (Pages 50646602270); 1,195 tests per zone. Phone-width Chrome revealed 26 of 26 due cards and verified focus on the first added card.
 - [v331](https://github.com/Papasmurf0098/quick-capture/pull/160) verified live at 7fd5a3d (Pages 50649890140); 1,197 tests per zone. Phone-width Chrome verified a timer for a different task could not be replaced without confirmation.
 - [v332](https://github.com/Papasmurf0098/quick-capture/pull/161) verified live at b9cbbfb (Pages 50653043270); 1,198 tests per zone. Phone-width Chrome distinguished synthetic notes and restored typed minutes on switching back.
-- v333 restores exact drawer launcher focus on Back from Display & privacy, Where I left it, and More tools. Fresh openings and outer Close/Escape stay unchanged. Verify Pages before reporting live.
+- [v333](https://github.com/Papasmurf0098/quick-capture/pull/162) verified live at f937988 (Pages 50656089229); 1,200 tests per zone. Three keyboard return paths passed in narrow Chrome at 200% root text.
+- v334 extends exact Back focus to the five remaining More tools rows. Verify Pages before reporting live.
 - v303 makes Fresh start show the soonest closing window; missed overnight leave times for future-date events are folded separately while the arrival is upcoming. It does not change priorities.
 - v302 defers building folded progress history; exact note Search was verified in phone-width Chrome. v301 keeps the opt-in Last opened cue tied to the original task and protects recent cues from an older tab’s Forget action. Local task data and backup format are unchanged.
 
