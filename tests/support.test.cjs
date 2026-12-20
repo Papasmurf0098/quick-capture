@@ -2288,3 +2288,52 @@ test("when saving a prefilled temporary step fails, a conflicting newer task is 
  button(reload.home,"Recover pause text");
  assert.equal(fields(reload.body,"Recovered text")[0].value,"Find page nine");
 });
+
+test("Back from a parked note's regular list restores the exact review row without writes",()=>{
+ const note=parked("one",{bucket:"ideas"}),ui=run([task(),note,parked("two")]);
+ ui.plan("Paused & parked");ui.press(note.text);ui.press("Open saved note");
+ ui.app.click("Back to Paused & parked");
+ assert.equal(ui.get("title").textContent,"Paused & parked");
+ assert.equal(parkedChoice(ui,note.text).focused,true);
+ assert.deepEqual(ui.app.writes,[]);
+});
+test("Back from a parked priority resumes the original Focus session behind the review",()=>{
+ const source=task(),note=parked("one",{bucket:"short",plannedFor:today});
+ const ui=run([source,note]);ui.start();ui.app.click("Review parked");ui.press(note.text);ui.press("Open saved note");
+ assert.match(contents(ui.app.entryNode("focus-task-panel")),/Synthetic parked one/);
+ ui.app.click("Back to Paused & parked");
+ assert.equal(parkedChoice(ui,note.text).focused,true);
+ assert.match(contents(ui.app.entryNode("focus-task-panel")),/Write report/);
+ ui.click("close");assert.ok(tree(ui.app.entryNode("focus-task-panel")).find(n=>n.textContent==="Review parked").focused);
+ assert.deepEqual(ui.app.writes,[]);
+});
+test("Back after a parked note changes identity focuses the section, not its replacement row",()=>{
+ const note=parked("one",{bucket:"ideas",created:10}),e=task(),shared=store([e,note]);
+ const ui=run([],{sharedStore:shared});
+ ui.plan("Paused & parked");ui.press(note.text);ui.press("Open saved note");
+ shared.set(key,JSON.stringify([e,{...note,created:99,text:"Replacement parked wording"}]));ui.app.refresh();
+ ui.app.click("Back to Paused & parked");
+ assert.equal(tree(ui.body).find(n=>n.textContent==="Parked thoughts · 1").focused,true);
+ assert.equal(Boolean(parkedChoice(ui,"Replacement parked wording").focused),false);
+ assert.deepEqual(ui.app.writes,[]);
+});
+test("Back to parked review after midnight does not reopen yesterday’s original Focus",()=>{
+ const note=parked("one",{bucket:"ideas"}),now=[2026,11,9,23,59],ui=run([task(),note],{now});
+ ui.start();ui.app.click("Review parked");ui.press(note.text);ui.press("Open saved note");
+ now.splice(0,5,2026,11,10,0,1);
+ ui.app.click("Back to Paused & parked");
+ assert.equal(ui.app.entryNode("focus-task-panel"),undefined);
+ assert.equal(ui.get("title").textContent,"Paused & parked");
+ assert.equal(parkedChoice(ui,note.text).focused,true);
+ assert.deepEqual(ui.app.writes,[]);
+});
+test("moving an opened parked idea to Short-term keeps the route back to its review row",()=>{
+ const note=parked("one",{bucket:"ideas"}),ui=run([task(),note]);
+ ui.plan("Paused & parked");ui.press(note.text);ui.press("Open saved note");
+ ui.app.moveTo("short");
+ assert.equal(ui.app.heading(),"Short-term");
+ ui.app.click("Back to Paused & parked");
+ assert.equal(parkedChoice(ui,note.text).focused,true);
+ assert.deepEqual(ui.item("one"),{...note,bucket:"short",plannedFor:""});
+ assert.equal(ui.app.writes.length,1);
+});

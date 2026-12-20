@@ -404,3 +404,7 @@ The repeated-day regression counts 64 repair-date constructions before and 2 aft
 
 - Focus trial → Pause → save the same wording: one manual re-entry in v305 → zero when there is no saved pause note or unfinished draft. Save remains explicit. Existing saved cue can be used as-is; choosing the trial instead adds one optional button press and no repeated typing. Simulated workflows, not device or clinical outcomes.
 - Full suite: 1,116 in America/New_York and 1,116 in UTC, including timer, stale-tab and draft protections. Offline asset digests verified.
+
+## v307 parked-review detour
+
+- Returning after **Open saved note**: no direct return to the row → one **Back to Paused & parked** action lands on the exact row (heading if missing). No write for navigation in the synthetic workflow. 1,121 tests in each time zone; no native iPhone screen-reader measurement.
