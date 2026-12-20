@@ -27,7 +27,8 @@
 - [v327](https://github.com/Papasmurf0098/quick-capture/pull/156) verified live at 6bb20cd (Pages 50636970821); 1,189 tests per zone. Phone-width Chrome verified overnight departure times and the original details sheet.
 - [v328](https://github.com/Papasmurf0098/quick-capture/pull/157) verified live at b67ce0a (Pages 50640187646); 1,191 tests per zone. Phone-width Chrome verified 5→10/26 closing windows, focus on the first revealed control, and 20/26 deadline conflicts.
 - [v329](https://github.com/Papasmurf0098/quick-capture/pull/158) verified live at 0a0a046 (Pages 50643412452); 1,193 tests per zone. Phone-width Chrome verified 26 closed windows folded into one action and all revealed on request.
-- v330 stages large Due today groups while preserving specific edit and Undo targets. Important dates and deadline ownership stay unchanged. Verify Pages before reporting live.
+- [v330](https://github.com/Papasmurf0098/quick-capture/pull/159) verified live at 5dec895 (Pages 50646602270); 1,195 tests per zone. Phone-width Chrome revealed 26 of 26 due cards and verified focus on the first added card.
+- v331 matches newly started timers by their original task creation time as well as ID. Unmatched timers remain saved unless explicitly replaced. Legacy ID-only timers still work when unambiguous. Verify Pages before reporting live.
 - v303 makes Fresh start show the soonest closing window; missed overnight leave times for future-date events are folded separately while the arrival is upcoming. It does not change priorities.
 - v302 defers building folded progress history; exact note Search was verified in phone-width Chrome. v301 keeps the opt-in Last opened cue tied to the original task and protects recent cues from an older tab’s Forget action. Local task data and backup format are unchanged.
 

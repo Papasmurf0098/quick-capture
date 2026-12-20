@@ -1,5 +1,8 @@
 # Verification and usability metrics
 
+- v331 synthetic task replacement: wrong clock shown and auto-cleared on completion → no wrong clock or deletion. Ordinary edits to the original still showed the same clock. Synthetic verification, not real user or device data.
+
+
 - v330 synthetic Due today: 41 → 15 initial task cards. A separate edit fixture showed only 16 of 32 (the first 15 plus the exact moved item), and Undo selected the same row. These are DOM counts, not device timing.
 
 

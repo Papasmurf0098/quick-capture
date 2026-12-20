@@ -177,6 +177,12 @@ document.querySelector("footer").prepend(qaBackupTools);
     id:running.id,mode:"work",wrap:1,started:+localDay,end:+localDay+15*60000
    })]);
   }
+  if(modes.get("scenario")==="timer-reused-id"){
+   const replacement=note(0,"Synthetic replacement task",{bucket:"short",plannedFor:day,created:25});
+   seed.push(["quick-capture-v1",JSON.stringify([replacement])],["quick-capture-v1-support-timer",JSON.stringify({
+    id:replacement.id,taskCreated:14,mode:"work",wrap:1,started:+localDay,end:+localDay+15*60000
+   })]);
+  }
   if(modes.get("scenario")==="capture-route"){
    const raw="Synthetic idea due tomorrow";
    seed.push(["quick-capture-v1-draft",raw]);

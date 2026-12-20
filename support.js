@@ -23,13 +23,22 @@ function createSupport(P,refreshArrivals=()=>{}) {
   const box = get("qc-dialog"), title = get("qc-title"), body = get("qc-body"), notice = get("qc-message");
   let origin, openedDay, fieldNumber=0, links, seriesIds, stamps=[], timerPanel;
   let timerTimeout,lastPhase,timerRecord=readTimerRecord(),localTimer=timerRecord.value;
+  function timerOwner(value,rows=entries){
+    if(!value)return null;
+    let owner=null;
+    for(const e of rows)if(e.id===value.id){
+      if(owner)return null;
+      owner=e;
+    }
+    return owner&&(value.taskCreated===undefined||value.taskCreated===owner.created)?owner:null;
+  }
   function readTimerRecord(){
     let raw;
     try{raw=readAuxBytes("timer")}catch{return {value:null,error:"unreadable"}}
     if(raw===null)return {raw,value:null};
     try{
       const value=JSON.parse(raw);
-      if(value===null||P.interval(value,Date.now()))return {raw,value};
+      if(value===null||P.interval(value,Date.now())&&(value.taskCreated===undefined||Number.isFinite(value.taskCreated)))return {raw,value};
     }catch{}
     return {raw,value:null,error:"damaged"};
   }
@@ -263,7 +272,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
     if (timerTimeout) clearTimeout(timerTimeout);
     // An empty, partial or stale list is not proof a clock should be erased.
     timerRecord=readTimerRecord();
-    localTimer=P.open(find(timerRecord.value?.id))?timerRecord.value:null;
+    localTimer=P.open(timerOwner(timerRecord.value))?timerRecord.value:null;
     const root=get("qc-home");
     root.replaceChildren();
     draftBar=null;
@@ -351,7 +360,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
     extra.home(root);
     const paused=P.paused(entries);
     const remembered=rememberedTask(),last=remembered?.e;
-    const clockTask=localTimer && find(localTimer.id);
+    const clockTask=timerOwner(localTimer);
     const e=clockTask || paused[0] || (P.open(last)?last:null);
     if (e) {
       const saved=P.checkpoint(e);
@@ -462,7 +471,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
     const today=dayKey(),now=new Date(),page=currentPage;
     const dueReturn=place?.dueReturn;
     const clock=readTimerRecord();
-    const clockCandidate=find(clock.value?.id);
+    const clockCandidate=timerOwner(clock.value);
     const clockTask=P.open(clockCandidate)&&P.interval(clock.value,+now)?.left?clockCandidate:null;
     if(dueReturn){origin=get("qc-plan");if(!diskFresh())return;}
     const dueRows=new Map();
@@ -486,7 +495,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
     function resumeClock(e,group){
       if(!entries.includes(e))return restart(place);
       const current=readTimerRecord();
-      if(current.error||current.raw!==clock.raw||!P.interval(current.value,Date.now())?.left){
+      if(current.error||current.raw!==clock.raw||timerOwner(current.value)!==e||!P.interval(current.value,Date.now())?.left){
         restart(place);return message("The timer changed or ended. Check the updated view.");
       }
       timerRecord=current;localTimer=current.value;
@@ -686,23 +695,24 @@ function createSupport(P,refreshArrivals=()=>{}) {
   function settleCompletedTimer(before,after) {
     const id=localTimer?.id;
     if(!id)return "";
-    const task=before.find(e=>e.id===id);
+    const task=timerOwner(localTimer,before);
     if(!P.open(task)||!after.some(e=>e.id===id&&e.created===task.created&&e.done))return "";
     return writeTimer(null);
   }
   function clearTimer(e) {
-    if (localTimer?.id!==e.id) return "";
+    if (timerOwner(localTimer)!==e) return "";
     return writeTimer(null);
   }
   function finishPauseTimer(e,expected) {
     const latest=readTimerRecord();
     if(latest.error!=="unreadable"){
-      timerRecord=latest;localTimer=latest.value;
+      timerRecord=latest;localTimer=P.open(timerOwner(latest.value))?latest.value:null;
     }
     if(latest.error)return "Couldn’t check the timer. Open Focus timer to review it.";
-    if(latest.value?.id!==e.id)return "";
+    const owner=timerOwner(latest.value);
+    if(owner?.id!==e.id||owner.created!==e.created)return "";
     // Saving a note must not stop a clock that was not on screen when Pause opened.
-    if(expected.value?.id!==e.id||expected.raw!==latest.raw)
+    if(timerOwner(expected.value)!==owner||expected.raw!==latest.raw)
       return "A newer timer was left unchanged. Open Focus to check it.";
     return writeTimer(null,expected);
   }
@@ -1813,35 +1823,41 @@ function createSupport(P,refreshArrivals=()=>{}) {
       }
       return;
     }
-    timerRecord=opened;localTimer=opened.value;
-    if(localTimer?.id===e.id){
+    const savedOwner=timerOwner(opened.value);
+    timerRecord=opened;localTimer=P.open(savedOwner)?opened.value:null;
+    if(localTimer&&savedOwner===e){
       close(false);render();(get("qc-clock")??get("heading")).focus();return;
     }
-    const replacing=localTimer && localTimer.id!==e.id;
+    const replacing=opened.value,unmatched=replacing&&!P.open(savedOwner);
     if (replacing) {
-      hint(body,"Starting will replace the current clock. Saved pause notes stay intact.");
+      hint(body,unmatched?"The timer cannot be matched to its saved task. It stays saved unless you replace it.":
+        "Starting will replace the current clock. Saved pause notes stay intact.");
     }
     const total=field(body,"Focus minutes","number",Math.min(taskEstimate(e)||15,1440),1440);
     const reserve=field(body,"Reserve the last minutes for wrapping up","number",Math.min(2,numeric(total)-1),1440);
     hint(body,"Runs from the clock, even if this view closes. Signals appear in the app. No alarm will sound when the phone is locked.");
     const nudge=field(body,"One check-in after this many minutes (optional)","number","",1439);
     hint(body,"Leave blank to skip it. A check-in appears only here in Focus.");
-    const replace=replacing && check(body,"Replace the running timer",false);
+    const replace=replacing && check(body,unmatched?"Replace the saved timer":"Replace the running timer",false);
     main(actions(body),"Start timer",()=>{
-      if (replace && !replace.checked) return message("Confirm before replacing the running timer.",replace);
+      if (replace && !replace.checked) return message(unmatched?"Confirm before replacing the saved timer.":"Confirm before replacing the running timer.",replace);
       const t=numeric(total), r=numeric(reserve);
       if (!P.minutes(t,1) || !P.minutes(r) || r>=t) return message("Use whole minutes with a reserve shorter than the session.");
       const after=nudge.value===""?0:numeric(nudge);
       if (nudge.value!=="" && (!P.minutes(after,1) || after>=t-r)) return message("Choose a check-in before wrap-up.",nudge);
-      if (fresh()) setTimer(e,t,r,"work",after,opened);
+      if (fresh(true)) setTimer(e,t,r,"work",after,opened);
     });
   }
   function setTimer(e,duration,wrap,mode,after=0,expected=timerRecord) {
-    const now=Date.now(), active=localTimer?.id===e.id ? localTimer : null;
+    if(timerOwner({id:e.id,taskCreated:e.created})!==e){
+      const warning="Couldn’t identify this task uniquely. The saved timer is unchanged.";
+      return box.open?message(warning):announce(warning);
+    }
+    const now=Date.now(), active=timerOwner(localTimer)===e ? localTimer : null;
     const extending=active && !box.open && mode==="work" && active.mode==="work";
     const end=(extending?Math.max(now,active.end):now)+duration*60000;
     const started=active && !box.open && Number.isSafeInteger(active.started) ? active.started : now;
-    const next={id:e.id,mode,wrap:extending?active.wrap:wrap,started,end};
+    const next={id:e.id,taskCreated:e.created,mode,wrap:extending?active.wrap:wrap,started,end};
     if (after) next.checkAt=now+after*60000;
     else if (extending && active.checkAt && now<active.end-active.wrap*60000) next.checkAt=active.checkAt;
     const warning=writeTimer(next,expected);
