@@ -708,3 +708,8 @@ Back from importing a task, comparing choices or captures, reviewing deferrals, 
 - Copy today’s plan still shows the exact text that will go to the clipboard. It now includes saved preparation times. After today’s own appointments and deadlines, it shows future arrivals that need preparation or departure today, in preparation order, without repeating them under later dates.
 - A passed leave cutoff gets an explicit past-time label rather than an instruction. A past arrival is shown as scheduled, not as proof of attendance. Untimed dates stay untimed; no duplicate leave time when there is no travel or buffer.
 - Five new synthetic tests cover overnight timing, prepared-in-advance arrival, passed cutoffs, no redundant cues, and stable exact copy as time moves. 1,240 tests per zone. No storage, priority, calendar-export or reminder changes.
+
+### v342 · Find a deadline immediately after moving it
+- A task re-dated from Today into the folded part of Next 7 days used to disappear and send focus back to the section heading. The app now opens the weekly section, displays the first 15 extra deadlines plus the exact moved task, and returns focus to its date control. A destination already visible does not open the fold.
+- The extra card is held in chronological position alongside existing appointments. Revealing the rest never duplicates it. The saved deadline is the only intentional write; the identity and display pin do not change priorities, reminder delivery, storage format or backups.
+- Four new tests cover hidden and visible destinations, failed persistence, date-order and same-day paging. 1,244 tests per zone. Physical iPhone date-picker behavior remains unverified.

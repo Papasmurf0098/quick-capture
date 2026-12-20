@@ -58,3 +58,47 @@ test("swap and Undo from a second-weekly-batch deadline retain the window and ot
  app.click("Undo swap");assert.deepEqual(app.stored(),data);
  assert.equal(panel(app).open,true);assert.equal(titles(app).length,36);
 });
+
+const moveDeadline=(app,id,date)=>{
+ app.entryNode("deadline-change-"+id).onclick();
+ app.setField("deadline-day-"+id,date);app.saveDeadline(id);
+};
+test("a task moved from Due today into a folded week is revealed exactly without opening the intervening backlog",()=>{
+ const original=row("moved",{bucket:"short",due:today,created:200,plannedFor:"2026-12-10"});
+ const data=[...sample(),original],app=load(data);
+ moveDeadline(app,"moved","2026-12-16");
+ assert.equal(panel(app).open,true);assert.equal(titles(app).length,22);
+ assert.ok(app.entryNode("deadline-change-moved").focused);
+ assert.equal(app.entryNode("today-deadline-card-w25"),undefined);
+ assert.ok(titles(app).indexOf("moved")>titles(app).indexOf("trip"));
+ assert.equal(app.stored().find(e=>e.id==="moved").plannedFor,"2026-12-10");
+ assert.deepEqual(app.stored().filter(e=>e.id!=="moved"),sample());
+});
+test("moving a deadline from a visible week row preserves date order including an exact late return",()=>{
+ const original=row("moved",{bucket:"short",due:"2026-12-10",created:0}),app=load([...sample(),original]);
+ moveDeadline(app,"moved","2026-12-15");
+ assert.equal(panel(app).open,true);assert.ok(app.entryNode("deadline-change-moved").focused);
+ assert.ok(titles(app).includes("moved"));
+ app.tab("Today");
+ assert.ok(titles(app).includes("moved"));
+ more(app).onclick();
+ assert.ok(app.focused("today-deadline-card-w18"));
+ assert.equal(titles(app).filter(n=>n==="moved").length,1);
+ assert.equal(titles(app)[titles(app).indexOf("moved")+1],"w32");
+ more(app).onclick();
+ assert.equal(titles(app).filter(n=>n==="moved").length,1);
+ assert.equal(titles(app).length,47);
+});
+test("failed deadline save does not open the folded week or discard the original date",()=>{
+ const original=row("moved",{bucket:"short",due:today}),data=[...sample(),original],app=load(data,{failPrimary:true});
+ moveDeadline(app,"moved","2026-12-16");
+ assert.equal(panel(app).open,false);assert.equal(titles(app).includes("moved"),false);
+ assert.equal(app.deadlineValue("moved"),"2026-12-16");
+ assert.deepEqual(app.stored(),data);assert.deepEqual(app.writes,[]);
+});
+test("moving into an already-visible slot does not expand the weekly deadline backlog",()=>{
+ const original=row("moved",{bucket:"short",due:today,created:0}),app=load([...sample(),original]);
+ moveDeadline(app,"moved","2026-12-11");
+ assert.equal(panel(app).open,false);assert.equal(titles(app).length,6);
+ assert.ok(app.entryNode("deadline-change-moved").focused);
+});
