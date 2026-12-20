@@ -2445,3 +2445,43 @@ test("a returned appointment that drops past the six-row limit gets focused with
  assert.equal(tree(more).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent==="Previously first appointment").focused,true);
  assert.deepEqual(ui.app.writes,[]);
 });
+
+const sampleExperiment={question:"Which cue helps?",a:"After tea",b:"After a walk",log:[{side:"a",day:today,result:"yes"}]};
+test("a damaged experiment offers a local recovery copy instead of a new log",async()=>{
+ const raw='{"question":"Unfinished sample"',saved=store([]);saved.set(pref+"trial",raw);
+ const ui=run([],{sharedStore:saved});ui.plan("Weekly experiment");
+ assert.doesNotMatch(contents(ui.body),/Start experiment/);
+ assert.match(contents(ui.body),/Nothing was replaced/);
+ ui.press("Download recovery copy");
+ assert.equal(await ui.app.downloads[0].text(),raw);
+ assert.equal(saved.get(pref+"trial"),raw);assert.deepEqual(ui.app.writes,[]);
+});
+test("unreadable experiments can retry without being mistaken for empty data",()=>{
+ const raw=JSON.stringify(sampleExperiment),saved=store([]);saved.set(pref+"trial",raw);let blocked=true;
+ const ui=run([],{sharedStore:saved,failRead:k=>blocked&&k===pref+"trial"});
+ ui.plan("Weekly experiment");
+ assert.doesNotMatch(contents(ui.body),/Start experiment|Download recovery copy/);
+ blocked=false;ui.press("Retry loading");
+ assert.match(contents(ui.body),/After tea · 1 yes/);
+ assert.equal(saved.get(pref+"trial"),raw);assert.deepEqual(ui.app.writes,[]);
+});
+test("a valid experiment with an unrecognized log row preserves the original bytes",()=>{
+ const trial={...sampleExperiment,log:[...sampleExperiment.log,{side:"b",day:today,result:"future-result"}]};
+ const raw=JSON.stringify(trial),saved=store([]);saved.set(pref+"trial",raw);
+ const ui=run([],{sharedStore:saved});ui.plan("Weekly experiment");
+ assert.match(contents(ui.body),/Download recovery copy/);
+ assert.doesNotMatch(contents(ui.body),/Undo last entry|Delete this experiment|Start experiment/);
+ assert.equal(saved.get(pref+"trial"),raw);
+});
+test("an experiment save refuses a new read failure without losing the attempt history",()=>{
+ const raw=JSON.stringify(sampleExperiment),saved=store([]);saved.set(pref+"trial",raw);let blocked=false;
+ const ui=run([],{sharedStore:saved,failRead:k=>blocked&&k===pref+"trial"});
+ ui.plan("Weekly experiment");blocked=true;ui.press("No");
+ assert.match(ui.note(),/Couldn’t reload/);assert.equal(saved.get(pref+"trial"),raw);
+ blocked=false;ui.press("No");assert.equal(JSON.parse(saved.get(pref+"trial")).log.at(-1).result,"no");
+});
+test("a stale empty experiment form never replaces a newer log",()=>{
+ const raw=JSON.stringify(sampleExperiment),saved=store([]),ui=run([],{sharedStore:saved});
+ ui.plan("Weekly experiment");saved.set(pref+"trial",raw);ui.press("Start experiment");
+ assert.match(ui.note(),/changed.*another window/i);assert.equal(saved.get(pref+"trial"),raw);
+});

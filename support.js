@@ -45,7 +45,6 @@ function createSupport(P) {
   }
   const parkRecoveryKey=storage("park-recovery-tab");
   let parkRecovery=readParkRecovery(), parkRecoveryStored=Boolean(parkRecovery);
-  let trial=read("trial");
   function rememberedTask(){
     if(!pref("remember"))return null;
     try{
@@ -1874,13 +1873,40 @@ function createSupport(P) {
     const warnings=entries.filter(e=>links.state(e)?.warning);
     for (const e of warnings) menu(body,label(e),links.state(e).warning,()=>dependency(e));
   }
+  function readExperiment(){
+    let raw;
+    try{raw=readAuxBytes("trial")}catch{return {error:"unreadable"}}
+    if(raw===null)return {raw};
+    try{
+      const trial=JSON.parse(raw);
+      if(trial===null)return {raw}; // A legacy empty record.
+      const run=P.trialLog(trial);
+      if(run&&run.log.length===trial.log.length)return {raw,trial,run};
+    }catch{}
+    return {raw,error:"damaged"};
+  }
   function experiment() {
-    trial=read("trial");
-    const run=P.trialLog(trial);
+    const snapshot=readExperiment(),{trial,run}=snapshot;
     sheet("Weekly experiment","Try two approaches on comparable tasks. Log an attempt only when you choose.",hub);
+    const page=currentPage,current=()=>box.open&&page===currentPage;
+    if(snapshot.error){
+      hint(body,snapshot.error==="damaged"?"Couldn’t read the saved experiment. Nothing was replaced.":
+        "Couldn’t load the saved experiment. Try again before starting or editing one.");
+      const row=actions(body);
+      main(row,"Retry loading",()=>{if(current())experiment()});
+      if(snapshot.error==="damaged")button(row,"Download recovery copy",()=>{
+        if(!current())return;
+        download(snapshot.raw,"text/plain","quick-capture-experiment-recovery.txt");
+        message("Recovery download requested. Check your downloads for the file.");
+      });
+      return;
+    }
     const saveTrial=next=>{
-      if (JSON.stringify(trial)!==JSON.stringify(read("trial"))) return message("Another tab changed this trial. Reopen to see the changes.");
-      if (!write("trial",next)) return message("Couldn’t save. Check device storage.");
+      if(!current()||!fresh())return;
+      const live=readExperiment();
+      if(live.error==="unreadable")return message("Couldn’t reload the saved experiment. Nothing was changed. Try again.");
+      if(live.raw!==snapshot.raw)return message("The experiment changed in another window. Reopen to see the changes.");
+      if(!write("trial",next))return message("Couldn’t save. Check device storage.");
       experiment();
     };
     if (!run) {
