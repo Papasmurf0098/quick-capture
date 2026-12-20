@@ -459,3 +459,7 @@ In the synthetic noon/2 PM/untimed sequence without reopening Today, the number 
 ### v321 goal retry focus
 
 With a synthetic edit from a second tab, exact shortcut focus after Load latest moved from 0 of 1 to 1 of 1. The new goal still opens only on deliberate selection. If the goal ID is reused under a different creation identity, exact shortcut focus remains 0 by design, with focus on the surviving task. Entry and priority writes after the load: 0. These are scripted checks, not usability-study data.
+
+### v322 initial match render
+
+With 65 matching synthetic tasks, first-render match buttons fell from 65 to 20 (45 fewer, 69% reduction). A reveal keeps prior nodes attached and moves focus to its first new choice. All 65 remain reachable; the expanded set returned to match 34 in simulation with no plan writes. This counts action nodes, not measured load time or iPhone performance.

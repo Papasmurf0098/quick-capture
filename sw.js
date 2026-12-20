@@ -1,11 +1,11 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const version=321;
+const version=322;
 const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
 const files=["planning.js","routine-qr.js","extensions.js","support.js","support.css"];
-const assetDigests={"planning.js":"b65312547bffa51565cc5ff87d9f9e73db70b8e9d2386bc263303cb81ed59e90","routine-qr.js":"f1b76a4e261a2884c3f387fb24b9b23f15c676ea32aba5ca905f857a9463a6b0","extensions.js":"e0f82d9bd95f5bfae2594140882f1bf45495da9e0e0b5d5518a928b5666bc5b1","support.js":"94c9b07f30428d65f18f21bf0a8af0d95af90b132064899cb25ee17ec297dadf","support.css":"0b950f20c69acb7d005de482283e37331e0b11458f88eb84e6d1e96ce8a7961f"};
+const assetDigests={"planning.js":"b65312547bffa51565cc5ff87d9f9e73db70b8e9d2386bc263303cb81ed59e90","routine-qr.js":"f1b76a4e261a2884c3f387fb24b9b23f15c676ea32aba5ca905f857a9463a6b0","extensions.js":"e0f82d9bd95f5bfae2594140882f1bf45495da9e0e0b5d5518a928b5666bc5b1","support.js":"e0cc014a0aff315e93c9f4967780fe97486e954bbdbbab9cfa90c38b5f8754a5","support.css":"0b950f20c69acb7d005de482283e37331e0b11458f88eb84e6d1e96ce8a7961f"};
 const versionedPaths=new Set(files.map(path=>new URL(path,base).href));
 const releaseMarker=n=>'<meta name="quick-capture-release" content="'+n+'">';
 const marker=releaseMarker(version);
@@ -85,10 +85,10 @@ async function cachedShell(){
  try{return await (await caches.open(cacheName)).match(shell)}
  catch{return undefined}
 }
-// v321 changes retry navigation, not entry fields. Do not
+// v322 changes match presentation, not entry fields. Do not
 // automatically open old code against newer local data, or carry approval
 // into the next release without a new compatibility review.
-const compatibleRollback=320;
+const compatibleRollback=321;
 async function rollbackShell(){
  if(compatibleRollback!==version-1)return;
  const n=compatibleRollback,cacheName=prefix+"v"+n;

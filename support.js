@@ -1276,6 +1276,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
     const choices=actions(body);
     let combinationButton, conflictingButton, estimateButton;
     const returnButtons=new Map(), notePreviews=new Map();
+    const matchBatch=20;let matchLimit=returned?.matchLimit??matchBatch;
     const openNotes=new Set(returned?.openNotes);
     function rememberOpenNotes(){
       for(const [key,details] of notePreviews)
@@ -1296,7 +1297,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
       const event=plans.find((_,i)=>mode.value==="event-"+i)?.event;
       rememberOpenNotes();
       return {which,event,mode:mode.value,day:day.value,time:time.value,
-        available:available.value,buffer:buffer.value,also:also.checked,transition,openNotes:[...openNotes]};
+        available:available.value,buffer:buffer.value,also:also.checked,transition,matchLimit,openNotes:[...openNotes]};
     }
     function preview(which,open,checkDisk=false) {
       if (!fresh(checkDisk) || !editor.guard()) return;
@@ -1319,15 +1320,22 @@ function createSupport(P,refreshArrivals=()=>{}) {
     const show=()=>{
       if (!box.open) return;
       const now=new Date();
+      const active=document.activeElement;
+      const focusedKey=[...returnButtons].find(([,control])=>control===active)?.[0];
+      const focusedMore=active?.id===fieldId("fit-more");
       combinationButton=conflictingButton=estimateButton=null;
       returnButtons.clear();
       rememberOpenNotes();
-      const noteFocus=[...notePreviews].find(([,details])=>details.childNodes[0]===document.activeElement)?.[0];
+      const noteFocus=[...notePreviews].find(([,details])=>details.childNodes[0]===active)?.[0];
       notePreviews.clear();
       if(!editor.active())notice.textContent="";
       // The remaining whole-minute count changes immediately after a wall minute.
       previousMinute=Math.floor((+now-1)/60000);
       results.replaceChildren();
+      const noMatches=copy=>{
+        hint(results,copy);
+        if(focusedKey||noteFocus||focusedMore)results.focus({preventScroll:true});
+      };
       const manual=mode.value==="minutes",stopAt=mode.value==="until";
       const plan=plans.find((_,i)=>mode.value==="event-"+i);
       deadline.hidden=!stopAt;
@@ -1339,17 +1347,21 @@ function createSupport(P,refreshArrivals=()=>{}) {
         available.value=count===null?"":String(count);
         reason.textContent=plan?"Get ready · "+fmt(stop)+" · Leave · "+fmt(plan.times.leave)+" · Arrive · "+fmt(plan.times.arrive):
           "Choose a stop time within the next 24 hours. Only whole minutes count.";
-        if (count===null) return hint(results,"Choose a valid date and time within the next 24 hours.");
-        if (!count) return hint(results,stop>now?"Less than one full minute remains.":plan?
+        if (count===null) return noMatches("Choose a valid date and time within the next 24 hours.");
+        if (!count) return noMatches(stop>now?"Less than one full minute remains.":plan?
           "It’s time to get ready or check your departure plan.":"This stop time has passed. Choose a later time.");
-        if (numeric(buffer)>=count) return hint(results,"The remaining "+count+" min are reserved for wrapping up.");
+        if (numeric(buffer)>=count) return noMatches("The remaining "+count+" min are reserved for wrapping up.");
       }
-      const items=single?entries.filter(e=>e.id===single.id&&e.created===single.created):prioritiesOn(dayKey());
-      if (also.checked) for (const e of entries) {
-        if (P.open(e) && !reviewWaiting(e) && !items.includes(e) && !isPriorityOn(e,dayKey())) items.push(e);
+      const localDay=dayKey(now);
+      const items=single?entries.filter(e=>e.id===single.id&&e.created===single.created):prioritiesOn(localDay);
+      if (also.checked) {
+        const alreadyListed=new Set(items);
+        for (const e of entries) {
+          if (!alreadyListed.has(e)&&P.open(e)&&!reviewWaiting(e,localDay)&&!isPriorityOn(e,localDay)) items.push(e);
+        }
       }
       const r=P.gap(items,numeric(available),numeric(buffer),e=>!!links.state(e),now);
-      if (!r) return hint(results,"Use whole minutes. Your buffer cannot exceed the available time.");
+      if (!r) return noMatches("Use whole minutes. Your buffer cannot exceed the available time.");
       callout(results,available.value+" min free − "+buffer.value+" min to finish = "+r.room+" usable minutes");
       if (!single && prioritiesOn(dayKey()).length) {
         const until=manual?null:plan?.times.prepare||P.local(day.value,time.value);
@@ -1380,15 +1392,32 @@ function createSupport(P,refreshArrivals=()=>{}) {
           if(!firstText.has(name)) firstText.set(name,entry.text);
           else if(firstText.get(name)!==entry.text) ambiguousTitles.add(name);
         }
-        for (const [i,e] of r.fits.entries()) {
-          if (i===1) section(results,"Other options");
+        const matches=add(results,"div","qc-fit-matches");
+        const footer=add(results,"div","qc-fit-more");
+        const shown=hint(footer,"");
+        let mounted=0,more;
+        function appendMatches() {
+          let first;
+          for (;mounted<Math.min(matchLimit,r.fits.length);mounted++) {
+            const launch=mountMatch(r.fits[mounted],mounted);
+            if(!first)first=launch;
+          }
+          footer.hidden=r.fits.length<=matchBatch;
+          shown.textContent=mounted+" of "+r.fits.length+" matches";
+          const remaining=r.fits.length-mounted;
+          more.hidden=!remaining;
+          if(remaining)more.textContent="Show "+Math.min(matchBatch,remaining)+" more matches";
+          return first;
+        }
+        function mountMatch(e,i) {
+          if (i===1) section(matches,"Other options");
           const cost=P.allowance(e);
           const duration=readableMinutes(cost)+(cost>e.estimateMinutes?" including the closing window allowance":"");
           const key="match:"+JSON.stringify([e.id,e.created]);
           const onToday=isPriorityOn(e,dayKey());
           const action=!single&&view==="today"&&!focusedTask?"Start Focus"+(onToday?" · On Today":" · Not on Today"):onToday?"On Today":"Open original";
           const name=label(e), ambiguous=ambiguousTitles.has(name);
-          const host=ambiguous?add(results,"div","qc-fit-match"):results;
+          const host=ambiguous?add(matches,"div","qc-fit-match"):matches;
           const matchLabel="Match "+(i+1);
           const launch=menu(host,name,(ambiguous?matchLabel+" · ":"")+duration+" · "+action,()=>{
             if (!editor.guard() || !fresh(true)) return;
@@ -1406,7 +1435,17 @@ function createSupport(P,refreshArrivals=()=>{}) {
             if(noteFocus===key) summary.focus({preventScroll:true});
           }
           returnButtons.set(key,launch);
+          return launch;
         }
+        more=button(footer,"",()=>{
+          if(more.hidden||more.isConnected===false||!fresh(true))return;
+          if(clockMatters()&&previousMinute!==Math.floor((Date.now()-1)/60000)){
+            show();results.focus();return message("Time changed. Check the updated matches.");
+          }
+          matchLimit=mounted+matchBatch;appendMatches()?.focus();
+        },"qc-link","fit-more");
+        appendMatches();
+        if(focusedMore)(more.hidden?results:more).focus({preventScroll:true});
       } else {
         hint(results,"Nothing fits yet. Leave this time free, adjust the minutes or try one small step.");
         const e=r.tooLong[0]||r.unknown[0];
@@ -1416,6 +1455,8 @@ function createSupport(P,refreshArrivals=()=>{}) {
           returnButtons.set(key,launch);
         }
       }
+      if(focusedKey)(returnButtons.get(focusedKey)||results).focus({preventScroll:true});
+      else if(noteFocus&&!notePreviews.has(noteFocus)||focusedMore&&!r.fits.length)results.focus({preventScroll:true});
     };
     for (const n of [5,10,20,30]) button(choices,n+" min",()=>{mode.value="minutes";available.value=String(n);show();});
     mode.onchange=()=>{
