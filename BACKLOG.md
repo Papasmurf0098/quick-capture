@@ -206,3 +206,5 @@ Scenario check (synthetic/source, not participants): rushed morning → Today pr
 **v318 Today continuity:** Use the linked goal and return to the same chosen priority without scanning Today again. Preserve the existing milestone safety check and skip stale identities. No separate goal dashboard, automatic picks or new plan setting.
 
 **v319 morning continuity:** Reproduced stale on-screen arrival ordering within the same day and refreshed it on return using the existing cards. Keep an open plain-text preview stable; opening or reopening gets current order. Do not add a repeating alarm or rebuild Today just to sort appointments.
+
+**v320 foreground arrival consistency:** Existing v319 focus/return ordering also updates when the already-visible clock moves past a same-day arrival. No new timer, setting, reminder or automatic plan selection. Native view suspension remains a separate validation task.

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="319"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="320"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -303,7 +303,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=319">
+<link rel="stylesheet" href="./support.css?v=320">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -336,10 +336,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=319"></script>
-<script src="./routine-qr.js?v=319"></script>
-<script src="./extensions.js?v=319"></script>
-<script src="./support.js?v=319"></script>
+<script src="./planning.js?v=320"></script>
+<script src="./routine-qr.js?v=320"></script>
+<script src="./extensions.js?v=320"></script>
+<script src="./support.js?v=320"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -348,7 +348,7 @@ const get=id=>document.getElementById(id);
 const make=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;return node};
 let entries=[],view="today",undoDoneId=null,undoAddedStep=false,undoRepeatId=null,undoRepeatSignature=null,inboxReviewOpen=false,tomorrowOpen=false,reviewReceipt="",reviewStatusNode=null,searchQuery="",shortFilter="all",reviewOrder="newest",laterDatesOpen=false,searchFilter="all",undatedPickOpen=false,pastPrioritiesOpen=false,inboxReviewLimit=3,searchReturnId=null,extraGoalsOpen=false;
 // A previously cached shell can still open the original lists if an asset is unavailable.
-const support=typeof createSupport==="function" && typeof createExtensions==="function" && typeof Planning!=="undefined" ? createSupport(Planning) : null;
+const support=typeof createSupport==="function" && typeof createExtensions==="function" && typeof Planning!=="undefined" ? createSupport(Planning,()=>refreshTodayArrivals?.()) : null;
 const views={today:"Today",inbox:labels.inbox,short:labels.short,long:labels.long,done:labels.done,search:"Search"};
 function dayKey(d=new Date()){return String(d.getFullYear()).padStart(4,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 let viewedDay=dayKey(),extraWeekOpen=false,extraOverdueOpen=false;
@@ -2932,8 +2932,10 @@ function todayView(root){
  const tasks=dated.filter(e=>e.kind!=="date"),dates=dated.filter(e=>e.kind==="date");
  const dueToday=tasks.filter(e=>e.due===today);
  const appointments=dates.filter(e=>e.due===today).map(e=>({e,day:today}));
- const currentArrivals=()=>Planning.arrivalOrder(appointments,new Date());
- const eventsToday=currentArrivals().map(({e})=>e);
+ const initialArrivalCheck=new Date();
+ const currentArrivals=(now=new Date())=>Planning.arrivalOrder(appointments,now);
+ const initialArrivals=currentArrivals(initialArrivalCheck);
+ const eventsToday=initialArrivals.map(({e})=>e);
  const overdue=tasks.filter(e=>e.due<today),goals=active.filter(e=>e.bucket==="long");
  const previews=goals.filter(isOpenGoalPreview);
  const morning=make("div");morning.id="today-jump";morning.setAttribute("role","group");morning.setAttribute("aria-label","Jump within Today");
@@ -3037,9 +3039,17 @@ function todayView(root){
  const todayEvents=deadlineGroup("Happening today",eventsToday);
  if(eventsToday.length>1&&appointments.some(({e})=>e.departure)){
   const cards=new Map(eventsToday.map((e,i)=>[e,todayEvents.childNodes[i+1]]));
-  let last=eventsToday;
-  refreshTodayArrivals=()=>{
-   const next=currentArrivals().map(({e})=>e);
+  let arrivals=initialArrivals.flatMap(({trip})=>trip?[+trip.arrive]:[]);
+  let last=eventsToday,lastCheck=+initialArrivalCheck;
+  refreshTodayArrivals=(force=false)=>{
+   const now=new Date();
+   if(dayKey(now)!==today||(!force&&+now===lastCheck))return;
+   const crossed=arrivals.some(at=>(at>=lastCheck)!==(at>=now));
+   lastCheck=+now;
+   if(!force&&!crossed)return;
+   const nextArrivals=currentArrivals(now);
+   if(force)arrivals=nextArrivals.flatMap(({trip})=>trip?[+trip.arrive]:[]);
+   const next=nextArrivals.map(({e})=>e);
    if(next.every((e,i)=>e===last[i]))return;
    const ordered=next.map(e=>cards.get(e));
    const focused=ordered.findIndex(card=>card.contains(document.activeElement));
@@ -6025,7 +6035,7 @@ function refreshAfterResume(){
  if(syncSharedDraft())showCapture(false,false);
  const today=dayKey();
  if(view==="today"&&viewedDay!==today||view==="inbox"&&viewedInboxDay!==today)render();
- else if(view==="today")refreshTodayArrivals?.();
+ else if(view==="today")refreshTodayArrivals?.(true);
  else if(view==="search")refreshSearchDay?.(today);
  else if(view==="long")refreshLongDay?.(today);
  if(!captureForm.hidden){refreshCaptureLineDates();syncCaptureDeadline()}

@@ -6379,3 +6379,33 @@ test("an open plan preview stays as shown and reopening refreshes the appointmen
  assert.match(field.value,/Late fixture[\s\S]*Early fixture/);
  assert.deepEqual(app.writes,[]);
 });
+
+test("Today keeps appointment order and cues in sync while it stays open without moving the focused control",()=>{
+ const date=(name,at,created)=>row(name,{bucket:"short",kind:"date",due:today,created,...at&&{departure:{at,prep:15,travel:10,buffer:0}}});
+ const rows=[date("Noon appointment","12:00",1),date("Later appointment","14:00",2),date("Untimed appointment",null,3),row("Manual priority",{plannedFor:today})];
+ const now=[2026,11,9,11,50], app=load(rows,{now});
+ const section=app.todaySections().find(x=>x.childNodes[0]?.textContent==="Deadlines & dates");
+ const group=section.childNodes.find(x=>x.childNodes[0]?.textContent==="Happening today");
+ const [noon,later,untimed]=group.childNodes.slice(1);
+ const actions=noon.childNodes.at(-1), focused=actions.childNodes[0];
+ assert.ok(focused);app.setActive(focused);
+ let disconnects=0;
+ const remove=noon.remove.bind(noon);noon.remove=()=>{disconnects++;remove()};
+ assert.ok(noon.childNodes.some(x=>x.textContent?.startsWith("Arrive by")));
+ now.splice(3,2,12,5);app.tick();
+ assert.ok(noon.childNodes.some(x=>x.textContent?.startsWith("Scheduled arrival")));
+ assert.equal(group.childNodes[1],later);assert.equal(group.childNodes[2],untimed);assert.equal(group.childNodes[3],noon);
+ assert.equal(disconnects,0);
+ assert.equal(actions.childNodes[0],focused);
+ assert.ok(app.nodes("h3").includes("My priorities · 1/3"));
+ assert.deepEqual(app.stored(),rows);assert.deepEqual(app.writes,[]);
+});
+
+test("visible clock updates do not reorder a previous day's Today section before resume",()=>{
+ const rows=["12:00","14:00"].map((at,i)=>row("Visit "+i,{bucket:"short",kind:"date",due:today,departure:{at,prep:0,travel:0,buffer:0}}));
+ const now=[2026,11,9,11,55],app=load(rows,{now});
+ const section=app.todaySections().find(x=>x.childNodes[0]?.textContent==="Deadlines & dates");
+ const group=section.childNodes.find(x=>x.childNodes[0]?.textContent==="Happening today"),original=group.childNodes.slice();
+ now.splice(2,3,10,0,1);app.tick();
+ assert.deepEqual(group.childNodes,original);assert.deepEqual(app.writes,[]);
+});
