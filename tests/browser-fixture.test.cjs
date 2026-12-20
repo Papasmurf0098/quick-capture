@@ -75,3 +75,12 @@ test("synthetic backup controls exist only on the opted-in, sandboxed test route
  assert.match(trial.frame,/form-action 'none'/);
  assert.match(fixture,/<iframe[^>]*sandbox="allow-scripts allow-forms"/);
 });
+
+test("the synthetic cross-tab edit tool is available only in the opted-in sandbox",async()=>{
+ const normal=await render(''),retry=await render('?scenario=priority-goal-retry&text=200');
+ assert.doesNotMatch(normal.frame,/Simulate an edit in another tab/);
+ assert.match(retry.frame,/Synthetic chosen priority/);
+ assert.match(retry.frame,/Simulate an edit in another tab/);
+ assert.match(retry.frame,/Updated sample milestone/);
+ assert.match(fixture,/<iframe[^>]*sandbox="allow-scripts allow-forms"/);
+});

@@ -612,3 +612,7 @@ Reproduced a noon appointment staying above a later commitment after the app res
 ### v320 · Keep arrival order current while Today stays open
 
 The visible clock already updated each appointment's departure cue, but a passed arrival stayed above an upcoming one until focus or visibility changed. Sync both on the same existing tick; recalculate order only after an arrival boundary or on return. Keep the exact active control, do not reorder a previous day's Today snapshot, and never write priorities or entries. v319 remains data-compatible for offline fallback. Native iPhone suspension and VoiceOver are not covered by the clock simulation.
+
+### v321 · Keep your place when a linked goal changes in another tab
+
+A Today priority's goal shortcut correctly rejected stale entries, but loading them sent the user to the top of Today. Restore focus to the same launch control after a successful load. If the goal changed identity, focus the surviving task card. If the task is gone, replaced or no longer on today's plan, focus the current priorities heading. A read failure offers the normal Retry loading entries path; it does not masquerade as empty storage. Nothing opens automatically and no note or plan writes happen on retry. v320 is data-compatible offline.
