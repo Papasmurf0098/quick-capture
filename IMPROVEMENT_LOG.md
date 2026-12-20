@@ -588,3 +588,7 @@ Profiling long notes found that Search re-normalized each simple character while
 
 ### v314 · Protect Weekly experiment history if its storage cannot be read
 A failed read or invalid JSON used to look like a new experiment, and an unfamiliar log row could be dropped by the next write. The experiment now distinguishes empty, temporarily unreadable and damaged/unsupported records. Unreadable data offers Retry; damaged data additionally offers an exact local recovery copy. Saves recheck the original bytes and never overwrite a newer tab or a damaged record. The valid existing format and explicit delete remain unchanged. Five new regressions; 1,146 tests passed per zone.
+
+### v315 · Recover offline with a retained app copy
+
+A simulated cold launch with no active cached home, one complete older release, and no network rejected with “Offline.” The worker now uses the explicitly storage-compatible v314 copy for its exact home, checking the older release marker and matching references and the availability and media types of its five core assets. Incomplete, mixed and unapproved older copies are rejected; normal healthy live delivery still works, including when the network supplies a newer home. This is not a data rollback, new cache, settings screen or storage migration. It cannot help after the browser clears all copies. Tests model the worker and Cache Storage; physical iPhone and actual cache eviction remain unverified.
