@@ -309,3 +309,40 @@ test("a date that rolls over while browsing Ideas still requires reviewing the s
  assert.equal(app.batchDeadline(1).checked,true);
  assert.match(app.batchStatus(),/review.*before saving/i);assert.deepEqual(app.stored(),[]);
 });
+
+test("matching split dates have distinct item labels and refer back to the exact source lines",()=>{
+ const app=load([],{now:[2026,11,9,12,0]});
+ start(app,"Bring the cable due tomorrow\nAsk about the receipt due tomorrow");
+ const rows=app.receiptControl("capture-lines-list").childNodes;
+ for(const [i,text] of ["Bring the cable due tomorrow","Ask about the receipt due tomorrow"].entries()){
+  const field=app.batchDeadline(i);
+  const line=rows[i].childNodes[0], label=rows[i].childNodes.find(node=>node.tag==="label");
+  assert.match(label.childNodes.find(node=>node.tag==="span")?.textContent,new RegExp("Item "+(i+1)+": set deadline","i"));
+  assert.equal(line.textContent,text);
+  assert.equal(field.getAttribute("aria-describedby"),line.id);
+  assert.equal(field.checked,false);
+ }
+ assert.deepEqual(app.stored(),[]);
+});
+test("oversize capture identifies the invalid field and clears it after shortening",()=>{
+ const app=load([]);
+ app.jumpToCapture();
+ app.typeDraft("x".repeat(4001));
+ assert.equal(app.receiptControl("thought").getAttribute("aria-invalid"),"true");
+ assert.match(app.receiptControl("capture-limit").textContent,/4,000/);
+ app.typeDraft("x".repeat(4000));
+ assert.equal(app.receiptControl("thought").getAttribute("aria-invalid"),"false");
+ assert.equal(app.receiptControl("capture-limit").hidden,true);
+});
+test("typing into a healthy draft does not announce the same saved notice on every edit",()=>{
+ const app=load([]);
+ app.jumpToCapture();
+ app.typeDraft("Test capture");
+ const notice=app.receiptControl("draft-notice");
+ let value=notice.textContent,updates=0;
+ Object.defineProperty(notice,"textContent",{get(){return value},set(v){updates++;value=v}});
+ app.typeDraft("Test capture x");
+ app.typeDraft("Test capture xy");
+ assert.equal(updates,0);
+ assert.match(notice.textContent,/draft kept/i);
+});
