@@ -228,6 +228,33 @@ function createSupport(P,refreshArrivals=()=>{}) {
   function itemButton(host,e,caption="") {
     return menu(host,label(e),caption,()=>openItem(e));
   }
+  function stagedChoices(host,list,{size,limit=size,unit,moreUnit,id,guard,mount,expanded}) {
+    const choices=add(host,"div","");
+    const footer=add(host,"div","qc-fit-more");
+    const shown=hint(footer,"");
+    let mounted=0;
+    const more=button(footer,"",()=>{
+      if (more.hidden || more.isConnected===false || !guard()) return;
+      limit=mounted+size;
+      expanded?.(limit);
+      append()?.focus();
+    },"qc-link",id);
+    function append() {
+      let first;
+      for (;mounted<Math.min(limit,list.length);mounted++) {
+        const control=mount(choices,list[mounted]);
+        if(!first)first=control;
+      }
+      footer.hidden=list.length<=size;
+      shown.textContent=mounted+" of "+list.length+" "+unit;
+      const remaining=list.length-mounted;
+      more.hidden=!remaining;
+      if(remaining)more.textContent="Show "+Math.min(size,remaining)+" more "+moreUnit;
+      return first;
+    }
+    append();
+    return more;
+  }
   function beforeRender() {
     links=P.graph(entries);
     seriesIds=new Set(entries.map(e=>P.text(e.seriesId,160)).filter(Boolean));
@@ -1296,7 +1323,8 @@ function createSupport(P,refreshArrivals=()=>{}) {
     const choices=actions(body);
     let combinationButton, conflictingButton, estimateButton;
     const returnButtons=new Map(), notePreviews=new Map();
-    const matchBatch=20;let matchLimit=returned?.matchLimit??matchBatch;
+    const matchBatch=20,windowBatch=5;
+    let matchLimit=returned?.matchLimit??matchBatch,windowLimit=returned?.windowLimit??windowBatch;
     const openNotes=new Set(returned?.openNotes);
     function rememberOpenNotes(){
       for(const [key,details] of notePreviews)
@@ -1317,7 +1345,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
       const event=plans.find((_,i)=>mode.value==="event-"+i)?.event;
       rememberOpenNotes();
       return {which,event,mode:mode.value,day:day.value,time:time.value,
-        available:available.value,buffer:buffer.value,also:also.checked,transition,matchLimit,openNotes:[...openNotes]};
+        available:available.value,buffer:buffer.value,also:also.checked,transition,matchLimit,windowLimit,openNotes:[...openNotes]};
     }
     function preview(which,open,checkDisk=false) {
       if (!fresh(checkDisk) || !editor.guard()) return;
@@ -1343,6 +1371,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
       const active=document.activeElement;
       const focusedKey=[...returnButtons].find(([,control])=>control===active)?.[0];
       const focusedMore=active?.id===fieldId("fit-more");
+      const focusedWindows=active?.id===fieldId("fit-window-more");
       combinationButton=conflictingButton=estimateButton=null;
       returnButtons.clear();
       rememberOpenNotes();
@@ -1354,7 +1383,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
       results.replaceChildren();
       const noMatches=copy=>{
         hint(results,copy);
-        if(focusedKey||noteFocus||focusedMore)results.focus({preventScroll:true});
+        if(focusedKey||noteFocus||focusedMore||focusedWindows)results.focus({preventScroll:true});
       };
       const manual=mode.value==="minutes",stopAt=mode.value==="until";
       const plan=plans.find((_,i)=>mode.value==="event-"+i);
@@ -1389,21 +1418,28 @@ function createSupport(P,refreshArrivals=()=>{}) {
           ()=>preview("combination",back=>extra.together(numeric(available),numeric(buffer),until,back,transition)));
       }
       const counts=r.unknown.length+" unestimated · "+r.tooLong.length+" too long · "+r.held.length+" waiting or blocked";
-      const urgent=entries.filter(e=>P.open(e) && e.due && e.due<=dayKey() && !r.fits.includes(e));
+      const fits=new Set(r.fits);
+      const urgent=entries.filter(e=>P.open(e) && e.due && e.due<=localDay && !fits.has(e));
       if (urgent.length) conflictingButton=menu(results,"Due or overdue outside these matches · "+urgent.length,"Review before choosing",()=>preview("conflicts",back=>{
         sheet("Deadline conflicts","These tasks are still due.",back);
-        for (const e of urgent) itemButton(body,e,humanDate(e.due));
+        stagedChoices(body,urgent,{size:20,unit:"tasks",moreUnit:"tasks",id:"fit-deadline-more",guard:()=>fresh(true),
+          mount:(host,e)=>menu(host,label(e),humanDate(e.due),()=>{if(fresh(true))openItem(e);})});
       }));
       hint(results,counts);
       if(r.unknown.length&&!editor.active())
         estimateButton=button(results,"Add time estimate",()=>editor.open(r.unknown),"qc-link","fit-estimate");
-      for (const e of r.conflicts) {
-        const window=P.opportunity(e);
-        const why=window && now<=window.start?"The estimate exceeds the time before closing.":timeText(e);
-        const key="window:"+JSON.stringify([e.id,e.created]);
-        const launch=menu(results,"Review window · "+label(e),why,()=>preview(key,back=>opportunity(e,()=>back()),true));
-        returnButtons.set(key,launch);
-      }
+      if (r.conflicts.length) {
+        const more=stagedChoices(results,r.conflicts,{size:windowBatch,limit:windowLimit,unit:"closing windows",moreUnit:"windows",
+          id:"fit-window-more",guard:()=>fresh(true),expanded:limit=>{windowLimit=limit;},mount:(host,e)=>{
+            const window=P.opportunity(e);
+            const why=window && now<=window.start?"The estimate exceeds the time before closing.":timeText(e);
+            const key="window:"+JSON.stringify([e.id,e.created]);
+            const launch=menu(host,"Review window · "+label(e),why,()=>preview(key,back=>opportunity(e,()=>back()),true));
+            returnButtons.set(key,launch);
+            return launch;
+          }});
+        if(focusedWindows)(more.hidden?results:more).focus({preventScroll:true});
+      } else if(focusedWindows)results.focus({preventScroll:true});
       if (r.fits.length) {
         section(results,"Try first");
         const firstText=new Map(), ambiguousTitles=new Set();

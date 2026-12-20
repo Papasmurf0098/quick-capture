@@ -1,5 +1,8 @@
 # Verification and usability metrics
 
+- v328 synthetic What fits collections: 18 → 5 initial closing-window choices before matches; 45 → 20 initial deadline-review choices. Counts stayed exact; reveal kept the preceding controls and focused the first added choice. These are DOM counts, not measured mobile speed.
+
+
 - v327 synthetic Today overnight scenario: taps to read the saved departure time 1 → 0. A simulated clock transition updated the same focused control. Not physical iPhone or usage data.
 
 
