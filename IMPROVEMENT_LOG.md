@@ -672,3 +672,7 @@ A malformed saved run looked ready to start over, while an unknown action counte
 ### v326 · Show tomorrow’s appointments with the times needed to plan
 
 The existing Plan tomorrow obligations listed appointments in entry order and gave no arrival or departure times. Timed dates now start in arrival order; untimed ones retain input order. Saved preparation and leave times are shown only when they are separate steps, with Today or an exact date when a step falls before the appointment day. The current yearly occurrence uses its saved time. The first two important dates remain visible; others stay available under the existing disclosure. No priorities, tasks or calendar copies change. v325 is data-compatible offline.
+
+### v334 · Return to the exact More tools choice
+
+Back from importing a task, comparing choices or captures, reviewing deferrals, or viewing conversation topics now returns to and reveals the original More tools row rather than resetting focus to the drawer heading. Nested conversation lists, file previews, comparisons and deferral review keep their existing first Back destination. A direct entry via Weekly review retains its previous route. No new controls, storage changes or changes to Close/Escape. v333 is data-compatible offline.

@@ -1137,3 +1137,22 @@ test("clearing unreadable progress never resets a newer run from another tab",()
  ui.press("Clear unreadable progress");
  assert.equal(saved.get(pref+"routines"),latest);assert.match(ui.note(),/changed in another window/i);
 });
+
+for (const name of ["Import one task","Choose between two","I already wrote this","What keeps getting in the way?","Next time we talk"]) {
+  test("More tools Back returns to "+name+" without writes or new state",()=>{
+    const ui=run();ui.app.setActive(ui.get("plan"));utilities(ui,name);
+    ui.click("back");assert.equal(ui.get("title").textContent,"More tools");
+    const launcher=tree(ui.body).find(n=>n.tag==="button" && n.childNodes[0]?.textContent===name);
+    assert.equal(launcher.focused,true);
+    ui.click("back");assert.equal(ui.get("title").textContent,"Plan my day");
+    assert.equal(tree(ui.body).find(n=>n.tag==="button" && n.childNodes[0]?.textContent==="More tools").focused,true);
+    ui.click("close");assert.equal(ui.get("plan").focused,true);
+    assert.deepEqual(ui.app.writes,[]);
+  });
+}
+test("Back from a conversation carries its More tools launcher through the group list",()=>{
+  const ui=run([task({talk:{name:"Sample Person",role:"Ask"}})]);
+  utilities(ui,"Next time we talk");ui.press("Sample Person");ui.click("back");ui.click("back");
+  assert.equal(tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent==="Next time we talk").focused,true);
+  assert.deepEqual(ui.app.writes,[]);
+});
