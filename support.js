@@ -369,11 +369,24 @@ function createSupport(P,refreshArrivals=()=>{}) {
       if (pending.length) button(row,"Follow up · "+pending.length,()=>waitingList({launcher:"qc-waiting"}),"qc-link","waiting");
       if (parked.length || parkedDraft?.text || paused.some(item=>item!==e)) button(row,"Paused & parked",returns,"qc-link","returns");
     }
+    const now=new Date();
     const upcoming=entries.filter(x=>!x.done && x.kind==="date" && shownDate(x,today)>today)
       .map(x=>[x,P.trip(shownDate(x,today),x.departure)])
-      .filter(([,trip])=>trip && dayKey(trip.prepare)<=today);
-    for (const [event] of upcoming) menu(root,label(event),"Preparation starts today or earlier · View departure",()=>departure(event));
+      .filter(([,trip])=>trip && dayKey(trip.prepare)<=today)
+      .sort(([,a],[,b])=>Number(a.leave<=now)-Number(b.leave<=now) || a.leave-b.leave);
+    for (const [event,trip] of upcoming) {
+      const b=menu(root,label(event),overnightText(trip,now),()=>departure(event));
+      stamps.push([b.childNodes[0].lastChild,event,trip]);
+    }
     showDrafts(root);
+  }
+  function overnightText(trip,now) {
+    const arrive="Arrive by: "+fmt(trip.arrive);
+    if (trip.leave<=now) return "Planned leave time passed · "+arrive;
+    const times=[];
+    if (trip.prepare<trip.leave) times.push("Get ready: "+fmt(trip.prepare));
+    if (trip.leave<trip.arrive) times.push("Leave by: "+fmt(trip.leave));
+    return [...times,arrive].join(" · ");
   }
   function restartTiming(e,today,now) {
     if (!e.done && e.kind==="date") {
@@ -1810,8 +1823,8 @@ function createSupport(P,refreshArrivals=()=>{}) {
     if (document.hidden) {if (timerPanel) timerPanel.nudge.hidden=true;return;}
     refreshArrivals();
     refreshFit?.();
-    for (const [node,e] of stamps) {
-      const now=timeText(e);
+    for (const [node,e,overnight] of stamps) {
+      const now=overnight?overnightText(overnight,new Date()):timeText(e);
       if (node.textContent!==now) node.textContent=now;
     }
     const state=timerPanel && P.interval(localTimer,Date.now());

@@ -206,7 +206,27 @@ test("important dates offer a departure plan even when preparation crosses midni
   ui.press("Save departure");
   assert.equal(ui.item("visit").departure.travel,30);
   assert.equal(ui.item("visit").due,date.due);
-  assert.match(contents(ui.home),/Preparation starts today/);
+  assert.match(contents(ui.home),/Get ready: .*11:25 PM.*Leave by: .*11:45 PM.*Arrive by: .*12:15 AM/);
+});
+
+test("Today orders overnight preparation by next live leave time and separates missed departure",()=>{
+  const event=(id,at,travel,prep)=>row(id,{bucket:"short",kind:"date",due:"2026-12-10",departure:{at,travel,prep,buffer:0}});
+  const rows=[event("Later ferry","00:30",40,30),event("First train","00:10",60,20),event("No evening preparation","09:00",10,5),event("Already missed","00:15",90,0),task()];
+  const now=[2026,11,9,22,55],ui=run(rows,{now});
+  const lookup=label=>tree(ui.home).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent===label);
+  const first=lookup("First train"),before=contents(ui.home);
+  assert.match(before,/First train.*Later ferry.*Already missed/);
+  assert.doesNotMatch(before,/No evening preparation/);
+  assert.match(contents(first),/Get ready: .*10:50 PM.*Leave by: .*11:10 PM.*Arrive by: .*12:10 AM/);
+  assert.match(contents(lookup("Already missed")),/Planned leave time passed.*Arrive by: .*12:15 AM/);
+  ui.app.setActive(first);
+  now[3]=23;now[4]=11;ui.app.tick();
+  assert.equal(lookup("First train"),first);
+  assert.match(contents(first),/Planned leave time passed.*Arrive by: .*12:10 AM/);
+  assert.doesNotMatch(contents(first),/Get ready:/);
+  button(ui.home,"First train");
+  assert.equal(fields(ui.body,"Arrive at")[0].value,"00:10");
+  assert.deepEqual(ui.app.stored(),rows);assert.deepEqual(ui.app.writes,[]);
 });
 
 test("cue and fallback offer the same manual action and preserve dates",()=>{

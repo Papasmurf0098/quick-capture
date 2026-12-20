@@ -1,5 +1,11 @@
 # Improvement log
 
+## Dec 20 · v327 · Overnight departure on Today
+- Reproduced generic “Preparation starts today or earlier” even with an exact saved plan. Today now previews readiness, leave and arrival, putting unpassed departure cutoffs first when rendered. The existing foreground tick switches the same card to “Planned leave time passed” without moving focus. No storage changes.
+- Synthetic acceptance: a 12:10 AM arrival with a 60-minute trip and 20-minute prep shows 10:50 PM and 11:10 PM the prior day. After 11:10 PM, arrival remains visible but the old preparation cue is removed. Date tools still open the same plan; no priority slots are changed.
+- Existing W3C COGA guidance supports showing required information at the point of action; this is a design rationale, not measured ADHD efficacy.
+
+
 ## December 15, 2026 · Cycle 1: Read, file and recover
 
 Baseline: PR #3 / `aff4caf`, live worker v175, 552 tests each in New York and UTC. No open GitHub issues or PRs found. The desktop browser opened the published Today view. Existing advanced changes are accounted for in IMPLEMENTATION.md.
