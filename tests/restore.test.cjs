@@ -6434,3 +6434,34 @@ test("a yearly date shows the upcoming occurrence’s saved arrival without migr
  assert.match(item.childNodes.map(n=>n.textContent).join(" "),/Get ready:.*7:25.*Leave by:.*7:45.*Arrive by:.*8:00/);
  assert.deepEqual(app.stored(),rows);assert.deepEqual(app.writes,[]);
 });
+
+test('Due today initially mounts a bounded group and reveals later cards in place',()=>{
+ const rows=Array.from({length:41},(_,i)=>row('Task '+String(i).padStart(2,'0'),{id:'due-'+i,bucket:'short',due:today,created:i+1}));
+ const app=load(rows);
+ const get=i=>app.entryNode('today-deadline-card-due-'+i);
+ const count=()=>rows.filter((_,i)=>get(i)).length;
+ assert.equal(count(),15);
+ assert.equal(app.entryNode('today-due-count').textContent,'15 of 41 due today');
+ const first=get(0);
+ app.entryNode('today-due-more').onclick();
+ assert.equal(count(),30);assert.equal(get(0),first);
+ assert.equal(get(15).focused,true);
+ app.entryNode('today-due-more').onclick();
+ assert.equal(count(),41);assert.equal(get(30).focused,true);
+ assert.deepEqual(app.writes,[]);
+});
+
+test('moving a deadline to Today reveals its exact row without rendering the intervening backlog',()=>{
+ const rows=Array.from({length:31},(_,i)=>row('Task '+String(i).padStart(2,'0'),{id:'due-'+i,bucket:'short',due:today,created:i+1}));
+ const moved=row('Z moved',{id:'move-last',bucket:'short',due:'2026-12-10',created:100});
+ const app=load([...rows,moved]);
+ app.openDeadline(moved.id);app.deadlineDate(moved.id,today);app.saveDeadline(moved.id);
+ assert.equal(app.stored().find(e=>e.id===moved.id).due,today);
+ assert.equal(app.focused('deadline-change-move-last'),true);
+ assert.equal(app.entryNode('today-due-count').textContent,'16 of 32 due today');
+ assert.equal(app.entryNode('today-deadline-card-due-19'),undefined);
+ app.clickDeadlineDone('Z moved');app.undo();
+ assert.equal(app.entryNode('today-deadline-card-move-last').focused,true);
+ app.entryNode('today-due-more').onclick();app.entryNode('today-due-more').onclick();
+ assert.equal(app.entryNode('today-due-count').textContent,'32 of 32 due today');
+});

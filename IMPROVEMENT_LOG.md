@@ -1,5 +1,10 @@
 # Improvement log
 
+## Dec 20 · v330 · Scan Today’s deadlines in shorter groups
+- The v329 overflow fixture still mounted every due-today task below the priorities. Large Due today groups now start at 15 with an exact total and explicit reveal. Each reveal appends the next group in saved order, keeps earlier controls mounted and focuses the first new row.
+- Moving a deadline to today or undoing a completion reveals its exact row when needed, without loading the backlog between. Important dates are unchanged and no task, deadline or priority is changed by reading the list. The COGA manageable-grouping guideline informed this design; no user efficacy measured.
+
+
 ## Dec 20 · v329 · Keep Today’s plan visible
 - The published v328 fixture showed 26 already-closed windows above the manually selected priorities. On a new Today render, show up to two still-open closing windows; move all others behind one counted entry. The separate review starts at 15, restores the expanded batch and exact choice after previewing a window, and does not change deadlines or priorities. Inline labels still update at the clock boundary without replacing the control.
 - This is based on a reproduced accessibility-tree/ordering issue and follows the already documented COGA guidance on reducing distraction while preserving explicit access. No user efficacy claim.
