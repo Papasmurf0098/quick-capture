@@ -78,3 +78,45 @@ test("Important dates remain visible if the linked task is filtered out",()=>{
  app.click(back);
  assert.equal(app.entryNode(id).focused,true);
 });
+
+const archived=row("idea",{bucket:"ideas",done:true,text:"Seed catalogue"});
+const refGoal={...g,referenceIdeaIds:[archived.id]};
+test("Restoring an archived reference preserves the goal overview and returns focus to the exact link",()=>{
+ const other=row("h",{bucket:"long",nextStep:"Make sketch"}),app=load([refGoal,archived,other]);
+ app.tab("Long-term · 2");app.click("Goal overview");
+ const filter=app.entryNode("goal-overview-filter");filter.value="needs";filter.onchange();
+ app.entryNode("goal-overview-open-g").onclick();app.click(archived.text);
+ assert.equal(app.heading(),"Done");
+ app.click("Restore");
+ app.click(back);
+ assert.equal(app.heading(),"Long-term");
+ assert.ok(app.entryNode("goal-open-reference-g-0").focused);
+ app.click("Back to goal overview");
+ assert.equal(app.entryNode("goal-overview-filter").value,"needs");
+ assert.equal(app.stored().find(e=>e.id===archived.id).done,false);
+ assert.deepEqual(app.stored().find(e=>e.id===refGoal.id),refGoal);
+});
+test("Back skips a replacement goal with the same ID",()=>{
+ const key="quick-capture-v1",store=new Map([[key,JSON.stringify([refGoal,archived])]]);
+ const app=load([],{sharedStore:store});fromGoal(app);app.click(archived.text);
+ store.set(key,JSON.stringify([{...refGoal,created:42},archived]));app.refresh();
+ app.click("Back to Long-term");
+ assert.equal(app.heading(),"Long-term");
+ assert.notEqual(app.entryNode("goal-ideas-g").open,true);
+});
+test("Back still returns to its goal when someone unlinks the idea in another tab",()=>{
+ const key="quick-capture-v1",store=new Map([[key,JSON.stringify([refGoal,archived])]]);
+ const app=load([],{sharedStore:store});fromGoal(app);app.click(archived.text);
+ store.set(key,JSON.stringify([g,archived]));app.refresh();
+ app.click(back);
+ assert.equal(app.heading(),"Long-term");assert.ok(app.entryNode("entry-g").focused);
+ assert.deepEqual(app.writes,[]);
+});
+test("Back reopens a completed goal's references in Done without restoring it",()=>{
+ const app=load([{...refGoal,done:true},archived]);app.tab("Done · 2");app.click(archived.text);
+ app.click(back);
+ assert.equal(app.heading(),"Done");
+ assert.ok(app.entryNode("goal-ideas-g").open);
+ assert.ok(app.entryNode("goal-open-reference-g-0").focused);
+ assert.deepEqual(app.writes,[]);
+});

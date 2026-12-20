@@ -4458,7 +4458,7 @@ test('opening a linked idea and returning to its goal brings back the same expan
  app.click('Back to goal');
  assert.equal(app.heading(),'Long-term');
  assert.ok(app.entryNode('goal-ideas-Workshop').open);
- assert.equal(app.focused('goal-ideas-summary-Workshop'),true);
+ assert.equal(app.entryNode('goal-open-reference-Workshop-0').focused,true);
  assert.deepEqual(app.writes,[]);
 });
 test('unlinking an idea leaves the original and other links unchanged',()=>{

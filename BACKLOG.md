@@ -162,3 +162,5 @@ Scenario walk-through (source plus existing tests; not live users): rushed morni
 **v308 interruption follow-through:** Long paused/parked review now opens both sections in groups of 20, preserving the exact return position and the full-list review action. Existing no-note exit and v306 trial cue are already in the product. For the next cycle consider a different high-frequency workflow rather than another entry point to Paused & parked.
 
 **v309 goal workflow:** Verified that opening full Long-term cards mounted every unlinked idea for each closed picker. Lazy construction removed those nodes before any disclosure; profile other closed goal controls only if the remaining measured work is material. Goal overview already opens in 30-row windows; do not rebuild it.
+
+**v310 context follow-through:** Reproduced the archived idea return hypothesis. The original goal and overview are preserved, including after Restore; a replaced goal does not inherit the old route. Do not add a duplicate return button.

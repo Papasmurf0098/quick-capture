@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="309"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="310"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -303,7 +303,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=309">
+<link rel="stylesheet" href="./support.css?v=310">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -336,10 +336,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=309"></script>
-<script src="./routine-qr.js?v=309"></script>
-<script src="./extensions.js?v=309"></script>
-<script src="./support.js?v=309"></script>
+<script src="./planning.js?v=310"></script>
+<script src="./routine-qr.js?v=310"></script>
+<script src="./extensions.js?v=310"></script>
+<script src="./support.js?v=310"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -3207,7 +3207,7 @@ let progressSearchTarget=null;
 function openSavedItem(e,fromSearch=false,initialShortFilter="all",referenceGoal=null,reviewSource=null,dateSource=null,progressNote=null){
  todayMilestoneOrigin=null;
  weeklyReturn=reviewSource;dateReturn=dateSource;
- goalReferenceReturn=typeof referenceGoal==="string"?{goalId:referenceGoal,itemId:e.id}:referenceGoal;
+ goalReferenceReturn=referenceGoal;
  searchReturnId=fromSearch?e.id:null;
  view=group(e);if(view==="inbox")inboxWindowTarget={id:e.id,created:e.created};
  if(view==="done")doneTarget={id:e.id,created:e.created};
@@ -3803,15 +3803,31 @@ function withGoalReferencesOpen(id,fn){
  const previous=reopenGoalReferences;reopenGoalReferences=id;
  try{return fn()}finally{reopenGoalReferences=previous}
 }
-function backToReferenceGoal(goal){
- const button=make("button","Back to goal");button.type="button";button.className="goal-ideas-return";
- button.onclick=()=>{
-  const latest=entries.find(e=>e.id===goal.id&&e.bucket==="long");
-  if(!latest)return;
-  withGoalReferencesOpen(latest.id,()=>openSavedItem(latest));
-  (get("goal-ideas-summary-"+latest.id)??get("entry-"+latest.id)??get("heading")).focus({preventScroll:true});
+function referenceGoalFor(source){
+ return entries.find(goal=>goal.id===source.goalId&&goal.created===source.goalCreated&&goal.bucket==="long");
+}
+function backToReferenceGoal(source){
+ const goal=referenceGoalFor(source);
+ const back=make("button",goal?"Back to goal":source.fromDone?"Back to Done":"Back to Long-term");
+ back.type="button";back.className="goal-ideas-return";back.id="goal-reference-return";
+ if(goal)back.setAttribute("aria-label","Back to goal: "+goal.text);
+ back.onclick=()=>{
+  if(goalReferenceReturn!==source||back.isConnected===false)return;
+  const latest=referenceGoalFor(source);
+  const idea=entries.find(e=>e.id===source.itemId&&e.created===source.itemCreated);
+  const ids=latest&&goalIdeaIds(latest),index=idea&&ids?ids.indexOf(idea.id):-1;
+  goalReferenceReturn=null;weeklyReturn=null;dateReturn=null;
+  view=latest?group(latest):source.fromDone?"done":"long";
+  goalOverviewOpen=view==="long"&&source.overview;goalOverviewSelected=goalOverviewOpen?latest?.id??null:null;
+  goalOverviewFilter=source.filter;
+  searchReturnId=latest&&source.searchId===latest.id?latest.id:null;
+  if(view==="done")doneTarget=latest?{id:latest.id,created:latest.created}:null;
+  withGoalReferencesOpen(latest?.id,()=>render());
+  const opener=index>=0?get("goal-open-reference-"+latest.id+"-"+index):null;
+  (opener??(latest?(get("goal-ideas-summary-"+latest.id)??get("entry-"+latest.id)):null)??get("goal-overview-filter")??get("heading")).focus();
+  if(!latest)announce("The original goal is no longer available.");
  };
- return button;
+ return back;
 }
 function goalIdeaReferences(goal,entryIndex,liveIdeas){
  const ids=goalIdeaIds(goal);
@@ -3872,10 +3888,13 @@ function goalIdeaReferences(goal,entryIndex,liveIdeas){
    const item=make("li");
    if(source){
     const title=compactNote(source,true)??source.text;
-    const open=make("button",title);open.type="button";open.className="open-goal-task";
+    const open=make("button",title);open.type="button";open.className="open-goal-task";open.id="goal-open-reference-"+goal.id+"-"+i;
     open.onclick=()=>{
-     const latest=entries.find(e=>e.id===id);
-     if(latest)openSavedItem(latest,false,latest.kind==="date"?"event":"all",goal.id);
+     if(open.isConnected===false||!entries.includes(goal))return;
+     const latest=entries.find(e=>e.id===id&&e.created===source.created);
+     if(latest)openSavedItem(latest,false,latest.kind==="date"?"event":"all",{
+      kind:"idea-reference",goalId:goal.id,goalCreated:goal.created,itemId:latest.id,itemCreated:latest.created,
+      fromDone:goal.done,overview:goalOverviewOpen,filter:goalOverviewFilter,searchId:searchReturnId});
     };
     item.append(open);
     const status=source.bucket==="ideas"?(source.done?"Archived idea":ideaTopicText(source)?("Topic: "+ideaTopicText(source)):"Saved idea"):(source.done?"Now in Done":"Now in "+labels[source.bucket]);
@@ -4833,9 +4852,11 @@ function renderLists(openNoteId){
  const refIndex=goalCards?new Map(entries.map(e=>[e.id,e])):null;
  const refIdeas=goalCards?entries.filter(e=>e.bucket==="ideas"&&!e.done&&e.id).sort((a,b)=>b.created-a.created):[];
  const displayedItems=captureWindow?captureWindow.items:doneWindow?[...groups.keys()]:taskWindow?taskWindow.items:view==="short"&&shortFilter==="event"?[...groups.keys()]:view==="long"&&goalOverviewSelected!==null?list.filter(e=>e.id===goalOverviewSelected):list;
- const linkedReturn=goalReferenceReturn?.kind==="linked-task"?goalReferenceReturn:null;
- if(linkedReturn&&!displayedItems.some(e=>e.id===linkedReturn.itemId&&e.created===linkedReturn.itemCreated)){
-  const host=get("entries"),back=backToLinkedGoal(linkedReturn);
+ const goalReturn=goalReferenceReturn;
+ const matchingReturn=e=>goalReturn&&e.id===goalReturn.itemId&&e.created===goalReturn.itemCreated;
+ const returnControl=()=>goalReturn.kind==="linked-task"?backToLinkedGoal(goalReturn):backToReferenceGoal(goalReturn);
+ if(goalReturn&&!displayedItems.some(matchingReturn)){
+  const host=get("entries"),back=returnControl();
   if(host.childNodes[0])host.insertBefore(back,host.childNodes[0]);else host.append(back);
  }
  const swapInList=view==="inbox"||view==="short"?todaySwapReceipt(displayedToday):null;
@@ -4849,11 +4870,7 @@ function renderLists(openNoteId){
  if(e.id===dateReturn?.id&&e.created===dateReturn.created)card.append(dateReturnButton());
  if(e.id===weeklyReturn?.id)card.append(weeklyBackButton());
  if(e.id===searchReturnId)card.append(searchReturnButton());
- if(linkedReturn&&e.id===linkedReturn.itemId&&e.created===linkedReturn.itemCreated)card.append(backToLinkedGoal(linkedReturn));
- else if(!linkedReturn&&e.id===goalReferenceReturn?.itemId){
-  const goal=entries.find(g=>g.id===goalReferenceReturn.goalId&&g.bucket==="long");
-  if(goal)card.append(backToReferenceGoal(goal));
- }
+ if(goalReturn&&matchingReturn(e))card.append(returnControl());
 
  const line=make("p",e.text);card.append(line);
  if((view==="inbox"&&!e.done)||shortTask){appendStartCue(card,e);appendFirstStep(card,e);appendEstimate(card,e)}
@@ -4870,7 +4887,8 @@ function renderLists(openNoteId){
    if(!e.done)return markDone(e);
    if(!restore(e)){done.focus();return}
    const nearby=(doneNeighbors?.get(e)??[]).map(item=>item&&get("entry-"+item.id)).find(Boolean);
-   (nearby??get("done-window-more")??get("heading")).focus();
+   const resumeGoal=goalReturn?.kind==="idea-reference"&&matchingReturn(e)?get("goal-reference-return"):null;
+   (resumeGoal??nearby??get("done-window-more")??get("heading")).focus();
   };actions.append(done)}if(!shortTask)actions.append(editButton(e,card,!e.done&&e.kind!=="date"&&(e.bucket==="inbox"||e.bucket==="short")));
  if(!e.done&&e.kind==="date"){
   const displayed=shownDate(e);

@@ -573,3 +573,6 @@ A pending clipboard failure could select a newer label, and a previously reveale
 
 ### v309 · Open Long-term without building closed idea pickers
 A synthetic collection of 40 goals and 600 saved ideas created 24,000 candidate option nodes before anyone opened Idea references. The picker now builds its options on first expansion, including when reopened after linking. Existing links, sorting, topics, missing-reference messages and backup data stay unchanged. Closing and reopening the same picker keeps its unsaved selection; the closed picker cannot submit it. This reduces work before choosing what to do rather than adding a new view (see the existing COGA rationale in Research). Two regression tests; 1,128 tests passed per zone.
+
+### v310 · Keep the goal context when reviewing an idea
+A linked archived idea used to lose Back to goal when restored, and opening a reference out of Goal overview dropped the filtered overview. Back now follows the exact goal identity, restores its references and focus, and survives restoring the idea. If the goal was completed it reopens in Done; if replaced it never opens the replacement. No automatic task, deadline or plan changes. Four scenario tests cover restored, replaced, unlinked and completed entries; 1,132 tests passed in each zone.
