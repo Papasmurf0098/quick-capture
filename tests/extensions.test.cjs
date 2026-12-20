@@ -1156,3 +1156,51 @@ test("Back from a conversation carries its More tools launcher through the group
   assert.equal(tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent==="Next time we talk").focused,true);
   assert.deepEqual(ui.app.writes,[]);
 });
+
+test("Back and See all choices restore the comparison shortlist without planning anything",()=>{
+  const rows=["a","b","c","d"].map(id=>row(id)),ui=run(rows);
+  utilities(ui,"Choose between two");
+  for(const id of "abc")ui.check(id);
+  ui.press("Compare choices");ui.press("a");ui.click("back");
+  assert.deepEqual(["a","b","c","d"].map(id=>checks(ui.body,id)[0].checked),[true,true,true,false]);
+  assert.equal(tree(ui.body).find(n=>n.tag==="button"&&n.textContent==="Compare choices").focused,true);
+  checks(ui.body,"b")[0].checked=false;
+  ui.press("Compare choices");ui.press("See all choices");
+  assert.deepEqual(["a","b","c","d"].map(id=>checks(ui.body,id)[0].checked),[true,false,true,false]);
+  ui.click("back");ui.press("Choose between two");
+  assert.deepEqual(["a","b","c","d"].map(id=>checks(ui.body,id)[0].checked),[false,false,false,false]);
+  assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Identical dictated openings are distinguishable in the shortlist and comparison",()=>{
+  const prefix="Same synthetic dictated opening. ".repeat(4);
+  const rows=[row("blue",{text:prefix+"\nBring blue."}),row("red",{text:prefix+"\nBring red."})],ui=run(rows);
+  utilities(ui,"Choose between two");
+  const toggles=tree(ui.body).filter(n=>n.tag==="summary"&&/^Read full text for option [12]$/.test(n.textContent));
+  assert.equal(toggles.length,2);
+  for(const [i,color] of ["blue","red"].entries()){
+    const panel=toggles[i].parentNode;panel.open=true;panel.ontoggle();
+    assert.equal(panel.childNodes[1].textContent,rows[i].text);
+    const field=tree(ui.body).find(n=>n.className==="qc-check"&&n.childNodes[1].textContent.startsWith("Option "+(i+1)+" · "));
+    assert.ok(field);field.childNodes[0].checked=true;
+  }
+  ui.press("Compare choices");
+  assert.match(contents(ui.body),/Option 1.*Option 2/);
+  const full=tree(ui.body).filter(n=>n.tag==="summary"&&/^Read full text for option [12]$/.test(n.textContent));
+  assert.equal(full.length,2);
+  full[1].parentNode.open=true;full[1].parentNode.ontoggle();
+  assert.equal(full[1].parentNode.childNodes[1].textContent,rows[1].text);
+  assert.deepEqual(ui.app.writes,[]);
+});
+
+test("A changed saved task blocks starting a stale comparison",()=>{
+  const rows=["a","b","c"].map(id=>row(id)),saved=store(rows),ui=run([],{sharedStore:saved});
+  utilities(ui,"Choose between two");ui.check("a");ui.check("b");
+  saved.set(key,JSON.stringify([rows[0],{...rows[1],text:"New wording"},rows[2]]));
+  ui.press("Compare choices");
+  assert.equal(ui.get("title").textContent,"Choose between two");
+  assert.match(ui.note(),/changed in another window/i);
+  assert.equal(checks(ui.body,"a")[0].checked,true);
+  assert.equal(checks(ui.body,"b")[0].checked,true);
+  assert.deepEqual(ui.app.writes,[]);
+});

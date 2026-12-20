@@ -1,5 +1,9 @@
 # Improvement log
 
+## Dec 20 · v335 · Keep and recognize comparison choices
+
+Back and See all choices restore the original shortlist and the Compare choices button. Identical short labels receive consistent option numbers and optional full wording, which is mounted on demand. Comparisons also let you read long wording before choosing. A changed saved task blocks starting an out-of-date comparison. Finishing, closing or leaving the tool still clears temporary selections. Choosing a candidate still requires explicit confirmation before changing Today; no extra priority, storage schema or backup changes. v334 remains valid for offline fallback.
+
 ## Dec 20 · v333 · Back returns to the drawer row
 - At 320 CSS px and 200% root text in the published v332 fixture, Back from Display & privacy focused the drawer heading at scroll top, leaving the original choice far below the visible body. The return now focuses that choice and reveals it in the drawer only. Where I left it → More tools → Plan my day preserves each parent row. Fresh opening, Close and Escape are unchanged.
 - No new control or storage change. [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) is design guidance, not a conformance or clinical claim.
