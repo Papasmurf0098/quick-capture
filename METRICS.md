@@ -443,3 +443,7 @@ For two synthetic lines with the same date, the checkbox labels went from one di
 ### v317 saved-draft recovery
 
 Synthetic baseline: after entry save succeeds and draft removal throws, reload offered zero links to the saved item. After: one verified link, zero entry writes to open it, and the Inbox remains at one item. A split only offers the link if all saved identities and text match. Normal capture has no new recovery metadata write. Physical iPhone storage errors were not tested.
+
+### v318 linked goal return
+
+Synthetic Today → linked goal → return: zero scoped Back controls before, one after. In the normal case the exact priority launcher receives focus instead of the Today heading; no plan fields or entry storage writes change. If a priority disappears, the priorities heading is used rather than a replacement card. This measures route/focus, not everyday time saved.

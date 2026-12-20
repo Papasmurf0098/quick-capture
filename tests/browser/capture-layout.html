@@ -159,6 +159,11 @@ document.querySelector("footer").prepend(qaBackupTools);
    seed.push(["quick-capture-v1-draft",raw]);
    sessionSeed.push(["quick-capture-v1-draft-capture-route",JSON.stringify({raw,bucket:"ideas"})]);
   }
+  if(modes.get("scenario")==="priority-goal-return"){
+   const samples=[note(0,"Synthetic linked goal",{bucket:"long",milestone:"Prepare the sample"}),
+    note(1,"Synthetic chosen priority",{bucket:"short",plannedFor:day,goalId:"qa-backup-note-0"})];
+   seed.push(["quick-capture-v1",JSON.stringify(samples)]);
+  }
   if(modes.get("scenario")==="capture-cleanup"){
    const saved=note(0,"Synthetic saved capture");
    seed.push(["quick-capture-v1",JSON.stringify([saved])],["quick-capture-v1-draft",saved.text]);

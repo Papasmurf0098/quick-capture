@@ -14,7 +14,8 @@
 - [v314](https://github.com/Papasmurf0098/quick-capture/pull/143) verified live at merge 308851c (Pages 50598563381). Damaged Weekly experiment history stayed in recovery after Retry in phone-width Chrome. 1,146 tests per zone.
 - [v315](https://github.com/Papasmurf0098/quick-capture/pull/144) verified live at merge 0efb4c0; Pages 50601496981. Simulated missing shell recovered from v314; 1,150 tests per zone. Native installed mode remains unverified.
 - [v316](https://github.com/Papasmurf0098/quick-capture/pull/145) verified live at a9cd477 (Pages 50604257817). Same-date split items had distinct unchecked labels in phone-width Chrome; 1,153 tests per zone.
-- v317 offers the verified saved item when a failed cleanup leaves the text showing as a draft. It writes no new entry fields and v316 is a reviewed offline fallback. Check Pages before reporting live.
+- [v317](https://github.com/Papasmurf0098/quick-capture/pull/146) verified live at aad612d (Pages 50607051444). The original note opened without duplicating it or discarding its draft in phone-width Chrome. 1,157 tests per zone.
+- v318 returns from a linked goal to the exact Today priority. Missing or rolled-over priorities fall back to the priority heading; draft milestone edits get an explicit guard. Verify Pages before reporting live. A v317 offline fallback has been reviewed.
 - v303 makes Fresh start show the soonest closing window; missed overnight leave times for future-date events are folded separately while the arrival is upcoming. It does not change priorities.
 - v302 defers building folded progress history; exact note Search was verified in phone-width Chrome. v301 keeps the opt-in Last opened cue tied to the original task and protects recent cues from an older tab’s Forget action. Local task data and backup format are unchanged.
 
