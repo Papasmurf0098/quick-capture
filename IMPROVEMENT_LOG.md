@@ -546,3 +546,9 @@ A pending clipboard failure could select a newer label, and a previously reveale
 - The restore preview and receipt explain when the first incoming blank ID gets a new internal ID. The row's text, dates, list and plans remain subject to the usual restore rules; on-device copies and the file stay unchanged.
 - The generated ID avoids all present IDs and known stored relationship targets. Old blank references are not guessed or rewritten. The first row still wins among blank IDs in one old file; matching recovered copies prevent the skipped rows from appearing on a retry. Nonempty legacy IDs keep their original meaning.
 - Harness: a previously unselectable restored task could be deliberately added to Tomorrow; regular priorities stayed untouched. Checked cancel, cross-tab collision/review, backup round trip, former duplicates and existing blank data. Physical iPhone Files and assistive tech not tested.
+
+### v305 — Large-backup preview does less work
+
+- Profiled parsing, row validation and preview planning separately before changing anything. The preview's planning work was the largest stage in the synthetic date-heavy fixtures. Cache repeated repair-date checks in the current preview only, and count each saved plan day once without repeating eligibility checks when applying fixes.
+- Existing import, skip, capacity, priority rank, legacy date and explicit-confirm rules remain unchanged. No size limit, worker, additional app control, or storage format change. The preview still never writes.
+- Two new regressions cover repeated real/impossible dates and identical primary/extra planned days (one slot; both removed on overflow). Full suite: 1,112 in each time zone. See Metrics for synthetic timing and remaining large-file work.

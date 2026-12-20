@@ -386,3 +386,16 @@ In a two-window synthetic fixture, the 5:00 p.m. closing window now appears inst
 - Synthetic blank-ID task assignable in Tomorrow: blocked by the picker placeholder → selectable in the normal choose-and-confirm flow.
 - Restore preview/cancel/traversal: zero writes before explicit confirmation; a newly detected ID collision requires re-review and one final import write. This is a regression-harness observation, not iPhone timing.
 - Full suite: 1,110 passing in America/New_York and 1,110 in UTC; offline asset digests verified.
+
+## v305 large-backup preview
+
+Same synthetic date-heavy files and code path, Node 24.24.0, America/New_York, seven measured samples after warm-up per case. Median milliseconds for synchronous JSON parse + row validation + preview planning, excluding native file read, DOM/presentation and storage:
+
+| Saved / incoming entries | File bytes | v304 | v305 |
+| --- | ---: | ---: | ---: |
+| 1,000 / 1,000 | 348,475 | 14.2 | 6.8 |
+| 8,000 / 4,000 | 2,003,875 | 73.6 | 25.6 |
+| 4,000 / 8,000 | 4,971,075 | 118.0 | 40.3 |
+| 0 / 12,000 | 13,824,276 | 131.2 | 67.4 |
+
+The repeated-day regression counts 64 repair-date constructions before and 2 after on a two-date synthetic file. Full suite: 1,112 in America/New_York and 1,112 in UTC. Reproduce with `TZ=America/New_York node --expose-gc scripts/measure-backup-stages.cjs [checkout]`. This is not an iPhone speed claim. Parsing and validation can still block briefly for unusually large files; only revisit a worker with actual device evidence and a tested offline strategy.

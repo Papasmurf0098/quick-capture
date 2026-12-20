@@ -590,3 +590,30 @@ test("a nonempty legacy ID, including whitespace, and valid link remain untouche
  assert.deepEqual(app.stored(),[goal,next]);
  assert.doesNotMatch(app.importResult(),/missing entry ID/);
 });
+
+test("large backup repair checks each repeated calendar day once per preview without writing",async()=>{
+ let calls=0;
+ const file=Array.from({length:64},(_,i)=>row("repeated-day-"+i,{
+  bucket:"short",due:i%2?"2028-02-29":"2027-02-29"
+ }));
+ const app=load([],{onIsoDate:()=>calls++});calls=0;
+ await app.previewRows(file);
+ assert.match(app.previewText(),/32 invalid deadlines/);
+ assert.equal(calls,2);
+ assert.deepEqual(app.writes,[]);
+ app.confirmImport();
+ assert.equal(app.stored().filter(e=>e.due==="2028-02-29").length,32);
+});
+
+test("a duplicated primary and extra day consumes one slot and clears both only on overflow",async()=>{
+ const day="2026-12-19";
+ const incoming=row("two-slots",{bucket:"short",plannedFor:day,extraPlanFor:day,todayRank:2,extraPlanRank:2});
+ const loc=[row("local-1",{plannedFor:day}),row("local-2",{plannedFor:day})];
+ const fit=load(loc);await fit.previewRows([incoming]);
+ assert.doesNotMatch(fit.previewText(),/won’t fit/);fit.confirmImport();
+ const {todayRank,...withRoom}=incoming;assert.deepEqual(fit.stored(),[...loc,withRoom]);
+ const full=load([...loc,row("local-3",{plannedFor:day})]);await full.previewRows([incoming]);
+ assert.match(full.previewText(),/won’t fit/);assert.deepEqual(full.writes,[]);full.confirmImport();
+ const {extraPlanRank,...withoutRanks}=withRoom;
+ assert.deepEqual(full.stored().at(-1),{...withoutRanks,plannedFor:"",extraPlanFor:""});
+});
