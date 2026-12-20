@@ -632,3 +632,7 @@ Startup previously deleted the timer if it could not find the associated task in
 ### v325 · Keep unreadable routine progress recoverable
 
 A malformed saved run looked ready to start over, while an unknown action counted as a reviewed step. Routines now distinguish either case from a fresh or valid run. Download the selected routine with its previous progress for recovery; it is not a normal transferable routine template. Clearing requires a separate checkbox and only resets that run, preserving its template and all other runs. The existing saved-data comparison prevents a stale clear from erasing a newer run. No changes to priorities, deadlines, data format or normal routine exports. v324 remains data-compatible offline.
+
+### v326 · Show tomorrow’s appointments with the times needed to plan
+
+The existing Plan tomorrow obligations listed appointments in entry order and gave no arrival or departure times. Timed dates now start in arrival order; untimed ones retain input order. Saved preparation and leave times are shown only when they are separate steps, with Today or an exact date when a step falls before the appointment day. The current yearly occurrence uses its saved time. The first two important dates remain visible; others stay available under the existing disclosure. No priorities, tasks or calendar copies change. v325 is data-compatible offline.

@@ -218,3 +218,5 @@ Scenario check (synthetic/source, not participants): rushed morning → Today pr
 **v324 timer integrity:** Reproduced an initial read failure causing destructive missing-task cleanup. Render is now read-only for timers. Completion compares the previously observed timer with what is currently saved before deleting it. No separate timer settings or new notification paths.
 
 **v325 routine progress integrity:** Prevents an unreadable run from silently starting over or an unknown action counting as a reviewed step. Recovery records are local, manually downloaded, and distinct from template exports. Other valid routines stay usable.
+
+**v326 next-day planning:** Show saved preparation, departure and arrival in the existing Tomorrow obligations section rather than another dashboard. Keep manual priorities unchanged. No new notification or guessed times for untimed dates.

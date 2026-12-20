@@ -6409,3 +6409,28 @@ test("visible clock updates do not reorder a previous day's Today section before
  now.splice(2,3,10,0,1);app.tick();
  assert.deepEqual(group.childNodes,original);assert.deepEqual(app.writes,[]);
 });
+
+test("Plan tomorrow orders appointments by arrival and shows when preparation starts tonight",()=>{
+ const next="2026-12-10",date=(id,at,values={})=>row(id,{bucket:"short",kind:"date",due:next,...at&&{departure:{at,prep:0,travel:0,buffer:0,...values}}});
+ const rows=[date("Untimed reservation"),date("Evening appointment","18:30"),date("Midnight appointment","00:20",{prep:10,travel:45}),
+   date("Broken time","25:20"),row("Independent task",{plannedFor:next})];
+ const app=load(rows,{now:[2026,11,9,18,0]});
+ const section=app.entryNode("tomorrow-obligations");
+ const first=section.childNodes.find(n=>n.tag==="ul").childNodes;
+ assert.deepEqual(first.map(n=>n.textContent),["Midnight appointment","Evening appointment"]);
+ const detail=first[0].childNodes.map(n=>n.textContent).join(" ");
+ assert.match(detail,/Get ready: Today.*11:25.*Leave by: Today.*11:35.*Arrive by:.*12:20/);
+ assert.doesNotMatch(first[1].childNodes.map(n=>n.textContent).join(" "),/Get ready:|Leave by:/);
+ const more=app.entryNode("tomorrow-more-dates");more.open=true;more.ontoggle();
+ assert.deepEqual(more.childNodes[1].childNodes.map(n=>n.textContent),["Untimed reservation","Broken time"]);
+ assert.ok(more.childNodes[1].childNodes.every(n=>!n.childNodes.some(c=>/Arrive by/.test(c.textContent))));
+ assert.deepEqual(app.stored(),rows);assert.deepEqual(app.writes,[]);
+});
+
+test("a yearly date shows the upcoming occurrence’s saved arrival without migrating the date",()=>{
+ const rows=[row("Yearly arrival",{bucket:"short",kind:"date",due:"2020-12-10",repeatYearly:true,departure:{at:"08:00",prep:20,travel:15,buffer:0}})];
+ const app=load(rows,{now:[2026,11,9,18,0]});
+ const section=app.entryNode("tomorrow-obligations"),item=section.childNodes.find(n=>n.tag==="ul").childNodes[0];
+ assert.match(item.childNodes.map(n=>n.textContent).join(" "),/Get ready:.*7:25.*Leave by:.*7:45.*Arrive by:.*8:00/);
+ assert.deepEqual(app.stored(),rows);assert.deepEqual(app.writes,[]);
+});
