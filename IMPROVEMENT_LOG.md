@@ -1,5 +1,9 @@
 # Improvement log
 
+## Dec 20 · v337 · Start a written goal step without using a priority
+
+A linked next step could open Focus from Today, but a text-only next step could only be edited or put on the plan. Save step & focus creates one linked Short-term task with no date or plan and opens the existing Focus view. The linked focus action takes over after saving; a failed or stale write creates nothing and never enters Focus. Close, completion and Undo use the existing workflow. No new storage fields. v336 recognizes the same goal and task fields.
+
 ## Dec 20 · v336 · Keep Cancel available while checking a large backup
 
 Native file reading was cancellable, but finishing the read previously immediately parsed and checked every row, then built the preview without returning control. Large backups now yield before parsing large text, between validation groups of 500 rows, and before preparing the preview. Progress describes the phase, Cancel and newer file selection invalidate the old check, and no entry changes before confirmation. The original bad row number and full preview semantics remain. JSON parsing and preview calculation still run synchronously, and there is no added size limit or format change. v335 remains offline-compatible.

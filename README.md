@@ -291,7 +291,7 @@ Done shows the first 30 items in completion-date order. **Show more** reveals ol
 
 Long Short-term task lists open in batches. **With a deadline** shows overdue, due-today and upcoming items in the first batch when those groups exist. **Show more** reveals more matches without changing the filter. The Important dates agenda is unchanged.
 
-On a visible **Today → Long-term goals** card, **Focus on next step** (or **Resume next step** for paused work) opens the existing linked task in the one-task view. It does not add it to your plan or start a timer. **Back to Today** returns to the goal card. Text-only next steps still use the existing planning tools.
+On a visible **Today → Long-term goals** card, **Focus on next step** (or **Resume next step** for paused work) opens the existing linked task in the one-task view. It does not add it to your plan or start a timer. **Back to Today** returns to the goal card. For a text-only step, **Save step & focus** makes one linked Short-term task and opens it right away. It still doesn’t use a priority slot. **Add next step to Today** is a separate choice.
 
 From a goal’s **Open linked tasks** list, open a task and use **Back to goal** to return to that spot. If you completed the task, Back opens the goal’s **Completed steps** instead. Opening and returning never changes either item or any priority.
 

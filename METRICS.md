@@ -1,5 +1,9 @@
 # Verification and usability metrics
 
+## v337 goal step initiation
+
+A synthetic text-only goal step with all three slots filled previously had no direct route to Focus that kept the plan unchanged. Now one explicit action creates one linked task, zero added priority or deadline values, and opens Focus. Reopening the linked task creates zero duplicates. Synthetic failure, stale tab, midnight and Undo paths passed. Not a claim about goal completion rates.
+
 ## v336 backup checking
 
 Desktop Node stage probe (synthetic): a 4,971,075-byte file median was 47.4 ms total (5.6 ms JSON parse, 19.9 ms validation, 20.6 ms plan); at 13,824,276 bytes total was 75.5 ms (11.7/30.0/32.2 ms). These benchmarks exclude native file I/O and paint. v336 measures cancellation points, not speed: one logical validation block of 1,501 rows became four groups of at most 500, with zero writes on cancel, malformed row or file replacement. No native iPhone performance or memory improvement claimed.

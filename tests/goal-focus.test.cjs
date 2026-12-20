@@ -215,3 +215,51 @@ test("Collapsing the Today form retains text but never stages an unconfirmed lin
  assert.equal(app.entryNode("focus-goal-next-value").value,"Check both sides");
  assert.deepEqual(app.stored(),before);
 });
+
+const {nextStepTaskId: originalLink,...textGoal}=goal;
+const saveFocus="save-focus-goal-step-g";
+test("Save step and focus starts a text-only goal step without consuming a priority",()=>{
+ const picks=["a","b","c"].map(id=>row(id,{plannedFor:today,extraPlanFor:next}));
+ const app=load([textGoal,...picks]);const action=app.entryNode(saveFocus);
+ assert.ok(action);action.onclick();
+ assert.match(strings(body(app)),/Measure frame.*not a Today priority.*Goal: g/i);
+ const saved=app.stored(),created=saved.find(e=>e.goalId==="g");
+ assert.equal(saved.length,5);assert.equal(created.text,"Measure frame");
+ assert.equal(created.plannedFor,undefined);assert.equal(created.due,"");
+ assert.equal(saved.find(e=>e.id==="g").nextStepTaskId,created.id);
+ assert.deepEqual(saved.filter(e=>e.plannedFor===today),picks);
+ assert.deepEqual(app.writes,["quick-capture-v1"]);
+ app.click("Back to Today");assert.equal(app.entryNode(id).focused,true);
+ action.onclick();assert.deepEqual(app.stored(),saved);
+ app.entryNode(id).onclick();app.click("Mark done");
+ assert.equal(app.stored().find(e=>e.id===created.id).done,true);
+ assert.equal(app.stored().find(e=>e.id==="g").done,false);
+ app.undo();assert.deepEqual(app.stored(),saved);
+});
+
+test("A failed goal-step save never opens Focus or changes the plan",()=>{
+ const app=load([textGoal],{failPrimary:true});
+ app.entryNode(saveFocus).onclick();
+ assert.equal(body(app),undefined);
+ assert.deepEqual(app.stored(),[textGoal]);
+ assert.match(app.status(),/couldn’t save.*next step/i);
+ assert.ok(app.entryNode(saveFocus));
+});
+
+test("A text-only step cannot shadow a newer link or be started from another day",()=>{
+ const key="quick-capture-v1",now=[2026,11,9,23,59],saved=new Map([[key,JSON.stringify([textGoal])]]);
+ const app=load([],{sharedStore:saved,now});
+ const newer=[goal,step];saved.set(key,JSON.stringify(newer));
+ app.entryNode(saveFocus).onclick();assert.deepEqual(app.stored(),newer);
+ assert.equal(body(app),undefined);assert.deepEqual(app.writes,[]);
+ app.refresh();assert.equal(app.entryNode(saveFocus),undefined);
+ const old=load([textGoal],{now}),launcher=old.entryNode(saveFocus);
+ now.splice(0,5,2026,11,10,0,0);launcher.onclick();
+ assert.deepEqual(old.stored(),[textGoal]);assert.equal(body(old),undefined);
+});
+
+test("Save step and focus is not offered for existing, hidden or unreadable steps",()=>{
+ for(const rows of [[goal,step],[goal],[{...textGoal,hideGoalPreview:true}],[{...textGoal,nextStep:"  "}],[{...textGoal,done:true}]]) {
+  const app=load(rows);assert.equal(app.entryNode(saveFocus),undefined);
+ }
+});
