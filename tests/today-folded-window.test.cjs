@@ -1,0 +1,66 @@
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+const {load,row,today,yesterday}=require("./harness.cjs");
+const goals=(count)=>Array.from({length:count},(_,i)=>row("g"+i,{bucket:"long",nextStep:"Step "+i,milestone:"Outcome "+i}));
+const past=(count)=>Array.from({length:count},(_,i)=>row("p"+i,{bucket:"short",plannedFor:yesterday}));
+const cards=panel=>panel.childNodes.filter(n=>n.tag==="article");
+const open=panel=>{panel.open=true;panel.ontoggle()};
+test("folded Today goals and unfinished priorities do not mount when closed and reveal sorted batches",()=>{
+ const data=[...goals(43),...past(35)],app=load(data);
+ const more=app.entryNode("extra-goals-today"),priorities=app.pastPanel();
+ assert.equal(cards(more).length,0);assert.equal(cards(priorities).length,0);
+ open(more);open(priorities);
+ assert.equal(cards(more).length,15);assert.equal(cards(priorities).length,15);
+ app.click("Show 15 more goals");app.click("Show 15 more unfinished priorities");
+ assert.deepEqual(cards(more).map(n=>n.id),Array.from({length:30},(_,i)=>"today-goal-g"+(i+3)));
+ assert.ok(app.focused("today-goal-g18"));assert.ok(app.entryNode("past-priority-p15").focused);
+ app.click("Show 5 more unfinished priorities");assert.equal(cards(priorities).length,35);
+ app.click("Show 10 more goals");assert.equal(cards(more).length,40);
+ assert.deepEqual(app.writes,[]);assert.deepEqual(app.stored(),data);
+});
+test("midnight milestone return pins only the exact late goal and subsequent batches do not duplicate it",()=>{
+ const now=[2026,11,9,23,59],app=load(goals(48),{now});
+ open(app.entryNode("extra-goals-today"));
+ app.click("Show 15 more goals");app.click("Show 15 more goals");
+ app.entryNode("today-open-milestone-g46").onclick();
+ now[2]=10;now[3]=0;app.resume("focus");app.entryNode("back-to-today-milestone").onclick();
+ const panel=app.entryNode("extra-goals-today");
+ assert.equal(panel.open,true);assert.equal(cards(panel).length,16);
+ assert.ok(app.focused("today-open-milestone-g46"));
+ app.click("Show 15 more goals");app.click("Show 14 more goals");
+ assert.deepEqual(cards(panel).map(n=>n.id),Array.from({length:45},(_,i)=>"today-goal-g"+(i+3)));
+ assert.deepEqual(app.writes,[]);
+});
+test("same-day return from a late linked step and carry forward from late history keep their respective slices",()=>{
+ const data=goals(44);data[32].nextStepTaskId="linked";
+ const app=load([...data,row("linked",{bucket:"short",goalId:"g32"}),...past(33),row("tomorrow",{plannedFor:"2026-12-10"})]);
+ open(app.entryNode("extra-goals-today"));app.click("Show 15 more goals");
+ app.entryNode("focus-goal-step-g32").onclick();app.click("Back to Today");
+ assert.ok(app.focused("focus-goal-step-g32"));assert.equal(cards(app.entryNode("extra-goals-today")).length,30);
+ open(app.pastPanel());app.click("Show 15 more unfinished priorities");
+ app.clickInPriority("p25","Add to Today");
+ assert.ok(app.focused("past-priorities-summary"));assert.equal(cards(app.pastPanel()).length,30);
+ assert.equal(app.stored().find(e=>e.id==="p25").plannedFor,today);
+ assert.equal(app.stored().find(e=>e.id==="tomorrow").plannedFor,"2026-12-10");
+});
+test("an old paging control after midnight refreshes Today without mounting more or changing plans",()=>{
+ const now=[2026,11,9,23,59],app=load([...goals(38),...past(21)],{now});
+ open(app.entryNode("extra-goals-today"));
+ const more=app.entryNode("extra-goals-today").childNodes.at(-1);
+ now[2]=10;now[3]=0;more.onclick();
+ assert.equal(app.entryNode("extra-goals-today").open,false);
+ assert.equal(cards(app.entryNode("extra-goals-today")).length,0);
+ assert.deepEqual(app.writes,[]);
+});
+test("Focus returns to its exact goal after another tab adds earlier goals, without mounting the intervening rows",()=>{
+ const data=goals(44);data[3].nextStepTaskId="linked";
+ const link=row("linked",{bucket:"short",goalId:"g3"});
+ const key="quick-capture-v1",store=new Map([[key,JSON.stringify([...data,link])]]);
+ const app=load([],{sharedStore:store});
+ open(app.entryNode("extra-goals-today"));app.entryNode("focus-goal-step-g3").onclick();
+ const earlier=Array.from({length:40},(_,i)=>row("earlier"+i,{bucket:"long"}));
+ store.set(key,JSON.stringify([...earlier,...data,link]));app.refresh();
+ app.click("Back to Today");
+ assert.ok(app.focused("focus-goal-step-g3"));assert.equal(cards(app.entryNode("extra-goals-today")).length,16);
+ assert.deepEqual(app.writes,[]);
+});

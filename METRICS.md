@@ -516,3 +516,6 @@ For a synthetic 12:20 AM appointment with 45 minutes of travel and 10 minutes of
 ### v334 More tools return paths
 
 Five synthetic tool-entry returns previously focused the heading instead of the launcher: 0/5 restored the exact row before, 5/5 after. Back from a nested conversation retains the same return path. These checks produce zero storage writes and add zero actions. Focus order follows existing W3C guidance in Research; simulator checks are not a VoiceOver claim.
+
+### v338 · Today folded collections
+In the synthetic harness (43 goals, of which 40 are folded, and 35 unfinished priorities), the two folded sections mount **75 → 0** cards at startup and **75 → 30** with both newly expanded. After a midnight return to a late milestone, the 45-goal overflow shows the first 15 plus the returning card (16), then reveals the rest in order without duplication. These are mounted card counts, not evidence of elapsed-time gains or improved attention.

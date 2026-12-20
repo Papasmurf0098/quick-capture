@@ -160,6 +160,9 @@ document.querySelector("footer").prepend(qaBackupTools);
    note(0,"Synthetic goal with a date",{bucket:"long",due:"2026-12-21"}),
    note(1,"Synthetic inbox item"),
    note(2,"Synthetic important date",{bucket:"short",kind:"date",due:"2026-12-23"})
+  ]:modes.get("scenario")==="today-folded-window"?[
+   ...Array.from({length:43},(_,i)=>note(i,"Synthetic goal "+i,{bucket:"long",nextStep:"Sample step "+i,milestone:"Sample milestone "+i})),
+   ...Array.from({length:35},(_,i)=>note(i+100,"Synthetic unfinished "+i,{bucket:"short",plannedFor:"2000-01-01"})),
   ]:modes.get("scenario")==="text-goal-focus"?[
    note(0,"Synthetic workshop goal",{bucket:"long",nextStep:"Find the tape measure"}),
    ...Array.from({length:3},(_,i)=>note(i+1,"Synthetic priority "+(i+1),{bucket:"short",plannedFor:day,todayRank:i+1}))
