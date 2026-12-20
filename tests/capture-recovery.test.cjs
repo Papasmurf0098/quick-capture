@@ -104,3 +104,74 @@ test("an unrelated tab or changed shared draft does not inherit the Ideas destin
  assert.equal(tabStore.size,0);
  assert.equal(a.stored()[0].text,"Updated in separate tab");
 });
+
+test("a capture whose draft could not clear reloads with a shortcut to the already saved item",()=>{
+ const sharedStore=new Map([["quick-capture-v1","[]"]]),tabStore=new Map();
+ const app=load([],{sharedStore,tabStore,failDraftClear:true});
+ app.jumpToCapture();app.typeDraft("Synthetic cable pickup");app.capture(app.draft());
+ assert.equal(app.stored().length,1);
+ assert.match(app.status(),/item saved.*draft couldn’t be cleared/i);
+ const reopened=load([],{sharedStore,tabStore});
+ reopened.jumpToCapture();
+ const link=reopened.receiptControl("open-draft-receipt");
+ assert.equal(link.hidden,false);
+ assert.match(reopened.receiptControl("draft-receipt-note").textContent,/already saved/i);
+ link.onclick();
+ assert.equal(reopened.draft(),"Synthetic cable pickup");
+ assert.equal(reopened.stored().length,1);
+ assert.deepEqual(reopened.writes,[]);
+});
+test("split cleanup failure identifies the saved batch but never guesses when text or saved identity differs",()=>{
+ const sharedStore=new Map([["quick-capture-v1","[]"]]),tabStore=new Map();
+ const app=load([],{sharedStore,tabStore,failDraftClear:true});
+ app.jumpToCapture();app.typeDraft("First test item\nSecond test item");
+ app.batchOpen();app.batchSave();
+ assert.equal(app.stored().length,2);
+ const reopened=load([],{sharedStore,tabStore});reopened.jumpToCapture();
+ assert.equal(reopened.receiptControl("open-draft-receipt").textContent,"Open first already saved item");
+ const independent=load([],{sharedStore});independent.jumpToCapture();
+ assert.equal(independent.receiptControl("open-draft-receipt").hidden,true);
+ const raw=sharedStore.get("quick-capture-v1");
+ const changed=JSON.parse(raw);changed[0].created++;
+ sharedStore.set("quick-capture-v1",JSON.stringify(changed));
+ const replaced=load([],{sharedStore,tabStore});replaced.jumpToCapture();
+ assert.equal(replaced.receiptControl("open-draft-receipt").hidden,true);
+ sharedStore.set("quick-capture-v1",raw);
+ reopened.typeDraft("New test thought");
+ assert.equal(reopened.receiptControl("open-draft-receipt").hidden,true);
+});
+
+test("a failed change never claims the draft was saved, and an ordinary saved capture adds no session receipt",()=>{
+ const tabStore=new Map();
+ const failed=load([],{tabStore,failPrimary:true,failDraftClear:true});
+ failed.jumpToCapture();failed.typeDraft("Synthetic unsaved draft");failed.capture(failed.draft());
+ assert.equal(failed.stored().length,0);
+ assert.equal(tabStore.has(key+"-saved-recovery"),false);
+ assert.equal(failed.receiptControl("open-draft-receipt").hidden,true);
+ const goodTab=new Map();
+ const good=load([],{tabStore:goodTab});
+ good.jumpToCapture();good.typeDraft("Synthetic regular capture");good.capture(good.draft());
+ assert.equal(good.stored().length,1);
+ assert.equal(goodTab.has(key+"-saved-recovery"),false);
+ assert.equal(good.receiptControl("open-draft-receipt").hidden,true);
+});
+
+test("opening a recovered saved item verifies the loaded revision and clearing the draft never deletes the item",()=>{
+ const sharedStore=new Map([["quick-capture-v1","[]"]]),tabStore=new Map();
+ const first=load([],{sharedStore,tabStore,failDraftClear:true});
+ first.jumpToCapture();first.typeDraft("Synthetic match");first.capture(first.draft());
+ const reopened=load([],{sharedStore,tabStore});
+ reopened.jumpToCapture();
+ const primary="quick-capture-v1",saved=JSON.parse(sharedStore.get(primary));
+ sharedStore.set(primary,JSON.stringify([{...saved[0],text:"Changed in another tab"}]));
+ reopened.receiptControl("open-draft-receipt").onclick();
+ assert.equal(reopened.refreshVisible(),true);
+ assert.equal(reopened.captureOpen(),true);
+ assert.equal(reopened.draft(),"Synthetic match");
+ reopened.refresh();
+ assert.equal(reopened.receiptControl("open-draft-receipt").hidden,true);
+ reopened.discard();
+ assert.equal(sharedStore.has(key),false);
+ assert.equal(tabStore.has(key+"-saved-recovery"),false);
+ assert.equal(reopened.stored()[0].text,"Changed in another tab");
+});
