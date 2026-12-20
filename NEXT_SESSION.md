@@ -1,7 +1,8 @@
 # Quick Capture: next session
 
 ## Verified product baseline
-- v304 candidate: restores a usable ID for the first newly imported blank-ID entry. Check this release's commit, checks, PR and live asset version before reporting it as shipped. No auto-migration of existing saved rows or blank links.
+- [v304](https://github.com/Papasmurf0098/quick-capture/pull/133) was verified live at merge f9c22e3; Pages 50572666519. A synthetic old backup restored a task selectable in Tomorrow in phone-width Chrome. It does not migrate already-saved rows or guess at blank links.
+- v305 profiles and accelerates backup preview planning without a worker or size limit. Both zones passed 1,112 tests; verify Pages and the exact published assets before calling it live.
 - v303 makes Fresh start show the soonest closing window; missed overnight leave times for future-date events are folded separately while the arrival is upcoming. It does not change priorities.
 - v302 defers building folded progress history; exact note Search was verified in phone-width Chrome. v301 keeps the opt-in Last opened cue tied to the original task and protects recent cues from an older tab’s Forget action. Local task data and backup format are unchanged.
 
@@ -11,7 +12,7 @@
    - `TZ=UTC node --test tests/*.test.cjs`
    - `node scripts/update-offline-digests.cjs --check`
 2. See the latest [decision audit](BACKLOG.md#dec-20-decision-audit-v303). v304 addresses the new blank-ID backup import case. Re-exported recovered entries retain their usable internal IDs. Already present legacy blank rows are not a migration target. Do not guess links from an empty ID.
-3. Next distinct checks: native Files synthetic restore, installed offline upgrade, VoiceOver and keyboard, and main-thread backup parse profile. Do not claim physical iPhone, Dynamic Type, Files or offline upgrade verification from desktop fixture results.
+3. Next distinct checks: native Files synthetic restore, installed offline upgrade, VoiceOver and keyboard, and actual Files timing. Node profiling is documented in Metrics. Do not claim physical iPhone, Dynamic Type, Files or offline upgrade verification from desktop fixture results.
 4. Keep one-tap capture, static GitHub Pages, no backend, locally stored records and up to three manually chosen Today priorities plus a separate Tomorrow plan. Ready to check is an in-app cue only; conditional daily notification remains unresolved.
 
 ## History and architecture
