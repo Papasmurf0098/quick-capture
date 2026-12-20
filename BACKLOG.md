@@ -174,3 +174,29 @@ Scenario walk-through (source plus existing tests; not live users): rushed morni
 **v314 storage audit:** Confirmed the optional experiment was a remaining path that confused read failure/damage with empty data, and could discard unfamiliar attempts. It now follows the retry-and-recovery pattern without changing good records. The existing guarded routines, trail, pairs, timer and deferrals should not be duplicated. Keep real device testing separate from synthetic filesystem checks.
 
 **v315 offline follow-through:** Missing active shell can use a verified-structure v314 copy. Retained copies are checked for same-version shell references and readable core assets with expected media types; this does not restore notes or promise recovery after a full browser eviction. Next check the installed upgrade path on hardware. No second offline switch is needed.
+
+### Dec 20 follow-up audit · capture, recovery and decisions (v316)
+
+Evidence types: **R** reproduced in synthetic tests, **S** supported by source/fixture, **H** hypothesis requiring validation. Guidance for distinct labels and recoverable errors: [W3C COGA](https://www.w3.org/TR/coga-usable/). Scope, origin-wide eviction and the distinction from a partial offline copy: [WebKit storage policy](https://webkit.org/blog/14403/updates-to-storage-policy/). No clinical benefit or real usage inferred.
+
+Rubric vectors are benefit/effort saved/frequency/integration/reliability/accessibility/feasibility/originality; apply directive weights and workload/privacy/regression penalty shown. All candidates can be validated on static Pages or hardware; no server. Complexity and change-risk ratings are estimates.
+
+| Candidate and evidence | Vector − penalty | Size/risk | Acceptance and measure |
+| --- | --- | --- | --- |
+| Distinguish same-date split choices (R; implemented v316) | 8/8/5/8/8/10/10/3 − .2 = 7.40 | S/L | Two labels for two lines, both unchecked; count unique labels and verify same data. |
+| Quiet repeated draft status (R; implemented v316) | 7/8/8/8/6/9/10/3 − .1 = 7.40 | S/L | Zero repeated assignments for steady status; recovery message still changes on error. |
+| Expose oversize capture field error (R; implemented v316) | 7/7/4/8/8/9/10/3 − .1 = 6.80 | S/L | At 4,001 invalid; shortening clears. No text truncation or second step. |
+| Cold start on actual Home Screen after upgrade (S) | 9/7/5/8/10/7/7/4 − .3 = 7.15 | M/L | Synthetic app installation and two releases; read existing note and capture offline without deleting personal store. |
+| Native file restore/cancel (S) | 8/7/3/8/10/8/8/3 − .2 = 6.80 | M/L | Select synthetic backup via Files; cancellation performs zero entry writes, confirm exact count. |
+| Native dictation draft interruptions (H) | 9/9/7/8/9/9/6/3 − .5 = 7.65 | M/L | Interruption and return preserve words; count duplicate or missing lines before proposing code. |
+| Track draft cleanup failure without double capture (S) | 8/8/3/8/10/6/6/4 − .6 = 6.35 | M/M | Force cleanup failure after durable save; verify old copy warning and require confirmation only for provable duplicate. |
+| Verify rollback in actual browser scope, not only VM (S) | 8/6/4/8/10/5/6/4 − .3 = 6.30 | M/L | Fixture demonstrates release-compatible offline home; record version and cached assets, no real entries. |
+| Protect against full eviction with backup ergonomics (H) | 9/7/3/7/10/7/6/4 − .6 = 6.40 | M/M | Try concrete recovery workflow before requesting storage permission or adding nudges; count decisions. |
+| VoiceOver split date traversal (S) | 8/8/5/8/7/10/6/3 − .2 = 7.10 | M/L | Read distinct label and relevant text for each checked date, including mid-list return; count unlabeled controls. |
+| Oversize note from Ideas (S) | 6/6/3/6/7/7/7/5 − .6 = 5.15 | M/M | Explore one copy/reuse path only if observed; do not quietly convert Ideas to Inbox tasks. |
+| Reduce time to find a priority among similar long notes (H) | 8/8/6/9/6/8/6/4 − .6 = 6.70 | M/M | Existing full-note preview first; record switches and wrong selection before changing picker. |
+| Avoid stale date reorientation on return (H) | 7/8/4/8/8/8/7/4 − .4 = 6.50 | M/M | Existing date labels and review guards first; compare focus preservation on actual suspend/resume. |
+| Retain user's place after a live storage retry (H) | 8/8/5/8/8/8/6/4 − .5 = 6.75 | M/M | Keep capture text and prior safe target; avoid silently replaying any writes; measure extra navigation. |
+| Backup latency in native file picker (H) | 7/6/3/7/8/6/6/3 − .5 = 5.45 | M/L | Measure selected-file read plus preview; only consider worker/size changes if phone baseline warrants it. |
+
+Scenario check (synthetic/source, not participants): rushed morning → Today priorities and appointments; overload → Fresh start/Quiet; five free minutes → What fits?; interruption → Pause and return; low motivation → first move; approaching deadline → dates and closing window; forgotten obligation → checks; weeks away → Fresh start; shift change → explicit swap; large project → goal step; exhausted or bedtime → one capture; repeated postponement → optional deferral; unsure completion → Done; switch phones → manual backup. v316 targeted capture and same-date review because evidence was readily reproducible. The highest-priority unresolved checks require real iPhone conditions, not more speculative UI.

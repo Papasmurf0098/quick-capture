@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="315"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="316"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -303,7 +303,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=315">
+<link rel="stylesheet" href="./support.css?v=316">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -336,10 +336,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=315"></script>
-<script src="./routine-qr.js?v=315"></script>
-<script src="./extensions.js?v=315"></script>
-<script src="./support.js?v=315"></script>
+<script src="./planning.js?v=316"></script>
+<script src="./routine-qr.js?v=316"></script>
+<script src="./extensions.js?v=316"></script>
+<script src="./support.js?v=316"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -5205,17 +5205,18 @@ function showCaptureLineChoices(state){
  state.lines.forEach((text,i)=>{
   const due=state.dates[i];
   if(!due){lineList.append(make("li",text));return;}
-  const row=make("li",text), label=make("label");
+  const row=make("li"), source=make("span",text), label=make("label");
+  source.id="capture-line-source-"+i;
   label.className="capture-line-date";
   const field=make("input");field.type="checkbox";field.id="capture-line-due-"+i;
   field.value=due;field.checked=state.chosen.has(i);
-  field.setAttribute("aria-description","For item "+(i+1)+": "+text.slice(0,100));
+  field.setAttribute("aria-describedby",source.id);
   field.onchange=()=>{
    if(pendingLines!==state||state.dates[i]!==due)return;
    if(field.checked)state.chosen.add(i);else state.chosen.delete(i);
    keepSplitReview(state);
   };
-  label.append(field,make("span","Set deadline: "+humanDate(due)));row.append(label);lineList.append(row);
+  label.append(field,make("span","Item "+(i+1)+": Set deadline · "+humanDate(due)));row.append(source,label);lineList.append(row);
  });
 }
 function refreshCaptureLineDates(){
@@ -5248,6 +5249,7 @@ function syncCaptureLines(){
  const limit=get("capture-limit"),tooLong=captureInput.value.trim().length>CAPTURE_LIMIT;
  const message=tooLong?"One item can hold up to 4,000 characters. "+(canSplit?"Shorten it or use Review separate items.":"Shorten it before saving."):"";
  limit.hidden=!tooLong;
+ if(captureInput.getAttribute("aria-invalid")!==String(tooLong))captureInput.setAttribute("aria-invalid",String(tooLong));
  if(limit.textContent!==message)limit.textContent=message;
  lineToggle.setAttribute("aria-expanded",String(pendingLines!==null));
  linePreview.hidden=pendingLines===null;
@@ -5319,7 +5321,8 @@ captureForm.onkeydown=event=>{
 function draftStatus(message="",recoverable=false){
  get("draft-controls").hidden=!captureInput.value;
  get("copy-recovery-draft").hidden=!captureInput.value||!recoverable;
- get("draft-notice").textContent=message;
+ const notice=get("draft-notice");
+ if(notice.textContent!==message)notice.textContent=message;
 }
 function syncSharedDraft(){
  if(isolatedDraft||!captureForm.hidden||captureInput.value&&captureInput.value!==(savedDraft??""))return false;

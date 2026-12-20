@@ -592,3 +592,7 @@ A failed read or invalid JSON used to look like a new experiment, and an unfamil
 ### v315 · Recover offline with a retained app copy
 
 A simulated cold launch with no active cached home, one complete older release, and no network rejected with “Offline.” The worker now uses the explicitly storage-compatible v314 copy for its exact home, checking the older release marker and matching references and the availability and media types of its five core assets. Incomplete, mixed and unapproved older copies are rejected; normal healthy live delivery still works, including when the network supplies a newer home. This is not a data rollback, new cache, settings screen or storage migration. It cannot help after the browser clears all copies. Tests model the worker and Cache Storage; physical iPhone and actual cache eviction remain unverified.
+
+### v316 · Make capture feedback distinguishable and quieter
+
+Two split items with the same date used identical visible checkbox labels and relied on an extra description. Each label now identifies the line number and is linked to the corresponding full captured line. Oversize capture exposes the existing limit as a field error; shortening clears it. The draft status region now updates on actual status transitions, not every ordinary keystroke. No extra tap, chosen deadline, data format or auto-priority was added. Regression tests cover both unchecked matching dates, text-limit recovery and unchanged status updates. Explicitly reviewed v315 as data-compatible for the missing-shell fallback.

@@ -435,3 +435,7 @@ Five synthetic guard scenarios: damaged JSON, read failure and retry, unsupporte
 ### v315 offline cold-launch check
 
 Desktop synthetic worker check, with a missing active shell plus one complete retained prior release: exact home failed with “Offline” before; after, the same home returns the prior shell and its matching saved script. An incomplete-only or mismatched rollback still fails rather than loading broken code. No native iPhone availability or frequency estimate.
+
+### v316 capture accessibility checks
+
+For two synthetic lines with the same date, the checkbox labels went from one distinct visible label to two; both remain unchecked. Two successive ordinary draft edits previously reassigned the unchanged status text twice and now do so zero times (DOM-mutation proxy; not measured speech). A 4,001-character input exposes its limit and becomes valid when reduced to 4,000. Capture taps and storage writes are unchanged. This is not a VoiceOver or clinical claim.
