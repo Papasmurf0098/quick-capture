@@ -262,7 +262,8 @@ function createExtensions(P,ui) {
     steps.every(s=>P.text(s?.text,140) && P.text(s.id,100));
   const templates=raw=>list(raw).filter(t=>P.text(t?.name,80) && validSteps(t.steps) && /^[a-f0-9]{16}$/.test(t.code));
   const runOf=t=>t.run && validSteps(t.run.steps) && Array.isArray(t.run.events) &&
-    t.run.events.length<=t.run.steps.length ? t.run : null;
+    t.run.events.length<=t.run.steps.length && t.run.events.every(e=>e==="done"||e==="skip") ? t.run : null;
+  const unreadableRun=(t,run=runOf(t))=>t.run!=null&&!run;
   function savedSnapshot(key,valid,empty) {
     let raw;
     try {raw=readAuxBytes(key)} catch {return {error:"unavailable"}}
@@ -358,7 +359,7 @@ function createExtensions(P,ui) {
     main(actions(body),"New routine",()=>editRoutine(snapshot));
     for (const t of templates(snapshot.items)) {
       const run=runOf(t);
-      menu(body,t.name,run?run.events.length+" of "+run.steps.length+" reviewed · Resume":"Start a fresh run",()=>routine(snapshot,t));
+      menu(body,t.name,run?run.events.length+" of "+run.steps.length+" reviewed · Resume":unreadableRun(t,run)?"Review saved progress":"Start a fresh run",()=>routine(snapshot,t));
     }
     importFile("Import a routine",data=>{
       if (data?.type!=="quick-capture-routine" || data.version!==1 || !P.text(data.name,80) ||
@@ -395,6 +396,23 @@ function createExtensions(P,ui) {
       const updated=snapshot.items.map(x=>x===t?update:x);
       if (storeRoutine(snapshot,updated)) next?routine({raw:JSON.stringify(updated),items:updated},update,back,afterRun):afterRun();
     };
+    if (unreadableRun(t,run)) {
+      const recoveryPage=page();
+      hint(body,"Couldn’t read the saved progress. The routine and its saved steps haven’t changed.");
+      const recover=actions(body);
+      button(recover,"Download progress recovery copy",()=>{
+        if(page()!==recoveryPage)return;
+        download(JSON.stringify(t,null,2),"application/json","quick-capture-routine-progress-recovery.json");
+        message("Recovery download requested. Check your downloads before clearing.");
+      });
+      const clear=check(body,"Clear only this routine’s unreadable progress",false);
+      button(actions(body),"Clear unreadable progress",()=>{
+        if(page()!==recoveryPage)return;
+        if(!clear.checked)return message("Confirm you want to clear only this routine’s unreadable progress.",clear);
+        change(null);
+      });
+      return;
+    }
     if (!run) {
       for (const [i,s] of t.steps.entries()) hint(body,(i+1)+". "+s.text);
       main(actions(body),"Start routine",()=>change({steps:t.steps,events:[]}));

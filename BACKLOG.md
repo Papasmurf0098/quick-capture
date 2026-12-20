@@ -216,3 +216,5 @@ Scenario check (synthetic/source, not participants): rushed morning → Today pr
 **v323 backup continuation:** Protects the existing preview across a conflicting tab or read failure and recomputes only after explicit reload. This is not automatic synchronization or native Files picker testing.
 
 **v324 timer integrity:** Reproduced an initial read failure causing destructive missing-task cleanup. Render is now read-only for timers. Completion compares the previously observed timer with what is currently saved before deleting it. No separate timer settings or new notification paths.
+
+**v325 routine progress integrity:** Prevents an unreadable run from silently starting over or an unknown action counting as a reviewed step. Recovery records are local, manually downloaded, and distinct from template exports. Other valid routines stay usable.

@@ -471,3 +471,7 @@ With two synthetic backup rows and one restored by another tab, the refreshed pr
 ### v324 timer durability
 
 A synthetic startup task-read failure removed one of one saved timer records before v324. After v324, automatic deletions on that path: zero; one Retry restored the visible clock with identical stored bytes. No task or priority writes occurred on retry. This is not a claim about Safari storage eviction or locked-device behavior.
+
+### v325 malformed routine state
+
+For one simulated overlong run and one unknown saved action, normal Start or Step done was offered before and neither is offered now. The selected routine has one recovery download and zero saves until explicit clear. A second valid routine resumed its original step; a newer version in another tab was not reset.

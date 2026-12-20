@@ -21,7 +21,8 @@
 - [v321](https://github.com/Papasmurf0098/quick-capture/pull/150) verified live at 079293c (Pages 50618769897); 1,172 tests per zone. Phone-width Chrome restored exact focus after a synthetic cross-tab edit.
 - [v322](https://github.com/Papasmurf0098/quick-capture/pull/151) verified live at 7d480ec (Pages 50621619847); 1,175 tests per zone. Phone-width Chrome revealed 5 more matches and returned to the exact choice from Focus.
 - [v323](https://github.com/Papasmurf0098/quick-capture/pull/152) verified live at 2eb972b (Pages 50624679737); 1,178 tests per zone. Synthetic backup moved from 2 new to 1 on reload without reselecting; Cancel verified in phone-width Chrome.
-- v324 preserves timer bytes when its task list fails to load or the task is absent. Explicit durable completion can end only the same observed clock. v323 remains data-compatible offline. Verify Pages before reporting live.
+- [v324](https://github.com/Papasmurf0098/quick-capture/pull/153) verified live at b09e8e6 (Pages 50627530160); 1,183 tests per zone. Simulated startup read failure preserved a running clock in phone-width Chrome.
+- v325 offers local recovery for unreadable saved routine progress without affecting the template or other runs. v324 remains data-compatible offline. Verify Pages before reporting live.
 - v303 makes Fresh start show the soonest closing window; missed overnight leave times for future-date events are folded separately while the arrival is upcoming. It does not change priorities.
 - v302 defers building folded progress history; exact note Search was verified in phone-width Chrome. v301 keeps the opt-in Last opened cue tied to the original task and protects recent cues from an older tab’s Forget action. Local task data and backup format are unchanged.
 
