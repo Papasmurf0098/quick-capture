@@ -425,3 +425,6 @@ Synthetic mixed morning (past appointment, two still upcoming, untimed date, tas
 
 ### v312 · Timing survives the copy
 Timed sample appointment with an overnight departure: **0 → 2** exact time cues in the existing plaintext output; no additional taps or inputs. Untimed and invalid-time samples get no extra lines. Synthetic clipboard bytes match the visible preview.
+
+### v313 · Deep Search excerpts
+`node scripts/measure-search-typing.cjs`, 5,000 synthetic notes, five measured samples per case in desktop Node. Median broad query: **164 → 140 ms**; accented exact phrase: **62 → 49 ms**; shortcut phrase: **29 → 24 ms**; no-match: **4 → 3 ms**. These are observed run medians, not native iPhone results. The mixed-note regression measured 599 → 0 ASCII single-character normalization calls with exact visible accents retained.

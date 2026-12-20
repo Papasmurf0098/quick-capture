@@ -18,7 +18,7 @@ class Node {
  click(){}
  remove(){if(this.parentNode)this.parentNode.childNodes=this.parentNode.childNodes.filter(n=>n!==this);this.parentNode=null}
 }
-function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,tabStore=new Map(),failTabDraft=false,failPrimary=false,failRead=()=>false,failDraft=()=>false,clipboard=null,hash="",onDateFormat=()=>{},onIsoDate=()=>{},omitExtensions=false,fileReader=undefined,now=[2026,11,9,12]}={}){
+function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,tabStore=new Map(),failTabDraft=false,failPrimary=false,failRead=()=>false,failDraft=()=>false,clipboard=null,hash="",onDateFormat=()=>{},onIsoDate=()=>{},onNormalize,omitExtensions=false,fileReader=undefined,now=[2026,11,9,12]}={}){
  const ids=new Map(), documentListeners=new Map(), windowListeners=new Map();
  const doc={body:new Node("body"),getElementById:null,createElement:tag=>new Node(tag),hidden:false,activeElement:null,addEventListener(type,fn){documentListeners.set(type,fn)}};
  const get=id=>{
@@ -36,6 +36,10 @@ function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery
  doc.getElementById=get;
  const date=class extends Date {constructor(...xs){super(...(xs.length?xs:now));if(typeof xs[0]==="string"&&xs[0].endsWith("T00:00:00Z"))onIsoDate(xs[0])} static now(){return +new date()} toLocaleDateString(...args){onDateFormat(args[1]);return super.toLocaleDateString(...args)}};
  const context=vm.createContext({Date:date,Blob,TextEncoder,FileReader:fileReader,crypto:require("node:crypto").webcrypto,navigator:clipboard?{clipboard}:undefined,setTimeout(){},clearTimeout(){},URL:class extends URL {static createObjectURL(blob){downloads.push(blob);return "blob:test"}},document:doc,sessionStorage:{getItem(k){if(failTabDraft)throw Error("Session storage disabled");return tabStore.get(k)??null},setItem(k,v){if(failTabDraft)throw Error("Session storage disabled");tabStore.set(k,v)},removeItem(k){if(failTabDraft)throw Error("Session storage disabled");tabStore.delete(k)}},window:{location:{hash,href:"https://papasmurf0098.github.io/quick-capture/"+hash},addEventListener(type,fn){windowListeners.set(type,fn)}},localStorage:{getItem(k){if(failRead(k))throw Error("Storage unavailable");return store.get(k)??null},setItem(k,v){if(k===primary&&failPrimary||k===recovery&&failRecovery||k===primary+"-draft"&&failDraft())throw Error('Storage full');writes.push(k);store.set(k,v)},removeItem(k){store.delete(k)}}});
+ if(onNormalize){
+  context.observeNormalize=onNormalize;
+  vm.runInContext("const nativeNormalize=String.prototype.normalize; String.prototype.normalize=function(...args){observeNormalize(String(this));return nativeNormalize.apply(this,args)}",context);
+ }
  for (const script of scripts) if (!omitExtensions || !script.includes("function createExtensions(")) vm.runInContext(script,context);
  const preview=rows=>get('file').onchange({target:{files:[{text:async()=>JSON.stringify(rows)}]}});
  function button(id, name){const matches=find(get(id),n=>n.tag==='button'&&n.textContent===name);assert.equal(matches.length,1,name);matches[0].onclick()}

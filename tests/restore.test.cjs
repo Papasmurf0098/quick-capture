@@ -6321,3 +6321,16 @@ test("a timed date with no travel prints only its arrival in the Today plan",()=
  assert.doesNotMatch(field.value,/Leave by:/);
  assert.deepEqual(app.writes,[]);
 });
+
+test("Search jumps into long mixed notes without re-normalizing each ASCII character",()=>{
+ let asciiSingles=0;
+ const first="AN ASCII LINE ABOUT PAPERWORK. ".repeat(23)+"🧾  Cafe\u0301\n\t ledger sample. ";
+ const note=row("ledger",{bucket:"ideas",text:first+"More notes. ".repeat(25)});
+ const app=load([note],{onNormalize:text=>{if(text.length===1&&text.charCodeAt(0)<128)asciiSingles++}});
+ app.tab("Search");app.filterSearch("idea");asciiSingles=0;
+ app.search("cafe ledger");
+ assert.match(app.cardTitles()[0],/🧾 Cafe\u0301 ledger sample/u);
+ assert.equal(asciiSingles,0);
+ app.search("ledger sample");assert.match(app.cardTitles()[0],/Cafe\u0301 ledger sample/u);
+ assert.equal(asciiSingles,0);assert.deepEqual(app.writes,[]);
+});
