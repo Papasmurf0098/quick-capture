@@ -1,5 +1,7 @@
 # Verification and usability metrics
 
+- v352 synthetic review-date reload: exact unsaved day retained (previously reset to tomorrow), zero entry writes until confirmation. Recovery stops for changed or replacement notes.
+
 - v351 simulated Short-term rollover: two deadline groups update on first safe return (previously required leaving the list or another action), with zero entry writes. An open synthetic editor retains the exact unsaved choice.
 
 - v350 synthetic service-worker recovery: 4 unusable successful home response shapes recovered with an intact prior copy (previously 0); incomplete copy preserves the original response. This is not an iPhone measurement.

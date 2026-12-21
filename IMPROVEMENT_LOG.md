@@ -1,5 +1,9 @@
 # Improvement log
 
+## Dec 20 · v352 · Keep unfinished Inbox review dates
+
+Review later used to reset the date after changing lists or reloading. Resume review date now restores the exact unsaved day for the same unchanged note in the same browser session, from Inbox or Today. A day that is no longer in the future stays visible for context but cannot be saved. Cancel or successful save clears the draft when storage permits. No notification, deadline, priority or backup format change.
+
 ## Dec 20 · v351 · Refresh Short-term on returning after midnight
 
 Short-term could show yesterday’s grouping on the next morning. A focus or visibility return refreshes its deadline buckets and Today/Tomorrow buttons if a new local day has started. Open forms and disclosures, the Capture panel, and the tools dialog defer the refresh; a later return can update the view after they close. A focused task stays reachable outside the default batch, and existing selection is never applied automatically. No saved data or format change.

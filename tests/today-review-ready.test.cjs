@@ -57,3 +57,55 @@ test('a sleeping Today view updates the count at local midnight; an old editor c
  assert.equal(app.entryNode('review-later-form-first'),undefined);
  assert.deepEqual(app.writes,[]);
 });
+
+test('an unsaved review date follows the same note from Today to Inbox and survives reload without filing',()=>{
+ const items=[ready('back'),row('other')],tabStore=new Map(),first=load(items,{tabStore});
+ const draft=open(first,'back','2026-12-15');draft.field.oninput();
+ first.tab('Inbox · 2');
+ const launcher=first.entryNode('review-later-open-back');
+ assert.equal(launcher.textContent,'Resume review date');
+ launcher.onclick();assert.equal(first.entryNode('review-later-day-back').value,'2026-12-15');
+ const resumed=load(items,{tabStore});
+ resumed.entryNode('review-later-open-back').onclick();
+ assert.equal(resumed.entryNode('review-later-day-back').value,'2026-12-15');
+ assert.deepEqual(first.writes,[]);assert.deepEqual(resumed.writes,[]);
+ resumed.entryNode('review-later-form-back').onkeydown({key:'Escape',preventDefault(){}});
+ const cleared=load(items,{tabStore});
+ assert.equal(cleared.entryNode('review-later-open-back').textContent,'Review later');
+});
+
+test('same-session review date drafts do not follow replacement or changed notes',()=>{
+ const original=ready('back',{created:1,text:'Original'}),tabStore=new Map();
+ const first=load([original],{tabStore}),draft=open(first,'back','2026-12-15');draft.field.oninput();
+ for(const changed of [{...original,created:2},{...original,text:'Updated wording'},{...original,reviewOn:'2026-12-08'}]){
+  const app=load([changed],{tabStore:new Map(tabStore)});
+  assert.equal(app.entryNode('review-later-open-back').textContent,'Review later');
+  app.entryNode('review-later-open-back').onclick();
+  assert.equal(app.entryNode('review-later-day-back').value,'2026-12-10');
+  assert.deepEqual(app.writes,[]);
+ }
+});
+
+test('a review date that reaches today stays visible as expired and cannot be applied automatically',()=>{
+ const now=[2026,11,9,23,59],items=[ready('back')],tabStore=new Map(),first=load(items,{tabStore,now});
+ const draft=open(first,'back','2026-12-10');draft.field.oninput();
+ now[2]=10;now[3]=0;now[4]=2;first.resume('focus');
+ first.entryNode('review-later-open-back').onclick();
+ const field=first.entryNode('review-later-day-back');
+ assert.equal(field.value,'2026-12-10');
+ assert.equal(field.min,'2026-12-11');
+ assert.match(first.entryNode('review-later-status-back').textContent,/has passed/);
+ first.entryNode('review-later-form-back').onsubmit({preventDefault(){}});
+ assert.deepEqual(first.writes,[]);
+});
+
+test('a failed review save retains the date, and a successful save clears the separate draft',()=>{
+ const items=[ready('back')],tabStore=new Map(),failed=load(items,{tabStore,failPrimary:true});
+ const draft=open(failed,'back','2026-12-14');draft.field.oninput();draft.submit();
+ const retry=load(items,{tabStore});
+ retry.entryNode('review-later-open-back').onclick();
+ assert.equal(retry.entryNode('review-later-day-back').value,'2026-12-14');
+ retry.entryNode('review-later-form-back').onsubmit({preventDefault(){}});
+ assert.deepEqual(retry.stored(),[{...items[0],reviewOn:'2026-12-14'}]);
+ assert.equal(tabStore.size,0);
+});
