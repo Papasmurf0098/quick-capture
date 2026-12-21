@@ -632,3 +632,7 @@ Synthetic late pickup: first tap after arrival previously copied the elapsed pic
 ### v382 evening-review DOM
 
 Synthetic 75 completions: 75 → 0 completion rows on initial folded Today, 20 on opening, then 40 → 60 → 75 with reveal actions. All items remained reachable and no records were written. These are DOM counts, not device timings.
+
+### v383 focused overdue review
+
+Synthetic completion and Undo: focus at the existing review heading after each successful action instead of at a separate page section; one named Undo is reachable before the next task. A failed save stays on its original control. Stale controls after closing caused zero writes; existing repeat rollback remains intact.

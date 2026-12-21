@@ -6761,3 +6761,45 @@ test("Completed today keeps finished priorities separate and the Done shortcut a
  app.click("Open Done");assert.equal(app.heading(),"Done");
  assert.deepEqual(app.stored(),rows);assert.deepEqual(app.writes,[]);
 });
+
+test("overdue review completion and local Undo keep focus and the original priority choices",()=>{
+ const rows=pastDueReviewRows(),app=load(rows);startOverdueReview(app);
+ app.entryNode("overdue-review-done").onclick();
+ assert.equal(app.entryNode("overdue-review-title").focused,true);
+ assert.equal(app.undoControl().focused,undefined);
+ const undo=app.entryNode("overdue-review-undo");assert.ok(undo);
+ assert.match(undo.textContent,/Undo.*oldest-task/);
+ undo.onclick();
+ assert.equal(app.entryNode("overdue-review-title").focused,true);
+ assert.equal(app.entryNode("overdue-review-note").textContent,"oldest-task");
+ assert.equal(app.entryNode("overdue-review-undo"),undefined);
+ assert.deepEqual(app.stored(),rows);
+});
+
+test("overdue review cannot replay a detached completion or Undo after the review closes",()=>{
+ const rows=pastDueReviewRows(),app=load(rows);startOverdueReview(app);
+ const first=app.entryNode("overdue-review-done");
+ first.onclick();const localUndo=app.entryNode("overdue-review-undo");assert.ok(localUndo);
+ first.onclick();assert.equal(app.writes.length,1);
+ app.entryNode("overdue-review-toggle").onclick();localUndo.onclick();
+ assert.equal(app.writes.length,1);assert.equal(app.stored()[0].done,true);
+ assert.equal(app.undoVisible(),true);
+});
+
+test("failed overdue completion keeps its focused review control and offers no local Undo",()=>{
+ const app=load(pastDueReviewRows(),{failPrimary:true});startOverdueReview(app);
+ const done=app.entryNode("overdue-review-done");done.onclick();
+ assert.equal(done.focused,true);assert.equal(app.entryNode("overdue-review-undo"),undefined);
+ assert.equal(app.writes.length,0);
+});
+
+test("local overdue Undo uses the same repeating-task rollback",()=>{
+ const repeated=row("Synthetic repeating review",{bucket:"short",due:"2026-12-01",weeklyRepeat:true});
+ const other=row("Other overdue",{bucket:"short",due:"2026-12-05"});
+ const app=load([repeated,other]);startOverdueReview(app);
+ app.entryNode("overdue-review-done").onclick();
+ assert.equal(app.stored().length,3);
+ app.entryNode("overdue-review-undo").onclick();
+ assert.deepEqual(app.stored(),[repeated,other]);
+ assert.equal(app.entryNode("overdue-review-title").focused,true);
+});

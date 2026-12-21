@@ -78,7 +78,8 @@
 - [v379](https://github.com/Papasmurf0098/quick-capture/pull/209) live at a9390a9, Pages 50845159247. Narrow Chrome verified keeping the completed link initially and previewing and saving the exact second task; 1,376 tests per zone.
 - [v380](https://github.com/Papasmurf0098/quick-capture/pull/210) live at f9201ad, Pages 50851443031. Narrow Chrome at 200% text verified all five backup differences and unchanged storage after Cancel; 1,379 tests per zone.
 - [v381](https://github.com/Papasmurf0098/quick-capture/pull/211) live at 0c47c8e, Pages 50855600524. Narrow Chrome verified the overnight cue order and manual priority; clock rollover and clipboard failure were simulated. 1,382 tests per zone.
-- v382 builds completion-review rows only on opening and in batches of 20. Verify Pages and the today-completed-batch phone-width fixture.
+- [v382](https://github.com/Papasmurf0098/quick-capture/pull/212) live at 6b42aa9, Pages 50857380769. Narrow Chrome verified 0 folded rows, 21 on open and 41 after one reveal with exact focus; 1,384 tests per zone.
+- v383 keeps completion focus and the named Undo within overdue review. Verify Pages and the overdue-review-undo phone-width fixture.
 - Developer-only offline rehearsal serves two exact releases on local loopback with normal, 503 and blank phases. HTTP fixture verified; [browser procedure](tests/browser/README.md#real-browser-offline-upgrade-rehearsal-local-and-synthetic-only) awaits a browser on the same computer. No app release bump.
 - v303 makes Fresh start show the soonest closing window; missed overnight leave times for future-date events are folded separately while the arrival is upcoming. It does not change priorities.
 - v302 defers building folded progress history; exact note Search was verified in phone-width Chrome. v301 keeps the opt-in Last opened cue tied to the original task and protects recent cues from an older tab’s Forget action. Local task data and backup format are unchanged.
