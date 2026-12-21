@@ -108,3 +108,35 @@ test("Moving an upcoming deadline deep into overdue reveals and focuses the move
  assert.equal(app.entryNode("weekly-open-dates-deep-move").focused,true);
  assert.equal(overflowRows(app.entryNode("weekly-more-dates-overdue")).length,72);
 });
+
+test("opening Weekly review formats only mounted captions, even for large folded groups",()=>{
+ const finished=Array.from({length:100},(_,i)=>row("finished-"+i,{bucket:"short",done:true,completedOn:today,created:i+1}));
+ let formatted=0;
+ const app=load([...crowded,...soon,...finished],{onDateFormat:opt=>{if(opt?.weekday==="short")formatted++}});
+ const review=app.entryNode("weekly-review");
+ formatted=0;review.open=true;review.ontoggle();
+ assert.equal(formatted,9,"only the first three progress, upcoming and overdue captions");
+ assert.match(app.entryNode("weekly-open-progress-finished-99").childNodes[0].textContent,/^Finished /);
+ assert.match(app.entryNode("weekly-open-dates-crowded-73").childNodes[0].textContent,/^Overdue /);
+ assert.equal(app.entryNode("weekly-open-progress-finished-0"),undefined);
+ assert.deepEqual(app.writes,[]);
+});
+
+test("revealing another batch formats just its captions and retains exact focus",()=>{
+ let formatted=0;
+ const app=setup([...crowded,...soon],{onDateFormat:opt=>{if(opt?.weekday==="short")formatted++}});
+ formatted=0;
+ const more=openMore(app,"overdue");
+ assert.equal(formatted,30);
+ assert.equal(overflowRows(more).length,30);
+ formatted=0;
+ app.entryNode("weekly-next-dates-overdue").onclick();
+ assert.equal(formatted,30);
+ let first=overflowRows(more)[30].childNodes[0];
+ assert.match(first.childNodes[0].textContent,/^Overdue /);
+ assert.ok(first.focused);
+ formatted=0;
+ app.entryNode("weekly-next-dates-overdue").onclick();
+ assert.equal(formatted,11);
+ assert.deepEqual(app.writes,[]);
+});
