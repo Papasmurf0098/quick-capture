@@ -1,6 +1,6 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const version=375;
+const version=376;
 const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
@@ -105,9 +105,9 @@ async function cachedShell(){
   return await completeSavedShell(await cache.match(shell),version,url=>cache.match(url));
  }catch{return undefined}
 }
-// v375 stores closing-time draft fields separately without changing entry or backup formats.
+// v376 expands local Search without changing entry or backup formats.
 // Review compatibility anew before changing this rollback release.
-const compatibleRollback=374;
+const compatibleRollback=375;
 async function rollbackShell(){
  if(compatibleRollback!==version-1)return;
  const n=compatibleRollback,cacheName=prefix+"v"+n;
