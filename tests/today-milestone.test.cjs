@@ -115,3 +115,30 @@ test('a milestone draft with blocked session storage remains editable and can st
  app.click('Save milestone');
  assert.equal(app.stored()[0].milestone,'Synthetic memory-only draft');
 });
+
+test('clearing a reached milestone keeps its completion in history and leaves both plans unchanged',()=>{
+ const previous={title:'Earlier checkpoint',date:'2026-12-01'};
+ const a=goal('a',{milestoneReached:true,milestoneReachedOn:today,milestoneHistory:[previous],plannedFor:today,extraPlanFor:'2026-12-10'});
+ const app=load([a]);start(app,'a');app.setField('milestone-a','');app.entryNode('milestone-a').oninput();app.click('Clear and keep in history');
+ const saved=app.stored()[0];
+ assert.equal(saved.milestone,'');
+ assert.deepEqual(saved.milestoneHistory,[{title:a.milestone,date:today},previous]);
+ assert.equal(saved.plannedFor,a.plannedFor);assert.equal(saved.extraPlanFor,a.extraPlanFor);
+ assert.equal(app.entryNode('milestone-history-summary-a').textContent,'Milestone history · 2');
+ back(app);assert.ok(app.focused('today-goal-a'));
+});
+
+test('clearing a reached milestone fails safely if its history cannot be read',()=>{
+ const a=goal('a',{milestoneReached:true,milestoneHistory:{unreadable:true}});
+ const app=load([a]);start(app,'a');app.setField('milestone-a','');app.entryNode('milestone-a').oninput();app.click('Clear and keep in history');
+ assert.deepEqual(app.stored(),[a]);assert.deepEqual(app.writes,[]);
+ assert.match(app.status(),/unreadable history/);
+ assert.equal(app.entryNode('milestone-a').value,'');
+});
+
+test('clearing an unreached milestone does not add a completion',()=>{
+ const a=goal('a',{milestoneHistory:[{title:'Earlier checkpoint'}]});
+ const app=load([a]);start(app,'a');app.setField('milestone-a','');app.click('Save milestone');
+ assert.equal(app.stored()[0].milestone,'');
+ assert.deepEqual(app.stored()[0].milestoneHistory,a.milestoneHistory);
+});

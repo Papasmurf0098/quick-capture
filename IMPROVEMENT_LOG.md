@@ -804,3 +804,7 @@ The compact overview was bounded, but the default Long-term list still built eve
 
 ### v367 · Keep an unfinished milestone
 The previous release protected an open milestone editor by blocking list expansion. Real edits now have a separate, per-goal session draft that survives refresh and can move with the user across goal batches and Today. Keep draft and go back is explicit; Save and Discard retain their existing meanings. A changed saved milestone remains visible until the older wording is explicitly reviewed, and reaching a milestone does not silently apply the draft. Replacing a reached milestone still preserves history. Drafts are outside exports and do not write the goal or plans. Tests cover same-session reload, conflict, Today return, expansion and storage refusal.
+
+## v368: clearing a reached milestone keeps its record
+
+Synthetic review found that blanking a reached milestone removed its only completion record even though replacing it kept one. The explicit Clear and keep in history option now preserves the title and recorded date in existing history; if that history is unreadable, the app keeps the original entry and draft. Plain Save still clears without adding history. Clearing an unreached milestone still creates no completion. Historical removal remains a separate explicit action. No changes to priorities, backup schema, or capture.
