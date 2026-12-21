@@ -45,7 +45,8 @@
 - [v346](https://github.com/Papasmurf0098/quick-capture/pull/175) verified live at 24b5556 (Pages 50694477177); supersedes v345’s browser-only overflow bug. Narrow Chrome verified 15→30 extra rows, exact return, and no plan changes. 1,261 tests per zone.
 - [v347](https://github.com/Papasmurf0098/quick-capture/pull/176) verified live at 7f42991 (Pages 50697298340). Passed overnight preparation and departure were shown separately from the upcoming arrival at phone width in Chrome. 1,264 tests per zone.
 - [v348](https://github.com/Papasmurf0098/quick-capture/pull/177) verified live at c4b5610 (Pages 50700575404). Crowded Week and Month lists open in batches; narrow Chrome verified the exact Month return. 1,267 tests per zone.
-- v349 recovers unsaved related-task wording across same-session reload. Verify Pages before claiming live.
+- [v349](https://github.com/Papasmurf0098/quick-capture/pull/178) verified live at 1dd65eb (Pages 50703907797). Same-session draft recovery passed in Node; narrow Chrome checked exact wording after switching lists. 1,270 tests per zone.
+- v350 uses an intact compatible prior shell when the current copy is missing and the exact home returns a successful placeholder. Verify Pages before claiming live.
 - v303 makes Fresh start show the soonest closing window; missed overnight leave times for future-date events are folded separately while the arrival is upcoming. It does not change priorities.
 - v302 defers building folded progress history; exact note Search was verified in phone-width Chrome. v301 keeps the opt-in Last opened cue tied to the original task and protects recent cues from an older tab’s Forget action. Local task data and backup format are unchanged.
 

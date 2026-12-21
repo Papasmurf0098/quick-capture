@@ -1,5 +1,9 @@
 # Improvement log
 
+## Dec 20 · v350 · Recover when both the online home and current saved page are unavailable
+
+The Home Screen could show a blank or unexpected successful host response when the current cached home was missing, even with a complete compatible prior release saved. Use the same verified prior copy as on a network error for an unmarked or non-HTML home. A recognizable live release still opens when the current cache is absent. Other routes and ordinary refusals are unchanged; without a usable copy, the original response stays visible. No new entry format or permissions. Test results use worker simulation, not actual iPhone cache recovery.
+
 ## Dec 20 · v349 · Recover unfinished related task lists
 
 Related-task wording formerly survived view changes but was lost on reload. It now uses the existing session-only recovery pattern keyed to the original goal identity, with a warning when storage is unavailable. Review choices are deliberately discarded, including the selected next step; re-review uses current tasks. Cancel or successful save clears the draft when storage permits. No new entry or backup fields; v348 is compatible as an offline fallback. Test fixtures cover exact multiline recovery, failed saves, replacement goals and no automatic writes.
