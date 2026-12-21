@@ -656,3 +656,8 @@ Synthetic completion and Undo: focus at the existing review heading after each s
 ### v391 · Repeated recovery (synthetic)
 - Distinct originals individually downloadable in the two-damage case: 1 → 2. First recovery, legacy backup format and one-tap capture on healthy storage are unchanged.
 - Repeated-damage repro: capture previously remained blocked after downloading. Now a successful explicit checkpoint followed by a separate Save keeps both original byte streams and writes one new capture, with the existing priority unchanged. With no room for the checkpoint, the original and draft stay intact.
+
+### v392 · Planning index profile (synthetic desktop)
+- Node 24.24.0, America/New_York, 10,000 synthetic short-term tasks and one goal; nine three-switch samples per variant, three warmups. Compared v391 and v392 in both orders with `node scripts/profile-planning-index.cjs 10000`.
+- Median graph rebuilds during unchanged Inbox → Long-term → Today navigation: 3 → 0. Instrumented time inside the graph builder dropped from 26.0–31.3 ms per tour to no calls in both pairs.
+- Wall time across all rendering was inconsistent (364.9 → 425.2 ms and 387.9 → 343.9 ms). No claim of a user-visible latency gain or measured iPhone speed. A changed snapshot still rebuilds once and restores the actual current prerequisite state.

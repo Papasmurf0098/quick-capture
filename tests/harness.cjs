@@ -18,7 +18,7 @@ class Node {
  click(){}
  remove(){if(this.parentNode)this.parentNode.childNodes=this.parentNode.childNodes.filter(n=>n!==this);this.parentNode=null}
 }
-function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,tabStore=new Map(),failTabDraft=false,failPrimary=false,failRead=()=>false,failDraft=()=>false,failDraftClear=false,clipboard=null,locks=undefined,hash="",onDateFormat=()=>{},onIsoDate=()=>{},onNormalize,omitExtensions=false,fileReader=undefined,now=[2026,11,9,12]}={}){
+function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery=null,sharedStore=null,tabStore=new Map(),failTabDraft=false,failPrimary=false,failRead=()=>false,failDraft=()=>false,failDraftClear=false,clipboard=null,locks=undefined,hash="",onDateFormat=()=>{},onIsoDate=()=>{},onNormalize,onGraph,omitExtensions=false,fileReader=undefined,now=[2026,11,9,12]}={}){
  const ids=new Map(), documentListeners=new Map(), windowListeners=new Map();
  const doc={body:new Node("body"),getElementById:null,createElement:tag=>new Node(tag),hidden:false,activeElement:null,addEventListener(type,fn){documentListeners.set(type,fn)}};
  const get=id=>{
@@ -41,7 +41,11 @@ function load(rows,{raw=JSON.stringify(rows),failRecovery=false,previousRecovery
   context.observeNormalize=onNormalize;
   vm.runInContext("const nativeNormalize=String.prototype.normalize; String.prototype.normalize=function(...args){observeNormalize(String(this));return nativeNormalize.apply(this,args)}",context);
  }
- for (const script of scripts) if (!omitExtensions || !script.includes("function createExtensions(")) vm.runInContext(script,context);
+ if(onGraph)context.observeGraph=onGraph;
+ for (const [i,script] of scripts.entries()){
+  if (!omitExtensions || !script.includes("function createExtensions(")) vm.runInContext(script,context);
+  if(i===0&&onGraph)vm.runInContext("const rawGraph=Planning.graph; Planning.graph=(entries)=>observeGraph(rawGraph,entries);",context);
+ }
  function flushTimers(){for(const [id,fn] of [...timeouts])if(timeouts.delete(id))fn()}
  async function preview(rows){
   let settled=false;
