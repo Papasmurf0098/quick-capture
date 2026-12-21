@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="392"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="393"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -307,7 +307,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 .saved-date-actions{flex-basis:100%;min-width:0}
 </style>
-<link rel="stylesheet" href="./support.css?v=392">
+<link rel="stylesheet" href="./support.css?v=393">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -343,10 +343,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=392"></script>
-<script src="./routine-qr.js?v=392"></script>
-<script src="./extensions.js?v=392"></script>
-<script src="./support.js?v=392"></script>
+<script src="./planning.js?v=393"></script>
+<script src="./routine-qr.js?v=393"></script>
+<script src="./extensions.js?v=393"></script>
+<script src="./support.js?v=393"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -966,9 +966,9 @@ function linkedStepTitle(task){
 const goalStepText=(goal,step)=>goal.nextStepTaskId&&step?linkedStepTitle(step):goal.nextStep||"";
 const goalStepCaption=(goal,step)=>!goal.nextStep?"No next step yet.":
  (goal.nextStepTaskId&&!step?"Linked task unavailable: ":step?.done?"Last step done: ":"Next: ")+goalStepText(goal,step);
-function goalStepSchedule(step,today,tomorrow){
+function goalStepSchedule(step,today,tomorrow,includeToday=true){
  if(!step||step.done)return "";
- const onToday=isPriorityOn(step,today),onTomorrow=isPriorityOn(step,tomorrow);
+ const onToday=includeToday&&isPriorityOn(step,today),onTomorrow=isPriorityOn(step,tomorrow);
  const plan=onToday&&onTomorrow?"Next step is on Today and in tomorrow’s plan.":onToday?"Next step is on Today.":onTomorrow?"Next step is in tomorrow’s plan.":"";
  const due=step.due===today?"Due today.":step.due===tomorrow?"Due tomorrow.":step.due?(step.due<today?"Overdue: ":"Due: ")+humanDate(step.due)+".":"";
  return plan&&due?plan+" "+due:plan||due&&"Next step "+due.charAt(0).toLowerCase()+due.slice(1);
@@ -2945,7 +2945,34 @@ function todayGoalStepReturnTarget(origin){
   const disclosure=get("extra-goals-summary");
   if(disclosure)return disclosure;
  }
- return (card&&(get("focus-goal-step-"+goal.id)??card))||get("today-goals-heading")||get("heading");
+ return (card&&((origin.fromPriorityJump?get("today-goal-priority-"+goal.id):null)??get("focus-goal-step-"+goal.id)??card))||get("today-goals-heading")||get("heading");
+}
+function checkTodayGoalStepSnapshot(goal,fromPriorityJump=false){
+ const retry=message=>{
+  priorityGoalRetry=null;goalStepRetry={id:goal.id,created:goal.created,fromPriorityJump};
+  showRefresh(true);announce(message);get("refresh-entries").focus();return false;
+ };
+ try{
+  if(readBlocked||localStorage.getItem(KEY)!==loadedRaw)return retry("Load the latest entries before opening this goal’s next step.");
+ }catch{return retry("Couldn’t check the latest entries. Load them before trying again.")}
+ return true;
+}
+function todayGoalPriorityJump(goal,step,priorities,today){
+ if(!Planning.open(step)||!goalTask(step,goal))return null;
+ const rank=priorities.indexOf(step);
+ if(rank<0||priorities.some(e=>e!==step&&e.id===step.id))return null;
+ const label="Next step: Today priority "+(rank+1),open=make("button",label);
+ open.type="button";open.className="priority-goal-link";open.id="today-goal-priority-"+goal.id;
+ open.setAttribute("aria-label",label+". Go to "+linkedStepTitle(step));
+ open.onclick=()=>{
+  if(view!=="today"||focusedTask||open.isConnected===false||!confirmToday(today,"today-goals-heading"))return;
+  if(!entries.includes(goal)||!isOpenGoalPreview(goal)||linkedStep(goal)!==step)return;
+  if(!checkTodayGoalStepSnapshot(goal,true))return;
+  const current=prioritiesOn(today);
+  if(current[rank]!==step||current.some(e=>e!==step&&e.id===step.id))return;
+  (get("priority-"+step.id)??get("today-priorities-heading")??get("heading")).focus();
+ };
+ return open;
 }
 function focusGoalStepButton(goal,step,today){
  const resume=Boolean(Planning.checkpoint(step));
@@ -2955,13 +2982,7 @@ function focusGoalStepButton(goal,step,today){
  open.onclick=()=>{
   if(view!=="today" || focusedTask || open.isConnected===false || !confirmToday(today,"today-goals-heading"))return;
   if(!entries.includes(goal)||goal.done||goal.hideGoalPreview||linkedStep(goal)!==step||!Planning.open(step))return;
-  const retry=message=>{
-   priorityGoalRetry=null;goalStepRetry={id:goal.id,created:goal.created};
-   showRefresh(true);announce(message);get("refresh-entries").focus();
-  };
-  try{
-   if(readBlocked||localStorage.getItem(KEY)!==loadedRaw){retry("Load the latest entries before opening this goal’s next step.");return}
-  }catch{retry("Couldn’t check the latest entries. Load them before trying again.");return}
+  if(!checkTodayGoalStepSnapshot(goal))return;
   support?.remember(step);
   focusedTask=goalStepFocusState(goal,step,today);
   render();(get("focus-task-heading")??get("heading")).focus();
@@ -3422,7 +3443,9 @@ function todayView(root){
     }
    }
   }
-  const stepSchedule=goalStepSchedule(step,today,tomorrow);
+  const priorityJump=step?todayGoalPriorityJump(e,step,priorities,today):null;
+  if(priorityJump)card.append(priorityJump);
+  const stepSchedule=goalStepSchedule(step,today,tomorrow,!priorityJump);
   if(stepSchedule){const status=make("p",stepSchedule);status.className="quiet";card.append(status)}
   const actions=make("div");actions.className="actions";const essential=[];
   if(kind==="inbox"){

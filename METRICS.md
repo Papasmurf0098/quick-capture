@@ -661,3 +661,6 @@ Synthetic completion and Undo: focus at the existing review heading after each s
 - Node 24.24.0, America/New_York, 10,000 synthetic short-term tasks and one goal; nine three-switch samples per variant, three warmups. Compared v391 and v392 in both orders with `node scripts/profile-planning-index.cjs 10000`.
 - Median graph rebuilds during unchanged Inbox → Long-term → Today navigation: 3 → 0. Instrumented time inside the graph builder dropped from 26.0–31.3 ms per tour to no calls in both pairs.
 - Wall time across all rendering was inconsistent (364.9 → 425.2 ms and 387.9 → 343.9 ms). No claim of a user-visible latency gain or measured iPhone speed. A changed snapshot still rebuilds once and restores the actual current prerequisite state.
+
+### v393 · Locate the exact priority from a goal (synthetic)
+- Prioritized next step: generic “on Today” → exact visible slot number and one action to focus the linked card. Two identical task titles do not redirect the jump. Unpicked, completed, stale, or previous-day steps cannot redirect. No saved priority or date changes; no measured real-user time gain.

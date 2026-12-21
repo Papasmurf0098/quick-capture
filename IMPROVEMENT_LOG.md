@@ -904,3 +904,7 @@ When a different recovery copy already existed, the app correctly refused to rep
 ### v392 — Reuse planning indexes between list switches
 
 A three-view tour rebuilt the same prerequisite graph and repeated-task membership even though no task changed. The support layer now reuses those indexes for the same entries array. A successful save or explicit reload receives a fresh array, so changed links, completion and generated series use current record identities; a time-zone change also recomputes the date-sensitive graph. Timer, focus, privacy and presentation state still refresh as before. No stored formats, offline use or manual priorities change. Three red-to-green tests cover navigation, save and load, and an unsuccessful save.
+
+### v393 — Find which chosen priority advances a long-term goal
+
+Today’s goal preview previously said its next step was on Today without identifying the position or how to reach the task. It now replaces that part of the passive schedule with **Next step: Today priority N** when the exact linked task is already picked. The control focuses that task card, preserving the direct Focus route, Tomorrow and deadline cues, and compact layout. It does not choose, reorder or start work. Current day, exact task, current order, and saved-state checks prevent jumping through stale or ambiguous choices. This addresses the Dec 21 morning re-entry hypothesis without adding another plan view; no clinical or real-world time benefit is established.
