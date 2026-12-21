@@ -620,3 +620,7 @@ Synthetic same-prefix ideas: two indistinguishable labels became two numbered ch
 ### v379 prerequisite choice
 
 Synthetic examples: two same-prefix steps gained distinct picker labels and complete wording on demand. A completed link and a missing link stayed selected with zero writes until explicit save. Circular and stale selections produced zero writes. Choosing a valid new step changed one task relationship without changing dates or priorities.
+
+### v380 comparing saved work cues
+
+Synthetic case with five changes in an otherwise identical backup task: 0 of 5 shown before, now 5 of 5. The kept task is unchanged and opening Compare writes zero entries. Equivalent normalized text and unit counts remain quiet. Native Files behavior is untested.

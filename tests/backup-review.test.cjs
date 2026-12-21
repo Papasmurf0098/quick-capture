@@ -813,3 +813,40 @@ test("equal nested timings and history are not differences, and damaged metadata
  assert.match(detail,/Couldn’t read milestone history/);
  assert.doesNotMatch(detail,/never render this/);assert.deepEqual(app.writes,[]);
 });
+
+test("backup comparison explains five saved resume fields without merging them",async()=>{
+ const task=row("resume",{bucket:"short",outcome:"Receipt filed",fallback:"After lunch",
+  workspace:{link:"https://example.com/?hidden=local",line:"Open the blue binder"},
+  units:{name:"page",count:4,total:12},handoffNote:"Synthetic bank of original notes ".repeat(9)+"\nBlue folder"});
+ const older={...task,outcome:"Receipt printed",fallback:"After dinner",
+  workspace:{link:"https://example.com/?hidden=backup",line:"Open the red binder"},
+  units:{name:"page",count:2,total:12},handoffNote:"Synthetic bank of original notes ".repeat(9)+"\nRed folder"};
+ const app=load([task]);await app.previewRows([older]);
+ const detail=deepText(compare(app,true));
+ assert.match(detail,/Finish cue.*Receipt filed.*Receipt printed/s);
+ assert.match(detail,/Backup opportunity.*After lunch.*After dinner/s);
+ assert.match(detail,/Workspace starting point.*Open the blue binder.*Open the red binder/s);
+ assert.match(detail,/Progress by units.*4 of 12.*2 of 12/s);
+ assert.match(detail,/Transferred reference.*Blue folder.*Red folder/s);
+ assert.doesNotMatch(detail,/hidden=|https:\/\//);assert.deepEqual(app.stored(),[task]);assert.deepEqual(app.writes,[]);
+});
+
+test("equivalent resume field values and irrelevant workspace metadata do not add differences",async()=>{
+ const task=row("same-resume",{bucket:"short",outcome:"Receipt filed",fallback:"After lunch",
+  workspace:{line:"Open binder"},units:{name:"page",count:4,total:12},handoffNote:"Synthetic reference"});
+ const app=load([task]);await app.previewRows([{...task,outcome:" Receipt filed ",fallback:"After lunch ",
+  workspace:{line:"Open binder ",link:"https://example.com/"},units:{...task.units,previous:{name:"page",count:3,total:12}},
+  handoffNote:"Synthetic reference "}]);
+ assert.equal(compareHost(app,true).childNodes.length,0);assert.deepEqual(app.writes,[]);
+});
+
+test("malformed backup resume fields are not echoed in a comparison",async()=>{
+ const task=row("resume",{bucket:"short",outcome:"Receipt filed",fallback:"After lunch",
+  workspace:{line:"Open binder"},units:{name:"page",count:4,total:12},handoffNote:"Synthetic reference"});
+ const app=load([task]);await app.previewRows([{...task,outcome:{text:"never quote this"},fallback:"never quote this".repeat(20),
+  workspace:{line:"never quote this".repeat(30)},units:{name:"never quote this",count:7,total:2},handoffNote:{text:"never quote this"}}]);
+ const detail=deepText(compare(app,true));
+ for(const marker of ["finish cue","backup opportunity","workspace starting point","unit progress","transferred reference"])
+  assert.match(detail,new RegExp("Couldn’t read "+marker));
+ assert.doesNotMatch(detail,/never quote this/);assert.deepEqual(app.stored(),[task]);assert.deepEqual(app.writes,[]);
+});
