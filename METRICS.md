@@ -600,3 +600,7 @@ Typed fields recovered after same-session reload: 0 of 3 before, 3 of 3 in synth
 ### v374 morning-goal editing
 
 Synthetic Today → next step edit → return: the previous Today tab action brought focus to the page heading. The new Back action restores the exact goal and reopens its folded batch as needed, with no extra taps or entry writes. Explicit save writes only the chosen next step.
+
+### v375 closing-time continuity
+
+Synthetic same-session reload: restores 3 of 3 draft fields, versus 0 before. Replaying a draft dated after a newly shortened deadline produces zero writes until the date is corrected and explicitly saved. Priorities and saved deadline stay unchanged.

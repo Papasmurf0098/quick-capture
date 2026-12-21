@@ -832,3 +832,7 @@ The existing Waiting on a reply editor restores its three exact draft fields in 
 ## v374: return from goal editing to the same morning goal
 
 Today’s existing Edit goal and Choose next step actions now share the return behavior already used by milestones. The same goal and launcher regain focus, including after save, expansion, or a new day; if the exact origin is gone, the goals heading takes focus. Old saved bytes cannot launch a stale editor. Existing drafts and three manually chosen priorities are unchanged.
+
+## v375: keep unfinished closing-time edits
+
+Last chance to act remembers its day, time and duration in the same browser session. A changed window or deadline shows saved values before explicit draft review; an out-of-range date still cannot save. Back is read-only, clear requires resolving the draft, and an unavailable tab store warns about memory-only recovery. Shared local draft handling preserves the existing follow-up format.

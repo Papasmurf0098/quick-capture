@@ -2898,3 +2898,45 @@ test("arrived does not silently use or discard an unfinished follow-up draft",()
  ui.press("Discard follow-up draft");ui.press("It arrived");
  assert.equal(ui.item("one").firstStep,"Open sample");assert.equal(ui.item("one").waiting,undefined);
 });
+
+const openWindow=ui=>{ui.tools();ui.press("Last chance to act")};
+test("closing-window inputs survive Back and same-tab reload without moving deadline or priority",()=>{
+ const a=task({due:"2026-12-13",extraPlanFor:"2026-12-10"}),tabStore=new Map();
+ let ui=run([a],{tabStore});openWindow(ui);
+ ui.set("Last available day",today);ui.set("Closes at","18:45");ui.set("Minutes needed","25");
+ ui.click("back");ui.press("Last chance to act");
+ assert.equal(fields(ui.body,"Closes at")[0].value,"18:45");assert.deepEqual(ui.app.writes,[]);
+ ui=run([a],{tabStore});openWindow(ui);
+ for(const [name,value] of [["Last available day",today],["Closes at","18:45"],["Minutes needed","25"]])
+  assert.equal(fields(ui.body,name)[0].value,value);
+ assert.deepEqual(ui.app.stored(),[a]);ui.press("Save window");
+ assert.deepEqual(ui.item(),{...a,windowEnd:{day:today,time:"18:45",cost:25,due:a.due}});
+ assert.equal(tabStore.size,0);
+});
+
+test("a drafted closing day after a newer deadline cannot be saved without correction",()=>{
+ const a=task({due:"2026-12-13"}),tabStore=new Map();let ui=run([a],{tabStore});openWindow(ui);
+ ui.set("Last available day","2026-12-12");ui.set("Closes at","13:00");ui.set("Minutes needed","30");
+ const newer={...a,due:today};ui=run([newer],{tabStore});openWindow(ui);
+ const day=fields(ui.body,"Last available day")[0];assert.equal(day.value,today);assert.equal(day.disabled,true);
+ ui.press("Review draft values");assert.equal(fields(ui.body,"Last available day")[0].value,"2026-12-12");
+ ui.press("Save window");assert.deepEqual(ui.app.writes,[]);assert.deepEqual(ui.app.stored(),[newer]);
+ ui.set("Last available day",today);ui.press("Save window");
+ assert.deepEqual(ui.item(),{...newer,windowEnd:{day:today,time:"13:00",cost:30,due:today}});
+});
+
+test("a memory-only closing-window draft is still recoverable and can be explicitly discarded",()=>{
+ const a=task({due:"2026-12-13"}),ui=run([a],{failTabDraft:true});openWindow(ui);
+ ui.set("Closes at","18:45");assert.match(contents(ui.body),/may disappear after reload/i);
+ ui.click("back");ui.press("Last chance to act");assert.equal(fields(ui.body,"Closes at")[0].value,"18:45");
+ ui.press("Discard closing-time draft");assert.equal(fields(ui.body,"Closes at")[0].value,"");
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("clearing a saved closing window requires keeping or discarding its unfinished edit first",()=>{
+ const a=task({due:today,windowEnd:{day:today,time:"17:00",cost:25,due:today}}),ui=run([a]);openWindow(ui);
+ ui.set("Minutes needed","30");ui.press("Clear");
+ assert.match(ui.note(),/save or discard/i);assert.deepEqual(ui.app.stored(),[a]);assert.deepEqual(ui.app.writes,[]);
+ ui.press("Discard closing-time draft");ui.press("Clear");
+ assert.equal(ui.item().windowEnd,undefined);assert.equal(ui.item().due,today);assert.equal(ui.item().plannedFor,today);
+});
