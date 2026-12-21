@@ -840,3 +840,7 @@ Last chance to act remembers its day, time and duration in the same browser sess
 ## v376: find a task by the reply you remember
 
 Local Search now matches the saved person or item and arrival action on an open follow-up. A matched follow-up gets a check-in label and returns through the existing item and Back path. Exact task titles still rank first. Drafts, malformed records and completed tasks with old waiting fields do not appear from waiting words alone. This is a cue-based retrieval improvement, not automatic prioritization or a notification.
+
+## v377: refresh the open follow-up list after midnight
+
+On local midnight or foreground resume, an already-open read-only review moves newly due replies to Check now. It keeps expanded groups and restores the selected task even if the task moved beyond the first batch of its new group. This is not a background nudge. It does not interrupt an editor, write any entries, or bypass the stale-storage guard.

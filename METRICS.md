@@ -608,3 +608,7 @@ Synthetic same-session reload: restores 3 of 3 draft fields, versus 0 before. Re
 ### v376 follow-up retrieval
 
 Synthetic query by accented office name and a different word from its saved arrival cue: zero results before, one intended task now. Mixed title and arrival terms also work. Zero writes on open and Back; replacing the saved reply in another tab asks to reload.
+
+### v377 follow-up rollover
+
+Synthetic overnight fixture: 0 of 44 newly due replies were counted in an already-open review until a click or reopen; now all 44 are counted on foreground return, with the selected row restored and zero entry writes. The foreground timer and cross-tab guard are simulated, not verified on physical iPhone.

@@ -2940,3 +2940,48 @@ test("clearing a saved closing window requires keeping or discarding its unfinis
  ui.press("Discard closing-time draft");ui.press("Clear");
  assert.equal(ui.item().windowEnd,undefined);assert.equal(ui.item().due,today);assert.equal(ui.item().plannedFor,today);
 });
+
+test("an open follow-up review moves newly due replies on resume and keeps exact focus",()=>{
+ const now=[2026,11,9,23,59],rows=Array.from({length:44},(_,i)=>following("resume-"+i,"2026-12-10"));
+ const ui=run(rows,{now});waitingList(ui);ui.click("wait-more-later");
+ ui.app.setActive(visibleWaitRow(ui,"resume-29"));
+ now.splice(0,5,2026,11,10,0,1);
+ ui.app.resume("visibilitychange",true);
+ assert.equal(ui.get("wait-later-heading").textContent,"Later · 44");
+ ui.app.resume("visibilitychange");
+ assert.equal(ui.get("wait-now-heading").textContent,"Check now · 44");
+ assert.equal(ui.get("wait-row-resume-29").focused,true);
+ assert.equal(visibleWaitRow(ui,"resume-39"),undefined);
+ assert.match(ui.note(),/day changed/i);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("a foreground follow-up review updates at midnight without needing a click",()=>{
+ const now=[2026,11,9,23,59],ui=run([following("foreground","2026-12-10")],{now});
+ waitingList(ui);now.splice(0,5,2026,11,10,0,1);ui.app.tick();
+ assert.equal(ui.get("wait-now-heading").textContent,"Check now · 1");
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("midnight never replaces the open follow-up editor or its unfinished wording",()=>{
+ const now=[2026,11,9,23,59],ui=run([following("draft",today)],{now});
+ waitingList(ui);ui.press("Reply for draft");ui.set("Waiting for","Synthetic unsaved wording");
+ now.splice(0,5,2026,11,10,0,1);
+ ui.app.resume("visibilitychange");ui.app.tick();
+ assert.equal(ui.get("title").textContent,"Waiting on a reply");
+ assert.equal(fields(ui.body,"Waiting for")[0].value,"Synthetic unsaved wording");
+ ui.click("back");ui.press("Reply for draft");
+ assert.equal(fields(ui.body,"Waiting for")[0].value,"Synthetic unsaved wording");
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("midnight refresh never opens a follow-up changed in another tab",()=>{
+ const now=[2026,11,9,23,59],a=following("changed","2026-12-10"),shared=store([a]);
+ const ui=run([],{now,sharedStore:shared});waitingList(ui);
+ shared.set(key,JSON.stringify([{...a,done:true}]));
+ now.splice(0,5,2026,11,10,0,1);ui.app.resume("focus");
+ assert.match(ui.note(),/load latest entries/i);
+ assert.equal(ui.app.refreshVisible(),true);
+ assert.equal(ui.get("title").textContent,"Waiting & follow-ups");
+ assert.deepEqual(ui.app.writes,[]);
+});

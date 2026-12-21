@@ -82,7 +82,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
     render();
   }
   let revision=entries, currentPage=0;
-  let draftBar, refreshDrafts=false, refreshFit=null;
+  let draftBar, refreshDrafts=false, refreshFit=null, refreshWaiting=null;
   const create = (tag,cls,content) => {
     const el=make(tag,content);
     el.className=cls;
@@ -147,7 +147,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
     return false;
   }
   function close(returnFocus=true) {
-    refreshFit=null;
+    refreshFit=refreshWaiting=null;
     const focus=origin;
     if (box.open) box.close();
     body.replaceChildren();
@@ -162,7 +162,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
     }
   }
   function sheet(name,info,back) {
-    refreshFit=null;
+    refreshFit=refreshWaiting=null;
     currentPage++;
     if (!box.open) {
       origin=document.activeElement;
@@ -1330,7 +1330,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
     if (w) button(body,"Stop waiting without changing step",()=>saveWait({waiting:undefined},"Follow-up cleared.",true),"qc-link");
   }
   const WAITING_BATCH=20;
-  function waitingList(place=null,status="") {
+  function waitingList(place=null,status="",clockRefresh=false) {
     sheet("Waiting & follow-ups","Check dates never turn into overdue tasks.",place?.returnTo||hub);
     const today=dayKey(),page=currentPage;
     openedDay=today; // A review has no unfinished inputs. Editors still have a freshness gate.
@@ -1338,6 +1338,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
     const limits=place?.limits??{now:WAITING_BATCH,later:WAITING_BATCH};
     if(place)origin=get(launcher)||get("qc-plan");
     const queue=entries.map(e=>({e,w:P.waiting(e)})).filter(({w})=>w).sort((a,b)=>a.w.day.localeCompare(b.w.day));
+    const locations=new Map();
     let firstHeading, targetRow, neighbor;
     for (const group of ["now","later"]) {
       const list=queue.filter(({w})=>(w.day<=today?"now":"later")===group);
@@ -1345,6 +1346,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
       const heading=section(body,(group==="now"?"Check now":"Later")+" · "+list.length);
       heading.id=fieldId("wait-"+group+"-heading");heading.tabIndex=-1;
       if(!firstHeading)firstHeading=heading;
+      locations.set(heading,{group});
       if(!list.length)hint(body,queue.length?"No check-ins due right now.":"No open follow-ups to check. Use Task tools → Waiting on a reply to add one.");
       if(place?.group===group)neighbor=heading;
       const limit=limits[group],visible=list.slice(0,limit);
@@ -1358,6 +1360,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
           waitEditor(e,()=>waitingList(where),status=>waitingList(where,status));
         });
         entry.id=fieldId("wait-row-"+e.id);
+        locations.set(entry,where);
         if(index===targetIndex)targetRow=entry;
         if(place?.group===group&&index===Math.min(place.index??0,visible.length-1))neighbor=entry;
       }
@@ -1365,17 +1368,31 @@ function createSupport(P,refreshArrivals=()=>{}) {
       if(targetIndex>=limit)showRow(list[targetIndex],targetIndex);
       if(list.length>limit){
         const size=Math.min(WAITING_BATCH,list.length-limit);
-        button(body,"Show "+size+" more "+(group==="now"?"to check now":"for later"),()=>{
+        const more=button(body,"Show "+size+" more "+(group==="now"?"to check now":"for later"),()=>{
           if(page!==currentPage||!diskFresh())return;
           if(dayKey()!==today)return waitingList({group,index:0,launcher,returnTo:place?.returnTo},"The day changed. Check-ins are updated.");
           const item=list[limit].e;
           waitingList({id:item.id,created:item.created,group,index:limit,launcher,
             limits:{...limits,[group]:limit+size},returnTo:place?.returnTo});
         },"qc-link","wait-more-"+group);
+        locations.set(more,{group,index:limit-1});
       }
     }
     if(place?.id||place?.returnTo||place?.group)(targetRow||neighbor||firstHeading)?.focus();
     if(status)message(status);
+    if(queue.length){
+      refreshWaiting=()=>{
+        if(!box.open||page!==currentPage){refreshWaiting=null;return}
+        if(dayKey()===today)return;
+        if(!diskFresh()){refreshWaiting=null;return}
+        const active=document.activeElement;
+        const where=locations.get(active);
+        const chrome=active===get("qc-back")||active===get("qc-close")?active:null;
+        waitingList({launcher,limits,returnTo:place?.returnTo,...where},"The day changed. Check-ins are updated.",true);
+        chrome?.focus();
+      };
+      if(!clockRefresh)tick();
+    }
   }
 
   function estimateEditor(host,results,show,launcher) {
@@ -2106,6 +2123,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
     if (document.hidden) {if (timerPanel) timerPanel.nudge.hidden=true;return;}
     const pendingTomorrowCue=refreshArrivals();
     refreshFit?.();
+    refreshWaiting?.();
     for (const [node,e,overnight] of stamps) {
       const now=overnight?overnightText(overnight,new Date()):timeText(e);
       if (node.textContent!==now) node.textContent=now;
@@ -2127,7 +2145,12 @@ function createSupport(P,refreshArrivals=()=>{}) {
       }
       timerPanel.remaining.textContent=pref("noClock")?"":" · "+Math.floor(state.left/60)+":"+String(state.left%60).padStart(2,"0");
     }
-    if (extra.updateWait() || state?.left || stamps.length || refreshFit || pendingTomorrowCue) timerTimeout=setTimeout(tick,state?.left?1000:refreshFit?5000:30000);
+    if (extra.updateWait() || state?.left || stamps.length || refreshFit || pendingTomorrowCue) {
+      timerTimeout=setTimeout(tick,state?.left?1000:refreshFit?5000:30000);
+    } else if(refreshWaiting) {
+      const now=new Date(), midnight=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+      timerTimeout=setTimeout(tick,Math.max(1,midnight-now));
+    }
   }
 
   function stats(e) {
