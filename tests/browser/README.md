@@ -55,3 +55,5 @@ fixture=$!
 5. Stop the server with `kill "$fixture"; rm -- "$phase"`; close the test profile. Record browser/version, both app versions, each pass/failure and the Inbox count. Do not extrapolate this check to Safari, a real installed iPhone, or full storage eviction.
 
 The local HTTP fixture and its phase changes are tested separately from the browser procedure. Cloud browser access to the computer's loopback port was unavailable during development; no real-browser upgrade or offline recovery result has been recorded for this procedure yet.
+
+With `?scenario=short-midnight&text=200`, open Short-term, select **With a deadline**, and use the synthetic footer button **Simulate returning after midnight**. The former due-today item should become overdue and the other should become due today. Repeat after reloading the fixture, this time with the deadline editor open; the clock shifts, but the editor stays open. Close it and use the button again for the refreshed list. This controls only the fixture clock, not the device clock.

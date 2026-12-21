@@ -73,3 +73,44 @@ test("Back from a temporary first move preserves the expanded Short-term window 
  assert.ok(app.entryNode(id).focused);
  assert.deepEqual(app.writes,[]);
 });
+
+test("returning after midnight refreshes grouped Short-term deadlines and keeps the same focused task",()=>{
+ const now=[2026,11,9,23,59],rows=[row("Before",{bucket:"short",due:yesterday}),row("Boundary",{bucket:"short",due:today}),row("Next",{bucket:"short",due:"2026-12-10"})];
+ const app=load(rows,{now});app.tab("Short-term · 3");app.shortFilter("deadline");
+ assert.deepEqual(app.nodes("h3"),["Overdue","Due today","Upcoming"]);
+ app.setActive(app.entryNode("entry-Boundary"));
+ now[2]=10;now[3]=0;now[4]=4;app.resume("visibilitychange");
+ assert.deepEqual(app.nodes("h3"),["Overdue","Due today"]);
+ assert.ok(app.entryNode("entry-Boundary").focused);
+ assert.equal(app.entryNode("short-tomorrow-Boundary").textContent,"Add to tomorrow");
+ assert.deepEqual(app.stored(),rows);assert.deepEqual(app.writes,[]);
+});
+
+test("a new local day does not close an unfinished deadline editor when returning to Short-term",()=>{
+ const now=[2026,11,9,23,59],rows=[row("Boundary",{bucket:"short",due:today}),row("Next",{bucket:"short",due:"2026-12-10"})];
+ const app=load(rows,{now});app.tab("Short-term · 2");app.shortFilter("deadline");
+ const toggle=app.entryNode("short-deadline-change-Boundary");toggle.onclick();
+ const draft=app.entryNode("short-deadline-day-Boundary");
+ draft.value="2026-12-12";draft.oninput();
+ now[2]=10;now[3]=0;now[4]=4;
+ app.setActive(null);app.resume("focus");
+ assert.equal(app.entryNode("short-deadline-day-Boundary"),draft);
+ assert.equal(draft.value,"2026-12-12");assert.deepEqual(app.writes,[]);
+ toggle.onclick();app.resume("focus");
+ assert.deepEqual(app.nodes("h3"),["Overdue","Due today"]);
+ assert.deepEqual(app.stored(),rows);
+});
+
+test("returning to Short-term Important dates preserves an open appointment draft",()=>{
+ const now=[2026,11,9,23,59],rows=[row("Appointment",{bucket:"short",kind:"date",due:today})];
+ const app=load(rows,{now});app.tab("Short-term · 1");app.shortFilter("event");
+ const summary=app.entryNode("add-date-summary");
+ summary.parentNode.open=true;
+ const note=app.entryNode("important-date-title");note.value="Synthetic appointment draft";note.oninput();
+ now[2]=10;now[3]=0;now[4]=4;app.resume("focus");
+ assert.equal(app.entryNode("important-date-title"),note);
+ assert.equal(note.value,"Synthetic appointment draft");
+ summary.parentNode.open=false;app.resume("focus");
+ assert.deepEqual(app.nodes("h3"),["Past dates"]);
+ assert.equal(app.entryNode("important-date-title").value,"Synthetic appointment draft");assert.deepEqual(app.writes,[]);
+});

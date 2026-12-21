@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="350"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="351"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -304,7 +304,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=350">
+<link rel="stylesheet" href="./support.css?v=351">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -337,10 +337,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=350"></script>
-<script src="./routine-qr.js?v=350"></script>
-<script src="./extensions.js?v=350"></script>
-<script src="./support.js?v=350"></script>
+<script src="./planning.js?v=351"></script>
+<script src="./routine-qr.js?v=351"></script>
+<script src="./extensions.js?v=351"></script>
+<script src="./support.js?v=351"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -4206,7 +4206,29 @@ const shortFilters={
  event:{label:"Important dates",empty:"No important dates in this list."}
 };
 const SHORT_BATCH=30;
-let shortLimit=SHORT_BATCH,shortWindowFilter=null,shortWindowTarget=null,shortWindowLastAction=null;
+let shortLimit=SHORT_BATCH,shortWindowFilter=null,shortWindowTarget=null,shortWindowLastAction=null,viewedShortDay=dayKey();
+function refreshShortDay(today){
+ if(viewedShortDay===today||!get("capture").hidden||get("qc-dialog")?.open)return;
+ const host=get("entries"),active=document.activeElement;
+ const tag=node=>(node?.tagName??node?.tag??"").toLowerCase();
+ const inside=Boolean(active&&host.contains(active));
+ if(inside&&active.id!=="short-filter"&&["input","select","textarea"].includes(tag(active)))return;
+ // Rebuilding an open editor or disclosure can close it or lose an unconfirmed choice.
+ function occupied(node){
+  if(node.hidden)return false;
+  if(tag(node)==="details")return node.open;
+  if(tag(node)==="form")return true;
+  return Array.from(node.children??node.childNodes).some(occupied);
+ }
+ if(Array.from(host.children??host.childNodes).some(occupied))return;
+ let card=inside?active:null;
+ while(card&&card!==host&&tag(card)!=="article")card=card.parentNode;
+ const item=card?.id?.startsWith("entry-")?entries.find(e=>e.id===card.id.slice(6)&&e.bucket==="short"&&!e.done):null;
+ if(item)shortWindowTarget={id:item.id,created:item.created};
+ const activeId=inside?active.id:null;
+ render();
+ if(inside)((activeId?get(activeId):null)??(item?get("entry-"+item.id):null)??get("short-filter")).focus({preventScroll:true});
+}
 function shortWindow(list,root){
  if(shortWindowFilter!==shortFilter){shortLimit=SHORT_BATCH;shortWindowFilter=shortFilter;shortWindowLastAction=null}
  const visible=new Set();
@@ -5334,6 +5356,7 @@ function renderLists(openNoteId){
  const renderDay=dayKey();
  if(lastTodaySwap&&(lastTodaySwap.after!==entries||lastTodaySwap.day!==renderDay))lastTodaySwap=null;
  if(view==="inbox")viewedInboxDay=renderDay;
+ if(view==="short")viewedShortDay=renderDay;
  get("views").replaceChildren();get("entries").replaceChildren();get("heading").textContent=views[view]??labels[view];
  syncCaptureLines();
  for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"||support?.quiet()?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key&&(key!=="inbox"||!reviewWaiting(e,renderDay))).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}if(key==="inbox"){inboxLimit=INBOX_BATCH;inboxWaitingLimit=INBOX_BATCH;inboxWindowTarget=null;inboxActionTarget=null}if(key==="done"){doneLimit=DONE_BATCH;doneTarget=null}if(key==="short"){shortWindowFilter=null;shortWindowTarget=null;shortWindowLastAction=null}weeklyReturn=null;dateReturn=null;searchReturnId=null;goalReferenceReturn=null;focusedTask=null;todayPriorityGoalOrigin=null;todayMilestoneOrigin=null;goalOverviewOpen=false;goalOverviewSelected=null;view=key;render();get("heading").focus()};get("views").append(b)}
@@ -6562,6 +6585,7 @@ function refreshAfterResume(){
  const today=dayKey();
  if(view==="today"&&viewedDay!==today||view==="inbox"&&viewedInboxDay!==today)render();
  else if(view==="today")refreshTodayArrivals?.(true);
+ else if(view==="short")refreshShortDay(today);
  else if(view==="search")refreshSearchDay?.(today);
  else if(view==="long")refreshLongDay?.(today);
  if(!captureForm.hidden){refreshCaptureLineDates();syncCaptureDeadline()}

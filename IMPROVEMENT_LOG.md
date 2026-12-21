@@ -1,5 +1,9 @@
 # Improvement log
 
+## Dec 20 · v351 · Refresh Short-term on returning after midnight
+
+Short-term could show yesterday’s grouping on the next morning. A focus or visibility return refreshes its deadline buckets and Today/Tomorrow buttons if a new local day has started. Open forms and disclosures, the Capture panel, and the tools dialog defer the refresh; a later return can update the view after they close. A focused task stays reachable outside the default batch, and existing selection is never applied automatically. No saved data or format change.
+
 ## Dec 20 · Developer QA · Rehearse an installed upgrade without personal data
 
 Added a local-only rehearsal for two unchanged Git snapshots, with observable normal, unavailable, and successful blank home states. This complements the isolated layout fixture, which cannot register a service worker. HTTP and unit checks cover fixture isolation and release swapping. The available browser could not reach the local port; do not claim browser or iPhone recovery from these results. No production app or cache version change.

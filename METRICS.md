@@ -1,5 +1,7 @@
 # Verification and usability metrics
 
+- v351 simulated Short-term rollover: two deadline groups update on first safe return (previously required leaving the list or another action), with zero entry writes. An open synthetic editor retains the exact unsaved choice.
+
 - v350 synthetic service-worker recovery: 4 unusable successful home response shapes recovered with an intact prior copy (previously 0); incomplete copy preserves the original response. This is not an iPhone measurement.
 
 - v349 simulated reload: exact related-task wording recovered (previously lost); zero entry writes before confirmation. Browser-session harness measurement, not a claim about physical iPhone retention.
