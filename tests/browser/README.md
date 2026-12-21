@@ -32,3 +32,26 @@ For a priority linked to a goal, open `?scenario=priority-goal-return&text=200`.
 For long folded Today lists use `?scenario=today-folded-window&text=200`. Extra goals and unfinished priorities start folded. Expand each to get 15 cards, then reveal 15 more, checking focus on the first new card. Open the milestone of a goal in the second batch, return to the exact launcher, and verify the Today count remains 0/3.
 
 Use `?scenario=today-week-window&text=200` to test a crowded Next 7 days. Tomorrow’s task and the appointment should be visible when the extra dates are folded. Reveal the initial 15 and the next 15, verify the appointment remains in date order, and check focus on the first newly added card. No personal entries are involved.
+
+## Real browser offline upgrade rehearsal (local and synthetic only)
+
+The hosted frame above deliberately does not register a service worker. To test a real service worker, use a disposable browser profile on the same computer as this loopback-only fixture. Never use your real entries, import your own backup, or clear data on the live GitHub Pages origin. The helper serves only the checked-in app files from the two Git revisions you choose. It is not a production dependency.
+
+Use two consecutive versions (this example uses v349 and v350). Choose a fresh, unused local port.
+
+```sh
+phase="$(mktemp)"
+printf 'first\n' > "$phase"
+node scripts/offline-rehearsal.cjs 1dd65eb 723bf9d "$phase" 41783 &
+fixture=$!
+# Open http://127.0.0.1:41783/quick-capture-rehearsal/ in a local browser.
+# Change the phase only at the corresponding step below.
+```
+
+1. Open the fixture, capture “Synthetic blue folder,” and check Inbox has one item. In Chromium's Application tools, verify a worker controls the test page and the v349 cache contains the app files. Use ordinary reloads; a hard reload can bypass the worker.
+2. Run `printf 'next\n' > "$phase"`. Use the Application tools’ **Update** for the fixture's service worker. Wait for the new worker to activate and verify the v350 cache exists. Reload. Confirm the Inbox still has the original synthetic entry and no priorities were added.
+3. Run `printf 'down\n' > "$phase"`. The loopback server stays up but responds 503 for app files. Ordinary reload should open v350, and a new synthetic capture should save once. This checks an HTTP outage in a real browser, not radio-off iPhone behavior.
+4. Run `printf 'blank\n' > "$phase"`. In the browser's Cache Storage tool, delete **only** the `index.html` record inside the v350 cache for this test origin. Leave v349 untouched. Ordinary reload should recover using v349, with both synthetic notes still present. The server supplies a successful blank response on purpose; the fallback comes from the worker, not the fixture server. Check the served document's release metadata if needed.
+5. Stop the server with `kill "$fixture"; rm -- "$phase"`; close the test profile. Record browser/version, both app versions, each pass/failure and the Inbox count. Do not extrapolate this check to Safari, a real installed iPhone, or full storage eviction.
+
+The local HTTP fixture and its phase changes are tested separately from the browser procedure. Cloud browser access to the computer's loopback port was unavailable during development; no real-browser upgrade or offline recovery result has been recorded for this procedure yet.

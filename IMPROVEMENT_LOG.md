@@ -1,5 +1,9 @@
 # Improvement log
 
+## Dec 20 · Developer QA · Rehearse an installed upgrade without personal data
+
+Added a local-only rehearsal for two unchanged Git snapshots, with observable normal, unavailable, and successful blank home states. This complements the isolated layout fixture, which cannot register a service worker. HTTP and unit checks cover fixture isolation and release swapping. The available browser could not reach the local port; do not claim browser or iPhone recovery from these results. No production app or cache version change.
+
 ## Dec 20 · v350 · Recover when both the online home and current saved page are unavailable
 
 The Home Screen could show a blank or unexpected successful host response when the current cached home was missing, even with a complete compatible prior release saved. Use the same verified prior copy as on a network error for an unmarked or non-HTML home. A recognizable live release still opens when the current cache is absent. Other routes and ordinary refusals are unchanged; without a usable copy, the original response stays visible. No new entry format or permissions. Test results use worker simulation, not actual iPhone cache recovery.
