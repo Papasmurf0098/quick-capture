@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="360"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="361"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -304,8 +304,9 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .tomorrow-plan .tomorrow-full-note{margin-top:2px}.tomorrow-full-note summary{min-height:44px;padding-block:10px}.tomorrow-full-note p{margin:0 0 6px}
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
+.saved-date-actions{flex-basis:100%;min-width:0}
 </style>
-<link rel="stylesheet" href="./support.css?v=360">
+<link rel="stylesheet" href="./support.css?v=361">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -338,10 +339,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=360"></script>
-<script src="./routine-qr.js?v=360"></script>
-<script src="./extensions.js?v=360"></script>
-<script src="./support.js?v=360"></script>
+<script src="./planning.js?v=361"></script>
+<script src="./routine-qr.js?v=361"></script>
+<script src="./extensions.js?v=361"></script>
+<script src="./support.js?v=361"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -1119,7 +1120,7 @@ function yearlyControl(id,checked){
  label.append(box,make("span","Repeat yearly"));return {label,box};
 }
 const IMPORTANT_DATE_DRAFT_KEY=KEY+"-important-date-draft";
-let dateDraft=null,dateDraftWarning="";
+let dateDraft=null,dateDraftWarning="",savedImportantDate=null;
 try{
  const stored=JSON.parse(globalThis.sessionStorage?.getItem(IMPORTANT_DATE_DRAFT_KEY)??"null");
  if(stored&&typeof stored.id==="string"&&/^[a-zA-Z0-9.-]{1,80}$/.test(stored.id)&&
@@ -1146,6 +1147,22 @@ function dropSavedImportantDateDraft(){
 }
 function dateForm({focusNewDate=false}={}){
  dropSavedImportantDateDraft();
+ let receipt=null;
+ if(!focusNewDate&&savedImportantDate&&entries.includes(savedImportantDate)){
+  const item=savedImportantDate;
+  const open=make("button","Open saved date · "+humanDate(item.due));
+  open.id="open-saved-important-date";open.type="button";open.className="search-return";
+  open.onclick=()=>{
+   if(open.isConnected===false||savedImportantDate!==item||!entries.includes(item))return;
+   try{
+    if(readBlocked||localStorage.getItem(KEY)!==loadedRaw){
+     showRefresh(true);announce("Load latest entries before opening the saved date.");get("refresh-entries").focus();return;
+    }
+   }catch{announce("Couldn’t check the saved date. Try again.");return}
+   openSavedItem(item,false,"event",null,null,{kind:"saved-date",id:item.id,created:item.created});
+  };
+  receipt=open;
+ }
  const panel=make("details"),summary=make("summary",dateDraft?"Resume important date":"Add important date");summary.className="add-date-summary";summary.id="add-date-summary";
  const form=make("form");form.className="date-form";form.id="important-date-form";
  const fields=make("div");fields.className="date-fields";
@@ -1194,14 +1211,16 @@ function dateForm({focusNewDate=false}={}){
    error.textContent="This draft’s date was already saved. Discard the draft and start a new one if needed.";return;
   }
   const item={id:draft.id,text:name,bucket:"short",kind:"date",done:false,created:Date.now(),due:date.value,...(yearly.box.checked?{repeatYearly:true}:{})};
-  dateDraft=null;
-  if(save([item,...entries],"Important date saved.",null,"Couldn’t save this date. Your draft is still here.")){
+  const priorReceipt=savedImportantDate;
+  dateDraft=null;savedImportantDate=focusNewDate?null:item;
+  if(save([item,...entries],"Important date saved for "+humanDate(item.due)+".",null,"Couldn’t save this date. Your draft is still here.")){
    keepImportantDateDraft(null);dateDraftWarning="";
-   ((focusNewDate?get("entry-"+item.id):null)??get(summary.id))?.focus();
+   ((focusNewDate?get("entry-"+item.id):null)??get("open-saved-important-date")??get(summary.id))?.focus();
   }
-  else{dateDraft=draft;refresh();error.textContent="This date wasn’t saved. Your draft is still here."}
+  else{savedImportantDate=priorReceipt;dateDraft=draft;refresh();error.textContent="This date wasn’t saved. Your draft is still here."}
  };
- return panel;
+ if(!receipt)return panel;
+ const section=make("div");section.className="saved-date-actions";section.append(receipt,panel);return section;
 }
 function taskRepeatBadge(e){
  const badge=make("span","Repeats "+repeatName(e).toLowerCase());badge.className="today-tag";return badge;
@@ -2295,11 +2314,12 @@ function openCalendarItem(item,kind,today,day){
 }
 function dateReturnButton(){
  const context=dateReturn, month=context.kind==="month", prefix="date-"+context.kind;
- const back=make("button",context.kind==="parked"?"Back to Paused & parked":context.kind==="fresh"?"Back to Fresh start":context.kind==="tomorrow"?"Back to Plan tomorrow":month?"Back to month":"Back to week");
+ const back=make("button",context.kind==="saved-date"?"Back to Today":context.kind==="parked"?"Back to Paused & parked":context.kind==="fresh"?"Back to Fresh start":context.kind==="tomorrow"?"Back to Plan tomorrow":month?"Back to month":"Back to week");
  back.type="button";back.className="search-return weekly-back";back.id="date-navigation-back";
  back.onclick=()=>{
   if(dateReturn!==context)return;
   dateReturn=null;focusedTask=null;view="today";
+  if(context.kind==="saved-date"){render();(get("open-saved-important-date")??get("add-date-summary")??get("heading")).focus();return}
   if(context.kind==="parked"){support?.returnToParkedReview(context);return}
   if(context.kind==="fresh"){render();support?.returnToFreshStart({dueReturn:context});return}
   if(context.kind==="tomorrow"){

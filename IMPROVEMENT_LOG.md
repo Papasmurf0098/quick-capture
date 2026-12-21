@@ -783,3 +783,6 @@ Tomorrow previously phrased an already missed preparation or leave time as a cur
 
 ### v348 — keep a crowded calendar day scannable
 Week at a glance and Browse by month share a bounded day list rather than mounting every action at once. Selecting a day with 43 obligations initially builds 15 rows, then adds 15 at a time and moves focus to the first new button. Existing item order and day counts are unchanged. Returning to the same date or switching Dates only preserves that day's revealed range; selecting another day starts with its first batch. No changes to priorities, deadlines, appointments, or stored data. These are synthetic DOM counts, not measured phone timing.
+
+### v361 · Verify an important date right after saving it
+A date months away can be buried in Later dates even immediately after Save. Today now confirms the saved day and offers a one-tap route to the exact Important dates entry, not a text match. Back to Today returns to that shortcut. Open/Back is read-only, stale copies ask to reload, and saving from the agenda still focuses the saved card. No new stored field, no change to either priority plan. Two synthetic regressions cover identical appointments and an item deleted in another tab.

@@ -6609,3 +6609,37 @@ test('an important date remains editable if the browser refuses session-draft st
  assert.equal(app.writes.length,1);
  assert.equal(f('title').value,'');
 });
+
+test('Today can verify the exact newly saved future date without losing the selected priorities',()=>{
+ const task=row('priority',{plannedFor:today});
+ const existing=row('same',{bucket:'short',kind:'date',due:'2028-02-29',text:'Synthetic appointment'});
+ const app=load([task,existing]);
+ app.saveDate(existing.text,existing.due,true);
+ const item=app.stored().find(e=>e.id!==task.id&&e.id!==existing.id);
+ assert.equal(app.heading(),'Today');
+ const saved=app.entryNode('open-saved-important-date');
+ assert.match(saved.textContent,/^Open saved date/);
+ assert.match(saved.textContent,/Feb.*29/);
+ assert.equal(saved.focused,true);
+ saved.onclick();
+ assert.equal(app.shortFilterValue(),'event');
+ assert.equal(app.entryNode('entry-'+item.id).focused,true);
+ app.click('Back to Today');
+ assert.equal(app.entryNode(saved.id).focused,true);
+ assert.equal(app.writes.length,1);
+ assert.deepEqual(app.stored().find(e=>e.id===task.id),task);
+});
+
+test('the saved important date shortcut will not open a stale entry after another tab changes it',()=>{
+ const key='quick-capture-v1',sharedStore=new Map([[key,'[]']]);
+ const app=load([],{sharedStore});
+ app.saveDate('Synthetic date','2028-02-29');
+ const saved=app.entryNode('open-saved-important-date');
+ sharedStore.set(key,'[]');
+ saved.onclick();
+ assert.equal(app.heading(),'Today');
+ assert.equal(app.refreshVisible(),true);
+ app.refresh();
+ assert.equal(app.entryNode('open-saved-important-date'),undefined);
+ assert.equal(app.writes.length,1);
+});

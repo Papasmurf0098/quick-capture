@@ -558,3 +558,5 @@ In a synthetic crowded week, the new date control went from absent after Save to
 
 ### v345 – Plan tomorrow obligations
 In a synthetic group of 37 tomorrow deadlines, opening overflow used to mount all 35 extra rows. It now mounts 15, then 30 and 35 on request; outside the fold, the first two remain in place. The separate appointments group has the same bound. Direct Open → Back replaces searching or switching lists to find a known item. These are harness-measured DOM counts and a workflow comparison, not timings or iPhone outcomes.
+
+- v361 synthetic task flow: Today previously had no direct action to the just-saved distant appointment. Now it takes one tap after Save, with another tap back to the receipt and zero entry writes during navigation. This is a simulated interaction count, not user timing.

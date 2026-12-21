@@ -340,3 +340,5 @@ In **Paused & parked**, tap a parked thought to read the full note without leavi
 Before confirming a backup import, check **Selected file** in the preview. If the file is damaged or isn’t an entries backup, Quick Capture explains what to select instead and leaves your saved entries unchanged.
 
 In **Plan tomorrow → Tomorrow’s deadlines & dates**, use **Open task** or **Open date** to see the saved item. **Back to Plan tomorrow** returns to the same obligation when it’s still visible. Opening an obligation does not add it to your three priorities.
+
+After saving an important date from Today, **Open saved date** takes you to the exact entry, even if it’s months away. **Back to Today** returns to the shortcut without changing priorities.
