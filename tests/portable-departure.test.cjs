@@ -34,14 +34,17 @@ test("today's own appointments include nonzero preparation and expired arrivals 
  assert.match(value,/Visit finished\n   Scheduled arrival: .*8:00/);
  assert.doesNotMatch(value,/Visit finished[\s\S]*(Leave by:|Get ready:)/);
 });
-test("copy uses the exact preview without mutating the fields when a departure crosses its cutoff",async()=>{
+test("an open preview stays stable until Copy asks for review of a crossed departure cutoff",async()=>{
  const now=[2026,11,9,23,0],copies=[],rows=[event("Overnight pickup",next,"00:10",{travel:40,prep:10})];
  const app=load(rows,{now,clipboard:{async writeText(v){copies.push(v)}}});
  const field=open(app),initial=field.value;
  assert.match(initial,/Leave by:/);
  now[4]=40;app.resume("focus");
+ assert.equal(field.value,initial);
  await app.entryNode("today-plan-copy-button").onclick();
- assert.deepEqual(copies,[initial]);assert.equal(field.value,initial);
+ assert.deepEqual(copies,[]);assert.match(field.value,/Planned leave time passed/);
+ await app.entryNode("today-plan-copy-button").onclick();
+ assert.deepEqual(copies,[field.value]);
  const panel=app.entryNode("today-plan-copy");panel.open=false;panel.ontoggle();
  assert.match(open(app).value,/Planned leave time passed/);assert.deepEqual(app.writes,[]);
 });

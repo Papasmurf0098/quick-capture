@@ -624,3 +624,7 @@ Synthetic examples: two same-prefix steps gained distinct picker labels and comp
 ### v380 comparing saved work cues
 
 Synthetic case with five changes in an otherwise identical backup task: 0 of 5 shown before, now 5 of 5. The kept task is unchanged and opening Compare writes zero entries. Equivalent normalized text and unit counts remain quiet. Native Files behavior is untested.
+
+### v381 portable appointment rollover
+
+Synthetic late pickup: first tap after arrival previously copied the elapsed pickup first with its old departure cue; now it writes nothing, moves the next appointment first, and labels the old pickup Scheduled arrival. The second tap copies the exact refreshed preview. A still-current preview copies in one action. Overnight cue and clipboard-failure checks are simulated.
