@@ -3081,3 +3081,39 @@ test("a prerequisite picker cannot save a step whose goal changed in another tab
  ui.press("Save prerequisite");
  assert.match(ui.note(),/load latest entries/i);assert.deepEqual(ui.app.writes,[]);assert.equal(ui.item().needs,undefined);
 });
+
+test("Fresh start updates the same visible appointment through prep, leave and arrival",()=>{
+ const now=[2026,11,9,8,45];
+ const trip=row("trip",{text:"Synthetic morning appointment",bucket:"short",kind:"date",due:today,
+   departure:{at:"10:00",prep:30,travel:30,buffer:0}});
+ const ui=run([trip],{now});ui.plan("Fresh start");
+ const control=tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent===trip.text);
+ assert.match(contents(control),/Get ready.*Leave by/);
+ ui.app.setActive(control);
+ now[3]=9;now[4]=15;ui.app.resume("focus");
+ assert.match(contents(control),/Prep start passed.*Leave by/);
+ now[4]=35;ui.app.tick();
+ assert.match(contents(control),/Planned leave time passed.*Arrive by/);
+ now[3]=10;ui.app.resume("focus");
+ assert.match(contents(control),/Arrival time passed/);
+ assert.doesNotMatch(contents(control),/Get ready|Leave by/);
+ assert.ok(tree(ui.body).includes(control));assert.deepEqual(ui.app.writes,[]);
+});
+
+test("a Fresh start appointment without travel or prep shows only the arrival",()=>{
+ const trip=row("trip",{text:"Synthetic on-site appointment",bucket:"short",kind:"date",due:today,
+   departure:{at:"10:00",prep:0,travel:0,buffer:0}});
+ const ui=run([trip],{now:[2026,11,9,8]});ui.plan("Fresh start");
+ assert.match(contents(ui.body),/Synthetic on-site appointment.*Arrive by/);
+ assert.doesNotMatch(contents(ui.body),/Get ready|Leave by/);
+});
+
+test("Fresh start updates the open closing-window caption without changing any entries",()=>{
+ const now=[2026,11,9,16,10], task=row("office",{text:"Synthetic closing window",bucket:"short",due:"2026-12-13",
+   windowEnd:{day:today,time:"18:00",cost:15,due:"2026-12-13"}});
+ const ui=run([task],{now});ui.plan("Fresh start");
+ assert.match(contents(ui.body),/Synthetic closing window.*Start by/);
+ now[3]=18;ui.app.tick();
+ assert.match(contents(ui.body),/Synthetic closing window.*Window closed/);
+ assert.deepEqual(ui.app.stored(),[task]);assert.deepEqual(ui.app.writes,[]);
+});

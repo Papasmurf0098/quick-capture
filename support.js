@@ -82,7 +82,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
     render();
   }
   let revision=entries, currentPage=0;
-  let draftBar, refreshDrafts=false, refreshFit=null, refreshWaiting=null;
+  let draftBar, refreshDrafts=false, refreshFit=null, refreshWaiting=null, refreshFresh=null;
   const create = (tag,cls,content) => {
     const el=make(tag,content);
     el.className=cls;
@@ -147,7 +147,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
     return false;
   }
   function close(returnFocus=true) {
-    refreshFit=refreshWaiting=null;
+    refreshFit=refreshWaiting=refreshFresh=null;
     const focus=origin;
     if (box.open) box.close();
     body.replaceChildren();
@@ -162,7 +162,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
     }
   }
   function sheet(name,info,back) {
-    refreshFit=refreshWaiting=null;
+    refreshFit=refreshWaiting=refreshFresh=null;
     currentPage++;
     if (!box.open) {
       origin=document.activeElement;
@@ -465,23 +465,49 @@ function createSupport(P,refreshArrivals=()=>{}) {
     if (trip.leave<trip.arrive) times.push("Leave by: "+fmt(trip.leave));
     return [...times,arrive].join(" · ");
   }
+  function restartTripText(trip,now) {
+    if(now>=trip.arrive)return "Arrival time passed · "+fmt(trip.arrive);
+    if(trip.leave<trip.arrive&&now>=trip.leave)return "Planned leave time passed · Arrive by "+fmt(trip.arrive);
+    const parts=[];
+    if(trip.prepare<trip.leave)parts.push((now>trip.prepare?"Prep start passed · ":"Get ready · ")+fmt(trip.prepare));
+    if(trip.leave<trip.arrive)parts.push("Leave by "+fmt(trip.leave));
+    return ["Arrive by "+fmt(trip.arrive),...parts].join(" · ");
+  }
   function restartTiming(e,today,now) {
     if (!e.done && e.kind==="date") {
       const trip=P.trip(shownDate(e,today),e.departure);
       if (trip && trip.arrive>now && dayKey(trip.prepare)<=today)
-        return {start:trip.prepare,cutoff:trip.leave,arrival:trip.arrive,caption:trip.leave<=now?
-          "Planned leave time passed · Arrive by "+fmt(trip.arrive):
-          "Get ready · "+fmt(trip.prepare)+" · Leave by "+fmt(trip.leave),open:departure};
+        return {start:trip.prepare,cutoff:trip.leave,arrival:trip.arrive,trip,open:departure};
     }
     const window=P.opportunity(e);
     if (window && window.end>now && dayKey(window.start)<=today)
-      return {start:window.start,cutoff:window.end,caption:windowText(window),open:opportunity};
+      return {start:window.start,cutoff:window.end,window,open:opportunity};
     return null;
   }
   function restart(place) {
     if (box.open && openedDay!==dayKey()) close();
     sheet("Fresh start","Pick one thing. Everything else stays where you left it.",()=>hub("fresh"));
     const today=dayKey(),now=new Date(),page=currentPage;
+    const timingRows=new Map();
+    const cueFor=(timing,instant)=>timing?.trip?restartTripText(timing.trip,instant):timing?.window?windowText(timing.window,instant):null;
+    function timingCaption(row,timing,caption) {
+      if(!timing)return row;
+      const {trip,window}=timing;
+      const changes=trip?[+trip.prepare+1,+trip.leave,+trip.arrive]:[+window.start+1,+window.end];
+      timingRows.set(row,{changes,caption});
+      return row;
+    }
+    refreshFresh=instant=>{
+      if(!box.open||page!==currentPage||revision!==entries||today!==dayKey(instant))return Infinity;
+      let boundary=Infinity;
+      for(const [row,{caption,changes}] of timingRows){
+        if(!body.contains(row)){timingRows.delete(row);continue;}
+        const node=row.childNodes[0].lastChild,value=caption(instant);
+        if(node.textContent!==value)node.textContent=value;
+        for(const time of changes)if(time>instant&&time<boundary)boundary=time;
+      }
+      return boundary;
+    };
     const dueReturn=place?.dueReturn;
     const clock=readTimerRecord();
     const clockCandidate=timerOwner(clock.value);
@@ -522,13 +548,11 @@ function createSupport(P,refreshArrivals=()=>{}) {
       (day<today?"Overdue · ":"Due · ")+humanDate(day);
     const showDue=(host,due,group="main")=>{
       const e=due.e,caption=dueCaption(e,due.day);
-      const trip=trips.get(e),timing=restartTiming(e,today,now);
-      const arrival=trip?(trip.arrive<now?"Arrival time passed · "+fmt(trip.arrive):
-        trip.arrive.getTime()===now.getTime()?"Arrival now · "+fmt(trip.arrive):
-        trip.leave>now?"Arrive by "+fmt(trip.arrive):null):null;
-      const leave=timing?.caption;
-      const row=menu(host,label(e),[caption,e===clockTask?"Resume timer":null,arrival,leave,firstStepText(e)].filter(Boolean).join(" · "),
+      const trip=trips.get(e),instant=new Date(),timing=trip?{trip}:restartTiming(e,today,instant);
+      const description=time=>[caption,e===clockTask?"Resume timer":null,cueFor(timing,time),firstStepText(e)].filter(Boolean).join(" · ");
+      const row=menu(host,label(e),description(instant),
         go(()=>{if(e===clockTask)resumeClock(e,group);else if(entries.includes(e))openItem(e,{kind:"fresh",today,group,id:e.id,created:e.created});else restart(place);}));
+      timingCaption(row,timing,description);
       dueRows.set(e,row);return row;
     };
     if(!visible.length)hint(body,"No deadlines or events due right now.");
@@ -557,11 +581,12 @@ function createSupport(P,refreshArrivals=()=>{}) {
       const {e,timing}=nextWindow;
       section(body,"Time window");
       timingId={id:e.id,created:e.created};
-      timingRow=menu(body,label(e),timing.caption,go(()=>{
+      timingRow=menu(body,label(e),cueFor(timing,now),go(()=>{
         const currentTime=new Date(),current=entries.includes(e)&&restartTiming(e,today,currentTime);
         if (!current || current.cutoff<=currentTime) return restart({timing:timingId});
         current.open(e,()=>restart({timing:timingId}));
       }));
+      timingCaption(timingRow,timing,time=>cueFor(timing,time));
     }
     if(lateDeparture){
       const {e}=lateDeparture,id={id:e.id,created:e.created};
@@ -573,11 +598,13 @@ function createSupport(P,refreshArrivals=()=>{}) {
         if(!diskFresh())return;
         const current=restartTiming(e,today,new Date());
         if(!entries.includes(e)||!current?.arrival)return restart();
-        const action=menu(panel,label(e),current.caption,go(()=>{
+        const action=menu(panel,label(e),cueFor(current,new Date()),go(()=>{
           const latest=restartTiming(e,today,new Date());
           if(!entries.includes(e)||!latest?.arrival)return restart();
           latest.open(e,()=>restart({late:id}));
         }));
+        timingCaption(action,current,time=>cueFor(current,time));
+        tick();
         action.id=fieldId("restart-passed-row");
         if(place?.late)(place.late.id===id.id&&place.late.created===id.created?action:summary).focus();
       }
@@ -604,6 +631,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
           hint(host,"Showing 6 of "+extraDue.length+" more due today.");
           button(host,"See all in Deadlines & dates",go(()=>jumpTodaySection("today-deadlines-heading")));
         }
+        tick();
       };
     }
     if(fallback&&!overdueRecent){
@@ -614,16 +642,19 @@ function createSupport(P,refreshArrivals=()=>{}) {
         if(preview.isConnected===false)return;
         if(!preview.open){deferred?.remove();deferred=null;dueRows.delete(fallback.e);return;}
         if(dayKey()!==today){restart(place);return;}
-        if(!deferred&&diskFresh())deferred=showDue(preview,fallback,"overdue");
+        if(!deferred&&diskFresh()){deferred=showDue(preview,fallback,"overdue");tick();}
       };
     }
     let resumeRow;
     if(recent && (!visible.some(({e})=>e===recent) || saved&&recent!==clockTask)){
       section(body,"Pick up here");
-      resumeRow=menu(body,label(recent),[recent===clockTask?"Resume timer":saved?"Resume in Focus":null,dueCaption(recent,recent.due),saved?.note||firstStepText(recent),visible.some(({e})=>e===recent)?null:restartTiming(recent,today,now)?.caption].filter(Boolean).join(" · "),
+      const timing=visible.some(({e})=>e===recent)?null:restartTiming(recent,today,now);
+      const description=time=>[recent===clockTask?"Resume timer":saved?"Resume in Focus":null,dueCaption(recent,recent.due),saved?.note||firstStepText(recent),cueFor(timing,time)].filter(Boolean).join(" · ");
+      resumeRow=menu(body,label(recent),description(now),
         go(()=>{if(!entries.includes(recent)||!first&&!rememberedStillCurrent(remembered))return restart(place);
           if(recent===clockTask)resumeClock(recent,"timer");else if(saved&&P.open(recent))resumePaused(recent,"qc-plan","restart");else openItem(recent,{kind:"fresh",today,group:"resume",id:recent.id,created:recent.created});
         }));
+      timingCaption(resumeRow,timing,description);
     }
     const routine=extra.routineCue(body,()=>restart({routine:true}));
     if(place?.routine)(routine||when).focus();
@@ -673,6 +704,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
       origin=(place.launcher&&get(place.launcher))||get("qc-plan");
       (recent?.id===place.id&&recent.created===place.created&&resumeRow?resumeRow:when).focus();
     }
+    tick();
   }
 
   // Focus actions keep the main capture draft completely independent.
@@ -1752,8 +1784,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
       patch(e,{windowEnd:undefined},"Window cleared.");
     });
   }
-  function windowText(o) {
-    const now=new Date();
+  function windowText(o,now=new Date()) {
     return (now>=o.end?"Window closed":now>o.start?"Suggested start passed":"Start by")+" · "+fmt(o.start)+" · Closes "+fmt(o.end);
   }
   const departureDrafts=new Map();
@@ -2124,6 +2155,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
     const pendingTomorrowCue=refreshArrivals();
     refreshFit?.();
     refreshWaiting?.();
+    const instant=new Date(),freshAt=refreshFresh?.(instant)??Infinity;
     for (const [node,e,overnight] of stamps) {
       const now=overnight?overnightText(overnight,new Date()):timeText(e);
       if (node.textContent!==now) node.textContent=now;
@@ -2145,12 +2177,14 @@ function createSupport(P,refreshArrivals=()=>{}) {
       }
       timerPanel.remaining.textContent=pref("noClock")?"":" · "+Math.floor(state.left/60)+":"+String(state.left%60).padStart(2,"0");
     }
-    if (extra.updateWait() || state?.left || stamps.length || refreshFit || pendingTomorrowCue) {
-      timerTimeout=setTimeout(tick,state?.left?1000:refreshFit?5000:30000);
-    } else if(refreshWaiting) {
-      const now=new Date(), midnight=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
-      timerTimeout=setTimeout(tick,Math.max(1,midnight-now));
+    let delay=freshAt-instant;
+    if(extra.updateWait() || state?.left || stamps.length || refreshFit || pendingTomorrowCue)
+      delay=Math.min(delay,state?.left?1000:refreshFit?5000:30000);
+    else if(refreshWaiting){
+      const midnight=new Date(instant.getFullYear(),instant.getMonth(),instant.getDate()+1);
+      delay=Math.min(delay,midnight-instant);
     }
+    if(Number.isFinite(delay))timerTimeout=setTimeout(tick,Math.max(1,delay));
   }
 
   function stats(e) {

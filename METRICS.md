@@ -638,3 +638,5 @@ Synthetic 75 completions: 75 → 0 completion rows on initial folded Today, 20 o
 Synthetic completion and Undo: focus at the existing review heading after each successful action instead of at a separate page section; one named Undo is reachable before the next task. A failed save stays on its original control. Stale controls after closing caused zero writes; existing repeat rollback remains intact.
 
 - **v384, synthetic review workflow:** Complete A, then move or clear B's overdue date: 0 → 1 named in-review Undo controls. Undo restores A but keeps B's date edit; the test for a repeating A also checks that its unedited generated occurrence is removed. This is a simulated control/record count, not a usage estimate.
+
+- **v385, synthetic Fresh start:** A timed appointment with zero travel and preparation shows 3 → 1 time cues. Four clock states checked in a single mounted appointment button (initial, prep passed, leave passed, arrival passed); deadline/closing simulation performed 0 entry writes. This measures presentation and continuity, not iPhone timing, behavior or task completion.
