@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="347"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="348"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -304,7 +304,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=347">
+<link rel="stylesheet" href="./support.css?v=348">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -337,10 +337,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=347"></script>
-<script src="./routine-qr.js?v=347"></script>
-<script src="./extensions.js?v=347"></script>
-<script src="./support.js?v=347"></script>
+<script src="./planning.js?v=348"></script>
+<script src="./routine-qr.js?v=348"></script>
+<script src="./extensions.js?v=348"></script>
+<script src="./support.js?v=348"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -2251,6 +2251,45 @@ function dateReturnButton(){
  return back;
 }
 
+const CALENDAR_DAY_BATCH=15;
+const calendarDayWindows=new Map();
+function calendarDayList(list,kind,today,day,items,active){
+ const prefix="date-"+kind;
+ const key=today+":"+day;
+ let window=calendarDayWindows.get(kind);
+ if(window?.key!==key){window={key,limit:CALENDAR_DAY_BATCH};calendarDayWindows.set(kind,window)}
+ let mounted=0,more=null,tail=null;
+ function add(){
+  const next=Math.min(items.length,window.limit);
+  let first=null;
+  for(const e of items.slice(mounted,next)){
+   const li=make("li"),link=make("button",compactNote(e)??e.text);
+   link.id=prefix+"-open-"+e.id;link.className="date-week-item";link.type="button";
+   link.append(make("small",e.kind==="date"?"Important date":e.bucket==="long"?"Goal deadline":"Task deadline"));
+   link.onclick=()=>{
+    if(link.isConnected===false||!active()||!list.contains(link)||!confirmToday(today,prefix+"-summary"))return;
+    const current=entries.find(item=>item.id===e.id&&item.created===e.created&&!item.done&&item.bucket!=="ideas"&&shownDate(item)===day);
+    if(current)openCalendarItem(current,kind,today,day);
+   };
+   li.append(link);if(tail)list.insertBefore(li,tail);else list.append(li);
+   if(!first)first=link;
+  }
+  mounted=next;
+  if(mounted<items.length){
+   if(!more){
+    tail=make("li");more=make("button");more.type="button";more.id=prefix+"-more";
+    more.onclick=()=>{
+     if(more.isConnected===false||!active()||!list.contains(more)||!confirmToday(today,prefix+"-summary"))return;
+     window.limit=mounted+CALENDAR_DAY_BATCH;add()?.focus();
+    };
+    tail.append(more);list.append(tail);
+   }
+   more.textContent="Show "+Math.min(CALENDAR_DAY_BATCH,items.length-mounted)+" more on this day";
+  }else tail?.remove();
+  return first;
+ }
+ add();
+}
 function dateWeekOverview(today,week,dated){
  const dates=new Map();
  for(let offset=0;offset<=7;offset++)dates.set(shiftLocalDay(today,offset),[]);
@@ -2269,18 +2308,7 @@ function dateWeekOverview(today,week,dated){
    button.setAttribute("aria-expanded",String(selected));results.hidden=!selected;
    results.replaceChildren();
    if(!selected)continue;
-   for(const e of items){
-    const li=make("li"),link=make("button",compactNote(e)??e.text);
-    link.id="date-week-open-"+e.id;link.className="date-week-item";link.type="button";
-    const caption=e.kind==="date"?"Important date":e.bucket==="long"?"Goal deadline":"Task deadline";
-    link.append(make("small",caption));
-    link.onclick=()=>{
-     if(!confirmToday(today,"date-week-summary"))return;
-     const item=entries.find(x=>x.id===e.id&&!x.done&&x.bucket!=="ideas");
-     if(item)openCalendarItem(item,"week",today,day);
-    };
-    li.append(link);results.append(li);
-   }
+   calendarDayList(results,"week",today,day,items,()=>dateWeekSelected===day&&panel.open);
   }
  }
  function build(){
@@ -2362,18 +2390,9 @@ function dateMonthBrowser(today,dated,later){
    back.onclick=()=>controls.get(chosen)?.focus();
    results.append(label,back);
    const list=make("ul");list.className="date-week-items";
-   for(const e of available.get(chosen)??[]){
-    const li=make("li"),button=make("button",compactNote(e)??e.text);
-    button.id="date-month-open-"+e.id;button.className="date-week-item";button.type="button";
-    button.append(make("small",e.kind==="date"?"Important date":e.bucket==="long"?"Goal deadline":"Task deadline"));
-    button.onclick=()=>{
-     if(!confirmToday(today,summary.id))return;
-     const original=entries.find(x=>x.id===e.id&&!x.done&&x.bucket!=="ideas");
-     if(original)openCalendarItem(original,"month",today,chosen);
-    };
-    li.append(button);list.append(li);
-   }
-   results.append(list);if(focus)label.focus();
+   results.append(list);
+   calendarDayList(list,"month",today,chosen,available.get(chosen)??[],()=>dateMonthSelected===chosen&&panel.open&&list.parentNode===results);
+   if(focus)label.focus();
   }
   function showMonth(){
    const month=dateMonthChoice;
