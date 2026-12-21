@@ -1,5 +1,9 @@
 # Improvement log
 
+## Dec 20 · v349 · Recover unfinished related task lists
+
+Related-task wording formerly survived view changes but was lost on reload. It now uses the existing session-only recovery pattern keyed to the original goal identity, with a warning when storage is unavailable. Review choices are deliberately discarded, including the selected next step; re-review uses current tasks. Cancel or successful save clears the draft when storage permits. No new entry or backup fields; v348 is compatible as an offline fallback. Test fixtures cover exact multiline recovery, failed saves, replacement goals and no automatic writes.
+
 ## Dec 20 · v337 · Start a written goal step without using a priority
 
 A linked next step could open Focus from Today, but a text-only next step could only be edited or put on the plan. Save step & focus creates one linked Short-term task with no date or plan and opens the existing Focus view. The linked focus action takes over after saving; a failed or stale write creates nothing and never enters Focus. Close, completion and Undo use the existing workflow. No new storage fields. v336 recognizes the same goal and task fields.
