@@ -57,3 +57,42 @@ test("Search shows the matching phrase from the end of a long note and skips dam
  assert.equal(noteIn(app,"Readable goal",text).focused,true);
  assert.deepEqual(app.writes,[]);
 });
+
+function milestonePanel(app,id){return app.entryNode("milestone-history-summary-"+id).parentNode}
+function milestoneRows(app,id){return milestonePanel(app,id).childNodes.find(n=>n.tag==="ul").childNodes}
+test("Search opens the exact historical milestone and returns to the same result without writes",()=>{
+ const history=[{title:"Café shelving measured",date:yesterday},{title:"Café shelving installed",date:today}];
+ const e=goal("Kitchen",[],{milestoneHistory:history});
+ const app=load([e]);find(app,"cafe shelving installed");
+ assert.match(app.entryNode("search-milestone-context-Kitchen")?.textContent??"",/Café shelving installed/);
+ app.entryNode("search-result-Kitchen").onclick();
+ assert.equal(milestonePanel(app,"Kitchen").open,true);
+ assert.deepEqual(milestoneRows(app,"Kitchen").map(n=>Boolean(n.focused)),[false,true]);
+ app.click("Back to results");assert.equal(app.focused("search-result-Kitchen"),true);
+ assert.equal(app.searchQueryValue(),"cafe shelving installed");assert.deepEqual(app.writes,[]);
+});
+
+test("Done Search opens a read-only completion with the matched history row focused",()=>{
+ const e=goal("Closed kitchen",[],{done:true,milestoneHistory:[{title:"Cabinet arrived",date:yesterday}]});
+ const app=load([e]);find(app,"cabinet arrived");app.filterSearch("done");
+ app.entryNode("search-result-Closed kitchen").onclick();
+ assert.equal(app.heading(),"Done");assert.equal(milestonePanel(app,"Closed kitchen").open,true);
+ assert.equal(milestoneRows(app,"Closed kitchen")[0].focused,true);
+ assert.equal(app.entryNode("remove-milestone-Closed kitchen-0"),undefined);
+});
+
+test("a changed history snapshot does not open a stale result",()=>{
+ const e=goal("Kitchen",[],{milestoneHistory:[{title:"Counter measured",date:today}]});
+ const sharedStore=new Map([[key,JSON.stringify([e])]]),app=load([],{sharedStore});
+ find(app,"counter measured");
+ sharedStore.set(key,JSON.stringify([{...e,milestoneHistory:[]}]));
+ app.entryNode("search-result-Kitchen").onclick();
+ assert.equal(app.heading(),"Search");assert.equal(app.refreshVisible(),true);assert.deepEqual(app.writes,[]);
+});
+
+test("history words scattered across rows do not pretend to identify one exact milestone",()=>{
+ const e=goal("Kitchen",[],{milestoneHistory:[{title:"Cabinet arrived"},{title:"Shelves set"}]});
+ const app=load([e]);find(app,"cabinet shelves");app.entryNode("search-result-Kitchen").onclick();
+ assert.equal(Boolean(milestonePanel(app,"Kitchen").open),false);
+ assert.equal(app.focused("entry-Kitchen"),true);
+});

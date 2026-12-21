@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="368"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="369"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -306,7 +306,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 .saved-date-actions{flex-basis:100%;min-width:0}
 </style>
-<link rel="stylesheet" href="./support.css?v=368">
+<link rel="stylesheet" href="./support.css?v=369">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -339,10 +339,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=368"></script>
-<script src="./routine-qr.js?v=368"></script>
-<script src="./extensions.js?v=368"></script>
-<script src="./support.js?v=368"></script>
+<script src="./planning.js?v=369"></script>
+<script src="./routine-qr.js?v=369"></script>
+<script src="./extensions.js?v=369"></script>
+<script src="./support.js?v=369"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -954,6 +954,8 @@ function milestoneHistoryPanel(e){
  const history=readMilestoneHistory(e);
  if(history?.length===0)return null;
  const panel=make("details");panel.className="goal-history milestone-history";
+ const searchIndex=savedSearchTarget?.goal===e?savedSearchTarget.milestoneIndex:null;
+ if(Number.isInteger(searchIndex)&&history?.[searchIndex])panel.open=true;
  const summary=make("summary","Milestone history"+(history?" · "+history.length:""));
  summary.id="milestone-history-summary-"+e.id;panel.append(summary);
  if(!history){
@@ -964,6 +966,7 @@ function milestoneHistoryPanel(e){
  let pending=null;
  for(const [i,entry] of history.entries()){
   const item=make("li",entry.title);
+  if(i===searchIndex){item.tabIndex=-1;savedSearchTarget.focus=item}
   item.append(make("small",entry.date?"Reached "+humanDate(entry.date):"Reached · date not recorded"));
   if(!e.done){
    const prompt=make("div");prompt.className="actions";
@@ -3878,8 +3881,8 @@ function searchReturnButton(){
  const back=make("button","Back to results");back.type="button";back.className="search-return";
  back.onclick=returnToSearch;return back;
 }
-let progressSearchTarget=null;
-function openSavedItem(e,fromSearch=false,initialShortFilter="all",referenceGoal=null,reviewSource=null,dateSource=null,progressNote=null,priorityGoal=null){
+let savedSearchTarget=null;
+function openSavedItem(e,fromSearch=false,initialShortFilter="all",referenceGoal=null,reviewSource=null,dateSource=null,searchEvidence=null,priorityGoal=null){
  todayMilestoneOrigin=null;todayPriorityGoalOrigin=priorityGoal;
  weeklyReturn=reviewSource;dateReturn=dateSource;
  goalReferenceReturn=referenceGoal;
@@ -3890,11 +3893,11 @@ function openSavedItem(e,fromSearch=false,initialShortFilter="all",referenceGoal
  if(view==="short"){shortFilter=initialShortFilter;shortWindowTarget={id:e.id,created:e.created}}
  if(reviewWaiting(e))reviewLaterOpen=true;
  if(view==="ideas"&&ideasTopicFilter&&ideaTopicValue(ideaTopicText(e))!==ideasTopicFilter)ideasTopicFilter="";
- progressSearchTarget=progressNote?{goal:e,note:progressNote,focus:null}:null;
+ savedSearchTarget=searchEvidence?{...searchEvidence,goal:e,focus:null}:null;
  try{
   render(view==="ideas"||view==="short"?e.id:null);
-  (progressSearchTarget?.focus??get("entry-"+e.id)??get("heading")).focus();
- }finally{progressSearchTarget=null}
+  (savedSearchTarget?.focus??get("entry-"+e.id)??get("heading")).focus();
+ }finally{savedSearchTarget=null}
 
 }
 const canCopyFinished=e=>Boolean(e?.done&&(e.bucket==="inbox"||e.bucket==="short")&&!e.kind&&!e.goalId&&!e.goalStep);
@@ -4214,11 +4217,19 @@ function searchView(root){
     }
     if(!progressMatch)continue;
    }
-   const pastMatch=missed.length?past.find(title=>missed.some(word=>searchKey(title).includes(word))):"";
+   let pastIndex=-1,pastMatch="",pastRank=0;
+   if(missed.length)for(const [i,title] of past.entries()){
+    const folded=searchKey(title).replace(/\s+/g," ");
+    if(!pastMatch&&missed.some(word=>folded.includes(word)))pastMatch=title;
+    if(progressMatch||!missed.every(word=>folded.includes(word)))continue;
+    const rank=folded===query?3:folded.includes(query)?2:1;
+    if(rank>pastRank){pastIndex=i;pastRank=rank;if(rank===3)break}
+   }
+   if(pastIndex!==-1)pastMatch=past[pastIndex];
    const body=searchTextPart(lexical,"body",()=>searchKey(e.text).replace(/\s+/g," "));
    const title=body.trim();
    const rank=title===query?3:title.includes(query)?2:words.every(word=>title.includes(word))?1:0;
-   matches.push({e,rank,savedDay,pastMatch,progressMatch,preview:searchPreview(e,query,words,body,lexical),matchedFirstMove:missed.some(word=>startsWith.includes(word))?firstMove:""});
+   matches.push({e,rank,savedDay,pastMatch,pastIndex,progressMatch,preview:searchPreview(e,query,words,body,lexical),matchedFirstMove:missed.some(word=>startsWith.includes(word))?firstMove:""});
   }
   showDateSensitiveResults=(filterSaved&&searchSavedWhen!=="custom")||matches.length>0&&(browseDates||matches.some(({e})=>e.repeatYearly===true||(!e.done&&e.reviewOn)));
   matches.sort((a,b)=>{
@@ -4254,17 +4265,18 @@ function searchView(root){
   const previously=returnOrigin?records.findIndex(({e})=>e.id===returnOrigin.id&&e.created===returnOrigin.created):-1;
   let pinned=null,dateGroup="",shown=0;
   function resultCard(record,index){
-    const {e,matchedFirstMove,pastMatch,progressMatch,preview,meta,goalCaption}=record;
+    const {e,matchedFirstMove,pastMatch,pastIndex,progressMatch,preview,meta,goalCaption}=record;
     const card=make("article");card.className="entry";card.append(make("p",preview));
     const label=make("div",meta);label.className="meta";card.append(label);
     if(e.nextStep){const step=make("div",goalStepCaption(e,e.bucket==="long"?linkedStep(e):null));step.className="quiet goal-next-preview";card.append(step)}
     if(e.milestone)card.append(milestoneLine(e));
-    if(pastMatch){const item=make("div","Past milestone: "+pastMatch);item.className="quiet goal-next-preview";card.append(item)}
+    if(pastMatch){const item=make("div","Past milestone: "+pastMatch);item.id="search-milestone-context-"+e.id;item.className="quiet goal-next-preview";card.append(item)}
     if(support?.completionNote(e)){const proof=make("div","Your note · "+support.completionNote(e));proof.className="quiet";card.append(proof)}
     if(matchedFirstMove){const cue=make("div","Start with: "+matchedFirstMove);cue.className="quiet first-step-line";card.append(cue)}
     const actions=make("div");actions.className="actions";
     const open=make("button","Open item");open.type="button";open.setAttribute("aria-label","Open "+preview);
     const contextIds=[];
+    if(pastMatch)contextIds.push("search-milestone-context-"+e.id);
     if(progressMatch){
      const {note,folded}=progressMatch;
      const excerpt=searchPreview(note,query,words,folded,{})||note.text;
@@ -4279,12 +4291,13 @@ function searchView(root){
     if(contextIds.length)open.setAttribute("aria-describedby",contextIds.join(" "));
     open.id="search-result-"+e.id;open.onclick=()=>{
      if(open.isConnected===false)return;
-     if(progressMatch){
+     const evidence=progressMatch?{note:progressMatch.note}:pastIndex>=0?{milestoneIndex:pastIndex}:null;
+     if(evidence){
       try{
-       if(localStorage.getItem(KEY)!==loadedRaw){showRefresh(true);announce("Load the latest entries before opening this progress note.");return}
+       if(localStorage.getItem(KEY)!==loadedRaw){showRefresh(true);announce("Load the latest entries before opening this "+(progressMatch?"progress note":"past milestone")+".");return}
       }catch{announce("Couldn’t check the latest entries. Try again.");return}
      }
-     searchResultOrigin={id:e.id,created:e.created,index};openSavedItem(e,true,"all",null,null,null,progressMatch?.note);
+     searchResultOrigin={id:e.id,created:e.created,index};openSavedItem(e,true,"all",null,null,null,evidence);
     };
     actions.append(open);card.append(actions);return card;
   }
@@ -4910,7 +4923,7 @@ function goalProgressLog(goal){
  if(goal.done&&notes?.length===0)return null;
  const draftKey=entryDraftKey(goal),draft=goal.done?null:readProgressDraft(draftKey);
  const panel=make("details");panel.id="goal-log-"+goal.id;panel.className="goal-history goal-log";
- const searchNote=progressSearchTarget?.goal===goal?progressSearchTarget.note:null;
+ const searchNote=savedSearchTarget?.goal===goal?savedSearchTarget.note:null;
  panel.open=reopenGoalLog===goal.id||Boolean(draft)||Boolean(searchNote);
  const summary=make("summary","Progress log"+(notes?.length?" · "+notes.length:""));
  summary.id="goal-log-summary-"+goal.id;panel.append(summary);
@@ -5011,7 +5024,7 @@ function goalProgressLog(goal){
   const list=make("ul");
   for(const note of [...notes].sort((a,b)=>b.date.localeCompare(a.date))){
    const item=make("li",note.text);
-   if(note===searchNote){item.tabIndex=-1;progressSearchTarget.focus=item}
+   if(note===searchNote){item.tabIndex=-1;savedSearchTarget.focus=item}
    const shown=humanDate(note.date);
    item.append(make("small",shown));
    if(!goal.done){

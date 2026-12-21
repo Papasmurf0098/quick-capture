@@ -576,3 +576,7 @@ In a synthetic group of 37 tomorrow deadlines, opening overflow used to mount al
 ### v368 milestone continuity
 
 Synthetic regression: blanking a reached milestone previously recorded zero history rows for that completion; the new explicit preserve action records exactly one. Damaged history: zero writes, original and draft intact. These are fixture counts, not user outcomes.
+
+### v369 past-milestone Search
+
+Synthetic Search → completed milestone: two activations to open a result and unfold its history before, one now for an exact match. Focus moves to the matched row, not the top of the goal. Zero entry writes on open/Back.

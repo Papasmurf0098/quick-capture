@@ -808,3 +808,7 @@ The previous release protected an open milestone editor by blocking list expansi
 ## v368: clearing a reached milestone keeps its record
 
 Synthetic review found that blanking a reached milestone removed its only completion record even though replacing it kept one. The explicit Clear and keep in history option now preserves the title and recorded date in existing history; if that history is unreadable, the app keeps the original entry and draft. Plain Save still clears without adding history. Clearing an unreached milestone still creates no completion. Historical removal remains a separate explicit action. No changes to priorities, backup schema, or capture.
+
+## v369: open a past milestone from Search
+
+A Search result already showed matched historical wording but still opened the generic goal card with history folded. The same Open item action now focuses the matching row when it can identify one, including on completed goals. Search ranking is unchanged; words across different milestones still find the goal but do not imply an exact row. Stale storage requests a reload, and navigation writes nothing. Reuses the existing focus and Search return design informed by W3C COGA guidance; no new menu or clinical claims.
