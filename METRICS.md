@@ -596,3 +596,7 @@ In worker simulation, a cached 404 or HTML document for a script, and an HTML re
 ### v373 follow-up continuity
 
 Typed fields recovered after same-session reload: 0 of 3 before, 3 of 3 in synthetic fixtures now. No entry writes on Back or conflict review. Node tests distinguish tab storage from memory-only fallback; no physical iPhone lifecycle claim.
+
+### v374 morning-goal editing
+
+Synthetic Today → next step edit → return: the previous Today tab action brought focus to the page heading. The new Back action restores the exact goal and reopens its folded batch as needed, with no extra taps or entry writes. Explicit save writes only the chosen next step.

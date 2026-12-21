@@ -356,3 +356,5 @@ If you step away while editing a milestone, **Resume milestone draft** brings ba
 **Compare skipped copies** includes appointment timing, closing windows, Inbox review dates, completion notes, and past milestone history. Comparing a backup does not replace entries already on this device.
 
 **Waiting on a reply** keeps unfinished edits in the same browser session, including the check-in day and what to do when the reply comes. If the saved reply changed, review or discard the draft before editing. Save explicitly to change the check-in.
+
+When you choose **Edit goal** or **Choose next step** on Today, **Back to Today** returns to the same goal, even if you opened it from the expanded list. Returning doesn’t add a priority or save unfinished wording.
