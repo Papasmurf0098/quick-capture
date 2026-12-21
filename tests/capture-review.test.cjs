@@ -346,3 +346,37 @@ test("typing into a healthy draft does not announce the same saved notice on eve
  assert.equal(updates,0);
  assert.match(notice.textContent,/draft kept/i);
 });
+
+test("a resumed single deadline must be reviewed before a changed date is saved",()=>{
+ const now=[2026,11,9,23,59],app=load([],{now});
+ app.jumpToCapture();app.typeDraft("Synthetic follow-up due tomorrow");
+ assert.match(app.deadlineCapture().textContent,/Save with deadline.*Dec 10/);
+ now.splice(2,3,10,0,1);app.resume("focus");app.resume("visibilitychange",false);
+ assert.match(app.deadlineCapture().textContent,/Review new deadline.*Dec 11/);
+ app.deadlineCapture().onclick();
+ assert.deepEqual(app.stored(),[]);assert.match(app.status(),/date changed/i);
+ assert.match(app.deadlineCapture().textContent,/Save with deadline.*Dec 11/);
+ app.deadlineCapture().onclick();
+ assert.equal(app.stored()[0].due,"2026-12-11");
+});
+
+test("an expired single weekday suggestion moves focus back to the unchanged draft",()=>{
+ const now=[2026,11,9,23,59],app=load([],{now});
+ const note="Synthetic project due Thursday";
+ app.jumpToCapture();app.typeDraft(note);
+ const button=app.deadlineCapture();assert.equal(button.hidden,false);
+ app.receiptControl("thought").focused=false;app.setActive(button);
+ now.splice(2,3,10,0,1);app.resume("focus");
+ assert.equal(button.hidden,true);assert.ok(app.captureFocused());
+ assert.match(app.status(),/deadline suggestion expired/i);assert.equal(app.draft(),note);
+ assert.deepEqual(app.stored(),[]);
+ app.capture(note);assert.equal(app.stored()[0].due,"");
+});
+
+test("resuming with the same explicit date still takes just one tap",()=>{
+ const now=[2026,11,9,23,59],app=load([],{now});
+ app.jumpToCapture();app.typeDraft("Synthetic task due 2026-12-20");
+ now.splice(2,3,10,0,1);app.resume("focus");
+ assert.match(app.deadlineCapture().textContent,/Save with deadline.*Dec 20/);
+ app.deadlineCapture().onclick();assert.equal(app.stored()[0].due,"2026-12-20");
+});

@@ -880,3 +880,7 @@ Fresh start used to freeze “get ready,” leave, arrival, and closing-window l
 ### v386 — Refresh an open Fresh start for the new day
 
 A phone returning to an already-open Fresh start could show yesterday's appointment until a choice was tapped. The read-only morning sheet now rebuilds once when the local day changes, including on foreground return. It keeps the exact obligation in focus if still shown (including a task that moved into overdue); otherwise it focuses the updated due section. It keeps Back and Close focus on those controls, and leaves editors and manual plans alone. If saved entries have changed elsewhere, the existing Load latest warning wins. Three synthetic tests distinguish a vanished appointment, a surviving overdue task, and a concurrent tab update.
+
+### v387 — Review a single capture deadline that changed while away
+
+An open quick-capture draft used to silently replace the visible “due tomorrow” date on foreground resume. When the same text now produces a different date, the button asks to review the exact replacement before it enables a save. If a weekday suggestion expires, focus returns to the unchanged draft when the now-hidden button was focused. Normal Inbox capture, unchanged fixed dates, split review, and manual planning remain independent. Three synthetic checks cover changed relative dates, expired weekday focus, and one-tap save for unchanged dates.
