@@ -59,3 +59,7 @@ The local HTTP fixture and its phase changes are tested separately from the brow
 With `?scenario=short-midnight&text=200`, open Short-term, select **With a deadline**, and use the synthetic footer button **Simulate returning after midnight**. The former due-today item should become overdue and the other should become due today. Repeat after reloading the fixture, this time with the deadline editor open; the clock shifts, but the editor stays open. Close it and use the button again for the refreshed list. This controls only the fixture clock, not the device clock.
 
 With `?scenario=linked-task-window&text=200`, open Long-term and expand **Open linked tasks · 65**. The first 20 rows appear, and **Show 20 more linked tasks** reveals the next 20. Open task 32 and use **Back to goal**. Check the range is still 40 rows and task 32 is focused. No priority is picked.
+
+### Search reload after a second-tab edit (synthetic)
+
+Open `capture-layout.html?scenario=search-reload&text=200`. In Search, find `receipt`. Use the synthetic footer control to simulate a saved edit, then tap the blue-folder result. Check that Search remains open and focuses **Load latest entries**. Reload and confirm the red-folder result has focus, the query and filter remain, and no item opens before explicitly activating the updated result.

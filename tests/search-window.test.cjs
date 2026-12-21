@@ -182,3 +182,60 @@ test('repeated captures keep date clues but format only the dates on displayed c
  assert.match(app.entryNode('search-context-note-0').textContent,/Mar 1, 2026/);
  assert.deepEqual(app.writes,[]);
 });
+
+test('an ordinary result changed in another tab reloads in place without opening stale wording',()=>{
+ const items=Array.from({length:72},(_,i)=>task(i));
+ const key='quick-capture-v1',store=new Map([[key,JSON.stringify(items)]]);
+ const app=load(items,{sharedStore:store});app.tab('Search');app.filterSearch('task');app.search('synthetic');
+ app.entryNode('search-more').onclick();
+ store.set(key,JSON.stringify(items.map(e=>e.id==='note-40'?{...e,text:'Synthetic updated wording'}:e)));
+ app.entryNode('search-result-note-40').onclick();
+ assert.equal(app.heading(),'Search');assert.ok(app.refreshVisible());assert.ok(app.focused('refresh-entries'));
+ app.refresh();
+ assert.equal(app.heading(),'Search');assert.equal(app.searchQueryValue(),'synthetic');assert.equal(app.searchFilterValue(),'task');
+ assert.equal(app.nodes('article').length,60);assert.ok(app.focused('search-result-note-40'));
+ assert.ok(app.cardTitles().includes('Synthetic updated wording'));assert.equal(app.entryNode('entry-note-40'),undefined);
+ app.entryNode('search-result-note-40').onclick();
+ assert.ok(app.entryNode('entry-note-40'));assert.deepEqual(app.writes,[]);
+});
+
+test('reloading a result that disappeared keeps the search and focuses the nearest remaining match',()=>{
+ const items=[task(0),task(1)],key='quick-capture-v1',store=new Map([[key,JSON.stringify(items)]]);
+ const app=load(items,{sharedStore:store});app.tab('Search');app.search('synthetic');
+ store.set(key,JSON.stringify([{...items[1],created:300,text:'Unrelated new note'},items[0]]));
+ app.entryNode('search-result-note-1').onclick();app.refresh();
+ assert.equal(app.heading(),'Search');assert.ok(app.focused('search-result-note-0'));
+ assert.match(app.entryNode('search-return-notice').textContent,/no longer matches/);
+ assert.equal(app.entryNode('entry-note-1'),undefined);assert.deepEqual(app.writes,[]);
+});
+
+test('an unreadable result keeps its reload path through a failed retry and does not reopen by itself',()=>{
+ const item=task(0),key='quick-capture-v1';let denied=false;
+ const app=load([item],{failRead:k=>denied&&k===key});app.tab('Search');app.search('synthetic');
+ denied=true;app.entryNode('search-result-note-0').onclick();
+ assert.equal(app.heading(),'Search');assert.ok(app.refreshVisible());assert.ok(app.focused('refresh-entries'));
+ app.refresh();assert.match(app.status(),/couldn’t load/i);assert.ok(app.refreshVisible());
+ denied=false;app.refresh();assert.ok(app.focused('search-result-note-0'));
+ assert.equal(app.entryNode('entry-note-0'),undefined);assert.deepEqual(app.writes,[]);
+});
+
+test('a new search does not inherit the reload focus of the earlier query',()=>{
+ const items=[task(0),task(1)],key='quick-capture-v1',store=new Map([[key,JSON.stringify(items)]]);
+ const app=load(items,{sharedStore:store});app.tab('Search');app.search('capture 0');
+ store.set(key,JSON.stringify(items.map(e=>({...e,firstStep:'Check label'}))));
+ app.entryNode('search-result-note-0').onclick();assert.ok(app.refreshVisible());
+ app.search('capture 1');app.refresh();
+ assert.equal(app.searchQueryValue(),'capture 1');assert.equal(app.entryNode('search-return-notice')?.hidden,true);
+ assert.ok(app.entryNode('search-result-note-1'));assert.deepEqual(app.writes,[]);
+});
+
+test('reload focuses the selected record when another record shares its legacy ID',()=>{
+ const item=task(0),key='quick-capture-v1',store=new Map([[key,JSON.stringify([item])]]);
+ const app=load([item],{sharedStore:store});app.tab('Search');app.search('synthetic');
+ store.set(key,JSON.stringify([item,{...item,created:1000,text:'Synthetic different record'}]));
+ app.entryNode('search-result-note-0').onclick();app.refresh();
+ const choices=app.entryNode('search-saved-results').childNodes.map(card=>card.lastChild.lastChild);
+ assert.equal(choices.length,2);
+ assert.notEqual(choices[0].focused,true);
+ assert.ok(choices[1].focused);assert.deepEqual(app.writes,[]);
+});

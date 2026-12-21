@@ -668,3 +668,7 @@ Synthetic completion and Undo: focus at the existing review heading after each s
 ### v394 · Weekly Review opening (synthetic desktop)
 - Node 24.24.0, America/New_York, 3,010 saved synthetic rows: 1,500 completions, 1,500 overdue tasks, 10 upcoming tasks. Five measured fresh openings after one warmup per variant; `node scripts/profile-weekly-review.cjs 1500`.
 - Initial date-caption calls: 3,010 → 9. Median opening work in simulated DOM: 208.2 → 12.2 ms, same fixture and host, before/after sequential runs. Not native iPhone latency or real user behavior. Revealing another batch formats only its mounted rows; no totals, plan or date changes.
+
+### v395 · Search re-entry after conflicting saved entries
+
+In the synthetic harness, an outdated match at row 32 previously opened an old copy and left Search. It now stays in Search, requests one reload, and restores focus to the updated match within the same 60 visible results. A deliberate subsequent open is required; the normal current-result path still opens in one tap. Zero entry writes in the regression fixtures.

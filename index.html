@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="394"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="395"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -307,7 +307,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 .saved-date-actions{flex-basis:100%;min-width:0}
 </style>
-<link rel="stylesheet" href="./support.css?v=394">
+<link rel="stylesheet" href="./support.css?v=395">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -343,10 +343,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=394"></script>
-<script src="./routine-qr.js?v=394"></script>
-<script src="./extensions.js?v=394"></script>
-<script src="./support.js?v=394"></script>
+<script src="./planning.js?v=395"></script>
+<script src="./routine-qr.js?v=395"></script>
+<script src="./extensions.js?v=395"></script>
+<script src="./support.js?v=395"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -409,7 +409,7 @@ function archivedYearlyLabel(e,today,formatDate){
 }
 function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=CAPTURE_LIMIT&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&(e.kind===undefined||e.kind==="date"&&e.bucket==="short"&&realDate(e.due))&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.repeatYearly===undefined||e.kind==="date"&&e.repeatYearly===true)&&(e.weeklyRepeat===undefined||e.weeklyRepeat===true&&canRepeatTask(e))&&(e.monthlyRepeatDay===undefined||validMonthlyRepeat(e))&&(e.estimateMinutes===undefined||acceptsEstimate(e.estimateMinutes))&&(e.reviewOn===undefined||realDate(e.reviewOn))&&(e.completedOn===undefined||realDate(e.completedOn))&&(e.extraPlanFor===undefined||e.extraPlanFor===""||realDate(e.extraPlanFor))&&(e.extraPlanRank===undefined||Number.isSafeInteger(e.extraPlanRank)&&e.extraPlanRank>=0)&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&(e.nextStepTaskId===undefined||typeof e.nextStepTaskId==="string"&&Boolean(e.nextStepTaskId))&&(e.todayRank===undefined||Number.isSafeInteger(e.todayRank)&&e.todayRank>=0)&&(e.milestone===undefined||typeof e.milestone==="string"&&e.milestone.length<=160)&&(e.milestoneReached===undefined||typeof e.milestoneReached==="boolean")&&(e.goalId===undefined||typeof e.goalId==="string")&&(e.goalStep===undefined||typeof e.goalStep==="string"&&e.goalStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
 const RECOVERY_KEY=KEY+"-recovery", EXTRA_RECOVERY_KEY=KEY+"-recovery-extra";
-let unreadable=null,recoveryCopy=null,extraRecoveryCopy=null,extraRecoveryKnown=false,loadedRaw=null,readBlocked=false,priorityGoalRetry=null,goalStepRetry=null;
+let unreadable=null,recoveryCopy=null,extraRecoveryCopy=null,extraRecoveryKnown=false,loadedRaw=null,readBlocked=false,priorityGoalRetry=null,goalStepRetry=null,searchReloadOrigin=null;
 let recoveryPending=false;
 const recoveryButtonIds=["export-recovery","export-recovery-older","export-recovery-earliest"];
 function recoverySnapshots(){return [...new Set([unreadable,extraRecoveryCopy,recoveryCopy].filter(raw=>raw!==null))]}
@@ -480,14 +480,15 @@ try{readStored(localStorage.getItem(KEY))}catch{readBlocked=true}
 readRecoveryCopies()
 storageNotice();
 function showRefresh(show){
- if(!show){priorityGoalRetry=null;goalStepRetry=null}
+ if(!show){priorityGoalRetry=null;goalStepRetry=null;searchReloadOrigin=null}
  get("refresh-panel").hidden=!show;get("refresh-entries").hidden=!show;
  get("refresh-entries").textContent=readBlocked?"Retry loading entries":"Load latest entries";
- get("refresh-notice").textContent=!show?"":readBlocked?"Your saved entries haven’t loaded. Retry before changing or backing them up. You can still type a capture draft.":(goalStepRetry?"Load the latest entries before opening this goal’s next step.":priorityGoalRetry?"Entries changed. Load the latest entries before choosing the linked goal.":(view==="inbox"&&(inboxBatch||resumableFiling))?"Another tab changed your entries. Load the latest, then resume your unchanged filing choices.":"Another tab changed your entries. Load the latest and try again. The capture box keeps its text; unfinished edits within lists will close.");
+ get("refresh-notice").textContent=!show?"":readBlocked?"Your saved entries haven’t loaded. Retry before changing or backing them up. You can still type a capture draft.":searchReloadOrigin?"Load the latest entries to update your search. Nothing will open automatically.":(goalStepRetry?"Load the latest entries before opening this goal’s next step.":priorityGoalRetry?"Entries changed. Load the latest entries before choosing the linked goal.":(view==="inbox"&&(inboxBatch||resumableFiling))?"Another tab changed your entries. Load the latest, then resume your unchanged filing choices.":"Another tab changed your entries. Load the latest and try again. The capture box keeps its text; unfinished edits within lists will close.");
 }
 if(readBlocked)showRefresh(true);
 get("refresh-entries").onclick=()=>{
  const retry=view==="today"?priorityGoalRetry:null,stepRetry=view==="today"?goalStepRetry:null;
+ const searchRetry=view==="search"&&searchReloadOrigin?{origin:searchReloadOrigin,focusNode:null,reload:true}:null;
  const wasBlocked=readBlocked,oldEntries=entries,filing=view==="inbox"?(inboxBatch??(resumableFiling?.revision===entries?resumableFiling.draft:null)):null,receipt=captureReceiptItem;
  try{
   const raw=localStorage.getItem(KEY);
@@ -503,14 +504,21 @@ get("refresh-entries").onclick=()=>{
  readRecoveryCopies()
  showRefresh(false);inboxBatch=null;
  const filingNotice=filing?prepareFilingResume(filing,oldEntries):"";
- render();storageNotice();
+ searchReturning=searchRetry;
+ try{render()}finally{searchReturning=null}
+ storageNotice();
  const saved=findReceiptItem(receipt);
- announce(filingNotice||(wasBlocked?(unreadable!==null?"Some saved data couldn’t be read. Download the original recovery data.":"Your saved entries are loaded."):saved?(receipt.split?"Latest entries loaded. Open the first saved item.":"Latest entries loaded. Open the saved item or choose a plan again."):receipt?"Latest entries loaded. The saved item is no longer in this copy.":"Latest entries loaded. Retry your change."));
+ if(!searchRetry)announce(filingNotice||(wasBlocked?(unreadable!==null?"Some saved data couldn’t be read. Download the original recovery data.":"Your saved entries are loaded."):saved?(receipt.split?"Latest entries loaded. Open the first saved item.":"Latest entries loaded. Open the saved item or choose a plan again."):receipt?"Latest entries loaded. The saved item is no longer in this copy.":"Latest entries loaded. Retry your change."));
  if(saved)showCaptureReceipt(saved,false,receipt.split);
  if(!get("capture").hidden)syncDraftReceipt();
  if(pendingImport?.awaitingReload){
   const {data,name}=pendingImport,day=dayKey();
   showImport(data,planImport(data,day),day,name,(wasBlocked?"Saved entries reloaded.":"Entries changed.")+" Review this preview before importing.");
+  return;
+ }
+ if(searchRetry){
+  (searchRetry.focusNode??get("search-query")).focus();
+  announce(unreadable!==null?"Some saved entries couldn’t be read. Your search is showing the readable entries.":"Latest entries loaded. Review the updated search results.");
   return;
  }
  (!get("capture").hidden&&get("thought").value?get("thought"):get("inbox-batch-resume")??(saved?captureReceipt:stepRetry?todayGoalStepReturnTarget(stepRetry):retry?todayPriorityReturnTarget(retry):get("heading"))).focus();
@@ -4070,12 +4078,11 @@ function returnToSearch(){
  const id=searchReturnId;
  const origin=searchResultOrigin?.id===id?searchResultOrigin:null;
  searchResultOrigin=null;
- const destination=origin?{origin,focusId:null}:null;
+ const destination=origin?{origin,focusNode:null}:null;
  searchReturning=destination;
  weeklyReturn=null;dateReturn=null;goalReferenceReturn=null;searchReturnId=null;view="search";render();
  searchReturning=null;
- const focusId=destination?destination.focusId:id;
- (focusId===null?get("search-query"):get("search-result-"+focusId)??get("search-query")).focus();
+ (destination?.focusNode??(!destination&&id!==null?get("search-result-"+id):null)??get("search-query")).focus();
 }
 function searchReturnButton(){
  const back=make("button","Back to results");back.type="button";back.className="search-return";
@@ -4377,10 +4384,10 @@ function searchView(root){
  returnNotice.setAttribute("role","status");returnNotice.hidden=true;
  root.append(label,input,filterBar,range,summary,returnNotice,results);
  const returning=searchReturning;
- let returnOrigin=returning?.origin??null, returnFocusId=null;
+ let returnOrigin=returning?.origin??null, returnFocusNode=null;
  let resultDay, showDateSensitiveResults=false;
  function refresh(today=dayKey()){
-  resultDay=today;showDateSensitiveResults=false;returnFocusId=null;
+  resultDay=today;showDateSensitiveResults=false;returnFocusNode=null;
   returnNotice.hidden=true;returnNotice.textContent="";
   results.replaceChildren();
   const query=searchKey(searchQuery).trim().replace(/\s+/g," ");
@@ -4467,6 +4474,8 @@ function searchView(root){
   const notes=searchResultNotes(records);
   const saved=make("div"),cards=make("div");cards.id="search-saved-results";results.append(saved);
   const previously=returnOrigin?records.findIndex(({e})=>e.id===returnOrigin.id&&e.created===returnOrigin.created):-1;
+  const initial=Math.min(visibleSearchResults,records.length);
+  const focusIndex=returnOrigin?(previously>=0?previously:Math.min(returnOrigin.index,initial-1)):-1;
   let pinned=null,dateGroup="",shown=0;
   function resultCard(record,index){
     const {e,matchedFirstMove,pastMatch,pastIndex,progressMatch,waitingMatch,preview,meta,goalCaption}=record;
@@ -4501,13 +4510,17 @@ function searchView(root){
     open.id="search-result-"+e.id;open.onclick=()=>{
      if(open.isConnected===false)return;
      const evidence=progressMatch?{note:progressMatch.note}:pastIndex>=0?{milestoneIndex:pastIndex}:null;
-     if(evidence||waitingMatch){
-      try{
-       if(localStorage.getItem(KEY)!==loadedRaw){showRefresh(true);announce("Load the latest entries before opening this "+(progressMatch?"progress note":waitingMatch?"follow-up result":"past milestone")+".");return}
-      }catch{announce("Couldn’t check the latest entries. Try again.");return}
-     }
-     searchResultOrigin={id:e.id,created:e.created,index};openSavedItem(e,true,"all",null,null,null,evidence);
+     const origin={id:e.id,created:e.created,index};
+     const retry=message=>{
+      searchReloadOrigin=origin;showRefresh(true);announce(message);get("refresh-entries").focus();
+     };
+     const label=progressMatch?"progress note":waitingMatch?"follow-up result":evidence?"past milestone":"search result";
+     try{
+      if(readBlocked||localStorage.getItem(KEY)!==loadedRaw){retry("Load the latest entries before opening this "+label+".");return}
+     }catch{retry("Couldn’t check the latest entries. Retry loading before opening this result.");return}
+     searchResultOrigin=origin;openSavedItem(e,true,"all",null,null,null,evidence);
     };
+    if(index===focusIndex)returnFocusNode=open;
     actions.append(open);card.append(actions);return card;
   }
   function appendResults(limit){
@@ -4524,20 +4537,16 @@ function searchView(root){
    }
    shown=limit;
   }
-  const initial=Math.min(visibleSearchResults,records.length);
   if(previously>=initial){
    pinned=make("section");pinned.id="search-returned-match";
    pinned.append(make("h3","Previously opened match"),resultCard(records[previously],previously));
    saved.append(pinned);
-  }else if(returnOrigin&&previously<0&&initial){
-   returnNotice.textContent="The item you opened no longer matches. Your search is unchanged.";
+  }else if(returnOrigin&&previously<0){
+   returnNotice.textContent="The item you "+(returning?.reload?"selected":"opened")+" no longer matches. Your search is unchanged.";
    returnNotice.hidden=false;
   }
   saved.append(cards);appendResults(initial);
-  if(returnOrigin){
-   returnFocusId=records[previously>=0?previously:Math.min(returnOrigin.index,initial-1)]?.e.id??null;
-   if(returning)returning.focusId=returnFocusId;
-  }
+  if(returning)returning.focusNode=returnFocusNode;
   if(query&&searchFilter==="all"&&!filterSaved&&!scopedGoal){
    const objects=support?.searchLocations(results,words);
    if(objects)summary.textContent=matches.length+" saved items · "+objects+" object records";
@@ -4566,7 +4575,7 @@ function searchView(root){
    showProgress();
   }
  }
- const freshSearch=()=>{returnOrigin=null;visibleSearchResults=SEARCH_PAGE;refresh()};
+ const freshSearch=()=>{if(searchReloadOrigin){searchReloadOrigin=null;showRefresh(true)}returnOrigin=null;visibleSearchResults=SEARCH_PAGE;refresh()};
  input.oninput=()=>{searchQuery=input.value;freshSearch()};
  filter.onchange=()=>{searchFilter=filter.value;freshSearch()};
  scope.onchange=()=>{searchWithinGoal=scope.value;freshSearch()};
@@ -4577,7 +4586,7 @@ function searchView(root){
   if(today===resultDay||!showDateSensitiveResults)return;
   const activeId=document.activeElement?.id;
   refresh(today);
-  if(activeId?.startsWith("search-result-"))(get(activeId)??(returnFocusId?get("search-result-"+returnFocusId):null)??savedWhen).focus({preventScroll:true});
+  if(activeId?.startsWith("search-result-"))(get(activeId)??returnFocusNode??savedWhen).focus({preventScroll:true});
  };
  refresh();
 }
@@ -5790,6 +5799,7 @@ function render(openNoteId=null){
 }
 function renderLists(openNoteId){
  ensureTodayDue=null;ensureTodayWeek=null;
+ if(view!=="search"&&searchReloadOrigin){searchReloadOrigin=null;showRefresh(true)}
  if(view!=="today"){focusedTask=null;priorityGoalRetry=null;goalStepRetry=null}else if(focusedTask){priorityGoalRetry=null;goalStepRetry=null}
  if(view!=="done"){doneLimit=DONE_BATCH;doneTarget=null}
  if(view!=="short"){shortWindowFilter=null;shortWindowTarget=null;shortWindowLastAction=null}

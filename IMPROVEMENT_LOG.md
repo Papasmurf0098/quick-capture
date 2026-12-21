@@ -912,3 +912,7 @@ Today’s goal preview previously said its next step was on Today without identi
 ### v394 — Prepare Weekly Review labels only when they appear
 
 Weekly Review already kept large groups folded, but opening it still formatted dates for every qualifying completion and obligation. Captions now format when the three top rows or a requested batch mount; date groups, sorting, counts, exact Back/focus, accessibility labels, and offline behavior are unchanged. No entries, priorities or preferences are written. Two synthetic regressions cover initial formatting, exact batch size, remaining counts, captions and focus.
+
+## v395 · Recover the same Search result after another tab changes it
+
+Ordinary results opened stale notes while progress, historical and waiting hits already checked storage. Every saved-entry hit now checks before opening. The existing Load latest entries button reuses the result return mechanism, keeping the search, filters and expanded list intact; it focuses the same item, a nearby match, or the search box. This does not automatically open or save anything. New regression coverage includes a changed expanded result, a vanished match, a failed reload, a new query and a duplicate legacy ID. Native iPhone behavior is not measured.
