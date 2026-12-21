@@ -1,5 +1,9 @@
 # Improvement log
 
+## Dec 20 · v354 · Keep the final detour return cue
+
+The last return used to discard the only durable copy of the cue. The existing detour sheet can now resume that task after reopening, or explicitly clear its note without editing the task. Finished or replaced tasks do not receive the cue, and stale windows cannot clear a newer cue. Blank cues still finish normally. Existing entry, trail and backup shapes are unchanged.
+
 ## Dec 20 · v353 · Open large goal links on demand
 
 Closed Short-term goal pickers previously built every choice for every visible task. Now only the picker the user opens fills its options. Long-term linked tasks initially show a count; opening it builds 20 rows at a time. Back from a task restores its goal, the revealed range and the exact task when still linked. If edits moved the task beyond that range, only that exact row is added, not all intervening tasks. No changes to dates, saved entries, priorities or backups.

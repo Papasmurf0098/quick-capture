@@ -77,7 +77,10 @@ test("QC-20 two detours survive reload and return in reverse without taking prio
   ui=run([],{sharedStore:saved});button(ui.home,"Return from a detour");ui.press("Resume previous");
   assert.match(focus(ui),/call back/);
   ui.app.click("Return from a detour");ui.press("Resume previous");
-  assert.match(focus(ui),/paragraph four/);assert.equal(saved.has(pref+"trail"),false);
+  assert.match(focus(ui),/paragraph four/);
+  assert.deepEqual(JSON.parse(saved.get(pref+"trail")).stack,[]);
+  ui.app.click("Return from a detour");ui.press("Clear return note");
+  assert.equal(saved.has(pref+"trail"),false);
   assert.deepEqual(ui.app.stored(),rows);
 });
 test("QC-20 completing an interruption preserves the original timer and skips invalid tasks",()=>{
@@ -1203,4 +1206,54 @@ test("A changed saved task blocks starting a stale comparison",()=>{
   assert.equal(checks(ui.body,"a")[0].checked,true);
   assert.equal(checks(ui.body,"b")[0].checked,true);
   assert.deepEqual(ui.app.writes,[]);
+});
+
+test("returning from the last detour preserves the cue if Focus is interrupted again",()=>{
+ const rows=[task(),row("b")],saved=store(rows);
+ const cue="Page four, blue folder "+"x".repeat(250)+" exact last words";
+ let ui=run([],{sharedStore:saved});ui.start();switchTo(ui,"b",cue);
+ ui.app.click("Return from a detour");ui.press("Resume previous");
+ ui=run([],{sharedStore:saved});
+ button(ui.home,"Return from a detour");
+ assert.ok(contents(ui.body).includes(cue));
+ ui.press("Resume task");
+ assert.ok(focus(ui).includes(cue));
+ assert.deepEqual(ui.app.stored(),rows);
+ ui.app.click("Return from a detour");ui.press("Clear return note");
+ assert.doesNotMatch(focus(ui),/Page four, blue folder/);
+ assert.equal(saved.has(pref+"trail"),false);
+});
+
+test("the final detour cue cannot attach to a replacement task or overwrite a newer cue",()=>{
+ const rows=[task(),row("b")],saved=store(rows),key=pref+"trail";
+ let ui=run([],{sharedStore:saved});ui.start();switchTo(ui,"b","Original cue");
+ ui.app.click("Return from a detour");ui.press("Resume previous");
+ ui=run([],{sharedStore:saved});button(ui.home,"Return from a detour");
+ const live=JSON.parse(saved.get(key));live.current.line="Newer cue";saved.set(key,JSON.stringify(live));
+ ui.press("Clear return note");
+ assert.match(ui.note(),/changed in another window/i);
+ assert.equal(saved.get(key),JSON.stringify(live));
+ saved.set("quick-capture-v1",JSON.stringify([task({created:99}),rows[1]]));
+ ui=run([],{sharedStore:saved});button(ui.home,"Return from a detour");
+ assert.doesNotMatch(contents(ui.body),/Original cue|Newer cue|Resume task/);
+});
+
+test("resuming the last detour with no cue still ends the trail immediately",()=>{
+ const saved=store([task(),row("b")]);
+ const ui=run([],{sharedStore:saved});ui.start();switchTo(ui,"b","");
+ ui.app.click("Return from a detour");ui.press("Resume previous");
+ assert.equal(saved.has(pref+"trail"),false);
+ assert.match(focus(ui),/Write report/);
+});
+
+test("a saved final cue prefills another detour from that task without starting a detour",()=>{
+ const rows=[task(),row("b")],saved=store(rows),key=pref+"trail";
+ let ui=run([],{sharedStore:saved});ui.start();switchTo(ui,"b","Keep this exact cue");
+ ui.app.click("Return from a detour");ui.press("Resume previous");
+ const baseline=saved.get(key);
+ ui=run([],{sharedStore:saved});ui.start();ui.app.click("Take a detour");
+ assert.equal(fields(ui.body,"Return to this step")[0].value,"Keep this exact cue");
+ assert.equal(fields(ui.body,"Switch to")[0].value,"");
+ assert.equal(saved.get(key),baseline);
+ assert.deepEqual(ui.app.writes,[]);
 });
