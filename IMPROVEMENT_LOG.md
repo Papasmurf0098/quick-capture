@@ -848,3 +848,7 @@ On local midnight or foreground resume, an already-open read-only review moves n
 ## v378: identify related ideas before replacing a link
 
 Task tools → Related note numbers lookalike option labels and folds the selected full note, with its line breaks, under Read selected idea. An archived or missing linked idea stays linked unless the user chooses something else and saves. Choosing automatic suggestions explains that it removes the specific link. Changing the picker and changing it back does not write or reset a dismissal, and a stale tab cannot save its selection. The linked idea and priority plans are not edited.
+
+## v379: safer prerequisite choices
+
+Keep completed, missing and unlinked prerequisites selected until the user explicitly chooses a replacement or No prerequisite. Same-looking candidate names are numbered and their exact wording can be read before committing. A circular choice warns before Save and remains unsavable; a stale tab cannot change the relationship. The predecessor, task dates and priority plans are unchanged.
