@@ -36,7 +36,8 @@ test("the full Long-term list mounts only its first batch and focuses each newly
 
 test("Jump to goal pins a distant card without expanding the whole Long-term list",()=>{
  const app=load(goals);app.tab("Long-term · 65");
- const field=app.entryNode("goal-jump-pick");field.value="g65";field.onchange();
+ app.entryNode("goal-jump-more").onclick();
+ const field=app.entryNode("goal-jump-pick");assert.ok(field.childNodes.some(n=>n.value==="g65"));field.value="g65";field.onchange();
  app.entryNode("goal-jump").onsubmit({preventDefault(){}});
  assert.equal(app.cardTitles().length,21);
  assert.ok(app.entryNode("entry-g65").focused);
@@ -77,9 +78,46 @@ test("showing more full cards does not discard a milestone being edited",()=>{
  app.click("Show 20 more goal cards");
  assert.equal(app.cardTitles().length,20);assert.ok(input.focused);
  assert.equal(input.value,"Unsaved synthetic checkpoint");assert.deepEqual(app.writes,[]);
- const pick=app.entryNode("goal-jump-pick");pick.value="g65";pick.onchange();
+ const filter=app.entryNode("goal-jump-filter");filter.value="g65";filter.oninput();
+ const pick=app.entryNode("goal-jump-pick");assert.ok(pick.childNodes.some(n=>n.value==="g65"));pick.value="g65";pick.onchange();
  app.entryNode("goal-jump").onsubmit({preventDefault(){}});
  assert.equal(app.entryNode("entry-g65"),undefined);assert.equal(input.value,"Unsaved synthetic checkpoint");
  input.value="";
  app.click("Show 20 more goal cards");assert.equal(app.cardTitles().length,40);
+});
+
+test("Jump to a goal filters full wording before opening exactly one deep card",()=>{
+ const shared="Synthetic similar title ".repeat(7);
+ const rows=goals.map(g=>g.id==="g64"?{...g,text:shared+"red map"}:g.id==="g65"?{...g,text:shared+"café map"}:g);
+ const app=load(rows);app.tab("Long-term · 65");
+ const pick=app.entryNode("goal-jump-pick"),filter=app.entryNode("goal-jump-filter");
+ assert.ok(filter,"a long goal list offers a filter");
+ assert.equal(pick.childNodes.length,61);
+ assert.equal(app.cardTitles().length,20);
+ filter.value="cafe map";filter.oninput();
+ assert.deepEqual(pick.childNodes.map(n=>n.value),["","g65"]);
+ pick.value="g65";pick.onchange();
+ assert.equal(app.entryNode("entry-g65"),undefined);
+ const preview=app.entryNode("goal-jump-note");assert.ok(preview);
+ assert.equal(preview.childNodes[1].textContent,rows[64].text);
+ filter.value="unmatched";filter.oninput();
+ assert.deepEqual(pick.childNodes.map(n=>n.value),["","g65"]);
+ assert.match(app.entryNode("goal-jump-filter-status").textContent,/selected goal is still shown/);
+ app.entryNode("goal-jump").onsubmit({preventDefault(){}});
+ assert.equal(app.cardTitles().length,21);assert.ok(app.entryNode("entry-g65").focused);
+ assert.deepEqual(app.writes,[]);
+});
+
+test("Jump lists distinct options for clipped duplicate titles and previews their saved context",()=>{
+ const same="Synthetic goal wording ".repeat(7);
+ const rows=Array.from({length:5},(_,i)=>row("choice"+i,{bucket:"long",text:i<2?same+"separate end "+i:"Goal "+i,
+  ...(i===1?{milestone:"Synthetic milestone"}:{})}));
+ const app=load(rows);app.tab("Long-term · 5");
+ const pick=app.entryNode("goal-jump-pick");
+ assert.notEqual(pick.childNodes[1].textContent,pick.childNodes[2].textContent);
+ assert.equal(app.entryNode("goal-jump-filter"),undefined);
+ pick.value="choice1";pick.onchange();
+ assert.equal(app.entryNode("goal-jump-note").childNodes[1].textContent,rows[1].text);
+ assert.ok(app.nodes("p").includes("Milestone: Synthetic milestone"));
+ assert.deepEqual(app.writes,[]);
 });

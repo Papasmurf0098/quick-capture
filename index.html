@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="387"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="388"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -297,6 +297,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 #goal-jump label{font-size:.875rem;margin-bottom:2px}
 #goal-jump select{width:100%;min-width:0;font-size:max(1rem,16px)}
 #goal-jump select,#goal-jump button{min-height:44px}
+.goal-jump-preview{min-width:0;overflow-wrap:anywhere}#goal-jump-filter-status:empty{margin:0}
 #extra-goals-today summary{min-height:44px;padding-block:10px}
 .today-folded-more{min-height:44px}
 .whole-goal-action{min-height:44px;max-width:100%;overflow-wrap:anywhere}
@@ -306,7 +307,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 .saved-date-actions{flex-basis:100%;min-width:0}
 </style>
-<link rel="stylesheet" href="./support.css?v=387">
+<link rel="stylesheet" href="./support.css?v=388">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -339,10 +340,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=387"></script>
-<script src="./routine-qr.js?v=387"></script>
-<script src="./extensions.js?v=387"></script>
-<script src="./support.js?v=387"></script>
+<script src="./planning.js?v=388"></script>
+<script src="./routine-qr.js?v=388"></script>
+<script src="./extensions.js?v=388"></script>
+<script src="./support.js?v=388"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -1556,7 +1557,7 @@ function previewPlanChoice(key,day,candidates,picker,host,update){
 }
 const stagedPlanFilters={};
 const PLAN_PICKER_BATCH=60;
-function planPickerOptions(key,day,candidates,picker,field,describe,staged){
+function planPickerOptions(key,day,candidates,picker,field,describe,staged,noun="task"){
  let first=true,limit=PLAN_PICKER_BATCH;
  const useFilter=candidates.length>12;
  const filter=useFilter?make("input"):null,status=useFilter?make("p"):null;
@@ -1564,7 +1565,7 @@ function planPickerOptions(key,day,candidates,picker,field,describe,staged){
  const saved=stagedPlanFilters[key];
  if(!useFilter||saved?.day!==day)delete stagedPlanFilters[key];
  if(filter){
-  const label=make("label","Filter saved tasks");label.htmlFor=filter.id=key+"-filter";
+  const label=make("label","Filter saved "+noun+"s");label.htmlFor=filter.id=key+"-filter";
   filter.type="search";filter.className="plan-choice-filter";filter.maxLength=120;
   filter.value=stagedPlanFilters[key]?.query||"";
   status.id=key+"-filter-status";status.className="quiet";status.setAttribute("role","status");
@@ -1577,7 +1578,7 @@ function planPickerOptions(key,day,candidates,picker,field,describe,staged){
   const terms=searchKey(filter?.value||"").trim().split(/\s+/).filter(Boolean);
   if(terms.length&&!searchable)searchable=new Map(candidates.map(e=>[e,searchKey(e.text).replace(/\s+/g," ")]));
   let matched=0,kept=null;
-  const placeholder=make("option","Choose a saved task");placeholder.value="";
+  const placeholder=make("option","Choose a saved "+noun);placeholder.value="";
   const options=[placeholder];
   function add(e){
    const option=make("option",describe(e));option.value=e.id;options.push(option);
@@ -1592,9 +1593,9 @@ function planPickerOptions(key,day,candidates,picker,field,describe,staged){
   for(const option of options)picker.append(option);
   picker.value=selected||"";pinned=Boolean(kept);
   if(status){
-   const noun=terms.length?" matching task":" task",word=noun+(matched===1?"":"s");
+   const word=(terms.length?" matching ":" ")+noun+(matched===1?"":"s");
    status.textContent=(matched>limit?"Showing "+limit+" of "+matched+word+".":terms.length||more?
-    (matched?matched+word+".":"No matching tasks."):"")+(kept?" Your selected task is still shown.":"");
+    (matched?matched+word+".":"No matching "+noun+"s."):"")+(kept?" Your selected "+noun+" is still shown.":"");
   }
   if(more){
    more.hidden=matched<=limit;
@@ -5410,25 +5411,27 @@ function goalJump(goals){
  const form=make("form");form.id="goal-jump";
  const field=make("div");field.className="goal-jump-field";
  const label=make("label","Jump to a goal"),select=make("select");select.id="goal-jump-pick";label.htmlFor=select.id;
- const blank=make("option","Choose a goal…");blank.value="";select.append(blank);
- for(const goal of goals){
-  const text=goal.text.replace(/\s+/g," ").trim();
-  const option=make("option",text.length>85?text.slice(0,84)+"…":text);option.value=goal.id;select.append(option);
- }
  const go=make("button","Go to goal");go.type="submit";go.id="goal-jump-go";go.disabled=true;select.value="";
- select.onchange=()=>{go.disabled=!select.value};
+ const preview=make("div");preview.className="goal-jump-preview";
+ const byId=new Map(goals.map(goal=>[goal.id,goal]));
+ function showChoice(){
+  const goal=byId.get(select.value);go.disabled=!goal;
+  updatePlanningNote(preview,goal,"goal-jump-note","goal");
+  if(goal?.milestone){const bit=make("p",milestoneLabel(goal));bit.className="quiet";preview.append(bit)}
+ }
+ select.onchange=showChoice;
+ const more=planPickerOptions("goal-jump",dayKey(),goals,select,field,tomorrowContext(goals),"","goal");
  form.onsubmit=event=>{
   event.preventDefault();
-  if(!select.value||!goals.some(goal=>goal.id===select.value))return;
-  const goal=goals.find(g=>g.id===select.value);
+  const goal=byId.get(select.value);
   if(!goal||view!=="long"||!entries.includes(goal)||form.isConnected===false)return;
   const target=get("entry-"+goal.id);
   if(!target&&!allowGoalWindowChange(goals))return;
   pinFullGoal(goal);
-  if(target){select.value="";go.disabled=true;target.focus();return}
+  if(target){select.value="";select.onchange();target.focus();return}
   render();(get("entry-"+goal.id)??get("heading")).focus();
  };
- field.append(label,select);form.append(field,go);return form;
+ field.append(label,select);if(more)field.append(more);field.append(preview);form.append(field,go);return form;
 }
 let inboxBatch=null,lastInboxFiling=null,resumableFiling=null,parkedFiling=null;
 function prepareFilingResume(filing,before){
