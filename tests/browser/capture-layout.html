@@ -293,6 +293,11 @@ document.querySelector("footer").prepend(advanceDay);
    note(1,"Synthetic chosen priority",{bucket:"short",due:day,plannedFor:day}),
    note(2,"Synthetic tomorrow task",{bucket:"short",plannedFor:tomorrowKey})
   ])]);
+  if(modes.get("scenario")==="repeat-workspace")seed.push(["quick-capture-v1",JSON.stringify([
+   note(0,"Synthetic weekly checklist",{bucket:"short",plannedFor:day,due:day,weeklyRepeat:true,
+    workspace:{link:"https://example.com/checklist",line:"Open the synthetic blue binder",noteId:"qa-backup-note-1"}}),
+   note(1,"Synthetic supplies reference",{bucket:"ideas"})
+  ])]);
   const dark=modes.get("scheme")==="dark", largeText=modes.get("text")==="200";
   const version=/<meta name="quick-capture-release" content="(\d+)"/.exec(html)?.[1];
   if(!version||!html.includes("<head>"))throw Error();

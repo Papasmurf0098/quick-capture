@@ -1,11 +1,11 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const version=356;
+const version=357;
 const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
 const files=["planning.js","routine-qr.js","extensions.js","support.js","support.css"];
-const assetDigests={"planning.js":"b65312547bffa51565cc5ff87d9f9e73db70b8e9d2386bc263303cb81ed59e90","routine-qr.js":"f1b76a4e261a2884c3f387fb24b9b23f15c676ea32aba5ca905f857a9463a6b0","extensions.js":"f57136aea86b17194bed306acd01cbe4b78c1b8140799fbdede29373a0d0d888","support.js":"0c2589b62ac568c5dc5b81296052f0494d8a1306dca569a6c033599d4c9a4d5d","support.css":"0b950f20c69acb7d005de482283e37331e0b11458f88eb84e6d1e96ce8a7961f"};
+const assetDigests={"planning.js":"b65312547bffa51565cc5ff87d9f9e73db70b8e9d2386bc263303cb81ed59e90","routine-qr.js":"f1b76a4e261a2884c3f387fb24b9b23f15c676ea32aba5ca905f857a9463a6b0","extensions.js":"6175e37a23759a93471603bc644dc7eb5f59e2fcd2acd59fc0f37e9487498add","support.js":"0c2589b62ac568c5dc5b81296052f0494d8a1306dca569a6c033599d4c9a4d5d","support.css":"0b950f20c69acb7d005de482283e37331e0b11458f88eb84e6d1e96ce8a7961f"};
 const versionedPaths=new Set(files.map(path=>new URL(path,base).href));
 const releaseMarker=n=>'<meta name="quick-capture-release" content="'+n+'">';
 const releaseHead=/<meta name="quick-capture-release" content="([1-9][0-9]{0,8})">/;
@@ -85,10 +85,10 @@ async function cachedShell(){
  try{return await (await caches.open(cacheName)).match(shell)}
  catch{return undefined}
 }
-// v356 imports only repaired records already accepted by v355. Do not
+// v357 copies the existing, supported workspace shape to a new repeat. Do not
 // automatically open old code against newer local data, or carry approval
 // into the next release without a new compatibility review.
-const compatibleRollback=355;
+const compatibleRollback=356;
 async function rollbackShell(){
  if(compatibleRollback!==version-1)return;
  const n=compatibleRollback,cacheName=prefix+"v"+n;

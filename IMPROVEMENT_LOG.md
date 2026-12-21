@@ -1,5 +1,9 @@
 # Improvement log
 
+## Dec 21 · v357 · Reuse the workspace on the next repeat
+
+Weekly and monthly tasks now keep their saved working location, valid HTTPS link and active idea reference without re-entering them. Finishing still creates exactly one unplanned next task. It does not carry paused work, the old clock or time log, waiting status, or closing windows. The original workspace stays intact in Done and Undo remains recoverable. Existing local and backup field formats are unchanged.
+
 ## Dec 20 · v356 · Recover an impossible second plan date in backups
 
 A damaged legacy-style second plan date previously blocked the entire backup. Backup preview now offers to keep readable entries, clear only the impossible calendar day and its rank, and keep any other valid plan day. It never edits the file, overwrites local entries or relaxes startup validation. Non-date field types and malformed record structure still stop the import.

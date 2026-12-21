@@ -620,7 +620,7 @@ function createExtensions(P,ui) {
   function workspace(e) {
     const link=safeLink(e.workspace?.link), line=P.text(e.workspace?.line);
     const notes=entries.filter(x=>x.bucket==="ideas" && !x.done);
-    sheet("Open my workspace","Use a public or private HTTPS address you trust. Avoid sign-in links and secrets. Links and instructions are included in backups.",()=>more(e));
+    sheet("Open my workspace","Use a public or private HTTPS address you trust. Avoid sign-in links and secrets. Links and instructions are included in backups."+(e.weeklyRepeat||e.monthlyRepeatDay!==undefined?" The next repeat keeps this workspace.":""),()=>more(e));
     const url=field(body,"Working link","url",link?.href||"");url.maxLength=2048;
     const place=field(body,"Where to start","textarea",line);
     const note=select(body,"Reference", [["","None"],...notes.map(x=>[x.id,label(x)])],

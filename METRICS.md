@@ -1,5 +1,7 @@
 # Verification and usability metrics
 
+- v357 synthetic weekly and monthly repeats: 3 workspace fields retained instead of 0, with 0 prior-day priority assignments or replayed session fields. The user no longer has to re-enter those 3 values. This measures fields, not observed user behavior.
+
 - v356 damaged synthetic backup: two readable entries available after preview instead of zero. One impossible date removed, one valid second plan kept, and zero writes on Cancel. Native iPhone Files remains untested.
 
 - v355 synthetic Fresh start: one hidden deadline label becomes visible on the existing resume row, without a duplicate card. Returning from Focus takes one action instead of going back to Today and reopening the Fresh start tools. Priorities stay unchanged.
