@@ -6803,3 +6803,34 @@ test("local overdue Undo uses the same repeating-task rollback",()=>{
  assert.deepEqual(app.stored(),[repeated,other]);
  assert.equal(app.entryNode("overdue-review-title").focused,true);
 });
+
+test("overdue review retains exact Undo after rescheduling a different task",()=>{
+ const rows=pastDueReviewRows(),app=load(rows);startOverdueReview(app);
+ app.entryNode("overdue-review-done").onclick();
+ const second=app.stored().find(e=>!e.done);
+ app.entryNode("overdue-review-deadline-change-"+second.id).onclick();
+ const date=app.entryNode("overdue-review-deadline-day-"+second.id);
+ date.value=today;
+ app.entryNode("overdue-review-deadline-edit-"+second.id).onsubmit({preventDefault(){}});
+ assert.equal(app.stored().find(e=>e.id===second.id).due,today);
+ const undo=app.entryNode("overdue-review-undo");assert.ok(undo,"Undo must remain in the review");
+ undo.onclick();
+ assert.equal(app.entryNode("overdue-review-title").focused,true);
+ assert.deepEqual(app.stored(),rows.map(e=>e.id===second.id?{...e,due:today}:e));
+});
+
+test("clearing a different overdue task's date preserves exact repeating completion Undo",()=>{
+ const repeated=row("Synthetic repeating review",{bucket:"short",due:"2026-12-01",weeklyRepeat:true});
+ const other=row("Other overdue",{bucket:"short",due:"2026-12-05",monthlyRepeatDay:5});
+ const app=load([repeated,other]);startOverdueReview(app);
+ app.entryNode("overdue-review-done").onclick();
+ app.entryNode("overdue-review-deadline-change-"+other.id).onclick();
+ const editor=app.entryNode("overdue-review-deadline-edit-"+other.id);
+ const clear=editor.childNodes.flatMap(node=>node.childNodes).find(node=>node.textContent==="Clear deadline");
+ assert.ok(clear);clear.onclick();
+ assert.equal(app.stored().length,3);
+ const undo=app.entryNode("overdue-review-undo");assert.ok(undo,"Undo must retain the recurring snapshot");
+ undo.onclick();
+ const {monthlyRepeatDay,...remaining}=other;
+ assert.deepEqual(app.stored(),[repeated,{...remaining,due:""}]);
+});

@@ -868,3 +868,7 @@ Today still shows the full count and keeps completed priorities distinct, but bu
 ## v383: stay with the overdue task review
 
 Mark done and continue now returns focus to the same review rather than the page-level Undo. The review offers Undo for the named task, including a repeat created by completion; its action is tied to the current review and the actual last completion. Next task, completion failure, and Undo keep their place. No change to ordinary Done or priority selection.
+
+### v384 — Keep completion Undo through an unrelated overdue deadline edit
+
+In the one-at-a-time overdue review, moving or clearing the next task's date silently removed Undo for the task just completed. The existing named Undo remains in the review through that unrelated save. It still reverts only the completion, including its untouched generated occurrence for a repeat, without reverting the different task's date or writing any new priorities. No new control or persistent field. Two synthetic regressions reproduced the missing control and now assert exact stored rows after Undo for ordinary and repeating tasks.
