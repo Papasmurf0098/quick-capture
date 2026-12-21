@@ -1,5 +1,9 @@
 # Improvement log
 
+## Dec 21 · v359 · Open the next repeat from the completion receipt
+
+Weekly and monthly completion now offers the exact new occurrence beside Undo. Opening it focuses that Short-term card without writing any entries or selecting a priority. A changed or unreadable tab cannot open stale content, and Undo is still available. No new setting or saved field.
+
 ## Dec 21 · v358 · Prevent accidental duplicate captures after draft cleanup fails
 
 When the app can identify already-saved entries from its own recovery receipt, the unchanged recovered draft now offers to reopen those entries instead of saving copies. Inbox, Ideas, deadline, split and Enter paths share the same guard. Editing a draft to new wording re-enables normal capture. Identical notes without a verified receipt are not treated as duplicates. No capture-step or storage-format changes.

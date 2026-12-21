@@ -1,5 +1,7 @@
 # Verification and usability metrics
 
+- v359 synthetic recurring completion: one direct action to reach the exact new Short-term card, previously a list switch followed by locating the right occurrence. Zero extra entry writes or priority picks.
+
 - v358 synthetic failed-cleanup recovery: one original entry after retry instead of two; two original entries after attempted split replay instead of four. No step added to normal capture. Node regression checks, not observed user behavior.
 
 - v357 synthetic weekly and monthly repeats: 3 workspace fields retained instead of 0, with 0 prior-day priority assignments or replayed session fields. The user no longer has to re-enter those 3 values. This measures fields, not observed user behavior.
