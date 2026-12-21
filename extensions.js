@@ -175,9 +175,10 @@ function createExtensions(P,ui) {
 
   // A trail references original tasks. Finishing, deleting or replacing a task invalidates its link.
   const trail=raw=>list(raw?.stack).filter(r=>resolve(r));
+  const trailLine=value=>P.text(value,4000);
   function focusTask(e,note) {
     if (!P.open(e) || !entries.includes(e)) return;
-    close(false);view="today";focusedTask={id:e.id,day:dayKey(),detour:e.created,line:P.text(note)};
+    close(false);view="today";focusedTask={id:e.id,day:dayKey(),detour:e.created,line:trailLine(note)};
     render();get("focus-task-heading")?.focus();
   }
   const trailSnapshot=()=>savedSnapshot("trail",v=>Array.isArray(v?.stack),null);
@@ -205,18 +206,21 @@ function createExtensions(P,ui) {
     const snapshot=trailSnapshot(), raw=snapshot.items, stack=trail(raw), current=resolve(raw?.current);
     sheet("Take a detour","Your priorities stay in place. Return notes stay on this device.");
     if(snapshot.error)return trailProblem(snapshot,()=>detour(e));
-    if (stack.length && current && current!==e) return menu(body,"Review active detour",label(current),returnPath);
+    if (current && current!==e && (stack.length || trailLine(raw.current.line)))
+      return menu(body,"Review saved detour",label(current),returnPath);
     const next=entries.filter(x=>P.open(x) && x!==e && !stack.some(r=>r.id===x.id));
     if (!next.length) {hint(body,"Save another task in Inbox first.");return;}
     if (timer()) hint(body,"The running timer will keep going. End it or explicitly replace it in Focus.");
-    const line=field(body,"Return to this step","text",focusedTask?.line || P.checkpoint(e)?.note || firstStepText(e));
+    const line=field(body,"Return to this step","text",focusedTask?.line || (current===e&&trailLine(raw.current.line)) || P.checkpoint(e)?.note || firstStepText(e));
+    line.maxLength=4000;
     const target=select(body,"Switch to",[["","Choose a task"],...next.map(x=>[x.id,label(x)])]);
     const preview=add(body,"div","qc-results");
     const picked=()=>next.find(x=>x.id===target.value);
     const confirm=main(actions(body),"Save & switch",()=>{
       const chosen=picked();
       if (!chosen || !entries.includes(e)) return message("Choose an open task.",target);
-      if (storeTrail(snapshot,{stack:[...stack,{...ref(e),line:line.value.trim()}],current:ref(chosen)})) focusTask(chosen);
+      if (line.value.length>4000) return message("Keep your return note to 4,000 characters or fewer.",line);
+      if (storeTrail(snapshot,{stack:[...stack,{...ref(e),line:trailLine(line.value)}],current:ref(chosen)})) focusTask(chosen);
     });
     function showChoice() {
       const chosen=picked();
@@ -238,17 +242,31 @@ function createExtensions(P,ui) {
     const snapshot=trailSnapshot(), raw=snapshot.items, stack=trail(raw), current=resolve(raw?.current);
     sheet("Return from a detour","Finished or missing tasks are skipped. No priorities will move.");
     if(snapshot.error)return trailProblem(snapshot,returnPath);
+    const cue=!stack.length&&current?trailLine(raw.current.line):"";
+    if(cue){
+      section(body,"Back to "+label(current));
+      callout(body,cue);
+      const row=actions(body);
+      main(row,"Resume task",()=>{if(trailFresh(snapshot))focusTask(current,cue);});
+      button(row,"Clear return note",()=>{
+        if(!storeTrail(snapshot,null))return;
+        const inFocus=focusedTask?.id===current.id&&focusedTask?.detour===current.created;
+        if(inFocus&&focusedTask.line===cue)delete focusedTask.line;
+        close(false);render();(get("focus-task-heading")??get("heading"))?.focus();
+      });
+      return;
+    }
     if (current && focusedTask?.id!==current.id) menu(body,"Continue detour",label(current),()=>{
       if(trailFresh(snapshot)) focusTask(current,raw.current.line);
     });
     const top=stack.at(-1), target=resolve(top);
     if (target) {
       section(body,"Back to "+label(target));
-      if (P.text(top.line)) callout(body,top.line);
+      if (trailLine(top.line)) callout(body,trailLine(top.line));
       if (stack.length>1) hint(body,"Then "+join(stack.slice(0,-1).reverse().map(resolve)));
       const left=stack.slice(0,-1), row=actions(body);
       main(row,"Resume previous",()=>{
-        if (storeTrail(snapshot,left.length?{stack:left,current:top}:null)) focusTask(target,top.line);
+        if (storeTrail(snapshot,left.length||trailLine(top.line)?{stack:left,current:top}:null)) focusTask(target,top.line);
       });
       button(row,"Skip",()=>{
         if (storeTrail(snapshot,{stack:left,current:raw.current})) {render();returnPath();}

@@ -280,6 +280,13 @@ document.querySelector("footer").prepend(advanceDay);
    note(0,"Synthetic workshop goal",{bucket:"long"}),
    ...Array.from({length:65},(_,i)=>note(i+1,"Synthetic workshop task "+(i+1),{bucket:"short",goalId:"qa-backup-note-0",created:100-i}))
   ])]);
+  if(modes.get("scenario")==="detour-final")seed.push(["quick-capture-v1",JSON.stringify([
+   note(0,"Synthetic original task",{bucket:"short",plannedFor:day}),
+   note(1,"Synthetic interruption")
+  ])],["quick-capture-v1-support-trail",JSON.stringify({
+   stack:[{id:"qa-backup-note-0",created:1,line:"Resume at the sample blue folder"}],
+   current:{id:"qa-backup-note-1",created:2}
+  })]);
   const dark=modes.get("scheme")==="dark", largeText=modes.get("text")==="200";
   const version=/<meta name="quick-capture-release" content="(\d+)"/.exec(html)?.[1];
   if(!version||!html.includes("<head>"))throw Error();
