@@ -580,3 +580,7 @@ Synthetic regression: blanking a reached milestone previously recorded zero hist
 ### v369 past-milestone Search
 
 Synthetic Search → completed milestone: two activations to open a result and unfold its history before, one now for an exact match. Focus moves to the matched row, not the top of the goal. Zero entry writes on open/Back.
+
+### v370 portable plan
+
+Synthetic preview shows active closing windows even when there are zero priorities and zero deadlines this week (previously no copy panel). A crossed cutoff produces zero clipboard writes until the revised preview is reviewed; plan and entry writes stay at zero.
