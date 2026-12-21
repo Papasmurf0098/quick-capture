@@ -318,7 +318,8 @@ function createSupport(P,refreshArrivals=()=>{}) {
   function tools(e) {
     sheet(e.kind==="date"?"Date tools":"Task tools",label(e));
     if (e.kind==="date") {
-      menu(body,"Plan my departure","Arrival, travel, buffer and getting ready",()=>departure(e));
+      const draft=readDepartureDraft(e);
+      menu(body,draft?"Resume departure draft":"Plan my departure","Arrival, travel, buffer and getting ready",()=>departure(e));
       if (P.trip(shownDate(e),e.departure)) menu(body,"What if my shift moves?","Compare before changing this date",()=>extra.shift(e));
     } else if (e.done) {
       return actual(e);
@@ -1632,15 +1633,52 @@ function createSupport(P,refreshArrivals=()=>{}) {
     const now=new Date();
     return (now>=o.end?"Window closed":now>o.start?"Suggested start passed":"Start by")+" · "+fmt(o.start)+" · Closes "+fmt(o.end);
   }
-  function departure(e,back=taskMenu(e)) {
+  const departureDrafts=new Map();
+  const departureDraftKey=e=>storage("departure-draft:"+JSON.stringify([e.id,e.created]));
+  function readDepartureDraft(e){
+    const key=departureDraftKey(e);
+    if (departureDrafts.has(key)) return departureDrafts.get(key);
+    try {
+      const draft=JSON.parse(globalThis.sessionStorage?.getItem(key)??"null");
+      if (typeof draft?.baseline!=="string" || draft.baseline.length>240 ||
+          !Array.isArray(draft.values) || draft.values.length!==4 ||
+          draft.values.some(value=>typeof value!=="string"||value.length>24)) return null;
+      return draft;
+    } catch { return null; }
+  }
+  function storeDepartureDraft(e,draft) {
+    const key=departureDraftKey(e);
+    departureDrafts.set(key,draft);
+    try {
+      const tab=globalThis.sessionStorage;
+      if (!tab) return false;
+      if (draft) tab.setItem(key,JSON.stringify(draft));
+      else tab.removeItem(key);
+      return true;
+    } catch { return false; }
+  }
+  function departure(e,back=taskMenu(e),reviewDraft=false) {
     const day=shownDate(e), d=P.trip(day,e.departure)?e.departure:null;
+    const defaults=[d?.at||"",String(d?.prep??0),String(d?.travel??0),String(d?.buffer??0)];
+    const baseline=JSON.stringify([e.due,day,e.repeatYearly===true,defaults]);
+    let draft=readDepartureDraft(e);
+    if (draft?.values.every((value,i)=>value===defaults[i])) {
+      storeDepartureDraft(e,null);draft=null;
+    }
+    const conflict=Boolean(draft&&draft.baseline!==baseline&&!reviewDraft);
+    const values=draft&&!conflict?draft.values:defaults;
     sheet("Plan my departure",label(e)+" · "+humanDate(day),back);
-    const at=field(body,"Arrive at","time",d?.at||"");
-    const prep=field(body,"Getting ready (minutes)","number",d?.prep??0,1440);
+    const page=currentPage;
+    if (draft) hint(body,conflict?"The saved date or departure changed since this draft. These are the current saved values. Review or discard the draft before editing.":"Unfinished departure draft. Nothing changes until you save.");
+    const at=field(body,"Arrive at","time",values[0]);
+    const prep=field(body,"Getting ready (minutes)","number",values[1],1440);
     const pair=add(body,"div","qc-pair");
-    const travel=field(pair,"Travel minutes","number",d?.travel??0,1440);
-    const buffer=field(pair,"Spare minutes","number",d?.buffer??0,1440);
+    const travel=field(pair,"Travel minutes","number",values[2],1440);
+    const buffer=field(pair,"Spare minutes","number",values[3],1440);
+    const inputs=[at,prep,travel,buffer];
     const out=callout(body,"");
+    const status=hint(body,"");
+    status.setAttribute("role","status");status.hidden=true;
     const plan=()=>({at:at.value,travel:numeric(travel),prep:numeric(prep),buffer:numeric(buffer)});
     const preview=()=>{
       const t=P.trip(day,plan());
@@ -1648,12 +1686,39 @@ function createSupport(P,refreshArrivals=()=>{}) {
         "Enter a local arrival time and whole minutes for each step.";
       return t;
     };
-    for (const f of [at,prep,travel,buffer]) f.oninput=preview;
     preview();
     hint(body,"Your own estimates. No traffic data or automatic alarms."+(e.repeatYearly?" Used each year.":""));
     const row=actions(body);
-    main(row,"Save departure",()=>preview()?patch(e,{departure:plan()},"Departure saved."):message("Check times and minutes."));
-    if (e.departure) button(row,"Clear",()=>patch(e,{departure:undefined},"Departure cleared."));
+    const discard=button(row,"Discard departure draft",()=>{
+      if (page!==currentPage||!fresh(true)) return;
+      const cleared=storeDepartureDraft(e,null);
+      departure(e,back);
+      if (!cleared) message("Draft cleared here. An older copy may reappear after reloading.");
+    });
+    discard.hidden=!draft;
+    if (conflict) {
+      for (const f of inputs) f.disabled=true;
+      main(row,"Review draft values",()=>{if(page===currentPage&&fresh(true))departure(e,back,true)});
+      return;
+    }
+    const stage=()=>{
+      if (!box.open||page!==currentPage) return;
+      preview();
+      const raw=inputs.map(field=>field.value);
+      const next=raw.some((value,i)=>value!==defaults[i])?{baseline,values:raw}:null;
+      const ok=storeDepartureDraft(e,next);
+      discard.hidden=!next;
+      status.hidden=ok;status.textContent=ok?"":next?"This draft could disappear if you reload.":"An older draft may reappear after reloading.";
+    };
+    for (const f of inputs) f.oninput=stage;
+    const savePlan=(change,msg)=>{
+      if (page!==currentPage||!box.open) return;
+      const present=readDepartureDraft(e);
+      if (patch(e,{departure:change},msg) && present && !storeDepartureDraft(e,null))
+        announce(msg+" An older draft may reappear after reloading.");
+    };
+    main(row,"Save departure",()=>preview()?savePlan(plan(),"Departure saved."):message("Check times and minutes."));
+    if (e.departure) button(row,"Clear",()=>savePlan(undefined,"Departure cleared."));
     if (d) button(body,"Make a reminder",()=>reminder(e),"qc-link");
   }
   function timeText(e) {
