@@ -1,6 +1,6 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const version=371;
+const version=372;
 const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
@@ -79,11 +79,18 @@ function olderAsset(request){
  return prefix+"v"+match[1];
 }
 async function assetResponse(request,older){
+ let rejected=false;
  try{
   const cached=older?await caches.match(request,{cacheName:older}):await (await caches.open(cacheName)).match(request);
-  if(cached)return cached;
+  if(cached){
+   const url=new URL(request.url);
+   if(!versionedPaths.has(url.origin+url.pathname)||usableAsset(url.pathname,cached))return cached;
+   rejected=true;
+  }
  }catch{/* Fall back to the network when storage cannot be read. */}
- return fetch(request);
+ // A cached error or HTML host page must not shadow a reachable script/style.
+ // Keep the exact request URL; don't borrow another release or rewrite caches.
+ return rejected?fetch(request,{cache:"reload"}):fetch(request);
 }
 async function completeSavedShell(page,n,lookup){
  try{
@@ -98,9 +105,9 @@ async function cachedShell(){
   return await completeSavedShell(await cache.match(shell),version,url=>cache.match(url));
  }catch{return undefined}
 }
-// v371 expands read-only backup comparisons without changing stored data.
+// v372 skips unusable cached code without changing stored entries or backup data.
 // Review compatibility anew before changing this rollback release.
-const compatibleRollback=370;
+const compatibleRollback=371;
 async function rollbackShell(){
  if(compatibleRollback!==version-1)return;
  const n=compatibleRollback,cacheName=prefix+"v"+n;

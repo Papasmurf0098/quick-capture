@@ -588,3 +588,7 @@ Synthetic preview shows active closing windows even when there are zero prioriti
 ### v371 backup comparison
 
 Synthetic tests cover five fields previously absent from preview; all five now show retained and skipped values. Identical records add no comparison, invalid metadata is not echoed, and confirming a duplicate-only preview performs zero entry writes. Native Files remains untested.
+
+### v372 core asset fallback
+
+In worker simulation, a cached 404 or HTML document for a script, and an HTML response for a retained stylesheet, previously went to the caller directly. Each now triggers one network request to the original URL; healthy cached core assets and the offline icon require none. Hardware repair is not inferred.
