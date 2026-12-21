@@ -59,7 +59,8 @@
 - [v360](https://github.com/Papasmurf0098/quick-capture/pull/190) live at c395d2e, Pages 50746778141. Same-session important date recovery passed in Node; Chrome verified three seeded fields and explicit Save at phone width. 1,303 tests per zone.
 - [v361](https://github.com/Papasmurf0098/quick-capture/pull/191) live at 81c369b, Pages 50750863631. Phone-width Chrome verified exact new date and Back at 200% text; 1,305 tests per zone.
 - [v362](https://github.com/Papasmurf0098/quick-capture/pull/192) live at 70cb4a2, Pages 50755197815. Chrome 320px at 200% text verified batches 30→60→75 and focus; 1,309 tests per zone.
-- v363 retains unfinished departure timings. Verify Pages and run the synthetic departure-draft browser fixture before reporting live.
+- [v363](https://github.com/Papasmurf0098/quick-capture/pull/193) live at 799a6f1, Pages 50759578563. Narrow Chrome verified opening and saving all four staged fields; 1,313 tests per zone.
+- v364 integrates workspace editing and reference preview into Focus. Verify Pages and the repeat-workspace synthetic fixture before reporting live.
 - Developer-only offline rehearsal serves two exact releases on local loopback with normal, 503 and blank phases. HTTP fixture verified; [browser procedure](tests/browser/README.md#real-browser-offline-upgrade-rehearsal-local-and-synthetic-only) awaits a browser on the same computer. No app release bump.
 - v303 makes Fresh start show the soonest closing window; missed overnight leave times for future-date events are folded separately while the arrival is upcoming. It does not change priorities.
 - v302 defers building folded progress history; exact note Search was verified in phone-width Chrome. v301 keeps the opt-in Last opened cue tied to the original task and protects recent cues from an older tab’s Forget action. Local task data and backup format are unchanged.

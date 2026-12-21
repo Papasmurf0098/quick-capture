@@ -455,14 +455,15 @@ function createExtensions(P,ui) {
     button(row,"Export routine",()=>download(JSON.stringify({type:"quick-capture-routine",version:1,name:t.name,steps:t.steps.map(s=>s.text)},null,2),"application/json","quick-capture-routine.json"));
   }
 
-  function more(e) {
+  function more(e,returnToWorkspace=false) {
     sheet("Work on this task",label(e),taskMenu(e));
-    menu(body,"Open my workspace","Link, starting point and a reference",()=>workspace(e));
+    const workspaceRow=menu(body,"Open my workspace","Link, starting point and a reference",()=>workspace(e));
     menu(body,"Progress by units","Count pages, sections or other units",()=>units(e));
     menu(body,"Next time we talk","Link this task to a conversation",()=>person(e));
     menu(body,"Transfer one task","Review a file to continue on another device",()=>transfer(e));
     menu(body,"Work backward","Find the latest start for each linked step",()=>backward(e));
     menu(body,"While I wait","Set a return time or allow interruptions",()=>waiting(e));
+    if (returnToWorkspace) restoreMenuRow(workspaceRow);
   }
   function shift(e) {
     const day=shownDate(e), d=e.departure, prior=P.trip(day,d);
@@ -617,14 +618,25 @@ function createExtensions(P,ui) {
     button(actions(body),"Clear return time",()=>{if (storeOptional("machine",snapshot,null,returnSnapshot)) {close();render();}});
   }
 
-  function workspace(e) {
+  function workspace(e,{back=()=>more(e,true),after}={}) {
     const link=safeLink(e.workspace?.link), line=P.text(e.workspace?.line);
     const notes=entries.filter(x=>x.bucket==="ideas" && !x.done);
-    sheet("Open my workspace","Use a public or private HTTPS address you trust. Avoid sign-in links and secrets. Links and instructions are included in backups."+(e.weeklyRepeat||e.monthlyRepeatDay!==undefined?" The next repeat keeps this workspace.":""),()=>more(e));
+    sheet("Open my workspace","Use a public or private HTTPS address you trust. Avoid sign-in links and secrets. Links and instructions are included in backups."+(e.weeklyRepeat||e.monthlyRepeatDay!==undefined?" The next repeat keeps this workspace.":""),back);
     const url=field(body,"Working link","url",link?.href||"");url.maxLength=2048;
     const place=field(body,"Where to start","textarea",line);
-    const note=select(body,"Reference", [["","None"],...notes.map(x=>[x.id,label(x)])],
-      notes.find(x=>x.id===e.workspace?.noteId)?.id||"");
+    const prior=typeof e.workspace?.noteId==="string"?e.workspace.noteId:"";
+    const unavailable=prior&&!notes.some(x=>x.id===prior);
+    const note=select(body,"Reference", [["","None"],...(unavailable?[[prior,"Keep unavailable reference"]]:[]),...notes.map(x=>[x.id,label(x)])],prior);
+    const preview=add(body,"details","qc-remember");preview.id="qc-workspace-reference-preview";
+    add(preview,"summary","","Read selected reference");
+    const quote=add(preview,"p","qc-quote");
+    const missing=hint(body,"The saved reference is archived or unavailable. Choose None to remove it.");
+    const showReference=()=>{
+      const selected=notes.find(x=>x.id===note.value);
+      preview.hidden=!selected;quote.textContent=selected?.text??"";
+      missing.hidden=!(unavailable&&note.value===prior);
+    };
+    note.onchange=showReference;showReference();
     const host=hint(body,"");
     url.oninput=()=>{host.textContent=url.value?(safeLink(url.value)?.host||"Use an HTTPS address without credentials."):"";};
     url.oninput();
@@ -632,13 +644,14 @@ function createExtensions(P,ui) {
       const value=safeLink(url.value);
       if (url.value.trim() && !value) return message("Check the HTTPS link.",url);
       const fields={line:place.value.trim(),link:value?.href||"",noteId:note.value};
-      patch(e,{workspace:Object.values(fields).some(Boolean)?fields:undefined},"Workspace saved.");
+      patch(e,{workspace:Object.values(fields).some(Boolean)?fields:undefined},"Workspace saved.",after);
     });
-    if (e.workspace) button(body,"Clear workspace",()=>patch(e,{workspace:undefined},"Workspace cleared."),"qc-link");
+    if (e.workspace) button(body,"Clear workspace",()=>patch(e,{workspace:undefined},"Workspace cleared.",after),"qc-link");
   }
   function showWorkspace(card,e) {
     const w=e.workspace, url=safeLink(w?.link), line=P.text(w?.line), note=w?.noteId && find(w.noteId);
-    if (!line && !url && note?.bucket!=="ideas") return;
+    const hasReference=typeof w?.noteId==="string"&&Boolean(w.noteId);
+    if (!line && !url && !hasReference) return;
     const box=add(card,"div","qc-resume");
     add(box,"div","qc-label","Workspace");
     if (line) callout(box,line);
@@ -646,8 +659,9 @@ function createExtensions(P,ui) {
       const panel=add(box,"details","qc-remember");
       add(panel,"summary","","Reference · "+label(note));
       add(panel,"p","qc-quote",note.text);
-    }
+    } else if (hasReference) hint(box,"Reference is archived or unavailable.");
     const row=actions(box);
+    const returnToFocus=()=> (get("qc-edit-focus-workspace")??get("focus-task-heading"))?.focus({preventScroll:true});
     if (url) {
       const a=add(row,"a","qc-button","Open "+url.host);
       a.href=url.href;a.target="_blank";a.rel="noopener noreferrer";a.referrerPolicy="no-referrer";
@@ -660,6 +674,10 @@ function createExtensions(P,ui) {
         const f=field(body,"Location","textarea",line);f.readOnly=true;f.focus();f.select();
       }
     });
+    button(row,"Edit workspace",()=>{
+      if (!entries.includes(e)||focusedTask?.id!==e.id) return;
+      workspace(e,{back:()=>{close(false);returnToFocus();},after:returnToFocus});
+    },"qc-link","edit-focus-workspace");
   }
   function units(e) {
     const p=unitValue(e.units);
