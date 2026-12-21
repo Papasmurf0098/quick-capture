@@ -741,3 +741,37 @@ test("a large text file can be canceled before synchronous JSON parsing",async()
  assert.match(app.importResult(),/canceled/i);assert.equal(app.previewOpen(),false);
  assert.deepEqual(app.writes,[]);
 });
+
+test("a damaged second plan date does not block an otherwise readable backup",async()=>{
+ const note=row("bad-second",{text:"Keep both lines\nAnd my first plan",plannedFor:today,todayRank:1,extraPlanFor:"2027-02-29",extraPlanRank:2});
+ const other=row("valid-second",{plannedFor:today,extraPlanFor:"2028-02-29",extraPlanRank:1});
+ const input=[note,other],original=JSON.stringify(input);
+ const app=load([]);await app.previewRows(input);
+ assert.equal(app.previewOpen(),true);
+ assert.match(app.previewText(),/1 invalid planned day/i);
+ assert.equal(app.importLabel(),"Import 2 items without invalid dates");
+ assert.deepEqual(app.writes,[]);
+ app.cancelImport();app.confirmImport();assert.deepEqual(app.writes,[]);
+ await app.previewRows(input);app.confirmImport();
+ const {extraPlanRank,...wanted}=note;
+ assert.deepEqual(app.stored(),[{...wanted,extraPlanFor:""},other]);
+ assert.equal(JSON.stringify(input),original);
+ assert.match(app.importResult(),/1 invalid planned day/i);
+});
+
+test("recovery counts both impossible planned days but skips a damaged copy of a local task",async()=>{
+ const local=row("local",{plannedFor:today});
+ const both=row("new-both",{plannedFor:"2027-11-31",todayRank:1,extraPlanFor:"2027-02-31",extraPlanRank:1});
+ const app=load([local]);await app.previewRows([{...local,extraPlanFor:"2027-13-01"},both]);
+ assert.match(app.previewText(),/2 invalid planned days/i);
+ app.confirmImport();
+ assert.deepEqual(app.stored(),[local,{...row("new-both"),plannedFor:"",extraPlanFor:""}]);
+});
+
+test("a non-calendar second plan field does not make structurally invalid backup rows recoverable",async()=>{
+ for(const change of [{extraPlanFor:20},{extraPlanFor:"some day"},{extraPlanFor:"2027-02-31",extraPlanRank:-1}]){
+  const app=load([]);await app.previewRows([row("good"),row("bad",change)]);
+  assert.equal(app.previewOpen(),false);assert.match(app.importResult(),/Item 2.*Nothing imported/);
+  assert.deepEqual(app.writes,[]);
+ }
+});

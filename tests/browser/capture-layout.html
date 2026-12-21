@@ -53,6 +53,7 @@ function qaBackupButton(label,name,contents){
 }
 qaBackupButton("Load synthetic backup","synthetic-backup.json",JSON.stringify(qaBackupRows));
 qaBackupButton("Load missing-ID sample","synthetic-missing-id.json",JSON.stringify([{id:"",text:"Synthetic task from older backup",bucket:"short",done:false,created:741,due:""}]));
+qaBackupButton("Load impossible second plan","synthetic-invalid-plan.json",JSON.stringify([{id:"qa-damaged-plan",text:"Synthetic task with a recoverable plan",bucket:"short",done:false,created:742,due:"",plannedFor:"2028-02-29",todayRank:0,extraPlanFor:"2027-02-29",extraPlanRank:1}]));
 qaBackupButton("Load malformed sample","synthetic-malformed.json","[{");
 ${large?`qaBackupButton("Load large synthetic backup","synthetic-large-backup.json",()=>JSON.stringify(Array.from({length:2501},(_,i)=>({
  id:"qa-large-"+i,text:"Synthetic backup row "+i+" "+("Sample only. ".repeat(42)),bucket:"inbox",done:false,created:i+1,due:""
