@@ -334,7 +334,7 @@ test("a replaced home response cancels the unused network body, but a first visi
  }
 });
 
-const rollbackTestRelease=376;
+const rollbackTestRelease=377;
 function rollbackFixture({current=false,incomplete=[],mismatched=[],fetch=async()=>{throw Error("Offline")}}={}){
  const release=rollbackTestRelease,here=release-1,prior=release-2,prefix="quick-capture:"+base+":";
  const listeners={},paths=["planning.js","routine-qr.js","extensions.js","support.js","support.css"];
