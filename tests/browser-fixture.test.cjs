@@ -84,3 +84,15 @@ test("the synthetic cross-tab edit tool is available only in the opted-in sandbo
  assert.match(retry.frame,/Updated sample milestone/);
  assert.match(fixture,/<iframe[^>]*sandbox="allow-scripts allow-forms"/);
 });
+
+test("second recovery fixture holds only isolated synthetic originals and an opt-in lock stub",async()=>{
+ const normal=await render(""),seeded=await render("?scenario=second-storage-recovery");
+ assert.doesNotMatch(normal.frame,/Opaque fixture only|Synthetic older damage/);
+ const snippet=seeded.frame.match(/<script>\s+for\(const key of \["localStorage","sessionStorage"\]\)\{[\s\S]*?<\/script>/)?.[0];
+ const sandbox={window:{},navigator:{}};
+ vm.runInNewContext(snippet.replace(/^<script>|<\/script>$/g,''),sandbox);
+ assert.equal(JSON.parse(sandbox.window.localStorage.getItem('quick-capture-v1'))[1].unreadable,"Synthetic current damage");
+ assert.equal(JSON.parse(sandbox.window.localStorage.getItem('quick-capture-v1-recovery')).unreadable,"Synthetic older damage");
+ assert.equal(sandbox.window.localStorage.getItem('quick-capture-v1-recovery-extra'),null);
+ assert.equal(await sandbox.navigator.locks.request("fixture",{},lock=>lock.mode),"exclusive");
+});

@@ -652,3 +652,7 @@ Synthetic completion and Undo: focus at the existing review heading after each s
 
 ### v390 · Safe goal handoff (synthetic)
 - A replaced or unreadable next step produces zero stale Focus openings or remembered-task writes, from one old opening per repro. An unchanged next step still takes one tap; loading does not launch a replacement. No data or priority writes during the retry flow.
+
+### v391 · Repeated recovery (synthetic)
+- Distinct originals individually downloadable in the two-damage case: 1 → 2. First recovery, legacy backup format and one-tap capture on healthy storage are unchanged.
+- Repeated-damage repro: capture previously remained blocked after downloading. Now a successful explicit checkpoint followed by a separate Save keeps both original byte streams and writes one new capture, with the existing priority unchanged. With no room for the checkpoint, the original and draft stay intact.
