@@ -562,3 +562,5 @@ In a synthetic group of 37 tomorrow deadlines, opening overflow used to mount al
 - v361 synthetic task flow: Today previously had no direct action to the just-saved distant appointment. Now it takes one tap after Save, with another tap back to the receipt and zero entry writes during navigation. This is a simulated interaction count, not user timing.
 
 - v362: synthetic 106-date agenda mounts 30 cards initially, down from 106 (72% fewer mounted cards), while keeping both groups visible; 60 after one Show more. Node DOM simulation, not hardware or a measured latency improvement.
+
+- v363 synthetic interruption: previously four edited departure fields reverted when the sheet closed. All four now resume in the same session, with zero writes to the entry store until explicit Save. Same-session reload verified in Node; native iPhone time picker and storage behavior not measured.

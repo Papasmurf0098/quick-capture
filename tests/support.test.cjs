@@ -2792,3 +2792,55 @@ test("a fresh repeat does not copy a blocked workspace link or unavailable idea"
   {link:"",line:"Keep the synthetic location",noteId:""});
  assert.deepEqual(ui.item().workspace,original.workspace);
 });
+
+test("an interrupted departure plan resumes all four fields in the same session without saving",()=>{
+ const e=row("visit",{bucket:"short",kind:"date",due:"2026-12-10"}),tabStore=new Map(),sharedStore=store([e,task()]);
+ let ui=run([],{tabStore,sharedStore});
+ ui.tools("visit","date");ui.press("Plan my departure");
+ ui.set("Arrive at","00:15");ui.set("Travel minutes",30);
+ ui.set("Getting ready (minutes)",20);ui.set("Spare minutes",7);
+ assert.deepEqual(ui.app.stored(),[e,task()]);assert.deepEqual(ui.app.writes,[]);
+ ui=run([],{tabStore,sharedStore});ui.tools("visit","date");ui.press("Resume departure draft");
+ for(const [label,expected] of [["Arrive at","00:15"],["Travel minutes","30"],["Getting ready (minutes)","20"],["Spare minutes","7"]])
+  assert.equal(fields(ui.body,label)[0].value,expected);
+ assert.match(contents(ui.body),/Get ready.*11:18 PM/);
+ assert.deepEqual(ui.app.writes,[]);
+ ui.press("Save departure");
+ assert.deepEqual(ui.item("visit").departure,{at:"00:15",travel:30,prep:20,buffer:7});
+ assert.deepEqual(ui.item(),task());assert.equal(tabStore.size,0);
+});
+
+test("a changed appointment shows the saved values until the user explicitly reviews the old draft",()=>{
+ const e=row("visit",{bucket:"short",kind:"date",due:"2026-12-10",departure:{at:"12:00",prep:10,travel:25,buffer:0}}),tabStore=new Map();
+ let ui=run([e],{tabStore});ui.tools("visit","date");ui.press("Plan my departure");ui.set("Arrive at","14:00");
+ const moved={...e,due:"2026-12-11",departure:{...e.departure,at:"13:30"}};
+ ui=run([moved],{tabStore});ui.tools("visit","date");ui.press("Resume departure draft");
+ assert.equal(fields(ui.body,"Arrive at")[0].value,"13:30");
+ assert.match(contents(ui.body),/changed since this draft/);
+ assert.equal(tree(ui.body).some(n=>n.textContent==="Save departure"),false);
+ ui.press("Review draft values");
+ assert.equal(fields(ui.body,"Arrive at")[0].value,"14:00");
+ assert.deepEqual(ui.app.writes,[]);
+ ui.press("Discard departure draft");
+ assert.equal(fields(ui.body,"Arrive at")[0].value,"13:30");
+ assert.deepEqual(ui.app.stored(),[moved]);assert.equal(tabStore.size,0);
+});
+
+test("a failed departure save retains its draft without attaching it to a replacement date",()=>{
+ const e=row("visit",{bucket:"short",kind:"date",due:"2026-12-10"}),tabStore=new Map();
+ let ui=run([e],{tabStore,failPrimary:true});ui.tools("visit","date");ui.press("Plan my departure");
+ ui.set("Arrive at","14:00");ui.press("Save departure");
+ assert.equal(ui.item("visit").departure,undefined);assert.match(ui.note(),/edits are still here/);
+ ui=run([{...e,created:e.created+1}],{tabStore});ui.tools("visit","date");ui.press("Plan my departure");
+ assert.equal(fields(ui.body,"Arrive at")[0].value,"");
+ ui=run([e],{tabStore});ui.tools("visit","date");ui.press("Resume departure draft");
+ assert.equal(fields(ui.body,"Arrive at")[0].value,"14:00");
+});
+
+test("blocked departure draft storage warns without blocking an explicit Save",()=>{
+ const e=row("visit",{bucket:"short",kind:"date",due:"2026-12-10"}),ui=run([e],{failTabDraft:true});
+ ui.tools("visit","date");ui.press("Plan my departure");ui.set("Arrive at","14:00");
+ assert.match(contents(ui.body),/draft could disappear if you reload/);
+ ui.press("Save departure");
+ assert.equal(ui.item("visit").departure.at,"14:00");
+});
