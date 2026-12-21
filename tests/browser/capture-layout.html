@@ -303,6 +303,9 @@ document.querySelector("footer").prepend(advanceDay);
    seed.push(["quick-capture-v1",JSON.stringify([saved])],["quick-capture-v1-draft",saved.text]);
    sessionSeed.push(["quick-capture-v1-draft-saved-recovery",JSON.stringify([{id:saved.id,created:saved.created}])]);
   }
+  if(modes.get("scenario")==="crowded-date-agenda")seed.push(["quick-capture-v1",JSON.stringify(Array.from({length:75},(_,i)=>
+   note(i,i<60?"Synthetic upcoming date "+(i+1):"Synthetic past date "+(i-59),{bucket:"short",kind:"date",due:i<60?"2028-04-11":"2022-03-12"})
+  ))]);
   if(modes.get("scenario")==="important-date-draft")sessionSeed.push(["quick-capture-v1-important-date-draft",JSON.stringify({
    id:"qa-important-draft",title:"Synthetic leap-day appointment",day:"2028-02-29",repeat:true
   })]);
