@@ -908,3 +908,7 @@ A three-view tour rebuilt the same prerequisite graph and repeated-task membersh
 ### v393 — Find which chosen priority advances a long-term goal
 
 Today’s goal preview previously said its next step was on Today without identifying the position or how to reach the task. It now replaces that part of the passive schedule with **Next step: Today priority N** when the exact linked task is already picked. The control focuses that task card, preserving the direct Focus route, Tomorrow and deadline cues, and compact layout. It does not choose, reorder or start work. Current day, exact task, current order, and saved-state checks prevent jumping through stale or ambiguous choices. This addresses the Dec 21 morning re-entry hypothesis without adding another plan view; no clinical or real-world time benefit is established.
+
+### v394 — Prepare Weekly Review labels only when they appear
+
+Weekly Review already kept large groups folded, but opening it still formatted dates for every qualifying completion and obligation. Captions now format when the three top rows or a requested batch mount; date groups, sorting, counts, exact Back/focus, accessibility labels, and offline behavior are unchanged. No entries, priorities or preferences are written. Two synthetic regressions cover initial formatting, exact batch size, remaining counts, captions and focus.

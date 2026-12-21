@@ -664,3 +664,7 @@ Synthetic completion and Undo: focus at the existing review heading after each s
 
 ### v393 · Locate the exact priority from a goal (synthetic)
 - Prioritized next step: generic “on Today” → exact visible slot number and one action to focus the linked card. Two identical task titles do not redirect the jump. Unpicked, completed, stale, or previous-day steps cannot redirect. No saved priority or date changes; no measured real-user time gain.
+
+### v394 · Weekly Review opening (synthetic desktop)
+- Node 24.24.0, America/New_York, 3,010 saved synthetic rows: 1,500 completions, 1,500 overdue tasks, 10 upcoming tasks. Five measured fresh openings after one warmup per variant; `node scripts/profile-weekly-review.cjs 1500`.
+- Initial date-caption calls: 3,010 → 9. Median opening work in simulated DOM: 208.2 → 12.2 ms, same fixture and host, before/after sequential runs. Not native iPhone latency or real user behavior. Revealing another batch formats only its mounted rows; no totals, plan or date changes.

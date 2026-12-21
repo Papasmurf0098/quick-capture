@@ -250,3 +250,5 @@ Scenario review against source and existing synthetic coverage: rushed morning/n
 **v392 follow-through:** Profiled and addressed repeated support graph and series index construction while switching between unchanged lists. Leave distinct ad-hoc graph computations in extension tools alone unless profiles show a bottleneck there.
 
 **v393 follow-through:** The goal-to-priority cue now describes and jumps to the exact current manual slot. Direct Focus, due date and Tomorrow remain separate; no automatic ranking. A synthetic comparison verifies one explicit jump rather than scanning Today’s selected cards.
+
+**v394 follow-through:** Addressed folded Weekly Review caption work, confirmed by formatter counts and synthetic desktop profile. Don't remove the up-front sort/count work unless another clear profile identifies it and exact ordering can be preserved.
