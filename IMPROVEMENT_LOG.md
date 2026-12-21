@@ -1,5 +1,9 @@
 # Improvement log
 
+## Dec 20 · v356 · Recover an impossible second plan date in backups
+
+A damaged legacy-style second plan date previously blocked the entire backup. Backup preview now offers to keep readable entries, clear only the impossible calendar day and its rank, and keep any other valid plan day. It never edits the file, overwrites local entries or relaxes startup validation. Non-date field types and malformed record structure still stop the import.
+
 ## Dec 20 · v355 · Keep deadlines beside the work you pick up
 
 Fresh start omitted a deadline label when a chosen task appeared in Pick up here instead of More due today. The resume row now shows due today, overdue or an upcoming deadline alongside its existing cue. Ordinary tasks opened from this row now return to the exact row through Back to Fresh start, with the current deadline and original task identity. No new controls, priorities or notifications.

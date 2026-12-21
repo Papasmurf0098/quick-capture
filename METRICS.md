@@ -1,5 +1,7 @@
 # Verification and usability metrics
 
+- v356 damaged synthetic backup: two readable entries available after preview instead of zero. One impossible date removed, one valid second plan kept, and zero writes on Cancel. Native iPhone Files remains untested.
+
 - v355 synthetic Fresh start: one hidden deadline label becomes visible on the existing resume row, without a duplicate card. Returning from Focus takes one action instead of going back to Today and reopening the Fresh start tools. Priorities stay unchanged.
 
 - v354 synthetic final detour: after recreating the app, one exact cue remains available through the existing sheet (previously zero), including a 250+ character example. Resume, reload, and clear do not write task records or priority slots. Not native iPhone retention.
