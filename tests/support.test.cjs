@@ -2766,3 +2766,29 @@ test("a priority opened from Pick up here returns to its exact row in Fresh star
  assert.equal(pick.focused,true);
  assert.deepEqual(ui.app.stored(),rows);
 });
+
+test("weekly and monthly repeats keep a usable workspace without replaying the old session",()=>{
+ const idea=row("workspace-idea",{bucket:"ideas",text:"Synthetic reusable checklist"});
+ const workspace={link:"https://example.com/checklist",line:"Open the blue binder\nStart on page two",noteId:idea.id};
+ for(const kind of [{weeklyRepeat:true},{monthlyRepeatDay:9}]){
+  const original=task({bucket:"short",due:today,...kind,workspace,
+    waiting:{on:"Today’s reply",day:today},checkpoint:{note:"Old return cue",at:2},
+    actualMinutes:23,extraPlanFor:"2026-12-10",extraPlanRank:0,windowEnd:{day:today,due:today,cost:10,time:"14:00"}});
+  const ui=run([original,idea]);ui.start();ui.app.click("Mark done");
+  const next=ui.app.stored().find(e=>e.bucket==="short"&&!e.done);
+  assert.deepEqual(next.workspace,workspace);
+  for(const field of ["waiting","checkpoint","actualMinutes","plannedFor","extraPlanFor","windowEnd"])assert.equal(next[field],undefined,field);
+  assert.deepEqual(ui.app.stored().find(e=>e.id===idea.id),idea);
+  ui.app.undo();assert.deepEqual(ui.app.stored(),[original,idea]);
+ }
+});
+
+test("a fresh repeat does not copy a blocked workspace link or unavailable idea",()=>{
+ const reference=row("archive",{bucket:"ideas",done:true});
+ const original=task({bucket:"short",due:today,weeklyRepeat:true,workspace:{
+  link:"https://name:secret@example.com/",line:"Keep the synthetic location",noteId:reference.id,nonsense:true}});
+ const ui=run([original,reference]);ui.start();ui.app.click("Mark done");
+ assert.deepEqual(ui.app.stored().find(e=>e.bucket==="short"&&!e.done).workspace,
+  {link:"",line:"Keep the synthetic location",noteId:""});
+ assert.deepEqual(ui.item().workspace,original.workspace);
+});
