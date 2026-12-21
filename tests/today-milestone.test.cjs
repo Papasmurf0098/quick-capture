@@ -64,3 +64,54 @@ test('a stale tab does not open a milestone that was changed in newer storage',(
  assert.equal(app.heading(),'Today');assert.equal(app.refreshVisible(),true);assert.deepEqual(app.writes,[]);
  app.refresh();start(app,'a');assert.equal(app.entryNode('milestone-a').value,'Newer milestone');
 });
+
+test('a milestone draft resumes after reload and does not change the saved goal until Save',()=>{
+ const e=goal('a',{milestoneReached:true,milestoneReachedOn:today}),tabStore=new Map();
+ const first=load([e],{tabStore});start(first,'a');
+ const draft=first.entryNode('milestone-a');draft.value='  Synthetic next checkpoint ';draft.oninput?.();
+ assert.deepEqual(first.writes,[]);
+ const app=load([e],{tabStore});start(app,'a');
+ assert.equal(app.entryNode('milestone-a').value,'  Synthetic next checkpoint ');
+ assert.deepEqual(app.stored(),[e]);assert.deepEqual(app.writes,[]);
+ app.click('Save milestone');
+ assert.equal(app.stored()[0].milestone,'Synthetic next checkpoint');
+ assert.equal(app.stored()[0].milestoneHistory[0].title,e.milestone);
+ assert.equal(tabStore.size,0);
+});
+
+test('a milestone changed in another tab is not silently replaced by a recovered draft',()=>{
+ const e=goal('a'),tabStore=new Map();
+ let app=load([e],{tabStore});start(app,'a');
+ let field=app.entryNode('milestone-a');field.value='Synthetic old draft';field.oninput?.();
+ const newer={...e,milestone:'Synthetic newer saved milestone'};
+ app=load([newer],{tabStore});start(app,'a');
+ field=app.entryNode('milestone-a');assert.equal(field.value,newer.milestone);assert.equal(field.disabled,true);
+ app.click('Review draft wording');assert.equal(field.value,'Synthetic old draft');
+ assert.deepEqual(app.writes,[]);
+ app.click('Discard milestone draft');assert.equal(field.value,newer.milestone);
+ assert.deepEqual(app.stored(),[newer]);assert.equal(tabStore.size,0);
+});
+
+test('the Today return can keep a typed milestone draft without saving it',()=>{
+ const e=goal('a'),tabStore=new Map(),app=load([e],{tabStore});
+ start(app,'a');const input=app.entryNode('milestone-a');input.value='Synthetic staged milestone';input.oninput?.();
+ back(app);app.click('Keep draft and go back');assert.equal(app.heading(),'Today');
+ start(app,'a');assert.equal(app.entryNode('milestone-a').value,'Synthetic staged milestone');assert.deepEqual(app.writes,[]);
+});
+
+test('the full goal list can expand after real input without discarding the staged milestone',()=>{
+ const rows=Array.from({length:30},(_,i)=>goal(String(i))),app=load(rows);
+ app.tab('Long-term · 30');const field=app.entryNode('milestone-0');field.value='Synthetic unfinished milestone';field.oninput?.();
+ app.click('Show 10 more goal cards');
+ assert.equal(app.cardTitles().length,30);
+ assert.equal(app.entryNode('milestone-0').value,field.value);assert.deepEqual(app.writes,[]);
+});
+
+test('a milestone draft with blocked session storage remains editable and can still save',()=>{
+ const e=goal('a'),app=load([e],{failTabDraft:true});start(app,'a');
+ const field=app.entryNode('milestone-a');field.value='Synthetic memory-only draft';field.oninput();
+ assert.ok(app.nodes('p').some(text=>text.includes('could disappear if you reload')));
+ assert.deepEqual(app.writes,[]);
+ app.click('Save milestone');
+ assert.equal(app.stored()[0].milestone,'Synthetic memory-only draft');
+});

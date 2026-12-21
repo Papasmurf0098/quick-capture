@@ -348,3 +348,5 @@ In **Short-term → Important dates**, the agenda shows upcoming dates first and
 If you leave **Plan my departure** before saving, **Date tools → Resume departure draft** restores the four timing fields in the same browser session. If the appointment or saved times changed, review or discard the older draft first. Only **Save departure** updates the appointment.
 
 In Focus, use **Edit workspace** to update the existing link, starting point, or idea reference without leaving your task. **Read selected reference** shows the full idea before you save. An archived or missing reference stays attached unless you choose another or select **None**.
+
+If you step away while editing a milestone, **Resume milestone draft** brings back the unfinished wording in the same browser session. From Today’s milestone editor, **Keep draft and go back** leaves the saved goal unchanged.

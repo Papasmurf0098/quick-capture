@@ -303,6 +303,9 @@ document.querySelector("footer").prepend(advanceDay);
    seed.push(["quick-capture-v1",JSON.stringify([saved])],["quick-capture-v1-draft",saved.text]);
    sessionSeed.push(["quick-capture-v1-draft-saved-recovery",JSON.stringify([{id:saved.id,created:saved.created}])]);
   }
+  if(modes.get("scenario")==="milestone-draft")seed.push(["quick-capture-v1",JSON.stringify([
+   note(0,"Synthetic garden goal",{bucket:"long",milestone:"Lay out the beds"})
+  ])]);
   if(modes.get("scenario")==="departure-draft")seed.push(["quick-capture-v1",JSON.stringify([
    note(0,"Synthetic overnight appointment",{bucket:"short",kind:"date",due:tomorrowKey})
   ])]);
