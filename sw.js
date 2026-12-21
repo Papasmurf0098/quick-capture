@@ -1,6 +1,6 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const version=357;
+const version=358;
 const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
@@ -85,10 +85,10 @@ async function cachedShell(){
  try{return await (await caches.open(cacheName)).match(shell)}
  catch{return undefined}
 }
-// v357 copies the existing, supported workspace shape to a new repeat. Do not
+// v358 checks the existing capture-recovery receipt without changing stored fields. Do not
 // automatically open old code against newer local data, or carry approval
 // into the next release without a new compatibility review.
-const compatibleRollback=356;
+const compatibleRollback=357;
 async function rollbackShell(){
  if(compatibleRollback!==version-1)return;
  const n=compatibleRollback,cacheName=prefix+"v"+n;
