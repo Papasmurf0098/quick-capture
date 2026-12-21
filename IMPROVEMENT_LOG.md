@@ -884,3 +884,7 @@ A phone returning to an already-open Fresh start could show yesterday's appointm
 ### v387 — Review a single capture deadline that changed while away
 
 An open quick-capture draft used to silently replace the visible “due tomorrow” date on foreground resume. When the same text now produces a different date, the button asks to review the exact replacement before it enables a save. If a weekday suggestion expires, focus returns to the unchanged draft when the now-hidden button was focused. Normal Inbox capture, unchanged fixed dates, split review, and manual planning remain independent. Three synthetic checks cover changed relative dates, expired weekday focus, and one-tap save for unchanged dates.
+
+### v388 — Find the right long-term goal without opening lookalikes
+
+Jump to a goal now filters the full saved wording in longer lists, so a distinctive phrase beyond the clipped title can find a deep goal. It labels ambiguous options separately, previews exact wording and a saved milestone, mounts the first 60 options with more on request, and keeps an explicitly selected goal visible while the filter changes. Going to a distant goal still mounts just that extra full card; it neither writes tasks nor chooses priorities. Two red-to-green synthetic checks cover matching deep accented text, clipping, the selected result surviving a filter, and exact open/focus.
