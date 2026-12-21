@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="390"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="391"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -307,11 +307,14 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 .saved-date-actions{flex-basis:100%;min-width:0}
 </style>
-<link rel="stylesheet" href="./support.css?v=390">
+<link rel="stylesheet" href="./support.css?v=391">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
-<form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" aria-describedby="capture-limit draft-receipt-note" rows="2" required></textarea><p id="capture-limit" class="hint" role="status" hidden></p><div id="draft-saved-recovery" hidden><p id="draft-receipt-note" class="hint" role="status"></p><button id="open-draft-receipt" type="button" hidden>Open already saved item</button></div><div class="row"><button id="capture-submit" class="primary" type="submit">Save to Inbox</button><button id="capture-to-ideas" type="button" hidden>Save to Ideas</button><button id="capture-with-deadline" type="button" hidden>Save with deadline</button><span class="hint">Type or use your keyboard mic</span><button id="review-capture-lines" type="button" aria-expanded="false" aria-controls="capture-lines-preview" hidden>Review separate items</button></div><section id="capture-lines-preview" aria-labelledby="capture-lines-heading" hidden><h2 id="capture-lines-heading" tabindex="-1">Review separate items</h2><p>Each line becomes one Inbox item.</p><p id="capture-lines-date-hint" class="hint" hidden>Check only the deadlines you want to keep.</p><ol id="capture-lines-list"></ol><div class="actions"><button id="save-capture-lines" class="primary" type="button">Save separate items</button><button id="cancel-capture-lines" type="button">Cancel split</button></div><p id="capture-lines-status" role="status"></p></section><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="copy-recovery-draft" type="button" hidden>Copy draft</button><button id="discard-draft" type="button">Discard draft</button></div></form><div id="capture-feedback"><div id="status" role="status"></div><button id="open-capture-receipt" type="button" hidden>Open saved item</button><button id="plan-capture-receipt" type="button" hidden aria-expanded="false" aria-controls="capture-plan-options">Start or plan saved item</button><section id="capture-plan-options" aria-label="Start or plan the saved item" hidden><p class="hint">Focus without using a priority slot, or pick a day. The deadline and list stay the same.</p><div class="actions"><button id="capture-start-focus" type="button" hidden>Focus now</button><button id="capture-plan-today" type="button">Add to Today</button><button id="capture-plan-tomorrow" type="button">Add to tomorrow</button></div><div id="capture-swap-host"></div></section></div><p id="storage-warning" role="status" hidden></p><button id="export-recovery" type="button" hidden>Download recovery data</button>
+<form id="capture" hidden><label id="capture-label" for="thought">What do you need to get done?</label><textarea id="thought" placeholder="Call the mechanic about that rattle…" aria-describedby="capture-limit draft-receipt-note" rows="2" required></textarea><p id="capture-limit" class="hint" role="status" hidden></p><div id="draft-saved-recovery" hidden><p id="draft-receipt-note" class="hint" role="status"></p><button id="open-draft-receipt" type="button" hidden>Open already saved item</button></div><div class="row"><button id="capture-submit" class="primary" type="submit">Save to Inbox</button><button id="capture-to-ideas" type="button" hidden>Save to Ideas</button><button id="capture-with-deadline" type="button" hidden>Save with deadline</button><span class="hint">Type or use your keyboard mic</span><button id="review-capture-lines" type="button" aria-expanded="false" aria-controls="capture-lines-preview" hidden>Review separate items</button></div><section id="capture-lines-preview" aria-labelledby="capture-lines-heading" hidden><h2 id="capture-lines-heading" tabindex="-1">Review separate items</h2><p>Each line becomes one Inbox item.</p><p id="capture-lines-date-hint" class="hint" hidden>Check only the deadlines you want to keep.</p><ol id="capture-lines-list"></ol><div class="actions"><button id="save-capture-lines" class="primary" type="button">Save separate items</button><button id="cancel-capture-lines" type="button">Cancel split</button></div><p id="capture-lines-status" role="status"></p></section><div id="draft-controls" hidden><span id="draft-notice" role="status"></span><button id="copy-recovery-draft" type="button" hidden>Copy draft</button><button id="discard-draft" type="button">Discard draft</button></div></form><div id="capture-feedback"><div id="status" role="status"></div><button id="open-capture-receipt" type="button" hidden>Open saved item</button><button id="plan-capture-receipt" type="button" hidden aria-expanded="false" aria-controls="capture-plan-options">Start or plan saved item</button><section id="capture-plan-options" aria-label="Start or plan the saved item" hidden><p class="hint">Focus without using a priority slot, or pick a day. The deadline and list stay the same.</p><div class="actions"><button id="capture-start-focus" type="button" hidden>Focus now</button><button id="capture-plan-today" type="button">Add to Today</button><button id="capture-plan-tomorrow" type="button">Add to tomorrow</button></div><div id="capture-swap-host"></div></section></div><p id="storage-warning" role="status" hidden></p><div class="actions" aria-label="Recovery copies"><button id="export-recovery" type="button" hidden>Download recovery data</button>
+<button id="export-recovery-older" type="button" hidden>Download recovery copy 2</button>
+<button id="export-recovery-earliest" type="button" hidden>Download recovery copy 3</button>
+<button id="prepare-recovery-extra" type="button" hidden>Keep both copies and resume saving</button></div>
 <nav aria-label="Lists" id="views"></nav>
 <section aria-labelledby="heading"><div class="view-header"><h2 id="heading" tabindex="-1"></h2><p id="today-date" class="quiet" hidden></p></div><div id="qc-controls" hidden>
   <button type="button" class="qc-command" id="qc-plan"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/><circle cx="7" cy="5" r="2"/><circle cx="13" cy="10" r="2"/><circle cx="8" cy="15" r="2"/></svg>Plan my day</button>
@@ -340,10 +343,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=390"></script>
-<script src="./routine-qr.js?v=390"></script>
-<script src="./extensions.js?v=390"></script>
-<script src="./support.js?v=390"></script>
+<script src="./planning.js?v=391"></script>
+<script src="./routine-qr.js?v=391"></script>
+<script src="./extensions.js?v=391"></script>
+<script src="./support.js?v=391"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -405,13 +408,64 @@ function archivedYearlyLabel(e,today,formatDate){
  return e.kind==="date"&&e.done&&e.repeatYearly?"Archived yearly date · Next if restored: "+restoredOccurrence(e,today,formatDate):"";
 }
 function valid(e){return e&&typeof e.id==="string"&&typeof e.text==="string"&&e.text.trim()&&e.text.length<=CAPTURE_LIMIT&&Object.hasOwn(labels,e.bucket)&&typeof e.done==="boolean"&&e.bucket!=="done"&&(e.kind===undefined||e.kind==="date"&&e.bucket==="short"&&realDate(e.due))&&Number.isFinite(e.created)&&Math.abs(e.created)<=8640000000000000&&(e.plannedFor===undefined||typeof e.plannedFor==="string"&&(!e.plannedFor||/^\d{4}-\d{2}-\d{2}$/.test(e.plannedFor)))&&(e.repeatYearly===undefined||e.kind==="date"&&e.repeatYearly===true)&&(e.weeklyRepeat===undefined||e.weeklyRepeat===true&&canRepeatTask(e))&&(e.monthlyRepeatDay===undefined||validMonthlyRepeat(e))&&(e.estimateMinutes===undefined||acceptsEstimate(e.estimateMinutes))&&(e.reviewOn===undefined||realDate(e.reviewOn))&&(e.completedOn===undefined||realDate(e.completedOn))&&(e.extraPlanFor===undefined||e.extraPlanFor===""||realDate(e.extraPlanFor))&&(e.extraPlanRank===undefined||Number.isSafeInteger(e.extraPlanRank)&&e.extraPlanRank>=0)&&(e.nextStep===undefined||typeof e.nextStep==="string"&&e.nextStep.length<=200)&&(e.nextStepTaskId===undefined||typeof e.nextStepTaskId==="string"&&Boolean(e.nextStepTaskId))&&(e.todayRank===undefined||Number.isSafeInteger(e.todayRank)&&e.todayRank>=0)&&(e.milestone===undefined||typeof e.milestone==="string"&&e.milestone.length<=160)&&(e.milestoneReached===undefined||typeof e.milestoneReached==="boolean")&&(e.goalId===undefined||typeof e.goalId==="string")&&(e.goalStep===undefined||typeof e.goalStep==="string"&&e.goalStep.length<=200)&&typeof e.due==="string"&&(!e.due||/^\d{4}-\d{2}-\d{2}$/.test(e.due))}
-const RECOVERY_KEY=KEY+"-recovery";
-let unreadable=null,recoveryCopy=null,loadedRaw=null,readBlocked=false,priorityGoalRetry=null,goalStepRetry=null;
+const RECOVERY_KEY=KEY+"-recovery", EXTRA_RECOVERY_KEY=KEY+"-recovery-extra";
+let unreadable=null,recoveryCopy=null,extraRecoveryCopy=null,extraRecoveryKnown=false,loadedRaw=null,readBlocked=false,priorityGoalRetry=null,goalStepRetry=null;
+let recoveryPending=false;
+const recoveryButtonIds=["export-recovery","export-recovery-older","export-recovery-earliest"];
+function recoverySnapshots(){return [...new Set([unreadable,extraRecoveryCopy,recoveryCopy].filter(raw=>raw!==null))]}
+function readRecoveryCopies(){
+ try{recoveryCopy=localStorage.getItem(RECOVERY_KEY)}catch{}
+ try{extraRecoveryCopy=localStorage.getItem(EXTRA_RECOVERY_KEY);extraRecoveryKnown=true}catch{extraRecoveryKnown=false}
+}
 function storageNotice(){
- const note=get("storage-warning"), button=get("export-recovery");
+ const note=get("storage-warning"),copies=recoverySnapshots();
+ const conflict=unreadable!==null&&recoveryCopy!==null&&recoveryCopy!==unreadable&&extraRecoveryCopy!==unreadable;
+ const prepare=!readBlocked&&conflict&&extraRecoveryKnown&&extraRecoveryCopy===null&&typeof globalThis.navigator?.locks?.request==="function";
  get("export").disabled=readBlocked;get("import").disabled=readBlocked;
- note.textContent=unreadable!==null?"Some saved data couldn’t be read. Download recovery data to keep an original copy.":recoveryCopy!==null?"An original copy of unreadable entries is available as recovery data.":"";
- note.hidden=!note.textContent;button.hidden=unreadable===null&&recoveryCopy===null;
+ note.textContent=prepare?"Two different original copies need protection. Keep both here before retrying your save. You can also download each copy.":
+  conflict?"Saving is blocked to protect the original copies. Download each available copy. Your draft can still be copied.":
+  unreadable!==null&&copies.length>1?"Both originals are kept. You can download the copies or retry your save.":
+  unreadable!==null?"Some saved data couldn’t be read. Download recovery data to keep an original copy.":copies.length>1?
+  "Both original recovery copies are available. Download each file before clearing device data.":
+  copies.length?"An original copy of unreadable entries is available as recovery data.":"";
+ note.hidden=!note.textContent;
+ get("prepare-recovery-extra").hidden=!prepare;get("prepare-recovery-extra").disabled=recoveryPending;
+ recoveryButtonIds.forEach((id,i)=>{
+  const button=get(id);button.hidden=i>=copies.length;
+  button.textContent=copies.length<=1?"Download recovery data":"Download recovery copy "+(i+1);
+ });
+}
+async function preserveAdditionalRecovery(){
+ const button=get("prepare-recovery-extra");
+ if(button.hidden||readBlocked||unreadable===null||recoveryPending)return;
+ const raw=unreadable,older=recoveryCopy;
+ recoveryPending=true;button.disabled=true;
+ try{
+  // The second slot has one writer, guarded across tabs. Do not substitute an
+  // unlocked storage write when the browser cannot grant this lock.
+  await globalThis.navigator.locks.request(EXTRA_RECOVERY_KEY,{ifAvailable:true},lock=>{
+   if(!lock){announce("Another tab is keeping a recovery copy. Try again in a moment.");return}
+   if(localStorage.getItem(KEY)!==raw||unreadable!==raw){
+    showRefresh(true);announce("Entries changed. Load the latest entries before preserving recovery copies.");get("refresh-entries").focus();return;
+   }
+   const existing=localStorage.getItem(RECOVERY_KEY),extra=localStorage.getItem(EXTRA_RECOVERY_KEY);
+   if(existing!==older||existing===null||existing===raw||extra!==null&&extra!==raw){
+    readRecoveryCopies();storageNotice();
+    announce("The recovery copies changed. Review the available copies before trying again.");get("export-recovery").focus();return;
+   }
+   if(extra===null)localStorage.setItem(EXTRA_RECOVERY_KEY,raw);
+   if(localStorage.getItem(EXTRA_RECOVERY_KEY)!==raw)throw Error();
+   readRecoveryCopies();storageNotice();
+   if(localStorage.getItem(KEY)!==raw){
+    showRefresh(true);announce("The copy was kept, but entries changed. Load the latest entries before saving.");get("refresh-entries").focus();return;
+   }
+   announce("Both original copies are kept. Your draft wasn’t saved yet. You can retry your save.");
+   (get("capture").hidden?get("export-recovery"):get("capture-submit")).focus();
+  });
+ }catch{
+  readRecoveryCopies();storageNotice();
+  announce("Couldn’t keep a second copy on this device. Download both originals; your draft is still here.");
+ }finally{recoveryPending=false;button.disabled=false}
 }
 function readStored(raw){
  loadedRaw=raw;unreadable=null;entries=[];
@@ -423,7 +477,7 @@ function readStored(raw){
  }catch{unreadable=raw}
 }
 try{readStored(localStorage.getItem(KEY))}catch{readBlocked=true}
-try{recoveryCopy=localStorage.getItem(RECOVERY_KEY)}catch{}
+readRecoveryCopies()
 storageNotice();
 function showRefresh(show){
  if(!show){priorityGoalRetry=null;goalStepRetry=null}
@@ -446,7 +500,7 @@ get("refresh-entries").onclick=()=>{
   }
   return;
  }
- try{recoveryCopy=localStorage.getItem(RECOVERY_KEY)}catch{}
+ readRecoveryCopies()
  showRefresh(false);inboxBatch=null;
  const filingNotice=filing?prepareFilingResume(filing,oldEntries):"";
  render();storageNotice();
@@ -470,9 +524,9 @@ function save(next,message,undoId=null,diskError="",newStepRecord=false,repeatId
   }
   if(unreadable!==null){
    const existing=localStorage.getItem(RECOVERY_KEY);
-   if(existing!==null&&existing!==unreadable)throw Error();
    if(existing===null)localStorage.setItem(RECOVERY_KEY,unreadable);
-   recoveryCopy=unreadable;
+   else if(existing!==unreadable&&localStorage.getItem(EXTRA_RECOVERY_KEY)!==unreadable)throw Error();
+   readRecoveryCopies();
   }
   const raw=JSON.stringify(next);
   localStorage.setItem(KEY,raw);loadedRaw=raw;unreadable=null;
@@ -6579,7 +6633,14 @@ get("export").onclick=()=>{
  }
  support?.exported();announce("Backup download requested. Check your downloads for the file.");
 };
-get("export-recovery").onclick=()=>{const raw=unreadable??recoveryCopy;if(raw===null)return;download(raw,"text/plain","quick-capture-recovery.txt");announce("Recovery download requested. Check your downloads for the file.")};
+get("prepare-recovery-extra").onclick=preserveAdditionalRecovery;
+recoveryButtonIds.forEach((id,i)=>{
+ get(id).onclick=()=>{
+  const raw=recoverySnapshots()[i];if(raw===undefined)return;
+  const filename="quick-capture-recovery"+(i?"-"+(i+1):"")+".txt";
+  download(raw,"text/plain",filename);announce("Recovery download requested. Check your downloads for "+filename+".");
+ };
+});
 function backupPriorityPlan(entry){
  return planDays(entry).sort().map(day=>{
   const rank=day===entry.plannedFor?entry.todayRank:entry.extraPlanRank;

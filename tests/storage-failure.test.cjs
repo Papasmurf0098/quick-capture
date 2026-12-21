@@ -152,3 +152,109 @@ test('backup explicitly identifies a partial export and keeps original recovery 
  app.exportRecovery();
  assert.equal(await app.downloads[1].text(),raw);
 });
+
+const rawAgain='[{"unreadable":"second payload"}]',olderRaw='{"unreadable":"older payload"}';
+const extraRecovery=primary+'-recovery-extra';
+const recoveryLock={request:async(_name,_options,run)=>run({mode:"exclusive"})};
+const prepareRecovery=app=>app.receiptControl("prepare-recovery-extra").onclick();
+const recoveryDownloads=async app=>{
+ app.exportRecovery();app.receiptControl("export-recovery-older").onclick();
+ return Promise.all(app.downloads.map(blob=>blob.text()));
+};
+
+test("two distinct damaged snapshots can be downloaded without changing either original",async()=>{
+ const store=new Map([[primary,rawAgain],[primary+"-recovery",olderRaw]]);
+ const app=load([],{sharedStore:store,locks:recoveryLock});
+ assert.equal(app.receiptControl("export-recovery-older").hidden,false);
+ assert.deepEqual(await recoveryDownloads(app),[rawAgain,olderRaw]);
+ assert.deepEqual(app.writes,[]);
+ assert.equal(app.raw(),rawAgain);assert.equal(app.recovery(),olderRaw);
+});
+
+test("explicitly preserving both originals permits a later capture without replaying it",async()=>{
+ const kept=row("kept",{plannedFor:today}),raw=JSON.stringify([kept,{broken:true}]);
+ const store=new Map([[primary,raw],[primary+"-recovery",olderRaw]]);
+ const app=load([],{sharedStore:store,locks:recoveryLock});
+ app.capture("Synthetic recovery draft");
+ assert.equal(app.raw(),raw);
+ assert.equal(app.draft(),"Synthetic recovery draft");
+ assert.equal(app.receiptControl("prepare-recovery-extra").hidden,false);
+ await prepareRecovery(app);
+ assert.equal(app.raw(),raw);
+ assert.equal(app.recovery(),olderRaw);
+ assert.equal(store.get(extraRecovery),raw);
+ assert.equal(app.draft(),"Synthetic recovery draft");
+ assert.equal(app.receiptControl("prepare-recovery-extra").hidden,true);
+ // Loading a new tab must recognize the copy, even if the first tab never retried its save.
+ const resumed=load([],{sharedStore:store,locks:recoveryLock});
+ resumed.capture("Synthetic recovery draft");
+ assert.equal(resumed.stored().filter(e=>e.text==="Synthetic recovery draft").length,1);
+ assert.deepEqual(resumed.stored().find(e=>e.id==="kept"),kept);
+ assert.deepEqual(await recoveryDownloads(resumed),[raw,olderRaw]);
+});
+
+test("a different current snapshot cannot replace an earlier copy or replay the old capture",async()=>{
+ const store=new Map([[primary,rawAgain],[primary+"-recovery",olderRaw]]);
+ const app=load([],{sharedStore:store,locks:recoveryLock});
+ app.capture("Keep this draft");
+ store.set(primary,'Different damage, from another tab');
+ await prepareRecovery(app);
+ assert.equal(store.has(extraRecovery),false);
+ assert.equal(app.raw(),'Different damage, from another tab');
+ assert.equal(app.recovery(),olderRaw);
+ assert.equal(app.draft(),"Keep this draft");
+ assert.equal(app.refreshVisible(),true);
+});
+
+test("a failed second archive keeps capture blocked and leaves both originals downloadable",async()=>{
+ const store=new Map([[primary,rawAgain],[primary+"-recovery",olderRaw]]);
+ const set=store.set.bind(store);
+ store.set=(k,v)=>{if(k===extraRecovery)throw Error("Storage quota");return set(k,v)};
+ const app=load([],{sharedStore:store,locks:recoveryLock});
+ await prepareRecovery(app);app.capture("Do not lose the draft");
+ assert.equal(app.raw(),rawAgain);assert.equal(app.draft(),"Do not lose the draft");
+ assert.equal(store.has(extraRecovery),false);
+ assert.deepEqual(await recoveryDownloads(app),[rawAgain,olderRaw]);
+});
+
+test("a third distinct damaged snapshot exposes all originals but cannot overwrite either slot",async()=>{
+ const latest="Third damaged snapshot";
+ const store=new Map([[primary,latest],[primary+"-recovery",olderRaw],[extraRecovery,rawAgain]]);
+ const app=load([],{sharedStore:store,locks:recoveryLock});
+ assert.equal(app.receiptControl("prepare-recovery-extra").hidden,true);
+ assert.equal(app.receiptControl("export-recovery-earliest").hidden,false);
+ app.exportRecovery();app.receiptControl("export-recovery-older").onclick();app.receiptControl("export-recovery-earliest").onclick();
+ assert.deepEqual(await Promise.all(app.downloads.map(blob=>blob.text())),[latest,rawAgain,olderRaw]);
+ app.capture("Confirm fail closed");
+ assert.equal(app.raw(),latest);assert.equal(app.draft(),"Confirm fail closed");
+ assert.equal(app.recovery(),olderRaw);assert.equal(store.get(extraRecovery),rawAgain);
+});
+
+test("if the browser cannot lock storage, it offers both downloads but no unsafe checkpoint",async()=>{
+ const store=new Map([[primary,rawAgain],[primary+"-recovery",olderRaw]]);
+ const app=load([],{sharedStore:store});
+ assert.equal(app.receiptControl("prepare-recovery-extra").hidden,true);
+ await prepareRecovery(app);
+ assert.deepEqual(await recoveryDownloads(app),[rawAgain,olderRaw]);
+ assert.equal(store.has(extraRecovery),false);
+});
+
+test("a concurrent archive wins without being replaced; a busy lock can be retried",async()=>{
+ const store=new Map([[primary,rawAgain],[primary+"-recovery",olderRaw]]);
+ let won=false;
+ const locks={request:async(name,options,run)=>{
+  assert.equal(name,extraRecovery);assert.equal(options.ifAvailable,true);
+  if(!won){won=true;return run(null)}
+  store.set(extraRecovery,"Different snapshot already archived");
+  return run({mode:"exclusive"});
+ }};
+ const app=load([],{sharedStore:store,locks});
+ await prepareRecovery(app);
+ assert.match(app.status(),/another tab/i);
+ assert.equal(app.receiptControl("prepare-recovery-extra").disabled,false);
+ await prepareRecovery(app);
+ assert.equal(store.get(extraRecovery),"Different snapshot already archived");
+ assert.equal(app.raw(),rawAgain);
+ assert.equal(app.recovery(),olderRaw);
+ assert.equal(app.receiptControl("prepare-recovery-extra").hidden,true);
+});

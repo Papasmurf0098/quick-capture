@@ -22,7 +22,7 @@ size.onclick=()=>{
  size.textContent=short?"Use a 568 px-tall frame":"Use a 300 px-tall frame";
  frame.style.height=short?"300px":"568px";
 };
-const storageShim=(seed,sessionSeed,failFirstEntryRead)=>`<script>
+const storageShim=(seed,sessionSeed,failFirstEntryRead,fakeRecoveryLock)=>`<script>
  for(const key of ["localStorage","sessionStorage"]){
   const map=new Map(key==="localStorage"?${JSON.stringify(seed)}:${JSON.stringify(sessionSeed)});
   let failFirst=key==="localStorage"&&${Boolean(failFirstEntryRead)};
@@ -31,6 +31,7 @@ const storageShim=(seed,sessionSeed,failFirstEntryRead)=>`<script>
    setItem:(key,value)=>map.set(String(key),String(value)),removeItem:key=>map.delete(String(key))
   }});
  }
+ ${fakeRecoveryLock?'/* Opaque fixture only; not a browser concurrency test. */ Object.defineProperty(navigator,"locks",{value:{request:async(_name,_options,run)=>run({mode:"exclusive"})}});':""}
 <\/script>`;
 const backupFixtureScript=(retry=false,large=false)=>`<script>
 const qaBackupRows=[
@@ -345,6 +346,10 @@ document.querySelector("footer").prepend(advanceDay);
   if(modes.get("scenario")==="important-date-draft")sessionSeed.push(["quick-capture-v1-important-date-draft",JSON.stringify({
    id:"qa-important-draft",title:"Synthetic leap-day appointment",day:"2028-02-29",repeat:true
   })]);
+  if(modes.get("scenario")==="second-storage-recovery")seed.push(
+   ["quick-capture-v1",JSON.stringify([note(0,"Synthetic existing priority",{bucket:"short",plannedFor:day}),{unreadable:"Synthetic current damage"}])],
+   ["quick-capture-v1-recovery",'{"unreadable":"Synthetic older damage"}']
+  );
   const dark=modes.get("scheme")==="dark", largeText=modes.get("text")==="200";
   const version=/<meta name="quick-capture-release" content="(\d+)"/.exec(html)?.[1];
   if(!version||!html.includes("<head>"))throw Error();
@@ -370,7 +375,7 @@ sampleUpdate.onclick=()=>{
 };
 document.querySelector("footer").prepend(sampleUpdate);
 <\/script>`:"";
-  frame.srcdoc=fixtureHtml.replace("</body>",(backupTest?backupFixtureScript(backupRetry,backupLarge):"")+retryFixtureScript+midnightButton+"</body>").replace("<head>",`<head><meta http-equiv="Content-Security-Policy" content="form-action 'none'"><base href="${base}">`+storageShim(seed,sessionSeed,timerEntryRetry)+clockShim+textStyle);
+  frame.srcdoc=fixtureHtml.replace("</body>",(backupTest?backupFixtureScript(backupRetry,backupLarge):"")+retryFixtureScript+midnightButton+"</body>").replace("<head>",`<head><meta http-equiv="Content-Security-Policy" content="form-action 'none'"><base href="${base}">`+storageShim(seed,sessionSeed,timerEntryRetry,modes.get("scenario")==="second-storage-recovery")+clockShim+textStyle);
   statusOut.textContent="Build "+version+" · 320 CSS px wide · temporary test storage only"+(dark?" · forced dark palette":"")+(largeText?" · 200% root text":"")+(seedInbox?" · 30 synthetic Inbox notes":"")+(seedReady?" · synthetic morning review":"")+(seedDates?" · synthetic inline dates":"")+(seedWaiting?" · 44 synthetic follow-ups":"")+(seedFit?" · synthetic What fits matches":"")+(seedRoutine?" · synthetic routine in progress":"")+(seedGoal?" · synthetic goal handoff":"")+(seedGoalWindow?" · 65 synthetic goals":"")+(seedSearchReceipts?" · 65 synthetic repeated receipts":"")+(seedLater?" · 65 synthetic later dates":"")+(seedParked?" · synthetic parked-thought review":"")+(backupTest?" · synthetic backup preview":"");
  }catch{statusOut.textContent="Could not load the Quick Capture test copy."}
 })();
