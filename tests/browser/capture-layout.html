@@ -369,12 +369,17 @@ document.querySelector("footer").prepend(advanceDay);
    note(1,"Measure frame",{bucket:"short",goalId:"qa-backup-note-0"}),
    note(2,"Check hinge",{bucket:"short",goalId:"qa-backup-note-0",plannedFor:day})
   ])]);
-  const retryFixtureScript=(priorityRetry||goalStepRetry)?`<script>
+  const searchReload=modes.get("scenario")==="search-reload";
+  if(searchReload)seed.push(["quick-capture-v1",JSON.stringify([
+   note(0,"Synthetic receipt from the blue folder",{bucket:"short"}),
+   note(1,"Synthetic receipt from the green folder",{bucket:"short"})
+  ])]);
+  const retryFixtureScript=(priorityRetry||goalStepRetry||searchReload)?`<script>
 const sampleUpdate=document.createElement("button");
 sampleUpdate.type="button";sampleUpdate.textContent="Simulate an edit in another tab";
 sampleUpdate.onclick=()=>{
  const rows=JSON.parse(window.localStorage.getItem("quick-capture-v1"));
- ${goalStepRetry?`rows[0].nextStep="Check hinge";
+ ${searchReload?`rows[0].text="Synthetic updated receipt from the red folder";`:goalStepRetry?`rows[0].nextStep="Check hinge";
  rows[0].nextStepTaskId="qa-backup-note-2";`:`rows[0].milestone="Updated sample milestone";`}
  window.localStorage.setItem("quick-capture-v1",JSON.stringify(rows));
 };
