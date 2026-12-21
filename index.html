@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="388"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="389"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -307,7 +307,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 .saved-date-actions{flex-basis:100%;min-width:0}
 </style>
-<link rel="stylesheet" href="./support.css?v=388">
+<link rel="stylesheet" href="./support.css?v=389">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -340,10 +340,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=388"></script>
-<script src="./routine-qr.js?v=388"></script>
-<script src="./extensions.js?v=388"></script>
-<script src="./support.js?v=388"></script>
+<script src="./planning.js?v=389"></script>
+<script src="./routine-qr.js?v=389"></script>
+<script src="./extensions.js?v=389"></script>
+<script src="./support.js?v=389"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -1529,17 +1529,17 @@ function tomorrowObligations(day){
  addGroup("deadlines","Deadlines",due.filter(e=>e.kind!=="date"));
  return section;
 }
-// Pending picker choices are local to this running page and planning date.
+// Pending picker choices are local to this running page and, for plans, the planning date.
 const stagedPlanChoices={};
-function previewPlanChoice(key,day,candidates,picker,host,update){
+function previewPlanChoice(key,day,candidates,picker,host,update,{noteId=key+"-candidate-note",noun="task"}={}){
  const saved=stagedPlanChoices[key];
  const match=saved?.day===day&&candidates.find(e=>e.id===saved.id&&JSON.stringify(e)===saved.record);
  if(!match)delete stagedPlanChoices[key];
  function show(choice,open){
   update(choice);
-  updatePlanningNote(host,choice,key+"-candidate-note");
+  updatePlanningNote(host,choice,noteId,noun);
   const note=host.childNodes[0],staged=stagedPlanChoices[key];
-  if(!note||note.id!==key+"-candidate-note"||!staged)return;
+  if(!note||note.id!==noteId||!staged)return;
   note.open=open;
   note.ontoggle=()=>{
    if(note.isConnected!==false&&stagedPlanChoices[key]===staged)staged.open=note.open;
@@ -5413,14 +5413,16 @@ function goalJump(goals){
  const label=make("label","Jump to a goal"),select=make("select");select.id="goal-jump-pick";label.htmlFor=select.id;
  const go=make("button","Go to goal");go.type="submit";go.id="goal-jump-go";go.disabled=true;select.value="";
  const preview=make("div");preview.className="goal-jump-preview";
+ const note=make("div"),milestone=make("p");milestone.className="quiet";
+ preview.append(note,milestone);
  const byId=new Map(goals.map(goal=>[goal.id,goal]));
- function showChoice(){
-  const goal=byId.get(select.value);go.disabled=!goal;
-  updatePlanningNote(preview,goal,"goal-jump-note","goal");
-  if(goal?.milestone){const bit=make("p",milestoneLabel(goal));bit.className="quiet";preview.append(bit)}
- }
- select.onchange=showChoice;
- const more=planPickerOptions("goal-jump",dayKey(),goals,select,field,tomorrowContext(goals),"","goal");
+ const staged=previewPlanChoice("goal-jump",null,goals,select,note,goal=>{
+  go.disabled=!goal;
+  milestone.hidden=!goal?.milestone;
+  milestone.textContent=goal?.milestone?milestoneLabel(goal):"";
+ },{noteId:"goal-jump-note",noun:"goal"});
+ if(!staged)milestone.hidden=true;
+ const more=planPickerOptions("goal-jump",null,goals,select,field,tomorrowContext(goals),staged,"goal");
  form.onsubmit=event=>{
   event.preventDefault();
   const goal=byId.get(select.value);
@@ -5428,7 +5430,8 @@ function goalJump(goals){
   const target=get("entry-"+goal.id);
   if(!target&&!allowGoalWindowChange(goals))return;
   pinFullGoal(goal);
-  if(target){select.value="";select.onchange();target.focus();return}
+  select.value="";select.onchange();
+  if(target){target.focus();return}
   render();(get("entry-"+goal.id)??get("heading")).focus();
  };
  field.append(label,select);if(more)field.append(more);field.append(preview);form.append(field,go);return form;
@@ -5788,6 +5791,7 @@ function renderLists(openNoteId){
   }else{
    if(list.length>=2)get("entries").append(openGoalOverviewButton());
    if(list.length>=5)get("entries").append(goalJump(list));
+   else{delete stagedPlanChoices["goal-jump"];delete stagedPlanFilters["goal-jump"]}
   }
  }
  const displayedToday=dayKey(),displayedTomorrow=tomorrowKey(),shortTomorrow=view==="short"?displayedTomorrow:null;

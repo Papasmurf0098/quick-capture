@@ -646,3 +646,6 @@ Synthetic completion and Undo: focus at the existing review heading after each s
 - **v387, synthetic capture return:** A changed relative deadline after focus/visibility resume performs 0 entry writes on the review tap. Unchanged explicit dates still save in 1 tap, and plain capture still saves the exact wording without a date. No native iPhone suspension or dictation measurement.
 
 - **v388, synthetic 65-goal list:** Launch mounts 60 of 65 selectable goals (formerly 65). Filtering full accented wording beyond a shared clipped prefix found the exact one; opening it mounts 21 full cards instead of opening and scanning a sequence of lookalikes. Two previously identical labels became two distinct labels. 0 entry/plan writes. These are counts and simulated actions, not real usage or device performance.
+
+### v389 · Goal preview continuity (simulated browser)
+- Reveal more cards after selecting an exact match: 1 forced re-selection → 0. Expanded wording stays open. Loading an unrelated update has the same result. Loading changed goal data disables Go until an explicit new choice. No entry writes.
