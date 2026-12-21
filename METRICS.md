@@ -568,3 +568,5 @@ In a synthetic group of 37 tomorrow deadlines, opening overflow used to mount al
 - v364: an existing workspace edit opens from Focus in one action instead of three (Task tools → Work on this task → Open my workspace). Previewing a full selected idea and returning to Focus before Save performs zero entry writes. Counts from synthetic paths, not observed user timings.
 
 - v365 simulated selective cache loss: missing script previously caused the current cached HTML to win navigation; now a complete compatible saved copy wins if available, otherwise the original network result is retained. The fallback makes five dependency presence/type checks; healthy matching network launches make zero. This is not a measured launch-speed or installed-device recovery result.
+
+- v366: with 65 synthetic active goals, initial full goal cards fell from 65 to 20. One reveal adds 20; Jump to the last initially shows 21 while leaving the other editors unmounted. These are DOM counts, not iPhone timing.

@@ -1,6 +1,6 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const version=365;
+const version=366;
 const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
@@ -98,9 +98,9 @@ async function cachedShell(){
   return await completeSavedShell(await cache.match(shell),version,url=>cache.match(url));
  }catch{return undefined}
 }
-// v365 only checks saved app files; the prior release reads the same local data.
+// v366 batches full goal cards without changing saved data.
 // Review compatibility anew before changing this rollback release.
-const compatibleRollback=364;
+const compatibleRollback=365;
 async function rollbackShell(){
  if(compatibleRollback!==version-1)return;
  const n=compatibleRollback,cacheName=prefix+"v"+n;
