@@ -96,3 +96,35 @@ test("history words scattered across rows do not pretend to identify one exact m
  assert.equal(Boolean(milestonePanel(app,"Kitchen").open),false);
  assert.equal(app.focused("entry-Kitchen"),true);
 });
+
+test("Search finds the current follow-up by person or arrival cue without changing the task",()=>{
+ const e=row("Invoice",{bucket:"short",due:yesterday,plannedFor:today,waiting:{on:"Café office reply",day:today,next:"Open blue binder"}});
+ const app=load([e]);find(app,"cafe binder");
+ assert.deepEqual(app.cardTitles(),["Invoice"]);
+ const caption=app.entryNode("search-followup-context-Invoice");
+ assert.match(caption?.textContent??"",/Waiting for: Café office reply.*Check Wed, Dec 9.*Open blue binder/);
+ assert.match(app.entryNode("search-result-Invoice").getAttribute("aria-describedby"),/search-followup-context-Invoice/);
+ app.entryNode("search-result-Invoice").onclick();assert.equal(app.heading(),"Short-term");
+ app.click("Back to results");assert.equal(app.searchQueryValue(),"cafe binder");assert.ok(app.focused("search-result-Invoice"));
+ assert.deepEqual(app.stored(),[e]);assert.deepEqual(app.writes,[]);
+});
+
+test("title matches outrank waiting-only matches and invalid or completed follow-ups are not searched",()=>{
+ const waiting={on:"Green office",day:today,next:"Retrieve the sample"};
+ const exact=row("Green office"),active=row("Quoted repair",{bucket:"short",created:22,waiting}),
+  done=row("Prior repair",{bucket:"short",done:true,waiting}),broken=row("Damaged repair",{bucket:"short",waiting:{...waiting,day:"invalid"}});
+ const app=load([active,exact,done,broken]);find(app,"green office");
+ assert.deepEqual(app.cardTitles(),["Green office","Quoted repair"]);
+ app.search("quoted sample");assert.deepEqual(app.cardTitles(),["Quoted repair"]);
+ app.search("quoted sample nonexistent");assert.deepEqual(app.cardTitles(),[]);
+ assert.deepEqual(app.writes,[]);
+});
+
+test("a result found by a follow-up asks to reload if another tab removed that follow-up",()=>{
+ const e=row("Invoice",{bucket:"short",waiting:{on:"Café office reply",day:today,next:"Open blue binder"}});
+ const sharedStore=new Map([[key,JSON.stringify([e])]]),app=load([e],{sharedStore});
+ find(app,"cafe binder");assert.deepEqual(app.cardTitles(),["Invoice"]);
+ sharedStore.set(key,JSON.stringify([{...e,waiting:undefined}]));
+ app.entryNode("search-result-Invoice").onclick();assert.equal(app.heading(),"Search");
+ assert.equal(app.refreshVisible(),true);assert.deepEqual(app.writes,[]);
+});

@@ -604,3 +604,7 @@ Synthetic Today → next step edit → return: the previous Today tab action bro
 ### v375 closing-time continuity
 
 Synthetic same-session reload: restores 3 of 3 draft fields, versus 0 before. Replaying a draft dated after a newly shortened deadline produces zero writes until the date is corrected and explicitly saved. Priorities and saved deadline stay unchanged.
+
+### v376 follow-up retrieval
+
+Synthetic query by accented office name and a different word from its saved arrival cue: zero results before, one intended task now. Mixed title and arrival terms also work. Zero writes on open and Back; replacing the saved reply in another tab asks to reload.

@@ -836,3 +836,7 @@ Today’s existing Edit goal and Choose next step actions now share the return b
 ## v375: keep unfinished closing-time edits
 
 Last chance to act remembers its day, time and duration in the same browser session. A changed window or deadline shows saved values before explicit draft review; an out-of-range date still cannot save. Back is read-only, clear requires resolving the draft, and an unavailable tab store warns about memory-only recovery. Shared local draft handling preserves the existing follow-up format.
+
+## v376: find a task by the reply you remember
+
+Local Search now matches the saved person or item and arrival action on an open follow-up. A matched follow-up gets a check-in label and returns through the existing item and Back path. Exact task titles still rank first. Drafts, malformed records and completed tasks with old waiting fields do not appear from waiting words alone. This is a cue-based retrieval improvement, not automatic prioritization or a notification.
