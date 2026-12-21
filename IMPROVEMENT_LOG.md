@@ -876,3 +876,7 @@ In the one-at-a-time overdue review, moving or clearing the next task's date sil
 ### v385 — Update visible Fresh start cues without moving the list
 
 Fresh start used to freeze “get ready,” leave, arrival, and closing-window labels at the time it opened. Visible cues now update in place at scheduled boundaries and on foreground return. An arrival with no preparation or travel gets one time instead of three. Appointment order, focused button, disclosures, and the three manual priorities are kept; actionable suggestions are reselected when Fresh start is reopened. No entry or notification writes. Simulated tests exercise preparation elapsed, leave elapsed, arrival elapsed and closed windows.
+
+### v386 — Refresh an open Fresh start for the new day
+
+A phone returning to an already-open Fresh start could show yesterday's appointment until a choice was tapped. The read-only morning sheet now rebuilds once when the local day changes, including on foreground return. It keeps the exact obligation in focus if still shown (including a task that moved into overdue); otherwise it focuses the updated due section. It keeps Back and Close focus on those controls, and leaves editors and manual plans alone. If saved entries have changed elsewhere, the existing Load latest warning wins. Three synthetic tests distinguish a vanished appointment, a surviving overdue task, and a concurrent tab update.

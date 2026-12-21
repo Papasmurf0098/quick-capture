@@ -484,11 +484,13 @@ function createSupport(P,refreshArrivals=()=>{}) {
       return {start:window.start,cutoff:window.end,window,open:opportunity};
     return null;
   }
-  function restart(place) {
-    if (box.open && openedDay!==dayKey()) close();
+  function restart(place,clockRefresh=false) {
+    if (!clockRefresh && box.open && openedDay!==dayKey()) close();
     sheet("Fresh start","Pick one thing. Everything else stays where you left it.",()=>hub("fresh"));
     const today=dayKey(),now=new Date(),page=currentPage;
     const timingRows=new Map();
+    let mounted=false,rolloverPlace;
+    if(clockRefresh){openedDay=today;revision=entries;}
     const cueFor=(timing,instant)=>timing?.trip?restartTripText(timing.trip,instant):timing?.window?windowText(timing.window,instant):null;
     function timingCaption(row,timing,caption) {
       if(!timing)return row;
@@ -498,8 +500,18 @@ function createSupport(P,refreshArrivals=()=>{}) {
       return row;
     }
     refreshFresh=instant=>{
-      if(!box.open||page!==currentPage||revision!==entries||today!==dayKey(instant))return Infinity;
-      let boundary=Infinity;
+      if(!box.open||page!==currentPage)return Infinity;
+      if(today!==dayKey(instant)){
+        if(!mounted)return Infinity;
+        if(!diskFresh()){refreshFresh=null;return Infinity;}
+        const active=document.activeElement;
+        const chrome=active===get("qc-back")||active===get("qc-close")?active:null;
+        restart(rolloverPlace(active,dayKey(instant)),true);
+        chrome?.focus();
+        return refreshFresh?.(instant)??Infinity;
+      }
+      if(revision!==entries)return Infinity;
+      let boundary=+new Date(instant.getFullYear(),instant.getMonth(),instant.getDate()+1);
       for(const [row,{caption,changes}] of timingRows){
         if(!body.contains(row)){timingRows.delete(row);continue;}
         const node=row.childNodes[0].lastChild,value=caption(instant);
@@ -604,7 +616,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
           latest.open(e,()=>restart({late:id}));
         }));
         timingCaption(action,current,time=>cueFor(current,time));
-        tick();
+        if(mounted)tick();
         action.id=fieldId("restart-passed-row");
         if(place?.late)(place.late.id===id.id&&place.late.created===id.created?action:summary).focus();
       }
@@ -631,7 +643,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
           hint(host,"Showing 6 of "+extraDue.length+" more due today.");
           button(host,"See all in Deadlines & dates",go(()=>jumpTodaySection("today-deadlines-heading")));
         }
-        tick();
+        if(mounted)tick();
       };
     }
     if(fallback&&!overdueRecent){
@@ -642,7 +654,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
         if(preview.isConnected===false)return;
         if(!preview.open){deferred?.remove();deferred=null;dueRows.delete(fallback.e);return;}
         if(dayKey()!==today){restart(place);return;}
-        if(!deferred&&diskFresh()){deferred=showDue(preview,fallback,"overdue");tick();}
+        if(!deferred&&diskFresh()){deferred=showDue(preview,fallback,"overdue");if(mounted)tick();}
       };
     }
     let resumeRow;
@@ -664,8 +676,9 @@ function createSupport(P,refreshArrivals=()=>{}) {
     };
     const followups=entries.filter(e=>P.waiting(e)?.day<=today).length;
     const inbox=inboxReviewItems(today);
+    let readyPanel,readyFollow,readyInbox;
     if(followups||inbox.length){
-      const ready=add(body,"details","qc-remember");ready.id=fieldId("restart-ready");
+      const ready=readyPanel=add(body,"details","qc-remember");ready.id=fieldId("restart-ready");
       const summary=add(ready,"summary","","Ready to check");summary.id=fieldId("restart-ready-summary");
       const links=actions(ready),page=currentPage;
       const check=action=>()=>{
@@ -673,27 +686,40 @@ function createSupport(P,refreshArrivals=()=>{}) {
         if(dayKey()!==today||revision!==entries)return restart({ready:"summary"});
         action();
       };
-      const follow=followups?button(links,"Follow-ups to check · "+followups,check(()=>{
+      const follow=readyFollow=followups?button(links,"Follow-ups to check · "+followups,check(()=>{
         waitingList({returnTo:()=>restart({ready:"followups"})});
       }),"","restart-ready-followups"):null;
-      if(inbox.length)button(links,inboxReviewLabel(inbox,today),check(()=>{
+      if(inbox.length)readyInbox=button(links,inboxReviewLabel(inbox,today),check(()=>{
         inboxReviewOpen=true;
         jumpTodaySection("review-entry-"+inbox[0].id,"review-inbox-summary");
       }),"","restart-ready-inbox");
       if(place?.ready){
         ready.open=true;
-        (place.ready==="followups"&&follow?follow:summary).focus();
+        (place.ready==="followups"&&follow?follow:place.ready==="inbox"&&readyInbox?readyInbox:summary).focus();
       }
     } else if(place?.ready)when.focus();
     const row=actions(body);
     button(row,"All dates",()=>jumpTodaySection("today-deadlines-heading"));
     if(entries.some(isOpenGoalPreview)) button(row,"See long-term goals",go(()=>jumpTodaySection("today-goals-heading")));
     button(row,"Find something short",()=>fit(undefined,undefined,()=>restart()));
+    rolloverPlace=(active,newDay)=>{
+      if(!active)return {};
+      const match=[...dueRows].find(([,control])=>control===active);
+      if(match){
+        const [e,control]=match;
+        const group=moreDue?.contains(control)?"more":overduePanel?.contains(control)?"overdue":"main";
+        return {dueReturn:{today:newDay,id:e.id,created:e.created,group}};
+      }
+      if(resumeRow&&active===resumeRow)return {dueReturn:{today:newDay,id:recent.id,created:recent.created,group:"resume"}};
+      if(timingRow&&active===timingRow)return {timing:timingId};
+      if(readyPanel?.contains(active))return {ready:active===readyFollow?"followups":active===readyInbox?"inbox":"summary"};
+      return {};
+    };
     if(dueReturn){
       const current=dueReturn.today===today&&entries.find(e=>e.id===dueReturn.id&&e.created===dueReturn.created);
       const sameResume=(dueReturn.group==="timer"||dueReturn.group==="resume")&&current===recent?resumeRow:null;
       const group=dueReturn.today===today&&!sameResume&&!dueRows.has(current)&&
-        (extraDue.some(({e})=>e===current)||dueReturn.group==="more"?moreDue:dueReturn.group==="overdue"?overduePanel:null);
+        (clockRefresh&&fallback?.e===current?overduePanel:extraDue.some(({e})=>e===current)||dueReturn.group==="more"?moreDue:dueReturn.group==="overdue"?overduePanel:null);
       if(group){group.open=true;group.ontoggle();}
       (sameResume||dueRows.get(current)||group?.childNodes?.[0]||when).focus();
     }
@@ -704,7 +730,11 @@ function createSupport(P,refreshArrivals=()=>{}) {
       origin=(place.launcher&&get(place.launcher))||get("qc-plan");
       (recent?.id===place.id&&recent.created===place.created&&resumeRow?resumeRow:when).focus();
     }
-    tick();
+    mounted=true;
+    if(clockRefresh){
+      if(!dueReturn&&!place?.timing&&!place?.ready)when.focus();
+      message("The day changed. Fresh start is up to date.");
+    }else tick();
   }
 
   // Focus actions keep the main capture draft completely independent.

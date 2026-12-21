@@ -640,3 +640,5 @@ Synthetic completion and Undo: focus at the existing review heading after each s
 - **v384, synthetic review workflow:** Complete A, then move or clear B's overdue date: 0 → 1 named in-review Undo controls. Undo restores A but keeps B's date edit; the test for a repeating A also checks that its unedited generated occurrence is removed. This is a simulated control/record count, not a usage estimate.
 
 - **v385, synthetic Fresh start:** A timed appointment with zero travel and preparation shows 3 → 1 time cues. Four clock states checked in a single mounted appointment button (initial, prep passed, leave passed, arrival passed); deadline/closing simulation performed 0 entry writes. This measures presentation and continuity, not iPhone timing, behavior or task completion.
+
+- **v386, simulated midnight:** An open Fresh start used to need an explicit action to replace yesterday's displayed obligations; now 0 explicit actions are needed on return. The same synthetic task can regain focus across a due-today → overdue change. The cross-tab test checks 0 entry writes. No native suspension test or user observation.
