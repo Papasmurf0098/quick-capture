@@ -6374,7 +6374,7 @@ test("a copy preview opened after an arrival passes uses the current order even 
  assert.deepEqual(app.writes,[]);
 });
 
-test("an open plan preview stays as shown and reopening refreshes the appointment order",async()=>{
+test("an open plan preview stays as shown until review or reopening refreshes the appointment order",async()=>{
  const trip=at=>({at,prep:0,travel:0,buffer:0});
  const rows=[row("Early fixture",{bucket:"short",kind:"date",due:today,departure:trip("12:00")}),
   row("Late fixture",{bucket:"short",kind:"date",due:today,departure:trip("14:00")})];
@@ -6384,7 +6384,10 @@ test("an open plan preview stays as shown and reopening refreshes the appointmen
  now.splice(3,2,12,5);app.resume("focus");
  assert.equal(field.value,original);
  await app.entryNode("today-plan-copy-button").onclick();
- assert.equal(copied,original);
+ assert.equal(copied,undefined);
+ assert.match(field.value,/Late fixture[\s\S]*Early fixture/);
+ await app.entryNode("today-plan-copy-button").onclick();
+ assert.equal(copied,field.value);
  panel.open=false;panel.ontoggle();panel.open=true;panel.ontoggle();
  assert.equal(app.entryNode("today-plan-text"),field);
  assert.match(field.value,/Late fixture[\s\S]*Early fixture/);
@@ -6684,4 +6687,44 @@ test("portable Today asks for review before copying a preview with a newly close
  assert.deepEqual(copied,[]);assert.doesNotMatch(field.value,/Closing windows to act on today/);
  assert.match(app.entryNode('today-plan-copy-status').textContent,/closing times changed.*review/i);
  await app.entryNode('today-plan-copy-button').onclick();assert.deepEqual(copied,[field.value]);assert.deepEqual(app.writes,[]);
+});
+
+test("portable Today refreshes the elapsed pickup before copying the rearranged plan",async()=>{
+ const now=[2026,11,9,9,50],copied=[];
+ const data=[row("Pickup",{bucket:"short",kind:"date",due:today,departure:{at:"10:00",travel:5,prep:0,buffer:0}}),
+  row("Noon appointment",{bucket:"short",kind:"date",due:today,departure:{at:"12:00",travel:0,prep:0,buffer:0}}),
+  row("Manual pick",{bucket:"short",plannedFor:today,extraPlanFor:"2026-12-10"})];
+ const app=load(data,{now,clipboard:{async writeText(value){copied.push(value)}}});
+ const field=openPortableToday(app),copy=app.entryNode("today-plan-copy-button");
+ assert.match(field.value,/Pickup[\s\S]*Leave by: 9:55[\s\S]*Noon appointment/);
+ now.splice(0,5,2026,11,9,10,5);
+ await copy.onclick();
+ assert.deepEqual(copied,[]);
+ assert.match(field.value,/Noon appointment[\s\S]*Pickup\n   Scheduled arrival:/);
+ assert.doesNotMatch(field.value,/Leave by: 9:55/);
+ assert.match(app.entryNode("today-plan-copy-status").textContent,/Appointment times changed/i);
+ await copy.onclick();
+ assert.deepEqual(copied,[field.value]);assert.deepEqual(app.stored(),data);assert.deepEqual(app.writes,[]);
+});
+
+test("portable Today requires review when tomorrow’s overnight preparation and departure pass",async()=>{
+ const now=[2026,11,9,22,50],copied=[];
+ const visit=row("Overnight sample",{bucket:"short",kind:"date",due:"2026-12-10",departure:{at:"00:30",travel:45,prep:30,buffer:15}});
+ const app=load([visit],{now,clipboard:{async writeText(value){copied.push(value)}}});
+ const field=openPortableToday(app),copy=app.entryNode("today-plan-copy-button");
+ assert.match(field.value,/Get ready:/);assert.match(field.value,/Leave by:/);
+ now[4]=55;await copy.onclick();assert.equal(copied.length,1);
+ now[3]=23;now[4]=5;await copy.onclick();assert.equal(copied.length,1);assert.match(field.value,/Planned preparation time passed/);
+ now[4]=35;await copy.onclick();assert.equal(copied.length,1);assert.match(field.value,/Planned leave time passed/);assert.doesNotMatch(field.value,/Planned preparation/);
+ await copy.onclick();assert.deepEqual(copied,[copied[0],field.value]);assert.deepEqual(app.stored(),[visit]);assert.deepEqual(app.writes,[]);
+});
+
+test("portable Today never selects a stale fallback if the clipboard fails after an appointment transition",async()=>{
+ const now=[2026,11,9,9,50];
+ const app=load([row("Pickup",{bucket:"short",kind:"date",due:today,departure:{at:"10:00",travel:5,prep:0,buffer:0}})],
+  {now,clipboard:{async writeText(){now.splice(0,5,2026,11,9,10,5);throw Error("No clipboard");}}});
+ const field=openPortableToday(app);await app.entryNode("today-plan-copy-button").onclick();
+ assert.match(field.value,/Scheduled arrival/);assert.notEqual(field.selected,true);
+ await app.entryNode("today-plan-copy-button").onclick();assert.equal(field.selected,true);
+ assert.deepEqual(app.writes,[]);
 });

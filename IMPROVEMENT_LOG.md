@@ -856,3 +856,7 @@ Keep completed, missing and unlinked prerequisites selected until the user expli
 ## v380: see which saved work cues differ in a backup
 
 Compare now explains finish cues, backup opportunities, workspace starting points, unit progress and transferred reference text. Long wording shows the region where it differs; malformed fields are described without quoting them. The comparison does not show working URLs, change backup structure, or overwrite a kept entry.
+
+## v381: keep copied appointment instructions current
+
+If an already-open Today preview crosses a preparation, departure or arrival boundary, Copy checks the order and wording before using the clipboard. Visible changes refresh the same preview and require a second explicit action. A failed clipboard attempt cannot select stale fallback text. The unchanged one-click path, closing-window check, day check and saved-entry check remain. No priority selection or entry writes.
