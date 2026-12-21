@@ -22,6 +22,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
   const quiet = () => pref("quiet");
   const box = get("qc-dialog"), title = get("qc-title"), body = get("qc-body"), notice = get("qc-message");
   let origin, openedDay, fieldNumber=0, links, seriesIds, stamps=[], timerPanel;
+  let planningIndexRows=null, planningIndexZone;
   let timerTimeout,lastPhase,timerRecord=readTimerRecord(),localTimer=timerRecord.value;
   function timerOwner(value,rows=entries){
     if(!value)return null;
@@ -265,8 +266,17 @@ function createSupport(P,refreshArrivals=()=>{}) {
     return more;
   }
   function beforeRender() {
-    links=P.graph(entries);
-    seriesIds=new Set(entries.map(e=>P.text(e.seriesId,160)).filter(Boolean));
+    // A save or explicit reload replaces entries; the graph uses record identity.
+    // Its validation uses local calendar dates, so also rebuild after a zone change.
+    const zone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (planningIndexRows!==entries||planningIndexZone!==zone) {
+      links=P.graph(entries);
+      planningIndexZone=zone;
+    }
+    if (planningIndexRows!==entries) {
+      seriesIds=new Set(entries.map(e=>P.text(e.seriesId,160)).filter(Boolean));
+      planningIndexRows=entries;
+    }
     stamps=[];
     timerPanel=null;
     if (timerTimeout) clearTimeout(timerTimeout);
