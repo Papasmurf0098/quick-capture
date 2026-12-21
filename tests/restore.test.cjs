@@ -6562,3 +6562,50 @@ test("a stale repeat receipt will not open an occurrence removed in another tab"
  assert.equal(app.writes.length,1);
  app.refresh();assert.equal(launcher.hidden,true);
 });
+
+test('an important date draft survives reload with every field but never saves itself',()=>{
+ const tabStore=new Map(), existing=row('Existing date',{bucket:'short',kind:'date',due:today});
+ const app=load([existing],{tabStore});
+ const a=id=>app.entryNode('important-date-'+id);
+ a('title').value='  Synthetic changed appointment ';a('title').oninput();
+ a('day').value='2028-02-29';a('day').onchange();
+ a('repeat').checked=true;a('repeat').onchange();
+ const reopened=load([existing],{tabStore}), b=id=>reopened.entryNode('important-date-'+id);
+ assert.ok(reopened.nodes('summary').includes('Resume important date'));
+ assert.equal(b('title').value,'  Synthetic changed appointment ');
+ assert.equal(b('day').value,'2028-02-29');assert.equal(b('repeat').checked,true);
+ assert.deepEqual(reopened.writes,[]);
+ assert.deepEqual(reopened.stored(),[existing]);
+ reopened.click('Discard date draft');
+ assert.equal(load([existing],{tabStore}).entryNode('important-date-title').value,'');
+ assert.deepEqual(reopened.writes,[]);
+});
+
+test('a saved important date does not reappear as a draft after interrupted cleanup',()=>{
+ const key='quick-capture-v1-important-date-draft', tabStore=new Map(),sharedStore=new Map([['quick-capture-v1','[]']]);
+ const app=load([],{tabStore,sharedStore});
+ const a=id=>app.entryNode('important-date-'+id);
+ a('title').value='Synthetic saved appointment';a('title').oninput();
+ a('day').value='2027-01-13';a('day').onchange();
+ const pending=tabStore.get(key);assert.ok(pending);
+ a('form').onsubmit({preventDefault(){}});
+ assert.equal(app.stored().length,1);assert.equal(tabStore.has(key),false);
+ tabStore.set(key,pending);
+ const reopened=load([],{tabStore,sharedStore});
+ assert.equal(reopened.entryNode('important-date-title').value,'');
+ assert.equal(reopened.stored()[0].text,'Synthetic saved appointment');
+ assert.deepEqual(reopened.writes,[]);
+});
+
+test('an important date remains editable if the browser refuses session-draft storage',()=>{
+ const app=load([],{failTabDraft:true});
+ const f=id=>app.entryNode('important-date-'+id);
+ f('title').value='Synthetic date with unavailable draft storage';f('title').oninput();
+ f('day').value='2028-02-29';f('day').onchange();
+ assert.ok(app.nodes('p').includes('This draft could disappear if you reload.'));
+ assert.deepEqual(app.writes,[]);
+ f('form').onsubmit({preventDefault(){}});
+ assert.equal(app.stored()[0].text,'Synthetic date with unavailable draft storage');
+ assert.equal(app.writes.length,1);
+ assert.equal(f('title').value,'');
+});

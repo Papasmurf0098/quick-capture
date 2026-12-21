@@ -55,7 +55,8 @@
 - [v356](https://github.com/Papasmurf0098/quick-capture/pull/186) live at 60c3aec, Pages 50731279732. Synthetic Cancel and restore checked in phone-width Chrome; 1,294 tests per zone.
 - [v357](https://github.com/Papasmurf0098/quick-capture/pull/187) live at 1e204c5, Pages 50734864457. Weekly workspace reuse confirmed at phone width in Chrome; 1,296 tests per zone.
 - [v358](https://github.com/Papasmurf0098/quick-capture/pull/188) live at 8778c78, Pages 50738557222. Exact saved-draft replay blocked and new wording saved at phone width; 1,298 tests per zone.
-- v359 adds an exact Open next repeat action without consuming a priority or Undo. Verify Pages and test the existing repeat-workspace synthetic fixture before claiming live.
+- [v359](https://github.com/Papasmurf0098/quick-capture/pull/189) live at d59738b, Pages 50742374501. Exact next repeat and Undo verified at phone width; 1,300 tests per zone.
+- v360 keeps unfinished important dates in the same session. Verify Pages and synthetic important-date-draft fixture before claiming live.
 - Developer-only offline rehearsal serves two exact releases on local loopback with normal, 503 and blank phases. HTTP fixture verified; [browser procedure](tests/browser/README.md#real-browser-offline-upgrade-rehearsal-local-and-synthetic-only) awaits a browser on the same computer. No app release bump.
 - v303 makes Fresh start show the soonest closing window; missed overnight leave times for future-date events are folded separately while the arrival is upcoming. It does not change priorities.
 - v302 defers building folded progress history; exact note Search was verified in phone-width Chrome. v301 keeps the opt-in Last opened cue tied to the original task and protects recent cues from an older tab’s Forget action. Local task data and backup format are unchanged.
