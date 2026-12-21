@@ -1,5 +1,9 @@
 # Improvement log
 
+## Dec 21 · v358 · Prevent accidental duplicate captures after draft cleanup fails
+
+When the app can identify already-saved entries from its own recovery receipt, the unchanged recovered draft now offers to reopen those entries instead of saving copies. Inbox, Ideas, deadline, split and Enter paths share the same guard. Editing a draft to new wording re-enables normal capture. Identical notes without a verified receipt are not treated as duplicates. No capture-step or storage-format changes.
+
 ## Dec 21 · v357 · Reuse the workspace on the next repeat
 
 Weekly and monthly tasks now keep their saved working location, valid HTTPS link and active idea reference without re-entering them. Finishing still creates exactly one unplanned next task. It does not carry paused work, the old clock or time log, waiting status, or closing windows. The original workspace stays intact in Done and Undo remains recoverable. Existing local and backup field formats are unchanged.

@@ -14,6 +14,8 @@ If you switch lists before saving a **Review later** date, **Resume review date*
 
 In **Review separate items**, deadlines are optional and start unchecked. When dates are shown, keyboard focus starts before them. If dates change overnight, review changed choices before saving. A separate draft can survive reloading the same tab, but save or copy it before closing that tab. After exporting a backup or recovery file, check Downloads (Files on iPhone) before clearing anything. If Export asks you to load the latest entries, do that and export again. If only readable entries could be exported, download the separate recovery file as well. If a backup preview flags impossible deadlines or planned days, you can cancel or import the readable notes without those dates. The original file stays unchanged. If saved entries change while you’re previewing a backup, use **Load latest entries** in the preview. You won’t need to choose the file again. Review the updated count before importing.
 
+If the app confirms a recovered draft was already saved, its unchanged text cannot be saved twice. Open the original, discard just the draft, or edit the text to save a different note.
+
 After saving separate items, **Open first saved item** takes you to the first note so you can review the batch in Inbox. It does not choose a priority or change a deadline.
 
 If an older backup has an entry with a missing internal ID, the preview explains the repair before import. The restored entry can be selected normally. This does not change entries already on the device or guess at missing links.

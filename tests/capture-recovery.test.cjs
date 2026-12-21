@@ -175,3 +175,34 @@ test("opening a recovered saved item verifies the loaded revision and clearing t
  assert.equal(tabStore.has(key+"-saved-recovery"),false);
  assert.equal(reopened.stored()[0].text,"Changed in another tab");
 });
+
+test("an unchanged capture with a verified cleanup receipt cannot save a duplicate by keyboard or another destination",()=>{
+ const sharedStore=new Map([["quick-capture-v1","[]"]]),tabStore=new Map();
+ const first=load([],{sharedStore,tabStore,failDraftClear:true});
+ first.jumpToCapture();first.typeDraft("Synthetic cable pickup due tomorrow");first.capture(first.draft());
+ const app=load([],{sharedStore,tabStore});app.jumpToCapture();
+ for(const id of ["capture-submit","capture-to-ideas","capture-with-deadline"])
+  assert.equal(app.receiptControl(id).disabled,true,id);
+ app.receiptControl("capture").onsubmit({preventDefault(){}});
+ app.receiptControl("capture-to-ideas").onclick();
+ app.receiptControl("capture-with-deadline").onclick();
+ assert.equal(app.stored().length,1);
+ assert.deepEqual(app.writes,[]);
+ assert.equal(app.receiptControl("open-draft-receipt").focused,true);
+ app.typeDraft("Synthetic new cable note");
+ assert.equal(app.receiptControl("capture-submit").disabled,false);
+ app.capture(app.draft());
+ assert.equal(app.stored().length,2);
+});
+
+test("an already saved split draft offers its original batch instead of a second filing",()=>{
+ const sharedStore=new Map([["quick-capture-v1","[]"]]),tabStore=new Map();
+ const first=load([],{sharedStore,tabStore,failDraftClear:true});
+ first.jumpToCapture();first.typeDraft("Synthetic line one\nSynthetic line two");first.batchOpen();first.batchSave();
+ const app=load([],{sharedStore,tabStore});app.jumpToCapture();
+ assert.equal(app.receiptControl("review-capture-lines").disabled,true);
+ app.batchOpen();app.batchSave();
+ assert.deepEqual(app.writes,[]);
+ assert.equal(app.stored().length,2);
+ assert.equal(app.receiptControl("open-draft-receipt").textContent,"Open first already saved item");
+});

@@ -298,6 +298,11 @@ document.querySelector("footer").prepend(advanceDay);
     workspace:{link:"https://example.com/checklist",line:"Open the synthetic blue binder",noteId:"qa-backup-note-1"}}),
    note(1,"Synthetic supplies reference",{bucket:"ideas"})
   ])]);
+  if(modes.get("scenario")==="capture-saved-recovery"){
+   const saved=note(0,"Synthetic pickup due tomorrow");
+   seed.push(["quick-capture-v1",JSON.stringify([saved])],["quick-capture-v1-draft",saved.text]);
+   sessionSeed.push(["quick-capture-v1-draft-saved-recovery",JSON.stringify([{id:saved.id,created:saved.created}])]);
+  }
   const dark=modes.get("scheme")==="dark", largeText=modes.get("text")==="200";
   const version=/<meta name="quick-capture-release" content="(\d+)"/.exec(html)?.[1];
   if(!version||!html.includes("<head>"))throw Error();
