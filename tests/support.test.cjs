@@ -2737,3 +2737,32 @@ test("Back through Where I left it and More tools restores each originating row"
  assert.equal(prevented,true);assert.equal(ui.get("plan").focused,true);
  assert.deepEqual(ui.app.writes,[]);
 });
+
+test("Fresh start keeps a chosen task's due-today label when another deadline leads",()=>{
+ const rows=[row("lead",{due:today,text:"Lead deadline"}),task({due:today,text:"Chosen synthetic task"})];
+ const ui=run(rows);ui.plan("Fresh start");
+ const pick=tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent==="Chosen synthetic task");
+ assert.match(contents(pick),/Due today/);
+ assert.doesNotMatch(contents(ui.body),/More due today/);
+ assert.equal(tree(ui.body).filter(n=>n.tag==="button"&&n.childNodes[0]?.textContent==="Chosen synthetic task").length,1);
+ assert.deepEqual(ui.app.stored(),rows);
+});
+
+test("Fresh start shows an overdue Pick up here task beyond the visible overdue preview",()=>{
+ const rows=[row("lead",{due:"2026-12-07",text:"Earlier deadline"}),task({due:yesterday,text:"Chosen overdue task"})];
+ const ui=run(rows);ui.plan("Fresh start");
+ const pick=tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent==="Chosen overdue task");
+ assert.match(contents(pick),/Overdue/);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("a priority opened from Pick up here returns to its exact row in Fresh start",()=>{
+ const rows=[row("lead",{due:today,text:"Lead deadline"}),task({due:"2026-12-14",text:"Chosen future task"})];
+ const ui=run(rows);ui.plan("Fresh start");ui.press("Chosen future task");
+ assert.ok(ui.app.entryNode("focus-task-panel"));
+ ui.app.click("Back to Fresh start");
+ const pick=tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent==="Chosen future task");
+ assert.match(contents(pick),/Due · /);
+ assert.equal(pick.focused,true);
+ assert.deepEqual(ui.app.stored(),rows);
+});

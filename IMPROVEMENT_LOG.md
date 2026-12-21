@@ -1,5 +1,9 @@
 # Improvement log
 
+## Dec 20 · v355 · Keep deadlines beside the work you pick up
+
+Fresh start omitted a deadline label when a chosen task appeared in Pick up here instead of More due today. The resume row now shows due today, overdue or an upcoming deadline alongside its existing cue. Ordinary tasks opened from this row now return to the exact row through Back to Fresh start, with the current deadline and original task identity. No new controls, priorities or notifications.
+
 ## Dec 20 · v354 · Keep the final detour return cue
 
 The last return used to discard the only durable copy of the cue. The existing detour sheet can now resume that task after reopening, or explicitly clear its note without editing the task. Finished or replaced tasks do not receive the cue, and stale windows cannot clear a newer cue. Blank cues still finish normally. Existing entry, trail and backup shapes are unchanged.

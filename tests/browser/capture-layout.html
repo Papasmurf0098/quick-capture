@@ -287,6 +287,11 @@ document.querySelector("footer").prepend(advanceDay);
    stack:[{id:"qa-backup-note-0",created:1,line:"Resume at the sample blue folder"}],
    current:{id:"qa-backup-note-1",created:2}
   })]);
+  if(modes.get("scenario")==="fresh-pick-deadline")seed.push(["quick-capture-v1",JSON.stringify([
+   note(0,"Synthetic first deadline",{bucket:"short",due:day}),
+   note(1,"Synthetic chosen priority",{bucket:"short",due:day,plannedFor:day}),
+   note(2,"Synthetic tomorrow task",{bucket:"short",plannedFor:tomorrowKey})
+  ])]);
   const dark=modes.get("scheme")==="dark", largeText=modes.get("text")==="200";
   const version=/<meta name="quick-capture-release" content="(\d+)"/.exec(html)?.[1];
   if(!version||!html.includes("<head>"))throw Error();
