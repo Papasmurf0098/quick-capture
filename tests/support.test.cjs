@@ -3029,3 +3029,55 @@ test("changing the related-note choice back to the saved one does not rewrite th
  assert.equal(tree(ui.body).find(n=>n.tag==="button"&&n.textContent==="Save link").disabled,true);
  assert.deepEqual(ui.item(),e);assert.deepEqual(ui.app.writes,[]);
 });
+
+test("completed prerequisite stays linked until No prerequisite is explicitly saved",()=>{
+ const before=row("step",{text:"Synthetic completed step",bucket:"short",goalId:"g",done:true});
+ const current=task({bucket:"short",goalId:"g",needs:before.id}),g=row("g",{bucket:"long"});
+ const ui=run([current,before,g]);ui.tools();ui.press("Prerequisite");
+ assert.equal(fields(ui.body,"Which step must happen first?")[0].value,before.id);
+ assert.match(contents(ui.body),/Synthetic completed step \(done\)/);
+ assert.equal(tree(ui.body).find(n=>n.tag==="button"&&n.textContent==="Save prerequisite").disabled,true);
+ ui.click("back");assert.deepEqual(ui.app.stored(),[current,before,g]);assert.deepEqual(ui.app.writes,[]);
+ ui.press("Prerequisite");ui.set("Which step must happen first?","");ui.press("Save prerequisite");
+ assert.equal(ui.item().needs,undefined);assert.equal(ui.item().plannedFor,today);assert.deepEqual(ui.item(before.id),before);
+});
+
+test("an unavailable prerequisite is not silently presented as No prerequisite",()=>{
+ const e=task({bucket:"short",goalId:"g",needs:"missing"}),g=row("g",{bucket:"long"});
+ const ui=run([e,g]);ui.tools();ui.press("Prerequisite");
+ assert.equal(fields(ui.body,"Which step must happen first?")[0].value,"missing");
+ assert.match(contents(ui.body),/previous link is missing/);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("similar prerequisite choices show distinct labels and full wording before saving",()=>{
+ const same="Synthetic identical beginning ".repeat(8),g=row("g",{bucket:"long"});
+ const a=row("step-one",{bucket:"short",goalId:"g",text:same+"\nRed document"});
+ const b=row("step-two",{bucket:"short",goalId:"g",text:same+"\nBlue document"});
+ const current=task({bucket:"short",goalId:"g"});
+ const ui=run([current,a,b,g]);ui.tools();ui.press("Prerequisite");
+ const picker=fields(ui.body,"Which step must happen first?")[0];
+ assert.notEqual(picker.childNodes[1].textContent,picker.childNodes[2].textContent);
+ ui.set("Which step must happen first?",b.id);
+ assert.equal(ui.get("prerequisite-choice-preview").hidden,false);
+ assert.ok(ui.get("prerequisite-choice-preview").childNodes.some(n=>n.textContent===b.text));
+ assert.deepEqual(ui.app.writes,[]);
+ ui.press("Save prerequisite");assert.equal(ui.item().needs,b.id);assert.equal(ui.item().plannedFor,today);
+});
+
+test("a circular prerequisite is explained at selection, before any save",()=>{
+ const target=row("other",{bucket:"short",goalId:"g",needs:"a"});
+ const ui=run([task({bucket:"short",goalId:"g"}),target,row("g",{bucket:"long"})]);
+ ui.tools();ui.press("Prerequisite");ui.set("Which step must happen first?",target.id);
+ assert.match(contents(ui.body),/circular link/);assert.deepEqual(ui.app.writes,[]);
+ ui.press("Save prerequisite");assert.equal(ui.item().needs,undefined);
+});
+
+test("a prerequisite picker cannot save a step whose goal changed in another tab",()=>{
+ const item=task({bucket:"short",goalId:"g"}),other=row("step",{bucket:"short",goalId:"g"}),g=row("g",{bucket:"long"});
+ const shared=store([item,other,g]),ui=run([],{sharedStore:shared});
+ ui.tools();ui.press("Prerequisite");ui.set("Which step must happen first?",other.id);
+ shared.set(key,JSON.stringify([item,{...other,goalId:""},g]));
+ ui.press("Save prerequisite");
+ assert.match(ui.note(),/load latest entries/i);assert.deepEqual(ui.app.writes,[]);assert.equal(ui.item().needs,undefined);
+});

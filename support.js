@@ -2214,19 +2214,48 @@ function createSupport(P,refreshArrivals=()=>{}) {
       rest.ontoggle=fill;
     }
   }
+  function numberedChoices(list) {
+    const options=list.map(item=>({item,title:label(item)})), counts=new Map(), seen=new Map();
+    for(const {title} of options)counts.set(title,(counts.get(title)??0)+1);
+    return options.map(({item,title})=>{
+      if(counts.get(title)===1)return [item.id,title];
+      const n=(seen.get(title)??0)+1;seen.set(title,n);
+      return [item.id,"Option "+n+" · "+title];
+    });
+  }
   function dependency(e,back=taskMenu(e)) {
     sheet("Prerequisite",label(e),back);
-    const choices=entries.filter(a=>a!==e && P.open(a) && links.related(e,a));
-    const f=select(body,"Which step must happen first?",[["","No prerequisite"],...choices.map(a=>[a.id,label(a)])],
-      choices.some(a=>a.id===e.needs)?e.needs:"");
-    const prior=find(e.needs);
-    if (e.needs) hint(body,prior?"Currently linked · "+label(prior)+(prior.done?" (done)":""):"The previous link is missing.");
+    const page=currentPage;
+    const choices=entries.filter(a=>a!==e && a.id && P.open(a) && links.related(e,a));
+    const byId=new Map(choices.map(item=>[item.id,item]));
+    const saved=typeof e.needs==="string"?e.needs:"",prior=find(saved);
+    const unavailable=saved&&!byId.has(saved);
+    const f=select(body,"Which step must happen first?",[["","No prerequisite"],
+      ...(unavailable?[[saved,prior?.done&&links.related(e,prior)?"Keep completed prerequisite":"Keep saved prerequisite"]]:[]),
+      ...numberedChoices(choices)],saved);
+    if (saved) hint(body,prior?"Currently linked · "+label(prior)+(prior.done?" (done)":""):"The previous link is missing.");
+    const preview=add(body,"details","qc-remember");preview.id=fieldId("prerequisite-choice-preview");
+    add(preview,"summary","","Read selected step");
+    const quote=add(preview,"p","qc-quote");
+    const note=hint(body,"");note.setAttribute("role","status");
     if (!choices.length) hint(body,"Add a second open task to the same active goal to create a link.");
     hint(body,"You can still open or complete either task manually. Completing the first step makes the next one available.");
-    main(actions(body),"Save prerequisite",()=>{
-      if (f.value && (!choices.some(a=>a.id===f.value)||links.cycle(e,f.value))) return message("Choose another step. This would create a circular link.",f);
+    const circular="Choose another step. This would create a circular link.";
+    const saveLink=main(actions(body),"Save prerequisite",()=>{
+      if(!box.open||page!==currentPage||f.value===saved||!fresh(true))return;
+      if(f.value&&!byId.has(f.value))return message("Choose an available step.",f);
+      if(f.value&&links.cycle(e,f.value))return message(circular,f);
       patch(e,{needs:f.value||undefined},"Prerequisite updated.");
     });
+    f.onchange=()=>{
+      const selected=byId.get(f.value);
+      preview.hidden=!selected;quote.textContent=selected?.text??"";
+      note.textContent=selected&&f.value!==saved&&links.cycle(e,f.value)?circular:
+        saved&&!f.value?"Saving this choice removes the prerequisite. The task dates and priorities stay unchanged.":
+        unavailable&&f.value===saved?"The saved link stays unless you choose and save a different option.":"";
+      note.hidden=!note.textContent;saveLink.disabled=f.value===saved;
+    };
+    f.onchange();
   }
   function unlocks() {
     sheet("What unlocks the most?","Ready steps, ranked by how many directly linked tasks they free. Existing priorities and deadlines stay unchanged.",hub);
@@ -2327,16 +2356,10 @@ function createSupport(P,refreshArrivals=()=>{}) {
     sheet("Related note",label(e),taskMenu(e));
     const page=currentPage;
     const list=entries.filter(a=>a.bucket==="ideas" && !a.done && a.id);
-    const options=list.map(idea=>({idea,title:label(idea)})), counts=new Map(), seen=new Map();
     const byId=new Map(list.map(idea=>[idea.id,idea]));
-    for(const {title} of options)counts.set(title,(counts.get(title)??0)+1);
     const prior=typeof e.noteId==="string"?e.noteId:"";
     const unavailable=prior&&!byId.has(prior);
-    const opts=[["","Suggest automatically"],...(unavailable?[[prior,"Keep unavailable idea"]]:[]),...options.map(({idea,title})=>{
-      if(counts.get(title)===1)return [idea.id,title];
-      const n=(seen.get(title)??0)+1;seen.set(title,n);
-      return [idea.id,"Option "+n+" · "+title];
-    })];
+    const opts=[["","Suggest automatically"],...(unavailable?[[prior,"Keep unavailable idea"]]:[]),...numberedChoices(list)];
     const f=select(body,"Always show a specific idea",opts,prior);
     const preview=add(body,"details","qc-remember");preview.id=fieldId("related-choice-preview");
     add(preview,"summary","","Read selected idea");

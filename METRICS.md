@@ -616,3 +616,7 @@ Synthetic overnight fixture: 0 of 44 newly due replies were counted in an alread
 ### v378 related-idea choice
 
 Synthetic same-prefix ideas: two indistinguishable labels became two numbered choices with complete preview wording before save. One archived reference stayed linked without a write; changing away and back also produced zero writes. The explicit new link produced one task write. Native iPhone picker and VoiceOver behavior remain untested.
+
+### v379 prerequisite choice
+
+Synthetic examples: two same-prefix steps gained distinct picker labels and complete wording on demand. A completed link and a missing link stayed selected with zero writes until explicit save. Circular and stale selections produced zero writes. Choosing a valid new step changed one task relationship without changing dates or priorities.

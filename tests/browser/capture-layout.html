@@ -295,6 +295,16 @@ document.querySelector("footer").prepend(advanceDay);
    note(1,"Synthetic chosen priority",{bucket:"short",due:day,plannedFor:day}),
    note(2,"Synthetic tomorrow task",{bucket:"short",plannedFor:tomorrowKey})
   ])]);
+  if(modes.get("scenario")==="prerequisite-choice"){
+   const goalId="qa-backup-note-4",common="Synthetic shared step opening ".repeat(6);
+   seed.push(["quick-capture-v1",JSON.stringify([
+    note(0,"Synthetic report",{bucket:"short",plannedFor:day,goalId,needs:"qa-backup-note-3"}),
+    note(1,common+"\nBring the red document",{bucket:"short",goalId}),
+    note(2,common+"\nBring the blue document",{bucket:"short",goalId}),
+    note(3,"Synthetic signed checklist",{bucket:"short",goalId,done:true}),
+    note(4,"Synthetic paperwork goal",{bucket:"long"})
+   ])]);
+  }
   if(modes.get("scenario")==="related-idea-choice"){
    const common="Synthetic shared idea opening ".repeat(6);
    seed.push(["quick-capture-v1",JSON.stringify([
