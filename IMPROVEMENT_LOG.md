@@ -852,3 +852,7 @@ Task tools → Related note numbers lookalike option labels and folds the select
 ## v379: safer prerequisite choices
 
 Keep completed, missing and unlinked prerequisites selected until the user explicitly chooses a replacement or No prerequisite. Same-looking candidate names are numbered and their exact wording can be read before committing. A circular choice warns before Save and remains unsavable; a stale tab cannot change the relationship. The predecessor, task dates and priority plans are unchanged.
+
+## v380: see which saved work cues differ in a backup
+
+Compare now explains finish cues, backup opportunities, workspace starting points, unit progress and transferred reference text. Long wording shows the region where it differs; malformed fields are described without quoting them. The comparison does not show working URLs, change backup structure, or overwrite a kept entry.
