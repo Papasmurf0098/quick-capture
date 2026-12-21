@@ -1240,32 +1240,91 @@ function createSupport(P,refreshArrivals=()=>{}) {
       for (const e of list) itemButton(body,e,[firstStepText(e),P.waiting(e)?"Waiting":""].filter(Boolean).join(" · "));
     });
   }
-  function waitEditor(e,back=taskMenu(e),afterSave=null) {
+  const waitDrafts=new Map(),volatileWaitDrafts=new Set();
+  const waitDraftKey=e=>storage("wait-draft:"+JSON.stringify([e.id,e.created]));
+  function readWaitDraft(key) {
+    if(waitDrafts.has(key))return waitDrafts.get(key);
+    try{
+      const d=JSON.parse(globalThis.sessionStorage?.getItem(key)??"null");
+      const limits=[100,10,120];
+      if(typeof d?.baseline==="string"&&d.baseline.length<=1500&&Array.isArray(d.values)&&d.values.length===3&&
+        d.values.every((v,i)=>typeof v==="string"&&v.length<=limits[i])&&(!d.values[1]||realDate(d.values[1])))return d;
+    }catch{}
+    return null;
+  }
+  function storeWaitDraft(key,draft) {
+    waitDrafts.set(key,draft);
+    try{
+      const store=globalThis.sessionStorage;if(!store)throw Error();
+      if(draft)store.setItem(key,JSON.stringify(draft));
+      else store.removeItem(key);
+      volatileWaitDrafts.delete(key);return true;
+    }catch{volatileWaitDrafts.add(key);return false}
+  }
+  function waitEditor(e,back=taskMenu(e),afterSave=null,reviewDraft=false) {
+    const w=P.waiting(e), key=waitDraftKey(e);
+    const defaults=[w?.on||"",w?.day||tomorrowKey(),w?.next||""];
+    const baseline=JSON.stringify(w?[w.on,w.day,w.next]:null);
+    let draft=readWaitDraft(key);
+    if(draft?.values.every((value,i)=>value===defaults[i])){storeWaitDraft(key,null);draft=null}
+    const conflict=Boolean(draft&&draft.baseline!==baseline&&!reviewDraft);
+    const values=draft&&!conflict?draft.values:defaults;
     sheet("Waiting on a reply",label(e),back);
     const page=currentPage;
-    function saveWait(fields,status) {
-      if (page!==currentPage || !fresh(true)) return;
-      patch(e,fields,status,afterSave?()=>afterSave(status):null);
-    }
-    const w=P.waiting(e);
-    const who=field(body,"Waiting for","text",w?.on||"",100);
-    const day=field(body,"Check back on","date",w?.day||tomorrowKey());
-    const next=field(body,"When it arrives, start with (optional)","text",w?.next||"",120);
+    const current=()=>box.open&&page===currentPage;
+    const who=field(body,"Waiting for","text",values[0],100);
+    const day=field(body,"Check back on","date",values[1]);
+    const next=field(body,"When it arrives, start with (optional)","text",values[2],120);
     const warn=hint(body,"");
-    day.onchange=()=>{warn.textContent=e.due && day.value>e.due?"That check is after the "+humanDate(e.due)+" deadline. Your deadline stays visible.":"Your check-in is separate from your deadline and priority slots.";};
-    day.onchange();
+    const status=hint(body,"");status.setAttribute("role","status");
+    const updateWarning=()=>{warn.textContent=e.due && day.value>e.due?"That check is after the "+humanDate(e.due)+" deadline. Your deadline stays visible.":"Your check-in is separate from your deadline and priority slots.";};
+    day.onchange=updateWarning;updateWarning();
     const row=actions(body);
+    const discard=button(row,"Discard follow-up draft",()=>{
+      if(!current()||!fresh(true))return;
+      storeWaitDraft(key,null);waitEditor(e,back,afterSave);
+    });
+    const refreshDraftStatus=()=>{
+      discard.hidden=!draft;
+      status.textContent=(conflict?"The saved follow-up changed. Review the draft before editing.":draft?"Unfinished follow-up draft. Nothing changes until you save.":"")+
+        (volatileWaitDrafts.has(key)?(draft?" This draft may disappear after reload.":" An older draft may reappear after reload."):"");
+      status.hidden=!status.textContent;
+    };
+    refreshDraftStatus();
+    if(conflict){
+      for(const input of [who,day,next])input.disabled=true;
+      main(row,"Review draft values",()=>{if(current()&&fresh(true))waitEditor(e,back,afterSave,true)});
+      return;
+    }
+    function stage(){
+      if(!current())return;
+      updateWarning();
+      const values=[who.value,day.value,next.value];
+      const staged=values.some((value,i)=>value!==defaults[i])?{baseline,values}:null;
+      if(staged||draft||volatileWaitDrafts.has(key))storeWaitDraft(key,staged);
+      draft=staged;refreshDraftStatus();
+    }
+    who.oninput=day.oninput=next.oninput=stage;
+    function saveWait(fields,messageText,resolve=false) {
+      if (!current() || !fresh(true)) return;
+      stage();
+      if(resolve&&draft)return message("Save or discard the follow-up draft before resolving the saved reply.");
+      if(patch(e,fields,messageText,afterSave?()=>afterSave(messageText):null)&&draft&&!storeWaitDraft(key,null)){
+        if(box.open)message(messageText+" An older draft may reappear after reload.");
+        else announce(messageText+" An older draft may reappear after reload.");
+      }
+    }
     main(row,"Save follow-up",()=>{
-      if (!P.text(who.value,100) || !realDate(day.value)) return message("Enter a person or missing item and a valid date.");
+      if (!P.text(who.value,100) || !realDate(day.value) || next.value.length>120) return message("Enter a person or missing item and a valid date.");
       saveWait({waiting:{on:who.value.trim(),day:day.value,next:next.value.trim()}},"Follow-up saved.");
     });
     if (w) button(row,"It arrived",()=>{
       const fields={waiting:undefined};
       if (w.next) fields.firstStep=w.next;
-      saveWait(fields,w.next?"Ready to start · "+w.next:"Ready to start.");
+      saveWait(fields,w.next?"Ready to start · "+w.next:"Ready to start.",true);
     });
     if (w?.next) hint(body,"“It arrived” replaces your first step with “"+w.next+"”.");
-    if (w) button(body,"Stop waiting without changing step",()=>saveWait({waiting:undefined},"Follow-up cleared."),"qc-link");
+    if (w) button(body,"Stop waiting without changing step",()=>saveWait({waiting:undefined},"Follow-up cleared.",true),"qc-link");
   }
   const WAITING_BATCH=20;
   function waitingList(place=null,status="") {

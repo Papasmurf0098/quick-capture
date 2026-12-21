@@ -824,3 +824,7 @@ The existing comparison now recognizes five previously silent differences: appoi
 ## v372: corrupt cached scripts no longer shadow the exact network request
 
 The worker already checked core asset media types when choosing a saved shell, but an individual request still returned an unusable cached script or stylesheet. Both current and retained versions now ignore cached error responses and mismatched media types for those exact core URLs. Healthy cached assets and other offline files are unchanged. Network recovery does not borrow another cached release or overwrite cache contents. Native Home Screen corruption recovery is not claimed.
+
+## v373: follow-up edits survive an interruption
+
+The existing Waiting on a reply editor restores its three exact draft fields in the same browser session. A newer saved follow-up remains visible until the user explicitly reviews the older draft; resolving requires saving or discarding unfinished changes. If tab storage fails, typed wording remains in memory with a reload warning. Save keeps the deadline, priority and original return path. Reminders and backup schema are unchanged. Avoiding re-entry follows the existing cognitive-offloading design, not a clinical claim.

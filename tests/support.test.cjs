@@ -2844,3 +2844,57 @@ test("blocked departure draft storage warns without blocking an explicit Save",(
  ui.press("Save departure");
  assert.equal(ui.item("visit").departure.at,"14:00");
 });
+
+test("follow-up draft restores all exact input after a same-tab reload without changing the task",()=>{
+ const a=following("one",today,{due:today,plannedFor:today,firstStep:"Keep first step"});
+ const tabStore=new Map();let ui=run([a],{tabStore});waitingList(ui);ui.press("Reply for one");
+ ui.set("Waiting for","  Synthetic office reply ");
+ ui.set("Check back on","2026-12-12");
+ ui.set("When it arrives, start with (optional)","  Read the reply ");
+ ui.click("back");assert.equal(ui.get("wait-row-one").focused,true);assert.deepEqual(ui.app.writes,[]);
+ ui=run([a],{tabStore});waitingList(ui);ui.press("Reply for one");
+ for(const [label,value] of [["Waiting for","  Synthetic office reply "],["Check back on","2026-12-12"],["When it arrives, start with (optional)","  Read the reply "]])
+  assert.equal(fields(ui.body,label)[0].value,value);
+ assert.deepEqual(ui.app.stored(),[a]);ui.press("Save follow-up");
+ assert.deepEqual(ui.app.stored(),[{...a,waiting:{on:"Synthetic office reply",day:"2026-12-12",next:"Read the reply"}}]);
+ assert.equal(ui.get("wait-row-one").focused,true);
+ assert.equal(tabStore.size,0);
+});
+
+test("a conflicting follow-up draft never hides newer saved values or resolves the task",()=>{
+ const a=following("one",today,{firstStep:"Original start"}),tabStore=new Map();
+ let ui=run([a],{tabStore});waitingList(ui);ui.press("Reply for one");ui.set("Waiting for","Old unfinished draft");
+ const newer={...a,waiting:{...a.waiting,on:"New saved reply"}};
+ ui=run([newer],{tabStore});waitingList(ui);ui.press("Reply for one");
+ const current=fields(ui.body,"Waiting for")[0];
+ assert.equal(current.value,"New saved reply");assert.equal(current.disabled,true);
+ assert.equal(tree(ui.body).some(n=>n.tag==="button"&&n.textContent==="It arrived"),false);
+ ui.press("Review draft values");assert.equal(fields(ui.body,"Waiting for")[0].value,"Old unfinished draft");
+ ui.press("Discard follow-up draft");assert.equal(fields(ui.body,"Waiting for")[0].value,"New saved reply");
+ assert.deepEqual(ui.app.stored(),[newer]);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("a follow-up draft with unavailable tab storage stays in memory with a visible warning",()=>{
+ const a=following("one",today);const ui=run([a],{failTabDraft:true});waitingList(ui);ui.press("Reply for one");
+ ui.set("Waiting for","Memory-only wording");assert.match(contents(ui.body),/may disappear after reload/i);
+ ui.click("back");ui.press("Reply for one");assert.equal(fields(ui.body,"Waiting for")[0].value,"Memory-only wording");
+ assert.match(contents(ui.body),/may disappear after reload/i);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("follow-up draft recovery is tied to the original creation identity",()=>{
+ const a=following("one",today),tabStore=new Map();
+ let ui=run([a],{tabStore});waitingList(ui);ui.press("Reply for one");ui.set("Waiting for","Draft for older task");
+ const replacement={...a,created:a.created+1};
+ ui=run([replacement],{tabStore});waitingList(ui);ui.press("Reply for one");
+ assert.equal(fields(ui.body,"Waiting for")[0].value,a.waiting.on);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("arrived does not silently use or discard an unfinished follow-up draft",()=>{
+ const a=following("one",today),ui=run([a]);
+ waitingList(ui);ui.press("Reply for one");ui.set("When it arrives, start with (optional)","Unfinished cue");
+ ui.press("It arrived");assert.match(ui.note(),/save or discard/i);
+ assert.deepEqual(ui.app.stored(),[a]);assert.deepEqual(ui.app.writes,[]);
+ ui.press("Discard follow-up draft");ui.press("It arrived");
+ assert.equal(ui.item("one").firstStep,"Open sample");assert.equal(ui.item("one").waiting,undefined);
+});

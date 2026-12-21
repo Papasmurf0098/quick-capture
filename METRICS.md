@@ -592,3 +592,7 @@ Synthetic tests cover five fields previously absent from preview; all five now s
 ### v372 core asset fallback
 
 In worker simulation, a cached 404 or HTML document for a script, and an HTML response for a retained stylesheet, previously went to the caller directly. Each now triggers one network request to the original URL; healthy cached core assets and the offline icon require none. Hardware repair is not inferred.
+
+### v373 follow-up continuity
+
+Typed fields recovered after same-session reload: 0 of 3 before, 3 of 3 in synthetic fixtures now. No entry writes on Back or conflict review. Node tests distinguish tab storage from memory-only fallback; no physical iPhone lifecycle claim.
