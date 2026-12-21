@@ -34,8 +34,8 @@ const storageShim=(seed,sessionSeed,failFirstEntryRead)=>`<script>
 <\/script>`;
 const backupFixtureScript=(retry=false,large=false)=>`<script>
 const qaBackupRows=[
- {id:"qa-backup-compare",text:"Synthetic goal",bucket:"long",done:false,created:1,due:"",nextStep:"Measure the frame",milestone:"Frame ready",progressNotes:[{id:"qa-backup-log",date:"2026-12-18",text:"Synthetic blue folder note"}]},
- {id:"qa-backup-compare",text:"Synthetic goal",bucket:"long",done:false,created:1,due:"",nextStep:"Check the hinge",milestone:"Frame ready",milestoneReached:true,progressNotes:[{id:"qa-backup-log",date:"2026-12-18",text:"Synthetic red folder note"}]},
+ {id:"qa-backup-compare",text:"Synthetic goal",bucket:"long",done:false,created:1,due:"",nextStep:"Measure the frame",milestone:"Frame ready",milestoneHistory:[{title:"Synthetic blue milestone",date:"2026-12-17"}],progressNotes:[{id:"qa-backup-log",date:"2026-12-18",text:"Synthetic blue folder note"}]},
+ {id:"qa-backup-compare",text:"Synthetic goal",bucket:"long",done:false,created:1,due:"",nextStep:"Check the hinge",milestone:"Frame ready",milestoneReached:true,milestoneHistory:[{title:"Synthetic red milestone",date:"2026-12-17"}],progressNotes:[{id:"qa-backup-log",date:"2026-12-18",text:"Synthetic red folder note"}]},
  {id:"qa-backup-task",text:"Synthetic follow-up task",bucket:"short",done:false,created:2,due:"",checkpoint:{note:"Open the blue binder",at:1},waiting:{on:"Office reply",day:"2026-12-22",next:"Call the office"},actualMinutes:64},
  {id:"qa-backup-task",text:"Synthetic follow-up task",bucket:"short",done:false,created:2,due:"",checkpoint:{note:"Open the red binder",at:2},waiting:{on:"Parts delivery",day:"2026-12-23",next:"Check tracking"},actualMinutes:20}
 ];

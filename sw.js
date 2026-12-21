@@ -1,6 +1,6 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const version=370;
+const version=371;
 const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
@@ -98,9 +98,9 @@ async function cachedShell(){
   return await completeSavedShell(await cache.match(shell),version,url=>cache.match(url));
  }catch{return undefined}
 }
-// v370 displays existing closing windows in a local preview without changing stored data.
+// v371 expands read-only backup comparisons without changing stored data.
 // Review compatibility anew before changing this rollback release.
-const compatibleRollback=369;
+const compatibleRollback=370;
 async function rollbackShell(){
  if(compatibleRollback!==version-1)return;
  const n=compatibleRollback,cacheName=prefix+"v"+n;

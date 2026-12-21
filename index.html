@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="370"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="371"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -306,7 +306,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 .saved-date-actions{flex-basis:100%;min-width:0}
 </style>
-<link rel="stylesheet" href="./support.css?v=370">
+<link rel="stylesheet" href="./support.css?v=371">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -339,10 +339,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=370"></script>
-<script src="./routine-qr.js?v=370"></script>
-<script src="./extensions.js?v=370"></script>
-<script src="./support.js?v=370"></script>
+<script src="./planning.js?v=371"></script>
+<script src="./routine-qr.js?v=371"></script>
+<script src="./extensions.js?v=371"></script>
+<script src="./support.js?v=371"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -6470,6 +6470,19 @@ function backupWaiting(entry){
 }
 const backupPause=e=>typeof Planning!=="undefined"&&Planning.task(e)?Planning.checkpoint(e)?.note??"":"";
 const backupActual=e=>typeof Planning!=="undefined"&&Planning.task(e)&&Planning.minutes(e.actualMinutes,1)?e.actualMinutes:"";
+function backupAppointmentTiming(e){
+ if(e.kind!=="date"||e.departure==null)return "";
+ const {at,prep,travel,buffer}=e.departure;
+ if(typeof at!=="string"||!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(at)||
+    ![prep,travel,buffer].every(n=>Planning.minutes(n)))return "Couldn’t read appointment timing";
+ return "Arrive "+at+" · Prep "+prep+" min · Travel "+travel+" min · Buffer "+buffer+" min";
+}
+function backupClosingWindow(e){
+ if(!Planning.task(e)||e.windowEnd==null)return "";
+ if(!Planning.opportunity(e.done?{...e,done:false}:e))return "Couldn’t read closing window";
+ const {day,time,cost}=e.windowEnd;
+ return day+" at "+time+" · "+cost+" min needed";
+}
 const backupCompareFields=[
  ["Text",e=>e.text],["List",e=>e.kind==="date"?"Important date":labels[e.bucket]],
  ["Status",e=>e.done?e.kind==="date"||e.bucket==="ideas"?"Archived":"Done":"Open"],
@@ -6477,6 +6490,8 @@ const backupCompareFields=[
  ["Estimate",e=>taskEstimate(e)||""],["Time worked",backupActual],["Pause note",backupPause],
  ["Waiting on",e=>backupWaiting(e)?.on??""],["Follow-up date",e=>backupWaiting(e)?.day??""],
  ["Follow-up action",e=>backupWaiting(e)?.next??""],["Priority plan",backupPriorityPlan],
+ ["Appointment timing",backupAppointmentTiming],["Closing window",backupClosingWindow],["Inbox review date",e=>e.bucket==="inbox"?e.reviewOn??"":""],
+ ["Completion note",e=>e.done&&Planning.task(e)?Planning.text(e.confirmation):""],
  ["Goal next step",e=>e.bucket==="long"?e.nextStep??"":""],["Current milestone",backupMilestone],["Repeats",backupRepeat]
 ];
 function backupExcerpt(value,offset){
@@ -6491,40 +6506,41 @@ function backupDifferenceOffset(a="",b=""){
  while(i<Math.min(a.length,b.length)&&a[i]===b[i])i++;
  return i;
 }
-function compareBackupProgress(device,file,details){
+function compareBackupLog(device,file,details,history=false){
  if(device.bucket!=="long"&&file.bucket!=="long")return null;
- const saved=entry=>readableGoalNotes(entry.bucket==="long"?entry.progressNotes:undefined);
- const local=saved(device), incoming=saved(file);
- if(!local&&!incoming)return null; // Neither log can be compared reliably.
+ const saved=history?readMilestoneHistory:entry=>readableGoalNotes(entry.bucket==="long"?entry.progressNotes:undefined);
+ const wording=entry=>history?entry?.title:entry?.text;
+ const local=saved(device),incoming=saved(file);
+ if(!local&&!incoming)return null;
  let first=0;
  if(local&&incoming){
   while(first<Math.min(local.length,incoming.length)&&
-    local[first].date===incoming[first].date&&local[first].text===incoming[first].text)first++;
+    local[first].date===incoming[first].date&&wording(local[first])===wording(incoming[first]))first++;
   if(first===local.length&&first===incoming.length)return null;
  }
  if(!details)return true;
  const a=local?.[first],b=incoming?.[first];
- const offset=a?.date===b?.date?backupDifferenceOffset(a?.text,b?.text):0;
+ const offset=a?.date===b?.date?backupDifferenceOffset(wording(a),wording(b)):0;
  function show(notes,note){
-  if(!notes)return "Couldn’t read the progress log";
-  if(!notes.length)return "No progress notes";
-  const count=notes.length+" "+(notes.length===1?"note":"notes");
-  if(!note)return count+" · No note at this position";
-  return count+" · "+humanDate(note.date)+": "+backupExcerpt(note.text,offset);
+  if(!notes)return history?"Couldn’t read milestone history":"Couldn’t read the progress log";
+  if(!notes.length)return history?"No past milestones":"No progress notes";
+  const label=history?"milestone":"note",count=notes.length+" "+label+(notes.length===1?"":"s");
+  if(!note)return count+" · No "+label+" at this position";
+  return count+" · "+(note.date?humanDate(note.date):"No date recorded")+": "+backupExcerpt(wording(note),offset);
  }
- return {name:"Goal progress log",device:show(local,a),file:show(incoming,b)};
+ return {name:history?"Milestone history":"Goal progress log",device:show(local,a),file:show(incoming,b)};
 }
 function compareBackupRow(device,file,details){
- if(!details)return backupCompareFields.some(([,read])=>read(device)!==read(file))||compareBackupProgress(device,file,false);
+ if(!details)return backupCompareFields.some(([,read])=>read(device)!==read(file))||compareBackupLog(device,file,false)||compareBackupLog(device,file,false,true);
  const fields=backupCompareFields.flatMap(([name,read])=>{
   const current=read(device),incoming=read(file);
   if(current===incoming)return [];
-  const offset=name==="Text"||name==="Current milestone"||name==="Pause note"?backupDifferenceOffset(current,incoming):0;
-  const display=value=>(name==="Deadline"||name==="Follow-up date")&&realDate(value)?humanDate(value):
+  const offset=name==="Text"||name==="Current milestone"||name==="Pause note"||name==="Completion note"?backupDifferenceOffset(current,incoming):0;
+  const display=value=>(name==="Deadline"||name==="Follow-up date"||name==="Inbox review date")&&realDate(value)?humanDate(value):
    (name==="Estimate"||name==="Time worked")&&value?readableMinutes(value):backupExcerpt(value,offset);
   return [{name,device:display(current),file:display(incoming)}];
  });
- const progress=compareBackupProgress(device,file,true);if(progress)fields.push(progress);
+ for(const history of [false,true]){const diff=compareBackupLog(device,file,true,history);if(diff)fields.push(diff)}
  return fields;
 }
 function backupFieldsExactlyMatch(a,b){
@@ -6706,7 +6722,7 @@ function showImportDifferences(host,plan){
   if(!comparison.open||built||comparison.isConnected===false)return;
   built=true;
   const countNote=count>plan.differences.length?"First "+plan.differences.length+" of "+count+" differences. ":"";
-  comparison.append(make("p",countNote+"These copies are skipped. The item on this device takes precedence. If there is no device copy, the first row in the file is included. Shows differences in wording, list, status, deadlines, start cues, estimates, time worked, pause notes, follow-ups, saved priority plans, goal next steps, current milestones, the first differing progress note and repeats."));
+  comparison.append(make("p",countNote+"These copies are skipped. The item on this device takes precedence. If there is no device copy, the first row in the file is included. Shows differences in wording, list, status, deadlines, start cues, estimates, time worked, pause notes, follow-ups, saved priority plans, appointment and closing times, review dates, completion notes, goal next steps, current and past milestones, the first differing progress note and repeats."));
   if(host===importResultDifferences){
    const close=make("button","Dismiss comparison");close.type="button";close.onclick=dismiss;comparison.append(close);
   }
