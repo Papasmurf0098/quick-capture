@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="359"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="360"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -305,7 +305,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=359">
+<link rel="stylesheet" href="./support.css?v=360">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -338,10 +338,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=359"></script>
-<script src="./routine-qr.js?v=359"></script>
-<script src="./extensions.js?v=359"></script>
-<script src="./support.js?v=359"></script>
+<script src="./planning.js?v=360"></script>
+<script src="./routine-qr.js?v=360"></script>
+<script src="./extensions.js?v=360"></script>
+<script src="./support.js?v=360"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -1118,8 +1118,34 @@ function yearlyControl(id,checked){
  const box=make("input");box.type="checkbox";box.id=id;box.checked=checked;
  label.append(box,make("span","Repeat yearly"));return {label,box};
 }
-let dateDraft=null;
+const IMPORTANT_DATE_DRAFT_KEY=KEY+"-important-date-draft";
+let dateDraft=null,dateDraftWarning="";
+try{
+ const stored=JSON.parse(globalThis.sessionStorage?.getItem(IMPORTANT_DATE_DRAFT_KEY)??"null");
+ if(stored&&typeof stored.id==="string"&&/^[a-zA-Z0-9.-]{1,80}$/.test(stored.id)&&
+    typeof stored.title==="string"&&stored.title.length<=CAPTURE_LIMIT&&
+    (stored.day===""||realDate(stored.day))&&typeof stored.repeat==="boolean")dateDraft=stored;
+}catch{}
+function keepImportantDateDraft(draft){
+ try{
+  const storage=globalThis.sessionStorage;
+  if(!storage)throw Error();
+  if(draft)storage.setItem(IMPORTANT_DATE_DRAFT_KEY,JSON.stringify(draft));
+  else storage.removeItem(IMPORTANT_DATE_DRAFT_KEY);
+  dateDraftWarning="";
+ }catch{
+  dateDraftWarning=draft?"This draft could disappear if you reload.":"This older draft might reappear after reloading. Saved dates won’t change.";
+ }
+}
+function dropSavedImportantDateDraft(){
+ // The draft reserves the entry ID before Save. A surviving copy cannot
+ // recreate a date that was already saved, even after a mistaken reload.
+ if(dateDraft&&entries.some(e=>e.id===dateDraft.id&&e.kind==="date")){
+  dateDraft=null;keepImportantDateDraft(null);dateDraftWarning="";
+ }
+}
 function dateForm({focusNewDate=false}={}){
+ dropSavedImportantDateDraft();
  const panel=make("details"),summary=make("summary",dateDraft?"Resume important date":"Add important date");summary.className="add-date-summary";summary.id="add-date-summary";
  const form=make("form");form.className="date-form";form.id="important-date-form";
  const fields=make("div");fields.className="date-fields";
@@ -1137,29 +1163,40 @@ function dateForm({focusNewDate=false}={}){
  const button=make("button","Save date");button.className="primary";button.type="submit";
  const discard=make("button","Discard date draft");discard.type="button";
  const error=make("p","");error.setAttribute("role","status");
+ const storageNote=make("p","");storageNote.className="quiet";storageNote.setAttribute("role","status");
  const refresh=()=>{
+  storageNote.hidden=!dateDraftWarning;
+  if(storageNote.textContent!==dateDraftWarning)storageNote.textContent=dateDraftWarning;
   leapHelp.hidden=!yearly.box.checked||date.value.slice(4)!=="-02-29";
   discard.hidden=!dateDraft;
   summary.textContent=dateDraft&&!panel.open?"Resume important date":"Add important date";
  };
  const stage=()=>{
-  dateDraft=title.value||date.value||yearly.box.checked?{title:title.value,day:date.value,repeat:yearly.box.checked}:null;
+  if(form.isConnected===false)return;
+  const old=dateDraft;
+  dateDraft=title.value||date.value||yearly.box.checked?{id:old?.id??newId(),title:title.value,day:date.value,repeat:yearly.box.checked}:null;
+  if(dateDraft||old||dateDraftWarning)keepImportantDateDraft(dateDraft);
   refresh();
  };
  title.oninput=date.oninput=date.onchange=yearly.box.onchange=stage;
  panel.ontoggle=refresh;
  discard.onclick=()=>{
   title.value="";date.value="";yearly.box.checked=false;error.textContent="";
-  panel.open=false;stage();summary.focus();announce("Date draft discarded.");
+  panel.open=false;stage();summary.focus();announce(dateDraftWarning?"Date draft cleared here. "+dateDraftWarning:"Date draft discarded.");
  };
  refresh();
- actions.append(button,discard);form.append(fields,yearly.label,leapHelp,actions,error);panel.append(summary,form);
+ actions.append(button,discard);form.append(fields,yearly.label,leapHelp,actions,error,storageNote);panel.append(summary,form);
  form.onsubmit=event=>{
-  event.preventDefault();const name=title.value.trim();
+  event.preventDefault();if(form.isConnected===false)return;const name=title.value.trim();
   if(!name||name.length>4000||!realDate(date.value)){error.textContent="Enter a name and a valid date.";return}
-  const item={id:newId(),text:name,bucket:"short",kind:"date",done:false,created:Date.now(),due:date.value,...(yearly.box.checked?{repeatYearly:true}:{})};
-  stage();const draft=dateDraft;dateDraft=null;
+  stage();const draft=dateDraft;
+  if(!draft||entries.some(e=>e.id===draft.id)){
+   error.textContent="This draft’s date was already saved. Discard the draft and start a new one if needed.";return;
+  }
+  const item={id:draft.id,text:name,bucket:"short",kind:"date",done:false,created:Date.now(),due:date.value,...(yearly.box.checked?{repeatYearly:true}:{})};
+  dateDraft=null;
   if(save([item,...entries],"Important date saved.",null,"Couldn’t save this date. Your draft is still here.")){
+   keepImportantDateDraft(null);dateDraftWarning="";
    ((focusNewDate?get("entry-"+item.id):null)??get(summary.id))?.focus();
   }
   else{dateDraft=draft;refresh();error.textContent="This date wasn’t saved. Your draft is still here."}

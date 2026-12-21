@@ -1,5 +1,9 @@
 # Improvement log
 
+## Dec 21 · v360 · Keep unfinished important dates
+
+The existing date form now keeps the title, selected day and yearly choice across a same-session reload. Today and the Short-term agenda share the same draft. Saving and discarding stay explicit, and a draft with an already-recorded date ID cannot replay after interrupted cleanup. Dates, priorities and backup formats are otherwise unchanged.
+
 ## Dec 21 · v359 · Open the next repeat from the completion receipt
 
 Weekly and monthly completion now offers the exact new occurrence beside Undo. Opening it focuses that Short-term card without writing any entries or selecting a priority. A changed or unreadable tab cannot open stale content, and Undo is still available. No new setting or saved field.

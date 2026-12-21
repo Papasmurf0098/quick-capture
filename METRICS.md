@@ -1,5 +1,7 @@
 # Verification and usability metrics
 
+- v360 synthetic same-session reload: 3 out of 3 unfinished appointment fields recover (before: 0); zero new entries before explicit Save. A residual copy after simulated cleanup interruption does not become a second date.
+
 - v359 synthetic recurring completion: one direct action to reach the exact new Short-term card, previously a list switch followed by locating the right occurrence. Zero extra entry writes or priority picks.
 
 - v358 synthetic failed-cleanup recovery: one original entry after retry instead of two; two original entries after attempted split replay instead of four. No step added to normal capture. Node regression checks, not observed user behavior.
