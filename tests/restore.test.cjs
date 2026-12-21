@@ -482,6 +482,7 @@ test('completed tasks remain visible on their day across reload without taking a
  const app=load([row('Finish draft',{plannedFor:today})]);app.click('Mark done');
  const view=load(app.stored());
  assert.ok(view.nodes('summary').includes('Completed today · 1'));
+ const completionReview=view.entryNode('completed-today');completionReview.open=true;completionReview.ontoggle();
  assert.deepEqual(view.nodes('li'),['Finish draft']);
  assert.ok(view.nodes('p').includes('No priorities left on Today.'));
  assert.equal(view.nodes('h3')[0],'My priorities · 0/3');
@@ -2452,6 +2453,7 @@ test('evening review separates the priorities I picked from other work completed
  const input=[task('Unexpected errand'),task('Priority using second plan',{plannedFor:yesterday,extraPlanFor:today}),task('Due today only',{due:today}),task('Priority using first plan',{plannedFor:today}),task('Done yesterday',{completedOn:yesterday}),task('Archived idea',{bucket:'ideas'})];
  const app=load(input),panel=app.entryNode('completed-today');
  assert.ok(panel);assert.equal(panel.childNodes[0].textContent,'Completed today · 4');
+ panel.open=true;panel.ontoggle();
  const groups=panel.childNodes.filter(n=>n.tag==='h4'||n.tag==='ul').map(n=>n.tag==='h4'?n.textContent:n.childNodes.map(li=>li.textContent));
  assert.deepEqual(groups,['Today’s priorities',['Priority using second plan','Priority using first plan'],'Other completed tasks',['Unexpected errand','Due today only']]);
  assert.deepEqual(app.stored(),input);assert.deepEqual(app.writes,[]);
@@ -2460,11 +2462,12 @@ test('evening review separates the priorities I picked from other work completed
 test('completing and undoing a priority updates the evening review without moving other work',()=>{
  const other=row('Unexpected errand',{done:true,completedOn:today}),planned=row('Picked task',{plannedFor:today});
  const app=load([other,planned]);
- assert.equal(app.entryNode('completed-today').childNodes.filter(n=>n.tag==='h4').length,0);
+ const openReview=()=>{const panel=app.entryNode('completed-today');panel.open=true;panel.ontoggle();return panel};
+ assert.equal(openReview().childNodes.filter(n=>n.tag==='h4').length,0);
  app.clickInPriority(planned.text,'Mark done');
- assert.deepEqual(app.entryNode('completed-today').childNodes.filter(n=>n.tag==='h4').map(n=>n.textContent),['Today’s priorities','Other completed tasks']);
+ assert.deepEqual(openReview().childNodes.filter(n=>n.tag==='h4').map(n=>n.textContent),['Today’s priorities','Other completed tasks']);
  app.undo();
- const panel=app.entryNode('completed-today');
+ const panel=openReview();
  assert.equal(panel.childNodes.filter(n=>n.tag==='h4').length,0);
  assert.deepEqual(panel.childNodes.find(n=>n.tag==='ul').childNodes.map(n=>n.textContent),[other.text]);
  assert.deepEqual(app.order(),[planned.text]);
@@ -6727,4 +6730,34 @@ test("portable Today never selects a stale fallback if the clipboard fails after
  assert.match(field.value,/Scheduled arrival/);assert.notEqual(field.selected,true);
  await app.entryNode("today-plan-copy-button").onclick();assert.equal(field.selected,true);
  assert.deepEqual(app.writes,[]);
+});
+
+test("Completed today builds no rows while folded and reveals a bounded next batch with exact focus",()=>{
+ const rows=Array.from({length:75},(_,i)=>row("Synthetic completed "+i,{bucket:"short",done:true,completedOn:today}));
+ const app=load(rows),panel=app.entryNode("completed-today");
+ const shown=()=>panel.childNodes.filter(n=>n.tag==="ul").flatMap(n=>n.childNodes);
+ assert.equal(panel.childNodes[0].textContent,"Completed today · 75");
+ assert.equal(shown().length,0);
+ panel.open=true;panel.ontoggle();
+ assert.equal(shown().length,20);assert.equal(shown()[19].textContent,"Synthetic completed 19");
+ const more=app.entryNode("today-completed-more-other");
+ assert.match(more.textContent,/Show 20 more/);
+ more.onclick();
+ assert.equal(shown().length,40);assert.equal(shown()[20].focused,true);
+ panel.open=false;panel.ontoggle();panel.open=true;panel.ontoggle();
+ assert.equal(shown().length,40);
+ more.onclick();more.onclick();
+ assert.equal(shown().length,75);assert.equal(shown().at(-1).textContent,"Synthetic completed 74");
+ assert.equal(app.entryNode("today-completed-more-other"),undefined);
+ assert.deepEqual(app.writes,[]);
+});
+
+test("Completed today keeps finished priorities separate and the Done shortcut available",()=>{
+ const picked=row("Synthetic priority",{bucket:"short",done:true,completedOn:today,extraPlanFor:today});
+ const rows=[...Array.from({length:30},(_,i)=>row("Synthetic errand "+i,{bucket:"short",done:true,completedOn:today})),picked];
+ const app=load(rows),panel=app.entryNode("completed-today");panel.open=true;panel.ontoggle?.();
+ const [first,second]=panel.childNodes.filter(n=>n.tag==="ul");
+ assert.equal(first.childNodes[0].textContent,picked.text);assert.equal(second.childNodes.length,20);
+ app.click("Open Done");assert.equal(app.heading(),"Done");
+ assert.deepEqual(app.stored(),rows);assert.deepEqual(app.writes,[]);
 });

@@ -628,3 +628,7 @@ Synthetic case with five changes in an otherwise identical backup task: 0 of 5 s
 ### v381 portable appointment rollover
 
 Synthetic late pickup: first tap after arrival previously copied the elapsed pickup first with its old departure cue; now it writes nothing, moves the next appointment first, and labels the old pickup Scheduled arrival. The second tap copies the exact refreshed preview. A still-current preview copies in one action. Overnight cue and clipboard-failure checks are simulated.
+
+### v382 evening-review DOM
+
+Synthetic 75 completions: 75 → 0 completion rows on initial folded Today, 20 on opening, then 40 → 60 → 75 with reveal actions. All items remained reachable and no records were written. These are DOM counts, not device timings.

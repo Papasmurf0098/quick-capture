@@ -295,6 +295,10 @@ document.querySelector("footer").prepend(advanceDay);
    note(1,"Synthetic chosen priority",{bucket:"short",due:day,plannedFor:day}),
    note(2,"Synthetic tomorrow task",{bucket:"short",plannedFor:tomorrowKey})
   ])]);
+  if(modes.get("scenario")==="today-completed-batch")seed.push(["quick-capture-v1",JSON.stringify([
+   note(0,"Synthetic finished priority",{bucket:"short",done:true,completedOn:day,plannedFor:day}),
+   ...Array.from({length:62},(_,i)=>note(i+1,"Synthetic completed errand "+(i+1),{bucket:"short",done:true,completedOn:day}))
+  ])]);
   if(modes.get("scenario")==="prerequisite-choice"){
    const goalId="qa-backup-note-4",common="Synthetic shared step opening ".repeat(6);
    seed.push(["quick-capture-v1",JSON.stringify([

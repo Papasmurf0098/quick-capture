@@ -1,6 +1,6 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const version=381;
+const version=382;
 const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
@@ -105,9 +105,9 @@ async function cachedShell(){
   return await completeSavedShell(await cache.match(shell),version,url=>cache.match(url));
  }catch{return undefined}
 }
-// v381 checks appointment timing before copying a plan without changing entry or backup formats.
+// v382 loads completion reviews on demand without changing entry or backup formats.
 // Review compatibility anew before changing this rollback release.
-const compatibleRollback=380;
+const compatibleRollback=381;
 async function rollbackShell(){
  if(compatibleRollback!==version-1)return;
  const n=compatibleRollback,cacheName=prefix+"v"+n;
