@@ -3117,3 +3117,41 @@ test("Fresh start updates the open closing-window caption without changing any e
  assert.match(contents(ui.body),/Synthetic closing window.*Window closed/);
  assert.deepEqual(ui.app.stored(),[task]);assert.deepEqual(ui.app.writes,[]);
 });
+
+test("open Fresh start rolls over on resume without opening yesterday's appointment",()=>{
+ const now=[2026,11,9,23,58],old=row("old",{text:"Synthetic yesterday event",bucket:"short",kind:"date",due:today});
+ const next=row("next",{text:"Synthetic new morning event",bucket:"short",kind:"date",due:"2026-12-10"});
+ const task=row("next-task",{bucket:"short",due:"2026-12-10",plannedFor:"2026-12-10"});
+ const ui=run([old,next,task],{now});ui.plan("Fresh start");
+ const yesterdayButton=tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent===old.text);
+ assert.ok(yesterdayButton);ui.app.setActive(yesterdayButton);
+ now.splice(2,3,10,0,2);ui.app.resume("focus");
+ assert.equal(ui.get("title").textContent,"Fresh start");
+ assert.doesNotMatch(contents(ui.body),/Synthetic yesterday event/);
+ assert.match(contents(ui.body),/Synthetic new morning event.*Due today/);
+ assert.match(ui.note(),/The day changed/);
+ assert.equal(tree(ui.body).find(n=>n.textContent==="Due or overdue · 2").focused,true);
+ yesterdayButton.onclick();assert.equal(ui.get("title").textContent,"Fresh start");
+ assert.deepEqual(ui.app.stored(),[old,next,task]);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("open Fresh start restores the same row when a now-overdue task still appears",()=>{
+ const now=[2026,11,9,23,57],task=row("follow",{text:"Synthetic review task",bucket:"short",due:today});
+ const next=row("next",{text:"Synthetic morning event",bucket:"short",kind:"date",due:"2026-12-10"});
+ const ui=run([task,next],{now});ui.plan("Fresh start");
+ const control=tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent===task.text);
+ assert.ok(control);ui.app.setActive(control);
+ now.splice(2,3,10,0,1);ui.app.tick();
+ const current=tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent===task.text);
+ assert.ok(current?.focused);assert.notEqual(current,control);
+ assert.match(contents(current),/Overdue/);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Fresh start does not reuse an outdated list after the day and another tab change",()=>{
+ const now=[2026,11,9,23,57],old=row("old",{text:"Synthetic old event",bucket:"short",kind:"date",due:today});
+ const saved=store([old]),ui=run([],{now,sharedStore:saved});ui.plan("Fresh start");
+ saved.set(key,JSON.stringify([row("latest",{due:"2026-12-10"})]));
+ now.splice(2,3,10,0,1);ui.app.resume("focus");
+ assert.match(ui.note(),/changed in another window/);assert.equal(ui.app.refreshVisible(),true);
+ assert.deepEqual(ui.app.writes,[]);
+});
