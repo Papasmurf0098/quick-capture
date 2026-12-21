@@ -358,3 +358,5 @@ If you step away while editing a milestone, **Resume milestone draft** brings ba
 **Waiting on a reply** keeps unfinished edits in the same browser session, including the check-in day and what to do when the reply comes. If the saved reply changed, review or discard the draft before editing. Save explicitly to change the check-in.
 
 When you choose **Edit goal** or **Choose next step** on Today, **Back to Today** returns to the same goal, even if you opened it from the expanded list. Returning doesn’t add a priority or save unfinished wording.
+
+**Last chance to act** remembers unfinished closing-day, time, and minutes edits in the same browser session. A changed deadline requires reviewing the draft, and the closing day still has to be on or before the saved deadline.

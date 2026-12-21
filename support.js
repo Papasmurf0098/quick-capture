@@ -1240,33 +1240,36 @@ function createSupport(P,refreshArrivals=()=>{}) {
       for (const e of list) itemButton(body,e,[firstStepText(e),P.waiting(e)?"Waiting":""].filter(Boolean).join(" · "));
     });
   }
-  const waitDrafts=new Map(),volatileWaitDrafts=new Set();
-  const waitDraftKey=e=>storage("wait-draft:"+JSON.stringify([e.id,e.created]));
-  function readWaitDraft(key) {
-    if(waitDrafts.has(key))return waitDrafts.get(key);
-    try{
-      const d=JSON.parse(globalThis.sessionStorage?.getItem(key)??"null");
-      const limits=[100,10,120];
-      if(typeof d?.baseline==="string"&&d.baseline.length<=1500&&Array.isArray(d.values)&&d.values.length===3&&
-        d.values.every((v,i)=>typeof v==="string"&&v.length<=limits[i])&&(!d.values[1]||realDate(d.values[1])))return d;
-    }catch{}
-    return null;
+  function sessionFieldDrafts(name,limits,extraCheck=()=>true) {
+    const memory=new Map(),volatile=new Set();
+    const key=e=>storage(name+":"+JSON.stringify([e.id,e.created]));
+    function read(key) {
+      if(memory.has(key))return memory.get(key);
+      try{
+        const d=JSON.parse(globalThis.sessionStorage?.getItem(key)??"null");
+        if(typeof d?.baseline==="string"&&d.baseline.length<=1500&&Array.isArray(d.values)&&d.values.length===limits.length&&
+          d.values.every((v,i)=>typeof v==="string"&&v.length<=limits[i])&&extraCheck(d.values))return d;
+      }catch{}
+      return null;
+    }
+    function write(key,draft) {
+      memory.set(key,draft);
+      try{
+        const store=globalThis.sessionStorage;if(!store)throw Error();
+        if(draft)store.setItem(key,JSON.stringify(draft));
+        else store.removeItem(key);
+        volatile.delete(key);return true;
+      }catch{volatile.add(key);return false}
+    }
+    return {key,read,write,volatile};
   }
-  function storeWaitDraft(key,draft) {
-    waitDrafts.set(key,draft);
-    try{
-      const store=globalThis.sessionStorage;if(!store)throw Error();
-      if(draft)store.setItem(key,JSON.stringify(draft));
-      else store.removeItem(key);
-      volatileWaitDrafts.delete(key);return true;
-    }catch{volatileWaitDrafts.add(key);return false}
-  }
+  const waitDraft=sessionFieldDrafts("wait-draft",[100,10,120],values=>!values[1]||realDate(values[1]));
   function waitEditor(e,back=taskMenu(e),afterSave=null,reviewDraft=false) {
-    const w=P.waiting(e), key=waitDraftKey(e);
+    const w=P.waiting(e), key=waitDraft.key(e);
     const defaults=[w?.on||"",w?.day||tomorrowKey(),w?.next||""];
     const baseline=JSON.stringify(w?[w.on,w.day,w.next]:null);
-    let draft=readWaitDraft(key);
-    if(draft?.values.every((value,i)=>value===defaults[i])){storeWaitDraft(key,null);draft=null}
+    let draft=waitDraft.read(key);
+    if(draft?.values.every((value,i)=>value===defaults[i])){waitDraft.write(key,null);draft=null}
     const conflict=Boolean(draft&&draft.baseline!==baseline&&!reviewDraft);
     const values=draft&&!conflict?draft.values:defaults;
     sheet("Waiting on a reply",label(e),back);
@@ -1282,12 +1285,12 @@ function createSupport(P,refreshArrivals=()=>{}) {
     const row=actions(body);
     const discard=button(row,"Discard follow-up draft",()=>{
       if(!current()||!fresh(true))return;
-      storeWaitDraft(key,null);waitEditor(e,back,afterSave);
+      waitDraft.write(key,null);waitEditor(e,back,afterSave);
     });
     const refreshDraftStatus=()=>{
       discard.hidden=!draft;
       status.textContent=(conflict?"The saved follow-up changed. Review the draft before editing.":draft?"Unfinished follow-up draft. Nothing changes until you save.":"")+
-        (volatileWaitDrafts.has(key)?(draft?" This draft may disappear after reload.":" An older draft may reappear after reload."):"");
+        (waitDraft.volatile.has(key)?(draft?" This draft may disappear after reload.":" An older draft may reappear after reload."):"");
       status.hidden=!status.textContent;
     };
     refreshDraftStatus();
@@ -1301,7 +1304,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
       updateWarning();
       const values=[who.value,day.value,next.value];
       const staged=values.some((value,i)=>value!==defaults[i])?{baseline,values}:null;
-      if(staged||draft||volatileWaitDrafts.has(key))storeWaitDraft(key,staged);
+      if(staged||draft||waitDraft.volatile.has(key))waitDraft.write(key,staged);
       draft=staged;refreshDraftStatus();
     }
     who.oninput=day.oninput=next.oninput=stage;
@@ -1309,7 +1312,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
       if (!current() || !fresh(true)) return;
       stage();
       if(resolve&&draft)return message("Save or discard the follow-up draft before resolving the saved reply.");
-      if(patch(e,fields,messageText,afterSave?()=>afterSave(messageText):null)&&draft&&!storeWaitDraft(key,null)){
+      if(patch(e,fields,messageText,afterSave?()=>afterSave(messageText):null)&&draft&&!waitDraft.write(key,null)){
         if(box.open)message(messageText+" An older draft may reappear after reload.");
         else announce(messageText+" An older draft may reappear after reload.");
       }
@@ -1667,26 +1670,70 @@ function createSupport(P,refreshArrivals=()=>{}) {
     }
   }
   const numeric = input => input.value===""?NaN:Number(input.value);
-  function opportunity(e,back=taskMenu(e)) {
+  const closingDraft=sessionFieldDrafts("closing-draft",[10,5,24],values=>!values[0]||realDate(values[0]));
+  function opportunity(e,back=taskMenu(e),reviewDraft=false) {
+    const w=e.windowEnd,key=closingDraft.key(e);
+    const defaults=[P.local(w?.day)?w.day:e.due,P.text(w?.time,5),String(P.minutes(w?.cost,1)?w.cost:taskEstimate(e)||"")];
+    const baseline=JSON.stringify([e.due,P.local(w?.due)?w.due:"",defaults]);
+    let draft=closingDraft.read(key);
+    if(draft?.values.every((value,i)=>value===defaults[i])){closingDraft.write(key,null);draft=null}
+    const conflict=Boolean(draft&&draft.baseline!==baseline&&!reviewDraft);
+    const values=draft&&!conflict?draft.values:defaults;
     sheet("Last chance to act",label(e)+" · Due "+humanDate(e.due),back);
-    const w=e.windowEnd;
-    const date=field(body,"Last available day","date",P.local(w?.day)?w.day:e.due);
+    const page=currentPage,current=()=>box.open&&page===currentPage;
+    const date=field(body,"Last available day","date",values[0]);
     date.max=e.due;
     const grid=add(body,"div","qc-pair");
-    const time=field(grid,"Closes at","time",P.text(w?.time,5));
-    const cost=field(grid,"Minutes needed","number",P.minutes(w?.cost,1)?w.cost:taskEstimate(e)||"",1440);
-    const result=callout(body,"");
+    const time=field(grid,"Closes at","time",values[1]);
+    const cost=field(grid,"Minutes needed","number",values[2],1440);
+    const result=callout(body,""),status=hint(body,"");
+    status.setAttribute("role","status");
     const plan=()=>({day:date.value,time:time.value,cost:numeric(cost),due:e.due});
     function preview() {
       const o=P.opportunity({...e,windowEnd:plan()});
       result.textContent=o?windowText(o):"Confirm a closing time on or before the deadline and allow at least one minute.";
       return o;
     }
-    date.oninput=time.oninput=cost.oninput=preview;preview();
+    preview();
     hint(body,"Include travel and processing. Times are local. Confirm hours and holidays yourself.");
     const row=actions(body);
-    main(row,"Save window",()=>preview()?patch(e,{windowEnd:plan()},"Last opportunity saved."):message("Check the date, time and minutes."));
-    if (w) button(row,"Clear",()=>patch(e,{windowEnd:undefined},"Window cleared."));
+    const discard=button(row,"Discard closing-time draft",()=>{
+      if(!current()||!fresh(true))return;
+      closingDraft.write(key,null);opportunity(e,back);
+    });
+    function refresh(){
+      discard.hidden=!draft;
+      status.textContent=(conflict?"The saved deadline or closing window changed. Review or discard the draft before editing.":draft?"Unfinished closing-time draft. Nothing changes until you save.":"")+
+       (closingDraft.volatile.has(key)?(draft?" This draft may disappear after reload.":" An older draft may reappear after reload."):"");
+      status.hidden=!status.textContent;
+    }
+    refresh();
+    if(conflict){
+      for(const input of [date,time,cost])input.disabled=true;
+      main(row,"Review draft values",()=>{if(current()&&fresh(true))opportunity(e,back,true)});
+      return;
+    }
+    function stage(){
+      if(!current())return;
+      const edited=[date.value,time.value,cost.value];
+      const next=edited.some((value,i)=>value!==defaults[i])?{baseline,values:edited}:null;
+      if(next||draft||closingDraft.volatile.has(key))closingDraft.write(key,next);
+      draft=next;refresh();preview();
+    }
+    date.oninput=time.oninput=cost.oninput=stage;
+    main(row,"Save window",()=>{
+      if(!current()||!fresh(true))return;
+      stage();
+      if(!preview())return message("Check the date, time and minutes.");
+      if(patch(e,{windowEnd:plan()},"Last opportunity saved.")&&draft&&!closingDraft.write(key,null))
+        announce("Last opportunity saved. An older draft may reappear after reload.");
+    });
+    if (w) button(row,"Clear",()=>{
+      if(!current()||!fresh(true))return;
+      stage();
+      if(draft)return message("Save or discard the closing-time draft before clearing the saved window.");
+      patch(e,{windowEnd:undefined},"Window cleared.");
+    });
   }
   function windowText(o) {
     const now=new Date();
