@@ -1,6 +1,6 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const version=349;
+const version=350;
 const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
@@ -8,7 +8,7 @@ const files=["planning.js","routine-qr.js","extensions.js","support.js","support
 const assetDigests={"planning.js":"b65312547bffa51565cc5ff87d9f9e73db70b8e9d2386bc263303cb81ed59e90","routine-qr.js":"f1b76a4e261a2884c3f387fb24b9b23f15c676ea32aba5ca905f857a9463a6b0","extensions.js":"ebc15670994346af818a91e8d446ead29499c22edf0c685b097ffdf8bc423e38","support.js":"6bcb18deef0e5ed3477f67eef31b2545f848c641a32d7302f3ad6d3ba20596f9","support.css":"0b950f20c69acb7d005de482283e37331e0b11458f88eb84e6d1e96ce8a7961f"};
 const versionedPaths=new Set(files.map(path=>new URL(path,base).href));
 const releaseMarker=n=>'<meta name="quick-capture-release" content="'+n+'">';
-const marker=releaseMarker(version);
+const releaseHead=/<meta name="quick-capture-release" content="([1-9][0-9]{0,8})">/;
 const assetUrl=(path,n)=>new URL(path,base).href+"?v="+n;
 const headLimit=4096;
 const assets=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png"].map(path=>new URL(path,base).href)
@@ -85,10 +85,10 @@ async function cachedShell(){
  try{return await (await caches.open(cacheName)).match(shell)}
  catch{return undefined}
 }
-// v349 adds session-only related-task drafts, not new saved fields. Do not
+// v350 changes home fallback behavior, not saved entries. Do not
 // automatically open old code against newer local data, or carry approval
 // into the next release without a new compatibility review.
-const compatibleRollback=348;
+const compatibleRollback=349;
 async function rollbackShell(){
  if(compatibleRollback!==version-1)return;
  const n=compatibleRollback,cacheName=prefix+"v"+n;
@@ -100,11 +100,11 @@ async function rollbackShell(){
   if(complete.every(Boolean))return page;
  }catch{/* No usable, storage-compatible rollback. */}
 }
-async function matchesActiveRelease(response){
+async function readHomeRelease(response){
  let reader;
  try{
   reader=response.clone().body?.getReader();
-  if(!reader)return false;
+  if(!reader)return null;
   const decoder=new TextDecoder();
   let head="",bytes=0;
   while(bytes<headLimit){
@@ -112,14 +112,15 @@ async function matchesActiveRelease(response){
    if(done)break;
    const chunk=value.subarray(0,headLimit-bytes);bytes+=chunk.byteLength;
    head+=decoder.decode(chunk,{stream:true});
-   if(head.includes(marker))return true;
+   const match=releaseHead.exec(head);
+   if(match)return Number(match[1]);
   }
  }catch{/* A malformed HTML response must not prevent the cached app from opening. */}
  finally{
   // The clone shares a stream with the response. Do not wait for the original to drain.
   reader?.cancel().catch(()=>{});
  }
- return false;
+ return null;
 }
 const homeNetworkGraceMs=2000;
 async function navigate(request){
@@ -139,16 +140,16 @@ async function navigate(request){
    if(cached)return cached;
    throw error;
   }
-  const type=mediaType(response);
-  // A successful status can still be a hosting placeholder instead of an app.
-  // Fall back only for the exact home and only when a saved release exists.
   const unavailable=response.status>=500&&response.status<600||response.status===204||response.status===205;
-  if(unavailable||response.status===200&&type!==undefined&&(type!=="text/html"||!await matchesActiveRelease(response))){
-   // Without the active copy, a live HTML release may be newer. Let it load
-   // normally rather than preferring a rollback just because its marker differs.
-   const cached=await (unavailable?fallback():active());
-   if(cached){abort();return cached}
+  let cached;
+  if(unavailable)cached=await fallback();
+  else if(response.status===200&&response.headers){
+   const liveRelease=mediaType(response)==="text/html"?await readHomeRelease(response):null;
+   if(liveRelease===null)cached=await fallback();
+   // If missing the active copy, let a recognizable live release load.
+   else if(liveRelease!==version)cached=await active();
   }
+  if(cached){abort();return cached}
   return response;
  })();
  const network=online.then(response=>({response}));

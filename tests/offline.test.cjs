@@ -323,7 +323,7 @@ test("a replaced home response cancels the unused network body, but a first visi
  }
 });
 
-const rollbackTestRelease=349;
+const rollbackTestRelease=350;
 function rollbackFixture({incomplete=[],mismatched=[],fetch=async()=>{throw Error("Offline")}}={}){
  const release=rollbackTestRelease,here=release-1,prior=release-2,prefix="quick-capture:"+base+":";
  const listeners={},paths=["planning.js","routine-qr.js","extensions.js","support.js","support.css"];
@@ -366,4 +366,28 @@ test("a temporary server failure can use a complete prior copy, but a live newer
  assert.match(await (await down.request("./")).text(),new RegExp("saved app "+down.here));
  const newer=rollbackFixture({fetch:async()=>responseHTML(marker(rollbackTestRelease+1)+" live newer")});
  assert.match(await (await newer.request("./")).text(),/live newer/);
+});
+
+test("unusable successful home replies fall back to the compatible saved release when current shell is missing",async()=>{
+ for(const [body,headers] of [
+  ["<html><title>Host preview</title></html>",mimeHtml],
+  ["",mimeHtml],
+  ["Maintenance",{"Content-Type":"text/plain"}],
+  [new Uint8Array([0,1]),{}]
+ ]){
+  let networkSignal;
+  const response=new Response(body,{headers});
+  const w=rollbackFixture({fetch:async(_request,options)=>{networkSignal=options.signal;return response}});
+  assert.match(await (await w.request("index.html?from=shortcut")).text(),new RegExp("saved app "+w.here));
+  assert.equal(networkSignal.aborted,true);
+ }
+});
+
+test("an unusable online home remains visible if the fallback release is incomplete",async()=>{
+ let signal;
+ const response=responseHTML("<p>Host maintenance</p>");
+ const w=rollbackFixture({incomplete:[rollbackTestRelease-1],fetch:async(_request,options)=>{signal=options.signal;return response}});
+ assert.equal(await w.request("./"),response);
+ assert.equal(signal.aborted,false);
+ assert.match(await response.text(),/Host maintenance/);
 });
