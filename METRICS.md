@@ -1,5 +1,7 @@
 # Verification and usability metrics
 
+- v353 synthetic fixture with 300 tasks and 150 goals: initial closed Short-term goal-picker options 4,530 → 0; initial closed Long-term linked-task buttons 300 → 0. Opening one loads 151 options or 20 task rows respectively. DOM counts in the Node harness, not iPhone timings.
+
 - v352 synthetic review-date reload: exact unsaved day retained (previously reset to tomorrow), zero entry writes until confirmation. Recovery stops for changed or replacement notes.
 
 - v351 simulated Short-term rollover: two deadline groups update on first safe return (previously required leaving the list or another action), with zero entry writes. An open synthetic editor retains the exact unsaved choice.

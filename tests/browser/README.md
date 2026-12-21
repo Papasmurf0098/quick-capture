@@ -57,3 +57,5 @@ fixture=$!
 The local HTTP fixture and its phase changes are tested separately from the browser procedure. Cloud browser access to the computer's loopback port was unavailable during development; no real-browser upgrade or offline recovery result has been recorded for this procedure yet.
 
 With `?scenario=short-midnight&text=200`, open Short-term, select **With a deadline**, and use the synthetic footer button **Simulate returning after midnight**. The former due-today item should become overdue and the other should become due today. Repeat after reloading the fixture, this time with the deadline editor open; the clock shifts, but the editor stays open. Close it and use the button again for the refreshed list. This controls only the fixture clock, not the device clock.
+
+With `?scenario=linked-task-window&text=200`, open Long-term and expand **Open linked tasks · 65**. The first 20 rows appear, and **Show 20 more linked tasks** reveals the next 20. Open task 32 and use **Back to goal**. Check the range is still 40 rows and task 32 is focused. No priority is picked.

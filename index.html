@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="352"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="353"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -304,7 +304,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=352">
+<link rel="stylesheet" href="./support.css?v=353">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -337,10 +337,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=352"></script>
-<script src="./routine-qr.js?v=352"></script>
-<script src="./extensions.js?v=352"></script>
-<script src="./support.js?v=352"></script>
+<script src="./planning.js?v=353"></script>
+<script src="./routine-qr.js?v=353"></script>
+<script src="./extensions.js?v=353"></script>
+<script src="./support.js?v=353"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -4316,10 +4316,13 @@ function taskGoalControl(task,available){
  summary.id="related-summary-"+task.id;
  const select=make("select");select.id="related-goal-"+task.id;select.setAttribute("aria-label","Related goal for "+task.text);
  function option(key,name){const o=make("option",name);o.value=key;select.append(o)}
- option("","No goal");
- for(const goal of available){if(goal.id)option(goal.id,goalCaption(goal))}
- if(task.goalId&&!available.some(goal=>goal.id===task.goalId))option(task.goalId,goalCaption(current));
- select.value=task.goalId??"";
+ panel.ontoggle=()=>{
+  if(!panel.open||select.childNodes.length||panel.isConnected===false)return;
+  option("","No goal");
+  for(const goal of available){if(goal.id)option(goal.id,goalCaption(goal))}
+  if(task.goalId&&!available.some(goal=>goal.id===task.goalId))option(task.goalId,goalCaption(current));
+  select.value=task.goalId??"";
+ };
  const preview=make("div");preview.id="related-goal-preview-"+task.id;
  const warning=make("p");warning.id="related-goal-warning-"+task.id;warning.className="hint";warning.setAttribute("role","status");
  const actions=make("div");actions.className="actions";
@@ -4571,7 +4574,7 @@ function relatedTaskEditor(goal,canChooseNext){
  form.onkeydown=event=>{if(event.key==="Escape"&&!composingKey(event)){event.preventDefault();close()}};
  function revealTasks(){
   const summary=get("related-tasks-summary-"+goal.id);
-  if(summary?.parentNode){summary.parentNode.open=true;summary.focus()}else get("heading").focus();
+  if(summary?.parentNode){summary.parentNode.open=true;summary.parentNode.revealLinkedTasks?.();summary.focus()}else get("heading").focus();
  }
  function taskFor(text,stamp=Date.now()){
   return {id:newId(),text,bucket:"short",done:false,created:stamp,due:"",goalId:goal.id};
@@ -4657,7 +4660,11 @@ function backToLinkedGoal(source){
   const linked=latest?get("related-tasks-summary-"+latest.id):null;
   const completed=latest&&task?.done?get("completed-goal-summary-"+latest.id):null;
   const summary=completed??linked;
-  if(summary)summary.parentNode.open=true;
+  if(summary){
+   const panel=summary.parentNode;
+   panel.open=true;
+   if(summary===linked)panel.revealLinkedTasks(source.limit,task&&!task.done?task:null);
+  }
   const opener=task&&!task.done?get("goal-open-linked-"+task.id):null;
   (opener??summary??(latest?get("entry-"+latest.id):null)??get("goal-overview-filter")??get("heading")).focus();
   if(!latest)announce("The original goal is no longer active.");
@@ -4669,35 +4676,58 @@ function openGoalTasks(goal,steps,beforeChoose){
  const summary=make("summary","Open linked tasks · "+steps.length);summary.id="related-tasks-summary-"+goal.id;panel.append(summary);
  const list=make("ul"), sortDate=e=>realDate(e.due)?e.due:"9999-99-99";
  const selected=goal.nextStep?linkedStep(goal):null;
- for(const task of steps.sort((a,b)=>sortDate(a).localeCompare(sortDate(b))||b.created-a.created)){
-  const item=make("li");
-  const open=make("button",task.text);open.className="open-goal-task";
-  open.type="button";open.id="goal-open-linked-"+task.id;
-  open.onclick=()=>{
-   if(view!=="long"||open.isConnected===false||!entries.includes(goal)||!entries.includes(task)||task.done)return;
-   openSavedItem(task,false,"all",{kind:"linked-task",goalId:goal.id,goalCreated:goal.created,
-    itemId:task.id,itemCreated:task.created,overview:goalOverviewOpen,filter:goalOverviewFilter,searchId:searchReturnId});
-  };
-  item.append(open);
-  if(realDate(task.due))item.append(make("small",(task.due<dayKey()?"Overdue · ":"Due · ")+humanDate(task.due)));
-  if(task===selected){
-   item.append(make("small","Current next step"));
-  }else if(goalTask(task,goal)){
-   const use=make("button","Use as next step");use.type="button";use.id="use-linked-step-"+task.id;use.className="use-linked-step";
-   use.setAttribute("aria-label","Use as next step: "+linkedStepTitle(task));
-   use.onclick=()=>{
-    if(!beforeChoose())return;
-    const latest=entries.find(t=>t.id===task.id&&!t.done&&goalTask(t,goal));
-    if(!latest||!entries.some(g=>g===goal&&!g.done))return;
-    if(update(goal.id,{nextStep:linkedStepTitle(latest),nextStepTaskId:latest.id},"Linked task set as next step. Your plans and deadline are unchanged.",null,"Couldn’t set the next step. The goal and task are unchanged.")){
-     (get("next-"+goal.id)??get("entry-"+goal.id)??get("heading")).focus();
-    }
+ const size=20;
+ let ordered,limit=size,pinned="";
+ const more=make("button");more.type="button";more.id="goal-linked-more-"+goal.id;more.hidden=true;
+ const paint=()=>{
+  ordered??=[...steps].sort((a,b)=>sortDate(a).localeCompare(sortDate(b))||b.created-a.created);
+  list.replaceChildren();
+  const visible=ordered.filter((task,i)=>i<limit||entryDraftKey(task)===pinned);
+  for(const task of visible){
+   const item=make("li");
+   const open=make("button",task.text);open.className="open-goal-task";
+   open.type="button";open.id="goal-open-linked-"+task.id;
+   open.onclick=()=>{
+    if(view!=="long"||open.isConnected===false||!panel.open||!entries.includes(goal)||!entries.includes(task)||task.done)return;
+    openSavedItem(task,false,"all",{kind:"linked-task",goalId:goal.id,goalCreated:goal.created,
+     itemId:task.id,itemCreated:task.created,limit,overview:goalOverviewOpen,filter:goalOverviewFilter,searchId:searchReturnId});
    };
-   item.append(use);
+   item.append(open);
+   if(realDate(task.due))item.append(make("small",(task.due<dayKey()?"Overdue · ":"Due · ")+humanDate(task.due)));
+   if(task===selected){
+    item.append(make("small","Current next step"));
+   }else if(goalTask(task,goal)){
+    const use=make("button","Use as next step");use.type="button";use.id="use-linked-step-"+task.id;use.className="use-linked-step";
+    use.setAttribute("aria-label","Use as next step: "+linkedStepTitle(task));
+    use.onclick=()=>{
+     if(use.isConnected===false||!panel.open||!beforeChoose())return;
+     const latest=entries.find(t=>t.id===task.id&&!t.done&&goalTask(t,goal));
+     if(!latest||!entries.some(g=>g===goal&&!g.done))return;
+     if(update(goal.id,{nextStep:linkedStepTitle(latest),nextStepTaskId:latest.id},"Linked task set as next step. Your plans and deadline are unchanged.",null,"Couldn’t set the next step. The goal and task are unchanged.")){
+      (get("next-"+goal.id)??get("entry-"+goal.id)??get("heading")).focus();
+     }
+    };
+    item.append(use);
+   }
+   list.append(item);
   }
-  list.append(item);
- }
- panel.append(list);return panel;
+  const rest=ordered.length-visible.length;
+  more.hidden=!rest;more.textContent=rest?"Show "+Math.min(size,rest)+" more linked tasks":"";
+ };
+ panel.revealLinkedTasks=(count=limit,task=null)=>{
+  limit=Math.max(size,count);pinned=task?entryDraftKey(task):"";
+  paint();
+ };
+ panel.ontoggle=()=>{if(panel.open&&!ordered&&panel.isConnected!==false)paint()};
+ more.onclick=()=>{
+  if(!panel.open||more.hidden||more.isConnected===false||!ordered)return;
+  const first=ordered.slice(limit).find(task=>entryDraftKey(task)!==pinned);
+  const last=ordered.slice(limit).filter(task=>entryDraftKey(task)!==pinned).slice(0,size).at(-1);
+  if(!last)return;
+  limit=ordered.indexOf(last)+1;paint();
+  (get("goal-open-linked-"+first.id)??summary).focus();
+ };
+ panel.append(list,more);return panel;
 }
 const PROGRESS_LIMIT=80,PROGRESS_CHARS=600;
 let reopenGoalLog=null;

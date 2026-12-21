@@ -787,6 +787,7 @@ test('a goal surfaces its unfinished linked tasks separately from completed step
  app.tab('Long-term · 1');
  assert.ok(app.nodes('summary').includes('Open linked tasks · 2'));
  assert.ok(app.nodes('summary').includes('Completed steps · 1'));
+ const linked=app.entryNode('related-tasks-summary-'+goal.id).parentNode;linked.open=true;linked.ontoggle();
  assert.deepEqual(app.nodes('button').filter(t=>t.includes('linked task')),['Due linked task','Undated linked task']);
  assert.ok(!app.nodes('button').includes('Parked idea'));
  assert.deepEqual(app.stored(),base);assert.deepEqual(app.writes,[]);
@@ -797,7 +798,9 @@ test('opening unfinished linked work goes to the original task even with a diffe
  const task=row('Due linked task',{bucket:'short',goalId:goal.id,due:today});
  const app=load([goal,task]);app.tab('Short-term · 1');app.shortFilter('undated');
  assert.deepEqual(app.cardTitles(),[]);
- app.tab('Long-term · 1');app.click(task.text);
+ app.tab('Long-term · 1');
+ const linked=app.entryNode('related-tasks-summary-'+goal.id).parentNode;linked.open=true;linked.ontoggle();
+ app.click(task.text);
  assert.equal(app.heading(),'Short-term');assert.deepEqual(app.cardTitles(),[task.text]);
  assert.equal(app.shortFilterValue(),'all');
  assert.deepEqual(app.writes,[]);
@@ -1545,6 +1548,7 @@ test('a goal can capture a separate Short-term task without replacing its next s
  assert.equal(task.text,'Price the lumber');assert.equal(task.bucket,'short');assert.equal(task.goalId,goal.id);
  assert.equal(task.due,'');assert.equal(task.goalStep,undefined);assert.equal(task.plannedFor,undefined);
  const reopened=load(app.stored());reopened.tab('Long-term · 1');
+ const linked=reopened.entryNode('related-tasks-summary-'+goal.id).parentNode;linked.open=true;linked.ontoggle();
  assert.ok(reopened.nodes('button').includes(task.text));
  assert.deepEqual(reopened.completedGoalItems('li'),[history.text]);
  reopened.click(task.text);assert.match(reopened.heading(),/Short-term/);assert.ok(reopened.cardTitles().includes(task.text));
@@ -2865,6 +2869,7 @@ test('a linked task can become the next step by identity without changing its da
  const duplicate=row(plain.text,{id:'other',bucket:'short',goalId:goal.id,goalStep:plain.text,done:true,completedOn:today});
  const app=load([goal,duplicate,plain]);
  app.tab('Long-term · 1');
+ const linked=app.entryNode("related-tasks-summary-"+goal.id).parentNode;linked.open=true;linked.ontoggle();
  const choose=app.entryNode('use-linked-step-'+plain.id);
  assert.ok(choose);
  choose.onclick();
@@ -2883,6 +2888,7 @@ test('a failed next-step selection does not overwrite the goal or linked task',(
  const goal=row('Build a shelf',{id:'shelf',bucket:'long',nextStep:'Find a pencil'});
  const task=row('Buy four brackets',{id:'brackets',bucket:'short',goalId:goal.id});
  const app=load([goal,task],{failPrimary:true});app.tab('Long-term · 1');
+ const linked=app.entryNode("related-tasks-summary-"+goal.id).parentNode;linked.open=true;linked.ontoggle();
  const choose=app.entryNode('use-linked-step-'+task.id);
  assert.ok(choose);choose.onclick();
  assert.match(app.status(),/Couldn’t set the next step/);
@@ -2923,6 +2929,7 @@ test('using a linked task does not discard an open next-step draft',()=>{
  const app=load([goal,task]);app.tab('Long-term · 1');
  const input=app.goalStepField(goal.id);
  input.value='Measure panel';input.oninput();
+ const linked=app.entryNode("related-tasks-summary-"+goal.id).parentNode;linked.open=true;linked.ontoggle();
  app.entryNode('use-linked-step-'+task.id).onclick();
  assert.match(app.status(),/Save or discard/);
  assert.equal(input.value,'Measure panel');
@@ -5835,7 +5842,7 @@ test("goal linking previews exact wording and the effect on a weekly repeat befo
  const g1=row("a-goal",{bucket:"long",text:lead+"\nBlue folder"}),g2=row("b-goal",{bucket:"long",text:lead+"\nRed folder"});
  const task=row("shipment",{bucket:"short",due:today,plannedFor:today,weeklyRepeat:true});
  const app=load([g1,g2,task]);app.tab("Short-term · 1");
- const picker=app.entryNode("related-goal-shipment");picker.value=g2.id;picker.onchange();
+ const picker=app.openRelatedGoal("shipment");picker.value=g2.id;picker.onchange();
  assert.deepEqual(app.stored(),[g1,g2,task]);
  assert.equal(app.writes.length,0);
  const preview=app.entryNode("related-goal-preview-shipment").childNodes[0];
@@ -5855,7 +5862,7 @@ test("a pending goal selection cannot overwrite a newer task or goal",()=>{
  const task=row("sample",{bucket:"short",due:today,weeklyRepeat:true}),goal=row("destination",{bucket:"long"});
  const key="quick-capture-v1", sharedStore=new Map([[key,JSON.stringify([task,goal])]]);
  const app=load([],{sharedStore});app.tab("Short-term · 1");
- const picker=app.entryNode("related-goal-sample");picker.value=goal.id;picker.onchange();
+ const picker=app.openRelatedGoal("sample");picker.value=goal.id;picker.onchange();
  const newer=[task,{...goal,done:true}];sharedStore.set(key,JSON.stringify(newer));
  app.entryNode("related-goal-save-sample").onclick();
  assert.deepEqual(app.stored(),newer);
