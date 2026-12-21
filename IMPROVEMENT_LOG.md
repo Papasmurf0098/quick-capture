@@ -860,3 +860,7 @@ Compare now explains finish cues, backup opportunities, workspace starting point
 ## v381: keep copied appointment instructions current
 
 If an already-open Today preview crosses a preparation, departure or arrival boundary, Copy checks the order and wording before using the clipboard. Visible changes refresh the same preview and require a second explicit action. A failed clipboard attempt cannot select stale fallback text. The unchanged one-click path, closing-window check, day check and saved-entry check remain. No priority selection or entry writes.
+
+## v382: load the evening review only when opened
+
+Today still shows the full count and keeps completed priorities distinct, but builds no completion rows while the review is folded on a fresh render. A group shows twenty at a time and focuses the first newly revealed item. Large reviews put Open Done first, without changing completion history, priorities, or Undo.
