@@ -36,7 +36,8 @@ test('a goal stays untouched while its next step becomes a separate priority and
  assert.equal(app.nodes('h3')[0],'My priorities · 1/3');
  assert.ok(app.nodes('button').includes('Goal: '+goal.text));
  const reopened=load(data);
- assert.ok(reopened.nodes('p').includes('Next step is on Today.'));
+ assert.ok(reopened.nodes('button').includes('Next step: Today priority 1'));
+ reopened.click('Next step: Today priority 1');assert.ok(reopened.entryNode('priority-'+action.id).focused);
  reopened.click('Remove from Today');
  reopened.click('Add next step to Today');
  assert.deepEqual(reopened.stored(),data);

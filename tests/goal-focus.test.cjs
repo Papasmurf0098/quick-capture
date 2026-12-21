@@ -341,3 +341,59 @@ test("reload does not focus an ambiguous goal card when an older saved row share
  assert.equal(app.entryNode(id).focused,undefined);
  assert.deepEqual(app.writes,[]);
 });
+
+const goalPriorityJump="today-goal-priority-g";
+test("today’s goal links to the precise chosen priority, including compact mode and same-text tasks",()=>{
+ const twin=row("twin",{bucket:"short",text:step.text,plannedFor:today,todayRank:0});
+ const picked={...step,plannedFor:today,extraPlanFor:next,todayRank:1};
+ const rows=[goal,picked,twin],app=load(rows);
+ assert.equal(app.entryNode(goalPriorityJump)?.textContent,"Next step: Today priority 2");
+ assert.ok(app.nodes("p").includes("Next step is in tomorrow’s plan. Due tomorrow."));
+ assert.ok(app.entryNode(id),"direct Focus remains available");
+ app.click("Compact Today");
+ app.entryNode(goalPriorityJump).onclick();
+ assert.ok(app.entryNode("priority-s").focused);
+ assert.equal(app.entryNode("priority-twin").focused,undefined);
+ assert.equal(body(app),undefined);
+ assert.deepEqual(app.stored(),rows);
+ assert.ok(!app.writes.includes("quick-capture-v1"));
+});
+
+test("morning goal jump follows the current manual order but does not offer an unchosen step",()=>{
+ const twin=row("twin",{bucket:"short",text:step.text,plannedFor:today,todayRank:0});
+ const app=load([goal,{...step,plannedFor:today,todayRank:1},twin]);
+ assert.equal(app.entryNode(goalPriorityJump)?.textContent,"Next step: Today priority 2");
+ app.click("Put first");
+ assert.equal(app.entryNode(goalPriorityJump)?.textContent,"Next step: Today priority 1");
+ for(const altered of [step,{...step,plannedFor:today,done:true}]){
+  const other=load([goal,altered,twin]);
+  assert.equal(other.entryNode(goalPriorityJump),undefined);
+ }
+});
+
+test("a stale goal-priority jump reloads instead of focusing a different priority",()=>{
+ const key="quick-capture-v1",linked={...step,plannedFor:today,todayRank:0};
+ const twin=row("twin",{bucket:"short",plannedFor:today,text:step.text,todayRank:1});
+ const rows=[goal,linked,twin],store=new Map([[key,JSON.stringify(rows)]]);
+ const app=load(rows,{sharedStore:store}),jump=app.entryNode(goalPriorityJump);
+ assert.ok(jump);
+ store.set(key,JSON.stringify([goal,{...linked,todayRank:1},{...twin,todayRank:0}]));
+ jump.onclick();
+ assert.equal(app.entryNode("priority-s").focused,undefined);
+ assert.equal(app.refreshVisible(),true);
+ app.refresh();
+ assert.ok(app.entryNode(goalPriorityJump).focused);
+ assert.equal(app.entryNode(goalPriorityJump).textContent,"Next step: Today priority 2");
+ assert.equal(body(app),undefined);
+ assert.deepEqual(app.writes,[]);
+});
+
+test("a previous date’s goal shortcut never opens a priority from yesterday",()=>{
+ const now=[2026,11,9,23,59],app=load([goal,{...step,plannedFor:today}],{now});
+ const jump=app.entryNode(goalPriorityJump);assert.ok(jump);
+ now[2]=10;now[3]=0;
+ jump.onclick();
+ assert.equal(body(app),undefined);
+ assert.equal(app.entryNode(goalPriorityJump),undefined);
+ assert.deepEqual(app.writes,[]);
+});

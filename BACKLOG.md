@@ -248,3 +248,5 @@ Scenario review against source and existing synthetic coverage: rushed morning/n
 **v391 follow-through:** Addressed the repeated-damage case with two independently downloadable originals and a bounded, explicit second checkpoint. A distinct third original or insufficient quota stays fail-closed. Native iPhone Files and eviction remain unverified; do not repeat the two-damage proposal. Next profile the dependency graph across unchanged views, or test the goal-to-priority cue if morning navigation is a better fit.
 
 **v392 follow-through:** Profiled and addressed repeated support graph and series index construction while switching between unchanged lists. Leave distinct ad-hoc graph computations in extension tools alone unless profiles show a bottleneck there.
+
+**v393 follow-through:** The goal-to-priority cue now describes and jumps to the exact current manual slot. Direct Focus, due date and Tomorrow remain separate; no automatic ranking. A synthetic comparison verifies one explicit jump rather than scanning Today’s selected cards.
