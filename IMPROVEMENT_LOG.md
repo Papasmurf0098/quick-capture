@@ -728,3 +728,6 @@ The v345 Node harness returned an array for childNodes but Chrome returned a Nod
 
 ### v347 — clarify elapsed overnight cues in Plan tomorrow
 Tomorrow previously phrased an already missed preparation or leave time as a current instruction. Label each elapsed cue separately, retain the arrival, and update the text without rebuilding or moving the focused appointment. Open or resume refreshes immediately; the existing app clock handles same-day boundaries while the plan stays open. Nothing is marked missed or complete automatically, and priorities stay manual. This complements Today and its copied plan without adding another reminder.
+
+### v348 — keep a crowded calendar day scannable
+Week at a glance and Browse by month share a bounded day list rather than mounting every action at once. Selecting a day with 43 obligations initially builds 15 rows, then adds 15 at a time and moves focus to the first new button. Existing item order and day counts are unchanged. Returning to the same date or switching Dates only preserves that day's revealed range; selecting another day starts with its first batch. No changes to priorities, deadlines, appointments, or stored data. These are synthetic DOM counts, not measured phone timing.
