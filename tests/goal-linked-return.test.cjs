@@ -5,7 +5,8 @@ const g=row("g",{bucket:"long",text:"Plant the garden"});
 const s=row("s",{bucket:"short",goalId:"g",text:"Find seed trays",due:today});
 const i=row("i",{bucket:"inbox",goalId:"g",text:"Ask about compost"});
 const id="goal-open-linked-s", back="Back to goal";
-const fromGoal=app=>app.tab("Long-term · 1");
+const showLinked=app=>{const panel=app.entryNode("related-tasks-summary-g")?.parentNode;if(panel){panel.open=true;panel.ontoggle?.()}};
+const fromGoal=app=>{app.tab("Long-term · 1");showLinked(app)};
 test("Opening and returning to a linked Short-term task restores its exact launcher",()=>{
  const rows=[g,s,i],app=load(rows);fromGoal(app);
  app.click(s.text);
@@ -21,7 +22,7 @@ test("A linked Inbox task can return through the goal overview with its filter i
  const rows=[g,s,i,row("h",{bucket:"long",nextStep:"Make sketch"})],app=load(rows);
  app.tab("Long-term · 2");app.click("Goal overview");
  const select=app.entryNode("goal-overview-filter");select.value="needs";select.onchange();
- app.entryNode("goal-overview-open-g").onclick();app.click(i.text);
+ app.entryNode("goal-overview-open-g").onclick();showLinked(app);app.click(i.text);
  assert.equal(app.heading(),"Inbox");app.click(back);
  assert.ok(app.entryNode("goal-open-linked-i").focused);
  app.click("Back to goal overview");

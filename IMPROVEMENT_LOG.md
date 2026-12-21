@@ -1,5 +1,9 @@
 # Improvement log
 
+## Dec 20 · v353 · Open large goal links on demand
+
+Closed Short-term goal pickers previously built every choice for every visible task. Now only the picker the user opens fills its options. Long-term linked tasks initially show a count; opening it builds 20 rows at a time. Back from a task restores its goal, the revealed range and the exact task when still linked. If edits moved the task beyond that range, only that exact row is added, not all intervening tasks. No changes to dates, saved entries, priorities or backups.
+
 ## Dec 20 · v352 · Keep unfinished Inbox review dates
 
 Review later used to reset the date after changing lists or reloading. Resume review date now restores the exact unsaved day for the same unchanged note in the same browser session, from Inbox or Today. A day that is no longer in the future stays visible for context but cannot be saved. Cancel or successful save clears the draft when storage permits. No notification, deadline, priority or backup format change.

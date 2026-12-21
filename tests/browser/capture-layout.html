@@ -276,6 +276,10 @@ advanceDay.onclick=()=>{
 };
 document.querySelector("footer").prepend(advanceDay);
 <\/script>`:"";
+  if(modes.get("scenario")==="linked-task-window")seed.push(["quick-capture-v1",JSON.stringify([
+   note(0,"Synthetic workshop goal",{bucket:"long"}),
+   ...Array.from({length:65},(_,i)=>note(i+1,"Synthetic workshop task "+(i+1),{bucket:"short",goalId:"qa-backup-note-0",created:100-i}))
+  ])]);
   const dark=modes.get("scheme")==="dark", largeText=modes.get("text")==="200";
   const version=/<meta name="quick-capture-release" content="(\d+)"/.exec(html)?.[1];
   if(!version||!html.includes("<head>"))throw Error();
