@@ -864,3 +864,7 @@ If an already-open Today preview crosses a preparation, departure or arrival bou
 ## v382: load the evening review only when opened
 
 Today still shows the full count and keeps completed priorities distinct, but builds no completion rows while the review is folded on a fresh render. A group shows twenty at a time and focuses the first newly revealed item. Large reviews put Open Done first, without changing completion history, priorities, or Undo.
+
+## v383: stay with the overdue task review
+
+Mark done and continue now returns focus to the same review rather than the page-level Undo. The review offers Undo for the named task, including a repeat created by completion; its action is tied to the current review and the actual last completion. Next task, completion failure, and Undo keep their place. No change to ordinary Done or priority selection.

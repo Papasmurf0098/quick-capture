@@ -1,6 +1,6 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const version=382;
+const version=383;
 const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
@@ -105,9 +105,9 @@ async function cachedShell(){
   return await completeSavedShell(await cache.match(shell),version,url=>cache.match(url));
  }catch{return undefined}
 }
-// v382 loads completion reviews on demand without changing entry or backup formats.
+// v383 preserves focus during overdue review without changing entry or backup formats.
 // Review compatibility anew before changing this rollback release.
-const compatibleRollback=381;
+const compatibleRollback=382;
 async function rollbackShell(){
  if(compatibleRollback!==version-1)return;
  const n=compatibleRollback,cacheName=prefix+"v"+n;
