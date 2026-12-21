@@ -3,13 +3,23 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs"), vm=require("node:vm");
 const script=fs.readFileSync(require("node:path").join(__dirname,"..","sw.js"),"utf8");
 const base="https://example.test/quick-capture/";
-const saved={status:200,body:"cached Quick Capture"};
 const release=Number(script.match(/const version=(\d+)/)[1]);
 const localHTML=fs.readFileSync(require("node:path").join(__dirname,"..","index.html"),"utf8");
 const mimeHtml={"Content-Type":"text/html; charset=utf-8"};
 const responseHTML=body=>new Response(body,{headers:mimeHtml});
 const marker=n=>'<meta name="quick-capture-release" content="'+n+'">';
 const crypto=require("node:crypto").webcrypto;
+const core=["planning.js","routine-qr.js","extensions.js","support.js","support.css"];
+const savedURL=base+"index.html";
+const assetURLs=n=>core.map(path=>base+path+"?v="+n);
+const savedLookups=[savedURL,...assetURLs(release)];
+const cachedHTML=(n,body)=>Object.assign(
+ {ok:true,status:200,headers:new Headers(mimeHtml),body},
+ {clone:()=>responseHTML(marker(n)+core.map(path=>path.endsWith(".css")?
+  '<link href="./'+path+'?v='+n+'">':'<script src="./'+path+'?v='+n+'"></script>').join("")+body)}
+);
+const cachedAsset=(url,body)=>({ok:true,headers:new Headers({"Content-Type":url.includes(".css?")?"text/css":"application/javascript"}),body});
+const saved=cachedHTML(release,"cached Quick Capture");
 const assetFile=url=>new Response(fs.readFileSync(require("node:path").join(__dirname,"..",new URL(url).pathname.split("/").at(-1))),{headers:{"Content-Type":url.includes(".css?")?"text/css":"application/javascript"}});
 
 function worker({fetch,cached=saved,cacheError=false,timers={setTimeout,clearTimeout}}){
@@ -18,7 +28,7 @@ function worker({fetch,cached=saved,cacheError=false,timers={setTimeout,clearTim
  vm.runInNewContext(script,{
   URL,fetch,TextDecoder,AbortController,...timers,
   self:{registration:{scope:base},addEventListener(type,handler){listeners[type]=handler}},
-  caches:{async open(){if(cacheError)throw Error("Cache unavailable");return {match(url){reads.push(url);return cached}}}}
+  caches:{async open(){if(cacheError)throw Error("Cache unavailable");return {match(url){reads.push(url);return url===savedURL||cached!==saved?cached:cachedAsset(url)}}}}
  });
  return {reads,resolve(url=base,method="GET",mode="navigate"){
   let response;
@@ -30,7 +40,7 @@ test("the saved app opens when the home-page fetch returns a temporary server er
  for(const status of [500,502,503,504]){
   const {reads,resolve}=worker({fetch:async()=>({status})});
   assert.equal(await resolve(base+"?view=home"),saved);
-  assert.deepEqual(reads,[base+"index.html"]);
+  assert.deepEqual(reads,savedLookups);
  }
 });
 test("the saved app still opens on a network rejection",async()=>{
@@ -89,8 +99,9 @@ function updatingWorker({previous=[175,174],fetch=async()=>{throw Error("Offline
  const v=Number(script.match(/const version=(\d+)|prefix\+"v(\d+)"/).slice(1).find(Boolean));
  const differentScope="quick-capture:https://example.test/other/:v175";
  const foreign=prefix+"other";
- const live=new Map([[prefix+"v"+v,new Map([[base+"index.html",{body:"current HTML"}],[base+"support.js?v="+v,{body:"current JS"}]])],
-  ...previous.map(n=>[prefix+"v"+n,new Map([[base+"index.html",{body:"older HTML "+n}],[base+"support.js?v="+n,{body:"older JS "+n}]])]),
+ const snapshot=(n,html,js)=>new Map([[savedURL,cachedHTML(n,html)],...assetURLs(n).map(url=>[url,cachedAsset(url,js)])]);
+ const live=new Map([[prefix+"v"+v,snapshot(v,"current HTML","current JS")],
+  ...previous.map(n=>[prefix+"v"+n,snapshot(n,"older HTML "+n,"older JS "+n)]),
   [differentScope,new Map()],[foreign,new Map()]]);
  const deleted=[];let claimed=false;
  const match=(cache,key)=>cache?.get(typeof key==="string"?key:key.url);
@@ -98,7 +109,7 @@ function updatingWorker({previous=[175,174],fetch=async()=>{throw Error("Offline
   async open(k){if(cacheError)throw Error("Cache disabled");return {match:q=>match(live.get(k),q)}},
   async match(q,options){if(cacheError)throw Error("Cache disabled");return match(live.get(options.cacheName),q)}};
  vm.runInNewContext(script,{URL,fetch,caches,AbortController,setTimeout,clearTimeout,self:{registration:{scope:base},clients:{async claim(){claimed=true}},addEventListener(type,handler){listeners[type]=handler}}});
- return {v,deleted,differentScope,foreign,empty(n){live.get(prefix+"v"+n).clear()},claimed:()=>claimed,async activate(){
+ return {v,deleted,differentScope,foreign,remove(n,file){live.get(prefix+"v"+n).delete(base+file+"?v="+n)},empty(n){live.get(prefix+"v"+n).clear()},claimed:()=>claimed,async activate(){
   let job;listeners.activate({waitUntil(p){job=p}});await job;
  },request(path,method="GET",mode="cors"){
   let result;listeners.fetch({request:{url:new URL(path,base).href,method,mode},respondWith(p){result=p}});return result;
@@ -118,7 +129,7 @@ test("only exact older app-asset URLs can get rollback caching, never unrelated 
   assert.equal(w.request(path),undefined,path);
  }
  for(const method of ["POST","HEAD"])assert.equal(w.request("support.js?v=175",method),undefined);
- await assert.rejects(w.request("planning.js?v=175"),/Offline/);
+ await assert.rejects(w.request("planning.js?v=174"),/Offline/);
 });
 test("a broken cache cannot prevent healthy network delivery of current assets",async()=>{
  const online={status:200,body:"network JavaScript"};
@@ -137,7 +148,7 @@ test("a newer HTML shell waits for the matching worker while the current offline
  const online=responseHTML(marker(release+1)+"new shell");
  const {reads,resolve}=worker({fetch:async()=>online});
  assert.equal(await resolve(base+"?view=home"),saved);
- assert.deepEqual(reads,[base+"index.html"]);
+ assert.deepEqual(reads,savedLookups);
 });
 
 test("a healthy matching HTML stream remains readable, while missing cache never strands the online page",async()=>{
@@ -229,7 +240,7 @@ test("an indefinitely pending home fetch falls back to the saved app and cancels
  clock.fire();
  assert.equal(await result,saved);
  assert.equal(net.signal().aborted,true);
- assert.deepEqual(w.reads,[base+"index.html"]);
+ assert.deepEqual(w.reads,savedLookups);
 });
 test("the timeout includes reading a stalled HTML head",async()=>{
  const clock=homeClock();
@@ -283,7 +294,7 @@ test("an installed app uses its verified copy if the exact home returns non-HTML
    const response=new Response("Not the Quick Capture app",{headers:{"Content-Type":type}});
    const {reads,resolve}=worker({fetch:async()=>response});
    assert.equal(await resolve(url),saved);
-   assert.deepEqual(reads,[base+"index.html"]);
+   assert.deepEqual(reads,savedLookups);
   }
  }
 });
@@ -323,14 +334,14 @@ test("a replaced home response cancels the unused network body, but a first visi
  }
 });
 
-const rollbackTestRelease=364;
-function rollbackFixture({incomplete=[],mismatched=[],fetch=async()=>{throw Error("Offline")}}={}){
+const rollbackTestRelease=365;
+function rollbackFixture({current=false,incomplete=[],mismatched=[],fetch=async()=>{throw Error("Offline")}}={}){
  const release=rollbackTestRelease,here=release-1,prior=release-2,prefix="quick-capture:"+base+":";
  const listeners={},paths=["planning.js","routine-qr.js","extensions.js","support.js","support.css"];
  const cache=n=>new Map([[base+"index.html",responseHTML(marker(mismatched.includes(n)?n-1:n)+
   paths.map(path=>path.endsWith(".css")?'<link href="./'+path+'?v='+n+'">':'<script src="./'+path+'?v='+n+'"></script>').join("")+" saved app "+n)],
   ...paths.filter(path=>!incomplete.includes(n)||path!=="support.js").map(path=>[base+path+"?v="+n,assetFile(base+path+"?v="+n)])]);
- const live=new Map([[prefix+"v"+here,cache(here)],[prefix+"v"+prior,cache(prior)],
+ const live=new Map([...(current?[[prefix+"v"+release,cache(release)]]:[]),[prefix+"v"+here,cache(here)],[prefix+"v"+prior,cache(prior)],
   [prefix+"v"+(release+1),cache(release+1)],["quick-capture:https://example.test/other/:v"+here,cache(here)]]);
  const lookup=(key,request)=>live.get(key)?.get(typeof request==="string"?request:request.url)?.clone();
  vm.runInNewContext(script.replace(/const version=\d+;/,"const version="+release+";"),{URL,fetch,TextDecoder,AbortController,setTimeout,clearTimeout,
@@ -390,4 +401,26 @@ test("an unusable online home remains visible if the fallback release is incompl
  assert.equal(await w.request("./"),response);
  assert.equal(signal.aborted,false);
  assert.match(await response.text(),/Host maintenance/);
+});
+
+test("a saved home missing a script uses the complete compatible predecessor, not a blank app",async()=>{
+ const w=rollbackFixture({current:true,incomplete:[rollbackTestRelease]});
+ assert.match(await (await w.request("./")).text(),new RegExp("saved app "+w.here+"$"));
+});
+
+test("an invalid active snapshot cannot mask healthy newer HTML or a hosting failure",async()=>{
+ const newer=responseHTML(marker(rollbackTestRelease+1)+" newer healthy page");
+ const partial=rollbackFixture({current:true,mismatched:[rollbackTestRelease],fetch:async()=>newer});
+ assert.equal(await partial.request("./"),newer);
+ const unavailable=new Response("Temporary outage",{status:503});
+ const both=rollbackFixture({current:true,incomplete:[rollbackTestRelease,rollbackTestRelease-1],fetch:async()=>unavailable});
+ assert.equal(await both.request("./"),unavailable);
+});
+
+test("activation keeps the most recent complete older copy even if a newer partial copy still has HTML",async()=>{
+ const w=updatingWorker({previous:[176,175,174]});
+ w.remove(176,"support.css");await w.activate();
+ assert.equal(w.claimed(),true);
+ assert.deepEqual(w.deleted,["quick-capture:"+base+":v176","quick-capture:"+base+":v174"]);
+ assert.equal((await w.request("support.js?v=175")).body,"older JS 175");
 });
