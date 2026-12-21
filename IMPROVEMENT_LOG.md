@@ -820,3 +820,7 @@ The copyable plan now includes actionable closing windows in cutoff order, even 
 ## v371: see what a skipped backup copy would leave behind
 
 The existing comparison now recognizes five previously silent differences: appointment timing, task closing windows, Inbox review dates, completion notes, and past milestone history. Shows bounded, side-by-side excerpts; damaged timing/history is called out without quoting invalid values. Identical nested records still compare equal. The existing device copy wins, no merge or data format change.
+
+## v372: corrupt cached scripts no longer shadow the exact network request
+
+The worker already checked core asset media types when choosing a saved shell, but an individual request still returned an unusable cached script or stylesheet. Both current and retained versions now ignore cached error responses and mismatched media types for those exact core URLs. Healthy cached assets and other offline files are unchanged. Network recovery does not borrow another cached release or overwrite cache contents. Native Home Screen corruption recovery is not claimed.

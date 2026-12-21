@@ -88,7 +88,7 @@ test("the Pages subdirectory installs all local scripts and styles with the curr
   assert.equal(version,"quick-capture:"+base+":v"+v);
   assert.ok(assets.includes(new URL(path,base).href));
   assert.ok(fs.existsSync(require("node:path").join(__dirname,"..",path.split("?")[0])));
-  const cache={body:path,status:200};
+  const cache=cachedAsset(new URL(path,base).href,path);
   const offline=worker({fetch:async()=>{throw Error("network offline")},cached:cache});
   assert.equal(await offline.resolve(new URL(path,base).href,"GET","cors"),cache);
  }
@@ -109,7 +109,7 @@ function updatingWorker({previous=[175,174],fetch=async()=>{throw Error("Offline
   async open(k){if(cacheError)throw Error("Cache disabled");return {match:q=>match(live.get(k),q)}},
   async match(q,options){if(cacheError)throw Error("Cache disabled");return match(live.get(options.cacheName),q)}};
  vm.runInNewContext(script,{URL,fetch,caches,AbortController,setTimeout,clearTimeout,self:{registration:{scope:base},clients:{async claim(){claimed=true}},addEventListener(type,handler){listeners[type]=handler}}});
- return {v,deleted,differentScope,foreign,remove(n,file){live.get(prefix+"v"+n).delete(base+file+"?v="+n)},empty(n){live.get(prefix+"v"+n).clear()},claimed:()=>claimed,async activate(){
+ return {v,deleted,differentScope,foreign,replace(n,file,value){live.get(prefix+"v"+n).set(base+file+"?v="+n,value)},remove(n,file){live.get(prefix+"v"+n).delete(base+file+"?v="+n)},empty(n){live.get(prefix+"v"+n).clear()},claimed:()=>claimed,async activate(){
   let job;listeners.activate({waitUntil(p){job=p}});await job;
  },request(path,method="GET",mode="cors"){
   let result;listeners.fetch({request:{url:new URL(path,base).href,method,mode},respondWith(p){result=p}});return result;
@@ -334,7 +334,7 @@ test("a replaced home response cancels the unused network body, but a first visi
  }
 });
 
-const rollbackTestRelease=371;
+const rollbackTestRelease=372;
 function rollbackFixture({current=false,incomplete=[],mismatched=[],fetch=async()=>{throw Error("Offline")}}={}){
  const release=rollbackTestRelease,here=release-1,prior=release-2,prefix="quick-capture:"+base+":";
  const listeners={},paths=["planning.js","routine-qr.js","extensions.js","support.js","support.css"];
@@ -423,4 +423,37 @@ test("activation keeps the most recent complete older copy even if a newer parti
  assert.equal(w.claimed(),true);
  assert.deepEqual(w.deleted,["quick-capture:"+base+":v176","quick-capture:"+base+":v174"]);
  assert.equal((await w.request("support.js?v=175")).body,"older JS 175");
+});
+
+test("a versioned script served with an unusable cached response loads from the network instead",async()=>{
+ const online=new Response("/* javascript recovery */",{headers:{"Content-Type":"application/javascript"}});
+ const requested=savedURL.replace("index.html","support.js")+"?v="+release;
+ for(const broken of [
+  responseHTML("<html>host error</html>"),
+  new Response("missing",{status:404,headers:{"Content-Type":"application/javascript"}})
+ ]){
+  let calls=0;
+  const w=worker({cached:broken,fetch:async(request,options)=>{
+   calls++;assert.equal(request.url,requested);assert.equal(options?.cache,"reload");return online;
+  }});
+  assert.equal(await w.resolve(requested,"GET","cors"),online);
+  assert.equal(calls,1);
+ }
+});
+
+test("an unusable prior stylesheet never substitutes another cached release",async()=>{
+ const online=new Response("/* older stylesheet from network */",{headers:{"Content-Type":"text/css"}});
+ let calls=0;const w=updatingWorker({fetch:async(request,options)=>{
+  calls++;assert.equal(request.url,base+"support.css?v=175");assert.equal(options?.cache,"reload");return online;
+ }});
+ w.replace(175,"support.css",responseHTML("not a stylesheet"));
+ assert.equal(await w.request("support.css?v=175"),online);
+ assert.equal((await w.request("support.css?v="+w.v)).body,"current JS");
+ assert.equal(calls,1);
+});
+
+test("the ordinary non-code offline assets still use their own saved copy",async()=>{
+ const icon=new Response(new Uint8Array([1,2,3]),{headers:{"Content-Type":"image/png"}});
+ const w=worker({cached:icon,fetch:async()=>{throw Error("Offline")}});
+ assert.equal(await w.resolve(base+"icon-192.png","GET","no-cors"),icon);
 });
