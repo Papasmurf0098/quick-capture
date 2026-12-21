@@ -353,12 +353,19 @@ document.querySelector("footer").prepend(advanceDay);
   // navigation send fixture text. The frame remains an opaque origin.
   const fixtureHtml=dark?html.replace("@media (prefers-color-scheme: dark)","@media (min-width: 0px)"):html;
   const textStyle=largeText?'<style id="qa-root-text-scale">html{font-size:200% !important}</style>':"";
-  const retryFixtureScript=priorityRetry?`<script>
+  const goalStepRetry=modes.get("scenario")==="goal-step-retry";
+  if(goalStepRetry)seed.push(["quick-capture-v1",JSON.stringify([
+   note(0,"Synthetic workshop goal",{bucket:"long",nextStep:"Measure frame",nextStepTaskId:"qa-backup-note-1"}),
+   note(1,"Measure frame",{bucket:"short",goalId:"qa-backup-note-0"}),
+   note(2,"Check hinge",{bucket:"short",goalId:"qa-backup-note-0",plannedFor:day})
+  ])]);
+  const retryFixtureScript=(priorityRetry||goalStepRetry)?`<script>
 const sampleUpdate=document.createElement("button");
 sampleUpdate.type="button";sampleUpdate.textContent="Simulate an edit in another tab";
 sampleUpdate.onclick=()=>{
  const rows=JSON.parse(window.localStorage.getItem("quick-capture-v1"));
- rows[0].milestone="Updated sample milestone";
+ ${goalStepRetry?`rows[0].nextStep="Check hinge";
+ rows[0].nextStepTaskId="qa-backup-note-2";`:`rows[0].milestone="Updated sample milestone";`}
  window.localStorage.setItem("quick-capture-v1",JSON.stringify(rows));
 };
 document.querySelector("footer").prepend(sampleUpdate);

@@ -649,3 +649,6 @@ Synthetic completion and Undo: focus at the existing review heading after each s
 
 ### v389 · Goal preview continuity (simulated browser)
 - Reveal more cards after selecting an exact match: 1 forced re-selection → 0. Expanded wording stays open. Loading an unrelated update has the same result. Loading changed goal data disables Go until an explicit new choice. No entry writes.
+
+### v390 · Safe goal handoff (synthetic)
+- A replaced or unreadable next step produces zero stale Focus openings or remembered-task writes, from one old opening per repro. An unchanged next step still takes one tap; loading does not launch a replacement. No data or priority writes during the retry flow.
