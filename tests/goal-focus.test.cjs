@@ -276,3 +276,68 @@ test("Today goal handoff restores typed wording after reload and Cancel restores
  assert.equal(again.goalStepField("g").value,"Measure from the window");
  assert.deepEqual(again.writes,[]);
 });
+
+test("a stale Today goal launcher cannot open or remember the replaced next step",()=>{
+ const key="quick-capture-v1",other=row("new",{bucket:"short",text:"Check hinge",goalId:"g"});
+ const rows=[goal,step,other],latest=[{...goal,nextStep:"Check hinge",nextStepTaskId:"new"},step,other];
+ const store=new Map([[key,JSON.stringify(rows)],[key+"-support-remember","true"]]);
+ const app=load(rows,{sharedStore:store});
+ store.set(key,JSON.stringify(latest));
+ app.entryNode(id).onclick();
+ assert.equal(body(app),undefined);
+ assert.equal(store.has(key+"-support-last"),false);
+ assert.equal(app.refreshVisible(),true);
+ assert.equal(app.receiptControl("refresh-entries").focused,true);
+ app.refresh();
+ assert.equal(body(app),undefined);
+ assert.match(app.entryNode(id).getAttribute("aria-label"),/Check hinge/);
+ assert.ok(app.entryNode(id).focused);
+ assert.deepEqual(app.stored(),latest);
+ assert.deepEqual(app.writes,[]);
+});
+
+test("a goal with no current linked step after reload focuses that goal, not a different task",()=>{
+ const key="quick-capture-v1",rows=[goal,step],store=new Map([[key,JSON.stringify(rows)]]);
+ const app=load(rows,{sharedStore:store});
+ store.set(key,JSON.stringify([goal,{...step,done:true}]));
+ app.entryNode(id).onclick();app.refresh();
+ assert.equal(body(app),undefined);
+ assert.equal(app.entryNode(id),undefined);
+ assert.ok(app.entryNode("today-goal-g").focused);
+ assert.deepEqual(app.writes,[]);
+});
+
+test("an unreadable storage snapshot refuses goal Focus and leaves recovery available",()=>{
+ const key="quick-capture-v1";let block=false;
+ const app=load([goal,step],{failRead:k=>block&&k===key});
+ block=true;app.entryNode(id).onclick();
+ assert.equal(body(app),undefined);
+ assert.equal(app.refreshVisible(),true);
+ assert.match(app.status(),/couldn’t check the latest entries/i);
+ block=false;app.refresh();
+ assert.ok(app.entryNode(id).focused);
+ assert.deepEqual(app.writes,[]);
+});
+
+test("loading a goal that moved below the first three focuses the folded goal list",()=>{
+ const key="quick-capture-v1",rows=[goal,step],store=new Map([[key,JSON.stringify(rows)]]);
+ const app=load(rows,{sharedStore:store});
+ const fillers=["one","two","three","four"].map(id=>row(id,{bucket:"long"}));
+ store.set(key,JSON.stringify([...fillers,goal,step]));
+ app.entryNode(id).onclick();app.refresh();
+ assert.equal(body(app),undefined);
+ assert.equal(app.entryNode(id),undefined);
+ assert.ok(app.focused("extra-goals-summary"));
+ assert.deepEqual(app.writes,[]);
+});
+
+test("reload does not focus an ambiguous goal card when an older saved row shares its ID",()=>{
+ const key="quick-capture-v1",rows=[goal,step],store=new Map([[key,JSON.stringify(rows)]]);
+ const app=load(rows,{sharedStore:store});
+ store.set(key,JSON.stringify([{...goal,created:1,text:"Other goal"},goal,step]));
+ app.entryNode(id).onclick();app.refresh();
+ assert.equal(body(app),undefined);
+ assert.ok(app.focused("today-goals-heading"));
+ assert.equal(app.entryNode(id).focused,undefined);
+ assert.deepEqual(app.writes,[]);
+});
