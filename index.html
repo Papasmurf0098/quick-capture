@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="366"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="367"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -306,7 +306,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 .saved-date-actions{flex-basis:100%;min-width:0}
 </style>
-<link rel="stylesheet" href="./support.css?v=366">
+<link rel="stylesheet" href="./support.css?v=367">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -339,10 +339,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=366"></script>
-<script src="./routine-qr.js?v=366"></script>
-<script src="./extensions.js?v=366"></script>
-<script src="./support.js?v=366"></script>
+<script src="./planning.js?v=367"></script>
+<script src="./routine-qr.js?v=367"></script>
+<script src="./extensions.js?v=367"></script>
+<script src="./support.js?v=367"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -1059,15 +1059,39 @@ function guardMilestoneReturn(back,returnToToday,editor,original){
  if(!editor){back.onclick=returnToToday;return back}
  const actions=make("div");actions.className="actions";
  const discard=make("button","Discard edit and go back");discard.type="button";discard.hidden=true;
- discard.onclick=returnToToday;
+ discard.onclick=()=>{editor.discardMilestoneDraft?.();returnToToday()};
+ const keep=make("button","Keep draft and go back");keep.type="button";keep.hidden=true;
+ keep.onclick=()=>{if(editor.milestoneDraftStaged?.())returnToToday()};
  back.onclick=()=>{
   if(editor.value===original){returnToToday();return}
   editor.parentNode.parentNode.open=true;
-  discard.hidden=false;
-  announce("Save the milestone edit before going back, or discard it explicitly.");
+  discard.hidden=false;keep.hidden=!editor.milestoneDraftStaged?.();
+  announce("Save the milestone edit before going back, or choose to keep or discard the draft.");
   editor.focus();
  };
- actions.append(back,discard);return actions;
+ actions.append(back,keep,discard);return actions;
+}
+const milestoneDrafts=new Map(),milestoneDraftWarnings=new Map();
+const milestoneDraftStorage=key=>"quick-capture-milestone-draft-v1:"+key;
+function readMilestoneDraft(key){
+ if(milestoneDrafts.has(key))return milestoneDrafts.get(key);
+ try{
+  const draft=JSON.parse(globalThis.sessionStorage?.getItem(milestoneDraftStorage(key))??"null");
+  if(typeof draft?.baseline!=="string"||draft.baseline.length>240||typeof draft.value!=="string"||draft.value.length>160)return null;
+  milestoneDrafts.set(key,draft);return draft;
+ }catch{return null}
+}
+function storeMilestoneDraft(key,draft){
+ milestoneDrafts.set(key,draft);
+ try{
+  const tab=globalThis.sessionStorage;if(!tab)throw Error();
+  if(draft)tab.setItem(milestoneDraftStorage(key),JSON.stringify(draft));
+  else tab.removeItem(milestoneDraftStorage(key));
+  milestoneDraftWarnings.delete(key);return true;
+ }catch{
+  milestoneDraftWarnings.set(key,draft?"This draft could disappear if you reload.":"An older draft may appear after reloading. Your saved milestone is unchanged.");
+  return false;
+ }
 }
 function milestoneEditor(e,card){
  const panel=make("details");panel.className="milestone-editor";
@@ -1075,17 +1099,55 @@ function milestoneEditor(e,card){
  const summary=make("summary",e.milestone?milestoneLabel(e):"Add a milestone");summary.id="milestone-summary-"+e.id;
  const label=make("label","Milestone");label.htmlFor="milestone-"+e.id;
  const hint=make("div",e.milestoneReached?"Replacing this milestone saves it in history. Leaving this blank removes the current milestone.":"What would show real progress? Leave blank to remove it.");hint.className="hint";
- const field=make("input");field.id=label.htmlFor;field.maxLength=160;field.placeholder="e.g. First bed planted";field.value=e.milestone||"";
+ const original=e.milestone??"",key=entryDraftKey(e);
+ const baseline=JSON.stringify([original,e.milestoneReached===true,e.milestoneReachedOn??""]);
+ let draft=readMilestoneDraft(key);
+ if(draft?.value.trim()===original){storeMilestoneDraft(key,null);draft=null}
+ let conflict=Boolean(draft&&draft.baseline!==baseline);
+ const field=make("input");field.id=label.htmlFor;field.maxLength=160;field.placeholder="e.g. First bed planted";
+ field.value=draft&&!conflict?draft.value:original;
+ const status=make("p","");status.className="hint";status.setAttribute("role","status");
+ const review=make("button","Review draft wording");review.type="button";
+ const discard=make("button","Discard milestone draft");discard.type="button";
  const row=make("div");row.className="next-editor";
  const button=make("button","Save milestone");button.type="button";
+ const reloadControls=()=>{
+  const warning=milestoneDraftWarnings.get(key);
+  review.hidden=!conflict;discard.hidden=!draft;
+  field.disabled=button.disabled=conflict;
+  status.textContent=(conflict?"The saved milestone changed. Review the older draft before editing.":draft?"Unfinished milestone draft. Save to update the goal.":"")+(warning?" "+warning:"");
+  status.hidden=!status.textContent;
+  summary.textContent=draft?"Resume milestone draft":e.milestone?milestoneLabel(e):"Add a milestone";
+ };
+ const stage=()=>{
+  if(field.isConnected===false||conflict||field.value.length>160)return;
+  const next=field.value===original?null:{baseline,value:field.value};
+  if(next||draft||milestoneDraftWarnings.has(key))storeMilestoneDraft(key,next);
+  draft=next;reloadControls();
+ };
+ field.oninput=stage;
+ field.milestoneDraftStaged=()=>!conflict&&draft?.value===field.value;
+ field.discardMilestoneDraft=()=>{
+  if(draft||milestoneDraftWarnings.has(key)){
+   if(!storeMilestoneDraft(key,null))announce(milestoneDraftWarnings.get(key));
+  }
+  draft=null;conflict=false;field.value=original;reloadControls();
+ };
+ discard.onclick=()=>{field.discardMilestoneDraft();field.focus()};
+ review.onclick=()=>{if(conflict&&draft){field.value=draft.value;conflict=false;stage();field.focus()}};
+ reloadControls();
  const change=(fields,message)=>{
-  if(!entries.some(goal=>goal===e&&!goal.done))return;
+  if(conflict||!entries.some(goal=>goal===e&&!goal.done))return;
+  const prior=draft;if(prior)milestoneDrafts.set(key,null);
   if(save(entries.map(goal=>goal===e?{...goal,...fields}:goal),message,undoDoneId,
-   "Couldn’t save the milestone. Your changes are still here.",undoAddedStep,undoRepeatId))
+   "Couldn’t save the milestone. Your changes are still here.",undoAddedStep,undoRepeatId)){
+   if(prior&&!storeMilestoneDraft(key,null))announce(message+" "+milestoneDraftWarnings.get(key));
    (get(summary.id)??get("entry-"+e.id)??get("heading")).focus();
+  }else if(prior)milestoneDrafts.set(key,prior);
  };
  const commit=()=>{
-  const title=field.value.trim();if(title.length>160)return;
+  const title=field.value.trim();if(conflict||title.length>160)return;
+  stage();
   const reached=Boolean(title&&title===e.milestone&&e.milestoneReached);
   const replaceReached=Boolean(title&&title!==e.milestone&&e.milestoneReached&&e.milestone);
   const history=replaceReached?readMilestoneHistory(e):null;
@@ -1097,16 +1159,16 @@ function milestoneEditor(e,card){
    replaceReached?"Milestone saved. The previous milestone is in history.":title?"Milestone saved.":"Milestone cleared.");
  };
  button.onclick=commit;field.onkeydown=ev=>{if(ev.key==="Enter"&&!composingKey(ev)){ev.preventDefault();commit()}};
- row.append(field,button);
+ row.append(field,button,review,discard);
  if(e.milestone){
   const toggle=make("button",e.milestoneReached?"Reopen milestone":"Mark milestone reached");toggle.type="button";
   toggle.onclick=()=>{
-   if(field.value.trim()!==e.milestone){announce("Save the milestone text before changing its status.");field.focus();return}
+   if(conflict||field.value.trim()!==e.milestone){announce("Save the milestone text before changing its status.");field.focus();return}
    change({milestoneReached:!e.milestoneReached,milestoneReachedOn:e.milestoneReached?undefined:dayKey()},e.milestoneReached?"Milestone reopened.":"Milestone reached.");
   };
   row.append(toggle);
  }
- panel.append(summary,label,hint,row);
+ panel.append(summary,label,hint,status,row);
  if(isTodayPriorityGoal(e)){
   card.insertBefore(backToTodayPriorityGoal(field,e.milestone||""),card.childNodes[0]);
   return panel;
@@ -5092,7 +5154,7 @@ function pinFullGoal(goal){goalFullTarget=entryDraftKey(goal)}
 function allowGoalWindowChange(goals){
  for(const goal of goals){
   const field=get("milestone-"+goal.id);
-  if(field?.value===undefined||field.value===(goal.milestone??""))continue;
+  if(field?.value===undefined||field.value===(goal.milestone??"")||field.milestoneDraftStaged?.())continue;
   announce("Save the milestone or restore its previous wording before changing visible goal cards.");
   const panel=get("milestone-summary-"+goal.id)?.parentNode;if(panel)panel.open=true;
   field.focus();return false;

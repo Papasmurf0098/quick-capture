@@ -801,3 +801,6 @@ A selectively missing script left the current cached HTML looking usable, maskin
 
 ### v366 · Load full goal cards in batches
 The compact overview was bounded, but the default Long-term list still built every editor. Mount the first 20 full cards and reveal 20 at a time. Jump, Search, Today and linked-item returns can open the exact off-window goal without expanding unrelated cards. Returning from the goal’s linked task or reference preserves the prior full-card range. Show more does not discard unsaved milestone wording. Goal order, previews, next steps, storage schema and priorities remain unchanged.
+
+### v367 · Keep an unfinished milestone
+The previous release protected an open milestone editor by blocking list expansion. Real edits now have a separate, per-goal session draft that survives refresh and can move with the user across goal batches and Today. Keep draft and go back is explicit; Save and Discard retain their existing meanings. A changed saved milestone remains visible until the older wording is explicitly reviewed, and reaching a milestone does not silently apply the draft. Replacing a reached milestone still preserves history. Drafts are outside exports and do not write the goal or plans. Tests cover same-session reload, conflict, Today return, expansion and storage refusal.
