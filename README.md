@@ -342,3 +342,5 @@ Before confirming a backup import, check **Selected file** in the preview. If th
 In **Plan tomorrow → Tomorrow’s deadlines & dates**, use **Open task** or **Open date** to see the saved item. **Back to Plan tomorrow** returns to the same obligation when it’s still visible. Opening an obligation does not add it to your three priorities.
 
 After saving an important date from Today, **Open saved date** takes you to the exact entry, even if it’s months away. **Back to Today** returns to the shortcut without changing priorities.
+
+In **Short-term → Important dates**, the agenda shows upcoming dates first and keeps recent past dates available below. **Show more** reveals the rest in batches. Dates you open from the calendar remain reachable even outside the first batch.

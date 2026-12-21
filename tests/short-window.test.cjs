@@ -39,7 +39,9 @@ test("Undo restores and focuses an outside-window task without losing Back to re
 test("Important dates keeps its separate agenda and filtering resets the task window",()=>{
  const rows=[...tasks(50),...Array.from({length:32},(_,i)=>row("Date "+i,{bucket:"short",kind:"date",due:today}))],app=load(rows);
  app.tab("Short-term · 82");app.entryNode("short-window-more").onclick();assert.equal(app.cardTitles().length,60);
- app.shortFilter("event");assert.equal(app.cardTitles().length,32);assert.equal(app.entryNode("short-window-more"),undefined);
+ app.shortFilter("event");assert.equal(app.cardTitles().length,30);
+ app.entryNode("short-window-more").onclick();assert.equal(app.cardTitles().length,32);
+ assert.ok(app.entryNode("entry-Date 30").focused);
  app.shortFilter("undated");assert.equal(app.cardTitles().length,30);
 });
 
@@ -113,4 +115,57 @@ test("returning to Short-term Important dates preserves an open appointment draf
  summary.parentNode.open=false;app.resume("focus");
  assert.deepEqual(app.nodes("h3"),["Past dates"]);
  assert.equal(app.entryNode("important-date-title").value,"Synthetic appointment draft");assert.deepEqual(app.writes,[]);
+});
+
+test("busy Important dates shows upcoming and recent past dates without mounting every card",()=>{
+ const make=(n,prefix,day)=>Array.from({length:n},(_,i)=>row(prefix+i,{bucket:"short",kind:"date",due:day}));
+ const rows=[...make(80,"Upcoming ", "2026-12-11"),...make(25,"Past ",yesterday),row("Nearest",{bucket:"short",kind:"date",due:today})];
+ const app=load(rows);app.tab("Short-term · 106");app.shortFilter("event");
+ assert.equal(app.cardTitles().length,30);
+ assert.equal(app.cardTitles()[0],"Nearest");
+ assert.ok(app.cardTitles().includes("Past 0"));
+ assert.deepEqual(app.nodes("h3"),["Upcoming dates","Past dates"]);
+ app.entryNode("short-window-more").onclick();
+ assert.equal(app.cardTitles().length,60);
+ assert.ok(app.entryNode("entry-Upcoming 24").focused);
+ assert.deepEqual(app.writes,[]);
+});
+
+test("new distant dates and an archived date restored with Undo stay focused beyond the initial agenda window",()=>{
+ const rows=Array.from({length:40},(_,i)=>row("Dated "+i,{bucket:"short",kind:"date",due:today}));
+ const app=load(rows);app.tab("Short-term · 40");app.shortFilter("event");
+ app.saveDate("Distant appointment","2028-04-11");
+ const distant=app.stored().find(e=>e.text==="Distant appointment");
+ assert.equal(app.cardTitles().length,31);
+ assert.ok(app.entryNode("entry-"+distant.id).focused);
+ app.clickInPriority(distant.text,"Archive date");
+ assert.equal(app.entryNode("entry-"+distant.id),undefined);
+ app.undo();
+ assert.ok(app.entryNode("entry-"+distant.id).focused);
+ assert.equal(app.cardTitles().length,31);
+});
+
+test("moving a visible date far beyond the first batch keeps that exact row visible and focused",()=>{
+ const rows=Array.from({length:45},(_,i)=>row("Dated "+i,{bucket:"short",kind:"date",due:today}));
+ const app=load(rows);app.tab("Short-term · 45");app.shortFilter("event");
+ const find=(n)=>n.getAttribute("aria-label")==="Change important date"?n:n.childNodes.map(find).find(Boolean);
+ const input=find(app.entryNode("entry-Dated 0"));input.value="2028-10-12";input.onchange();
+ assert.equal(app.stored()[0].due,"2028-10-12");
+ assert.equal(app.cardTitles().length,31);
+ assert.ok(app.entryNode("entry-Dated 0").focused);
+});
+
+test("the week calendar opens an off-window important date and returns to its exact calendar row",()=>{
+ const rows=Array.from({length:40},(_,i)=>row("Old "+i,{bucket:"short",kind:"date",due:today}));
+ rows.push(row("Tomorrow appointment",{bucket:"short",kind:"date",due:"2026-12-10"}));
+ const app=load(rows),week=app.entryNode("date-week");week.open=true;week.ontoggle();
+ app.entryNode("date-week-day-2026-12-10").onclick();
+ const id="date-week-open-Tomorrow appointment";
+ app.entryNode(id).onclick();
+ assert.equal(app.shortFilterValue(),"event");
+ assert.equal(app.cardTitles().length,31);
+ assert.ok(app.entryNode("entry-Tomorrow appointment").focused);
+ app.click("Back to week");
+ assert.ok(app.entryNode(id).focused);
+ assert.deepEqual(app.writes,[]);
 });

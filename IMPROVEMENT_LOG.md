@@ -786,3 +786,6 @@ Week at a glance and Browse by month share a bounded day list rather than mounti
 
 ### v361 · Verify an important date right after saving it
 A date months away can be buried in Later dates even immediately after Save. Today now confirms the saved day and offers a one-tap route to the exact Important dates entry, not a text match. Back to Today returns to that shortcut. Open/Back is read-only, stale copies ask to reload, and saving from the agenda still focuses the saved card. No new stored field, no change to either priority plan. Two synthetic regressions cover identical appointments and an item deleted in another tab.
+
+### v362 · Keep the full date agenda usable
+The Important dates filter was still rendering every appointment even after the Today calendar and Short-term tasks were bounded. Reuse the Short-term window for the date agenda, ordered by the actual upcoming occurrence (including yearly dates), with room for five recent past dates when both groups are crowded. Show more preserves order and focuses the first newly visible date. A distant new or moved date and an explicit calendar target remain focused even beyond the ordinary batch. Undo archive returns to the restored date. Follow-up: check the live synthetic 75-date fixture; iPhone scroll/timing remains unmeasured.

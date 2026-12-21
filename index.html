@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="361"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="362"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -306,7 +306,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 .saved-date-actions{flex-basis:100%;min-width:0}
 </style>
-<link rel="stylesheet" href="./support.css?v=361">
+<link rel="stylesheet" href="./support.css?v=362">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -339,10 +339,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=361"></script>
-<script src="./routine-qr.js?v=361"></script>
-<script src="./extensions.js?v=361"></script>
-<script src="./support.js?v=361"></script>
+<script src="./planning.js?v=362"></script>
+<script src="./routine-qr.js?v=362"></script>
+<script src="./extensions.js?v=362"></script>
+<script src="./support.js?v=362"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -1211,13 +1211,14 @@ function dateForm({focusNewDate=false}={}){
    error.textContent="This draft’s date was already saved. Discard the draft and start a new one if needed.";return;
   }
   const item={id:draft.id,text:name,bucket:"short",kind:"date",done:false,created:Date.now(),due:date.value,...(yearly.box.checked?{repeatYearly:true}:{})};
-  const priorReceipt=savedImportantDate;
+  const priorReceipt=savedImportantDate,priorAction=shortWindowLastAction;
+  if(focusNewDate)shortWindowLastAction={id:item.id,created:item.created};
   dateDraft=null;savedImportantDate=focusNewDate?null:item;
   if(save([item,...entries],"Important date saved for "+humanDate(item.due)+".",null,"Couldn’t save this date. Your draft is still here.")){
    keepImportantDateDraft(null);dateDraftWarning="";
    ((focusNewDate?get("entry-"+item.id):null)??get("open-saved-important-date")??get(summary.id))?.focus();
   }
-  else{savedImportantDate=priorReceipt;dateDraft=draft;refresh();error.textContent="This date wasn’t saved. Your draft is still here."}
+  else{savedImportantDate=priorReceipt;shortWindowLastAction=priorAction;dateDraft=draft;refresh();error.textContent="This date wasn’t saved. Your draft is still here."}
  };
  if(!receipt)return panel;
  const section=make("div");section.className="saved-date-actions";section.append(receipt,panel);return section;
@@ -4321,9 +4322,9 @@ function refreshShortDay(today){
  render();
  if(inside)((activeId?get(activeId):null)??(item?get("entry-"+item.id):null)??get("short-filter")).focus({preventScroll:true});
 }
-function shortWindow(list,root){
+function shortWindow(list,root,pastDates=null){
  if(shortWindowFilter!==shortFilter){shortLimit=SHORT_BATCH;shortWindowFilter=shortFilter;shortWindowLastAction=null}
- const visible=new Set();
+ const visible=new Set(pastDates?.slice(0,5)??[]);
  if(shortFilter==="deadline"){
   const today=dayKey(),budget=[10,10,10];
   for(const e of list){const i=e.due<today?0:e.due===today?1:2;if(budget[i]>0){budget[i]--;visible.add(e)}}
@@ -4336,7 +4337,7 @@ function shortWindow(list,root){
  }
  const unshown=remaining.filter(e=>!visible.has(e)),items=list.filter(e=>visible.has(e));
  if(unshown.length){
-  const count=make("p","Showing "+items.length+" of "+list.length+" matching items");
+  const count=make("p","Showing "+items.length+" of "+list.length+(pastDates?" important dates":" matching items"));
   count.className="quiet";count.id="short-window-count";root.append(count);
  }
  return {items,finish(){
@@ -5037,17 +5038,15 @@ function groupShortDeadlines(list,root){
  ].filter(([,items])=>items.length);
  return buckets.length<2?null:shortDateSections(root,"short-deadline-",buckets);
 }
-function groupImportantDates(list,root){
- const today=dayKey(), upcoming=[],past=[];
+function orderImportantDates(list,today){
+ const upcoming=[],past=[];
  for(const item of list){
   const date=shownDate(item,today);
   (date>=today?upcoming:past).push({item,date});
  }
  upcoming.sort((a,b)=>a.date.localeCompare(b.date));
  past.sort((a,b)=>b.date.localeCompare(a.date));
- return shortDateSections(root,"short-event-",[
-  ["Upcoming dates",upcoming.map(record=>record.item)],["Past dates",past.map(record=>record.item)]
- ]);
+ return {upcoming:upcoming.map(record=>record.item),past:past.map(record=>record.item)};
 }
 function shortDateSections(root,prefix,buckets){
  const target=new Map();
@@ -5530,10 +5529,15 @@ function renderLists(openNoteId){
  if(!list.length){const p=make("p",view==="inbox"?(waiting.length?"Nothing waiting for review now.":"Inbox is clear. Tap New capture to add a thought."):view==="short"?shortFilters[shortFilter].empty:"Nothing here yet.");p.className="empty";get("entries").append(p)}
  const captureWindow=view==="inbox"?inboxWindow(list,get("entries")):null;
  const doneWindow=view==="done"?groupDone(list,get("entries")):null;
- const taskWindow=view==="short"&&shortFilter!=="event"?shortWindow(list,get("entries")):null;
+ const agenda=view==="short"&&shortFilter==="event"?orderImportantDates(list,renderDay):null;
+ const taskWindow=view==="short"?shortWindow(agenda?[...agenda.upcoming,...agenda.past]:list,get("entries"),agenda?.past):null;
+ const visibleAgenda=agenda?new Set(taskWindow.items):null;
  const groups=doneWindow?.target??(
   view==="short"&&shortFilter==="deadline"?groupShortDeadlines(taskWindow.items,get("entries")):
-  view==="short"&&shortFilter==="event"?groupImportantDates(list,get("entries")):null);
+  agenda?shortDateSections(get("entries"),"short-event-",[
+   ["Upcoming dates",agenda.upcoming.filter(e=>visibleAgenda.has(e))],
+   ["Past dates",agenda.past.filter(e=>visibleAgenda.has(e))]
+  ]):null);
  const linkedByGoal=view==="long"?stepsByGoal():null;
  const visibleGoals=view==="long"?list.filter(goal=>goal.hideGoalPreview!==true):[];
  const firstGoal=visibleGoals.find(goal=>goal.showGoalFirst===true);
@@ -5563,7 +5567,7 @@ function renderLists(openNoteId){
  const goalCards=list.some(e=>e.bucket==="long");
  const refIndex=goalCards?new Map(entries.map(e=>[e.id,e])):null;
  const refIdeas=goalCards?entries.filter(e=>e.bucket==="ideas"&&!e.done&&e.id).sort((a,b)=>b.created-a.created):[];
- const displayedItems=captureWindow?captureWindow.items:doneWindow?[...groups.keys()]:taskWindow?taskWindow.items:view==="short"&&shortFilter==="event"?[...groups.keys()]:view==="long"&&goalOverviewSelected!==null?list.filter(e=>e.id===goalOverviewSelected):list;
+ const displayedItems=captureWindow?captureWindow.items:doneWindow?[...groups.keys()]:taskWindow?taskWindow.items:view==="long"&&goalOverviewSelected!==null?list.filter(e=>e.id===goalOverviewSelected):list;
  const goalReturn=goalReferenceReturn;
  const matchingReturn=e=>goalReturn&&e.id===goalReturn.itemId&&e.created===goalReturn.itemCreated;
  const returnControl=()=>goalReturn.kind==="linked-task"?backToLinkedGoal(goalReturn):backToReferenceGoal(goalReturn);
@@ -5609,14 +5613,16 @@ function renderLists(openNoteId){
    if(!realDate(date.value)){date.value=displayed;announce("Keep a valid date or archive this entry.");return}
    if(date.value===displayed)return;
    const occurrence=shownDate({...e,due:date.value});
+   const prior=shortWindowLastAction;shortWindowLastAction={id:e.id,created:e.created};
    if(update(e.id,{due:date.value},"Important date saved for "+humanDate(occurrence)+".",null,"Couldn’t save this date. Your original date is unchanged."))(get("entry-"+e.id)??get("heading")).focus();
-   else date.value=displayed;
+   else{shortWindowLastAction=prior;date.value=displayed;}
   };
   const yearly=yearlyControl("yearly-"+e.id,e.repeatYearly===true);
   yearly.box.onchange=()=>{
    const enabled=yearly.box.checked;
+   const prior=shortWindowLastAction;shortWindowLastAction={id:e.id,created:e.created};
    if(update(e.id,{repeatYearly:enabled?true:undefined,due:enabled?e.due:shownDate(e)},enabled?"Date repeats yearly.":"Date set to occur once."))(get("yearly-"+e.id)??get("entry-"+e.id)??get("heading")).focus();
-   else yearly.box.checked=e.repeatYearly===true;
+   else{shortWindowLastAction=prior;yearly.box.checked=e.repeatYearly===true;}
   };
   actions.append(date,yearly.label);
  }
