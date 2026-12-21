@@ -26,7 +26,7 @@ If two copies of the same item in a backup differ, **Compare** shows the first r
 
 In **Inbox → File several**, use **Read full note** to see the rest of a long saved thought without leaving the list. Expanding keeps your current choices. Both filing modes keep notes with active task details in task lists, including paused work, waiting notes, progress and workspaces. If you load an edit from another tab, **Resume filing** preserves unchanged choices and asks you to review any notes that changed. After filing, **Undo filing** puts the notes back exactly as they were, until the next saved change.
 
-Weekly and monthly tasks keep their saved workspace for the next occurrence: the working link, where to start, and any still-available idea reference. The next task has no saved priority slot, pause note, waiting status or closing window. Repeats created from Ideas also keep their source link.
+Weekly and monthly tasks keep their saved workspace for the next occurrence: the working link, where to start, and any still-available idea reference. The next task has no saved priority slot, pause note, waiting status or closing window. After finishing, **Open next repeat** takes you straight to that task; **Undo completion** is still available. Repeats created from Ideas also keep their source link.
 
 ## What’s new in Quick Capture
 

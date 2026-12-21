@@ -6526,3 +6526,39 @@ test('failed save keeps related task wording recoverable; blocked session storag
  assert.equal(blocked.entryNode('related-task-text-g').value,'Keep in memory');
  assert.deepEqual(blocked.writes,[]);
 });
+
+test("a weekly or monthly completion opens the exact new occurrence without adding it to either plan",()=>{
+ for(const recurrence of [{weeklyRepeat:true},{monthlyRepeatDay:9}]){
+  const done=row("original",{bucket:"short",text:"Synthetic repeating checklist",due:today,plannedFor:today,...recurrence});
+  const unrelated=row("same-words",{bucket:"short",text:done.text,due:today});
+  const app=load([done,unrelated]);app.clickInPriority(done.text,"Mark done");
+  const next=app.stored().find(e=>e.seriesId===done.id);
+  const launcher=app.receiptControl("open-next-repeat");
+  assert.equal(launcher.hidden,false);
+  launcher.onclick();
+  assert.equal(app.heading(),"Short-term");
+  assert.equal(app.entryNode("entry-"+next.id).focused,true);
+  assert.equal(app.stored().find(e=>e.id===next.id).plannedFor,undefined);
+  assert.equal(app.stored().find(e=>e.id===next.id).extraPlanFor,undefined);
+  assert.equal(app.writes.length,1);
+  app.undo();
+  assert.deepEqual(app.stored(),[done,unrelated]);
+  assert.equal(launcher.hidden,true);
+ }
+});
+
+test("a stale repeat receipt will not open an occurrence removed in another tab",()=>{
+ const key="quick-capture-v1",done=row("original",{bucket:"short",due:today,plannedFor:today,weeklyRepeat:true});
+ const store=new Map([[key,JSON.stringify([done])]]),app=load([],{sharedStore:store});
+ app.clickInPriority(done.text,"Mark done");
+ const launcher=app.receiptControl("open-next-repeat");
+ const newer=app.stored().filter(e=>e.done);
+ store.set(key,JSON.stringify(newer));
+ launcher.onclick();
+ assert.equal(app.heading(),"Today");
+ assert.equal(app.refreshVisible(),true);
+ assert.match(app.status(),/load latest/i);
+ assert.deepEqual(app.stored(),newer);
+ assert.equal(app.writes.length,1);
+ app.refresh();assert.equal(launcher.hidden,true);
+});
