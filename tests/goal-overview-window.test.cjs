@@ -25,3 +25,61 @@ test("changing the overview filter starts a fresh batch without losing access to
  app.click("Show 10 more goals");assert.equal(cards(app).length,40);
  assert.ok(app.entryNode("goal-overview-open-g65"));assert.deepEqual(app.writes,[]);
 });
+
+test("the full Long-term list mounts only its first batch and focuses each newly revealed range",()=>{
+ const app=load(goals);app.tab("Long-term · 65");
+ assert.deepEqual(app.cardTitles(),goals.slice(0,20).map(g=>g.text));
+ app.click("Show 20 more goal cards");assert.equal(app.cardTitles().length,40);
+ assert.ok(app.entryNode("entry-g21").focused);
+ assert.deepEqual(app.writes,[]);
+});
+
+test("Jump to goal pins a distant card without expanding the whole Long-term list",()=>{
+ const app=load(goals);app.tab("Long-term · 65");
+ const field=app.entryNode("goal-jump-pick");field.value="g65";field.onchange();
+ app.entryNode("goal-jump").onsubmit({preventDefault(){}});
+ assert.equal(app.cardTitles().length,21);
+ assert.ok(app.entryNode("entry-g65").focused);
+ app.click("Show 20 more goal cards");
+ assert.equal(app.cardTitles().length,41);assert.ok(app.entryNode("entry-g21").focused);
+ assert.deepEqual(app.writes,[]);
+});
+
+test("a distant full goal opened directly from Search and its linked task both return to the original context",()=>{
+ const task=row("child",{bucket:"short",goalId:"g65",text:"Synthetic linked task"});
+ const app=load([...goals,task]);app.tab("Search");app.search("g65");
+ app.entryNode("search-result-g65").onclick();
+ assert.equal(app.cardTitles().length,21);
+ assert.ok(app.entryNode("entry-g65").focused);
+ const linked=app.entryNode("related-tasks-summary-g65");linked.parentNode.open=true;linked.parentNode.ontoggle();
+ app.click(task.text);
+ app.click("Back to goal");
+ assert.equal(app.cardTitles().length,21);
+ assert.ok(app.entryNode("goal-open-linked-child").focused);
+ app.click("Back to results");
+ assert.equal(app.searchQueryValue(),"g65");
+ assert.deepEqual(app.writes,[]);
+});
+
+test("Today can still focus a milestone for a goal far down the full list",()=>{
+ const rows=goals.map(g=>g.id==="g65"?{...g,milestone:"Next checkpoint",showGoalFirst:true}:g);
+ const app=load(rows);app.entryNode("today-open-milestone-g65").onclick();
+ assert.equal(app.cardTitles().length,21);
+ assert.ok(app.entryNode("milestone-summary-g65").focused);
+ app.click("Back to Today");
+ assert.ok(app.entryNode("today-open-milestone-g65").focused);
+ assert.deepEqual(app.writes,[]);
+});
+
+test("showing more full cards does not discard a milestone being edited",()=>{
+ const app=load(goals);app.tab("Long-term · 65");
+ const input=app.entryNode("milestone-g2");input.value="Unsaved synthetic checkpoint";
+ app.click("Show 20 more goal cards");
+ assert.equal(app.cardTitles().length,20);assert.ok(input.focused);
+ assert.equal(input.value,"Unsaved synthetic checkpoint");assert.deepEqual(app.writes,[]);
+ const pick=app.entryNode("goal-jump-pick");pick.value="g65";pick.onchange();
+ app.entryNode("goal-jump").onsubmit({preventDefault(){}});
+ assert.equal(app.entryNode("entry-g65"),undefined);assert.equal(input.value,"Unsaved synthetic checkpoint");
+ input.value="";
+ app.click("Show 20 more goal cards");assert.equal(app.cardTitles().length,40);
+});

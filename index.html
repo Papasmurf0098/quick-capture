@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="365"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="366"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -306,7 +306,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 .saved-date-actions{flex-basis:100%;min-width:0}
 </style>
-<link rel="stylesheet" href="./support.css?v=365">
+<link rel="stylesheet" href="./support.css?v=366">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -339,10 +339,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=365"></script>
-<script src="./routine-qr.js?v=365"></script>
-<script src="./extensions.js?v=365"></script>
-<script src="./support.js?v=365"></script>
+<script src="./planning.js?v=366"></script>
+<script src="./routine-qr.js?v=366"></script>
+<script src="./extensions.js?v=366"></script>
+<script src="./support.js?v=366"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -1037,7 +1037,7 @@ function todayMilestoneButton(goal,today){
   goalOverviewOpen=false;goalOverviewSelected=null;
   todayPriorityGoalOrigin=null;
   todayMilestoneOrigin={id:goal.id,created:goal.created};
-  view="long";render();
+  pinFullGoal(goal);view="long";render();
   (get("milestone-summary-"+goal.id)??get("heading")).focus();
  };
  return open;
@@ -3235,7 +3235,7 @@ function todayView(root){
    const needsStep=!e.nextStep||step?.done||e.nextStepTaskId&&!step;
    const edit=make("button",needsStep?"Choose next step":"Edit goal");edit.type="button";
    edit.onclick=()=>{
-    view="long";render();
+    pinFullGoal(e);view="long";render();
     const field=needsStep?get("next-"+e.id):null;
     if(field&&step?.done)focusReplacementStep(field,goalStepText(e,step));
     else (field??get("entry-"+e.id)??get("heading")).focus();
@@ -3818,7 +3818,8 @@ function openSavedItem(e,fromSearch=false,initialShortFilter="all",referenceGoal
  weeklyReturn=reviewSource;dateReturn=dateSource;
  goalReferenceReturn=referenceGoal;
  searchReturnId=fromSearch?e.id:null;
- view=group(e);if(view==="inbox")inboxWindowTarget={id:e.id,created:e.created};
+ view=group(e);if(view==="long")pinFullGoal(e);
+ if(view==="inbox")inboxWindowTarget={id:e.id,created:e.created};
  if(view==="done")doneTarget={id:e.id,created:e.created};
  if(view==="short"){shortFilter=initialShortFilter;shortWindowTarget={id:e.id,created:e.created}}
  if(reviewWaiting(e))reviewLaterOpen=true;
@@ -4458,6 +4459,7 @@ function backToReferenceGoal(source){
   goalOverviewFilter=source.filter;
   searchReturnId=latest&&source.searchId===latest.id?latest.id:null;
   if(view==="done")doneTarget=latest?{id:latest.id,created:latest.created}:null;
+  else if(latest){goalFullLimit=source.fullLimit??GOAL_FULL_BATCH;pinFullGoal(latest)}
   withGoalReferencesOpen(latest?.id,()=>render());
   const opener=index>=0?get("goal-open-reference-"+latest.id+"-"+index):null;
   (opener??(latest?(get("goal-ideas-summary-"+latest.id)??get("entry-"+latest.id)):null)??get("goal-overview-filter")??get("heading")).focus();
@@ -4530,7 +4532,7 @@ function goalIdeaReferences(goal,entryIndex,liveIdeas){
      const latest=entries.find(e=>e.id===id&&e.created===source.created);
      if(latest)openSavedItem(latest,false,latest.kind==="date"?"event":"all",{
       kind:"idea-reference",goalId:goal.id,goalCreated:goal.created,itemId:latest.id,itemCreated:latest.created,
-      fromDone:goal.done,overview:goalOverviewOpen,filter:goalOverviewFilter,searchId:searchReturnId});
+      fromDone:goal.done,overview:goalOverviewOpen,fullLimit:goalFullLimit,filter:goalOverviewFilter,searchId:searchReturnId});
     };
     item.append(open);
     const status=source.bucket==="ideas"?(source.done?"Archived idea":ideaTopicText(source)?("Topic: "+ideaTopicText(source)):"Saved idea"):(source.done?"Now in Done":"Now in "+labels[source.bucket]);
@@ -4723,6 +4725,7 @@ function backToLinkedGoal(source){
   goalReferenceReturn=null;weeklyReturn=null;dateReturn=null;
   view="long";goalOverviewOpen=source.overview;goalOverviewSelected=latest?.id??null;goalOverviewFilter=source.filter;
   if(!source.overview)goalOverviewSelected=null;
+  if(latest){goalFullLimit=source.fullLimit??GOAL_FULL_BATCH;pinFullGoal(latest)}
   searchReturnId=latest&&source.searchId===latest.id?latest.id:null;
   render();
   const linked=latest?get("related-tasks-summary-"+latest.id):null;
@@ -4758,7 +4761,7 @@ function openGoalTasks(goal,steps,beforeChoose){
    open.onclick=()=>{
     if(view!=="long"||open.isConnected===false||!panel.open||!entries.includes(goal)||!entries.includes(task)||task.done)return;
     openSavedItem(task,false,"all",{kind:"linked-task",goalId:goal.id,goalCreated:goal.created,
-     itemId:task.id,itemCreated:task.created,limit,overview:goalOverviewOpen,filter:goalOverviewFilter,searchId:searchReturnId});
+     itemId:task.id,itemCreated:task.created,limit,overview:goalOverviewOpen,fullLimit:goalFullLimit,filter:goalOverviewFilter,searchId:searchReturnId});
    };
    item.append(open);
    if(realDate(task.due))item.append(make("small",(task.due<dayKey()?"Overdue · ":"Due · ")+humanDate(task.due)));
@@ -5083,6 +5086,42 @@ function goalPreviewOrderButton(e,first){
  };
  return button;
 }
+const GOAL_FULL_BATCH=20;
+let goalFullLimit=GOAL_FULL_BATCH,goalFullTarget=null;
+function pinFullGoal(goal){goalFullTarget=entryDraftKey(goal)}
+function allowGoalWindowChange(goals){
+ for(const goal of goals){
+  const field=get("milestone-"+goal.id);
+  if(field?.value===undefined||field.value===(goal.milestone??""))continue;
+  announce("Save the milestone or restore its previous wording before changing visible goal cards.");
+  const panel=get("milestone-summary-"+goal.id)?.parentNode;if(panel)panel.open=true;
+  field.focus();return false;
+ }
+ return true;
+}
+function fullGoalWindow(goals,root){
+ const revision=entries;
+ const base=goals.slice(0,goalFullLimit),remaining=goals.slice(goalFullLimit);
+ const pinned=remaining.find(goal=>entryDraftKey(goal)===goalFullTarget);
+ const moreGoals=remaining.filter(goal=>goal!==pinned);
+ if(remaining.length){
+  const count=make("p","Showing "+base.length+" of "+goals.length+" goal cards"+(pinned?" · plus the goal you opened":""));
+  count.id="goal-full-count";count.className="quiet";root.append(count);
+ }
+ return {items:pinned?[...base,pinned]:base,finish(){
+  if(!moreGoals.length)return;
+  const count=Math.min(GOAL_FULL_BATCH,moreGoals.length);
+  const more=make("button","Show "+count+" more goal "+(count===1?"card":"cards"));
+  more.type="button";more.id="goal-full-more";
+  more.onclick=()=>{
+   if(view!=="long"||goalOverviewOpen||entries!==revision||more.isConnected===false)return;
+   if(!allowGoalWindowChange(goals))return;
+   goalFullLimit+=remaining.indexOf(moreGoals[count-1])+1;render();
+   (get("entry-"+moreGoals[0].id)??get("heading")).focus();
+  };
+  root.append(more);
+ }};
+}
 const GOAL_OVERVIEW_BATCH=30;
 let goalOverviewOpen=false,goalOverviewSelected=null,goalOverviewFilter="all",goalOverviewLimit=GOAL_OVERVIEW_BATCH;
 function goalNeedsNextStep(goal,step){
@@ -5192,8 +5231,13 @@ function goalJump(goals){
  form.onsubmit=event=>{
   event.preventDefault();
   if(!select.value||!goals.some(goal=>goal.id===select.value))return;
-  const target=get("entry-"+select.value);if(!target)return;
-  select.value="";go.disabled=true;target.focus();
+  const goal=goals.find(g=>g.id===select.value);
+  if(!goal||view!=="long"||!entries.includes(goal)||form.isConnected===false)return;
+  const target=get("entry-"+goal.id);
+  if(!target&&!allowGoalWindowChange(goals))return;
+  pinFullGoal(goal);
+  if(target){select.value="";go.disabled=true;target.focus();return}
+  render();(get("entry-"+goal.id)??get("heading")).focus();
  };
  field.append(label,select);form.append(field,go);return form;
 }
@@ -5469,7 +5513,7 @@ function renderLists(openNoteId){
  }
  if(lastInboxFiling&&entries!==lastInboxFiling.after)lastInboxFiling=null;
  if(resumableFiling&&entries!==resumableFiling.revision)resumableFiling=null;
- if(view!=="long"){todayPriorityGoalOrigin=null;todayMilestoneOrigin=null;goalOverviewOpen=false;goalOverviewSelected=null;}
+ if(view!=="long"){todayPriorityGoalOrigin=null;todayMilestoneOrigin=null;goalOverviewOpen=false;goalOverviewSelected=null;goalFullLimit=GOAL_FULL_BATCH;goalFullTarget=null;}
  clearCaptureReceipt();reviewStatusNode=null;reviewFiledButton=null;refreshSearchDay=null;refreshLongDay=null;refreshTodayArrivals=null;refreshTomorrowTimes=null;
  get("today-date").hidden=view!=="today";
  const undo=get("undo-completion");undo.hidden=undoDoneId===null;undo.className=view==="short"?"short-undo-sticky":"";
@@ -5492,7 +5536,7 @@ function renderLists(openNoteId){
  if(view==="short")viewedShortDay=renderDay;
  get("views").replaceChildren();get("entries").replaceChildren();get("heading").textContent=views[view]??labels[view];
  syncCaptureLines();
- for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"||support?.quiet()?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key&&(key!=="inbox"||!reviewWaiting(e,renderDay))).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}if(key==="inbox"){inboxLimit=INBOX_BATCH;inboxWaitingLimit=INBOX_BATCH;inboxWindowTarget=null;inboxActionTarget=null}if(key==="done"){doneLimit=DONE_BATCH;doneTarget=null}if(key==="short"){shortWindowFilter=null;shortWindowTarget=null;shortWindowLastAction=null}weeklyReturn=null;dateReturn=null;searchReturnId=null;goalReferenceReturn=null;focusedTask=null;todayPriorityGoalOrigin=null;todayMilestoneOrigin=null;goalOverviewOpen=false;goalOverviewSelected=null;view=key;render();get("heading").focus()};get("views").append(b)}
+ for(const key of Object.keys(views)){const b=make("button",key==="today"||key==="search"||support?.quiet()?views[key]:views[key]+" · "+entries.filter(e=>group(e)===key&&(key!=="inbox"||!reviewWaiting(e,renderDay))).length);b.type="button";b.setAttribute("aria-pressed",String(key===view||key==="inbox"&&view==="ideas"));b.onclick=()=>{if(key==="search"){returnToSearch();return}if(key==="inbox"){inboxLimit=INBOX_BATCH;inboxWaitingLimit=INBOX_BATCH;inboxWindowTarget=null;inboxActionTarget=null}if(key==="done"){doneLimit=DONE_BATCH;doneTarget=null}if(key==="long"){goalFullLimit=GOAL_FULL_BATCH;goalFullTarget=null}if(key==="short"){shortWindowFilter=null;shortWindowTarget=null;shortWindowLastAction=null}weeklyReturn=null;dateReturn=null;searchReturnId=null;goalReferenceReturn=null;focusedTask=null;todayPriorityGoalOrigin=null;todayMilestoneOrigin=null;goalOverviewOpen=false;goalOverviewSelected=null;view=key;render();get("heading").focus()};get("views").append(b)}
  const captureUndo=todaySwapReceipt(renderDay,true);if(captureUndo)get("entries").append(captureUndo);
  if(view==="today"){
   const today=dayKey();
@@ -5567,7 +5611,8 @@ function renderLists(openNoteId){
  const goalCards=list.some(e=>e.bucket==="long");
  const refIndex=goalCards?new Map(entries.map(e=>[e.id,e])):null;
  const refIdeas=goalCards?entries.filter(e=>e.bucket==="ideas"&&!e.done&&e.id).sort((a,b)=>b.created-a.created):[];
- const displayedItems=captureWindow?captureWindow.items:doneWindow?[...groups.keys()]:taskWindow?taskWindow.items:view==="long"&&goalOverviewSelected!==null?list.filter(e=>e.id===goalOverviewSelected):list;
+ const goalWindow=view==="long"&&!goalOverviewOpen?fullGoalWindow(list,get("entries")):null;
+ const displayedItems=goalWindow?goalWindow.items:captureWindow?captureWindow.items:doneWindow?[...groups.keys()]:taskWindow?taskWindow.items:view==="long"&&goalOverviewSelected!==null?list.filter(e=>e.id===goalOverviewSelected):list;
  const goalReturn=goalReferenceReturn;
  const matchingReturn=e=>goalReturn&&e.id===goalReturn.itemId&&e.created===goalReturn.itemCreated;
  const returnControl=()=>goalReturn.kind==="linked-task"?backToLinkedGoal(goalReturn):backToReferenceGoal(goalReturn);
@@ -5759,7 +5804,7 @@ function renderLists(openNoteId){
  if(e.bucket==="long"){const references=goalIdeaReferences(e,refIndex,refIdeas);if(references)card.append(references)}
  if(e.bucket==="long"){const history=milestoneHistoryPanel(e);if(history)card.append(history)}
  (groups?.get(e)??get("entries")).append(card)}
- doneWindow?.finish();taskWindow?.finish();captureWindow?.finish();
+ doneWindow?.finish();taskWindow?.finish();captureWindow?.finish();goalWindow?.finish();
  if(waiting.length)get("entries").append(reviewLaterShelf(waiting));
  else if(view==="inbox")reviewLaterOpen=false;
 }
@@ -5786,6 +5831,7 @@ get("undo-completion").onclick=()=>{
  if(!item||protectCompletionConfirmation(item,"undoing completion"))return;
  if(view==="today"&&laterDatesOpen&&item.due)keepLaterDate(item);
  if(view==="short")shortWindowLastAction={id:item.id,created:item.created};
+ if(view==="long"&&item.bucket==="long")pinFullGoal(item);
  if(view==="inbox"&&item.bucket==="inbox")inboxActionTarget={id:item.id,created:item.created};
  if(undoRepeatId){
   const next=entries.find(e=>e.id===undoRepeatId);
