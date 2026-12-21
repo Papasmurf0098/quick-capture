@@ -642,3 +642,5 @@ Synthetic completion and Undo: focus at the existing review heading after each s
 - **v385, synthetic Fresh start:** A timed appointment with zero travel and preparation shows 3 → 1 time cues. Four clock states checked in a single mounted appointment button (initial, prep passed, leave passed, arrival passed); deadline/closing simulation performed 0 entry writes. This measures presentation and continuity, not iPhone timing, behavior or task completion.
 
 - **v386, simulated midnight:** An open Fresh start used to need an explicit action to replace yesterday's displayed obligations; now 0 explicit actions are needed on return. The same synthetic task can regain focus across a due-today → overdue change. The cross-tab test checks 0 entry writes. No native suspension test or user observation.
+
+- **v387, synthetic capture return:** A changed relative deadline after focus/visibility resume performs 0 entry writes on the review tap. Unchanged explicit dates still save in 1 tap, and plain capture still saves the exact wording without a date. No native iPhone suspension or dictation measurement.
