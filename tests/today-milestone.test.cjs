@@ -142,3 +142,44 @@ test('clearing an unreached milestone does not add a completion',()=>{
  assert.equal(app.stored()[0].milestone,'');
  assert.deepEqual(app.stored()[0].milestoneHistory,a.milestoneHistory);
 });
+
+test("Today goal editor returns to the same launcher after saving a next step",()=>{
+ const a=goal("a",{milestone:""}),app=load([a]);
+ const launch=app.entryNode("today-edit-goal-a");assert.ok(launch);launch.onclick();
+ assert.equal(app.heading(),"Long-term");assert.equal(app.focused("next-a"),true);
+ app.setField("next-a","Synthetic next action");app.click("Save next step");
+ app.entryNode("back-to-today-goal").onclick();
+ assert.equal(app.heading(),"Today");assert.ok(app.focused("today-edit-goal-a"));
+ assert.equal(app.entryNode("today-edit-goal-a").textContent,"Edit goal");
+ assert.deepEqual(app.stored(),[{...a,nextStep:"Synthetic next action"}]);assert.equal(app.writes.length,1);
+});
+
+test("Today goal editor restores the exact goal after a draft and a day change",()=>{
+ const rows=['a','b','c','d','e'].map(id=>goal(id,{milestone:""}));
+ const now=[2026,11,9,23,59],app=load(rows,{now});
+ const overflow=app.entryNode("extra-goals-today");overflow.open=true;overflow.ontoggle();
+ app.entryNode("today-edit-goal-e").onclick();
+ const input=app.entryNode("next-e");input.value="Synthetic staged action";input.oninput();
+ now[2]=10;now[3]=0;now[4]=1;app.resume("focus");
+ app.entryNode("back-to-today-goal").onclick();
+ assert.equal(app.entryNode("extra-goals-today").open,true);assert.ok(app.focused("today-edit-goal-e"));
+ app.entryNode("today-edit-goal-e").onclick();
+ assert.equal(app.entryNode("next-e").value,"Synthetic staged action");assert.deepEqual(app.writes,[]);
+});
+
+test("a replaced Today goal uses the goals heading instead of the replacement launcher",()=>{
+ const a=goal("a",{milestone:""}),sharedStore=new Map([["quick-capture-v1",JSON.stringify([a])]]),app=load([a],{sharedStore});
+ app.entryNode("today-edit-goal-a").onclick();
+ sharedStore.set("quick-capture-v1",JSON.stringify([{...a,created:a.created+1}]));
+ app.refresh();app.entryNode("back-to-today-goal").onclick();
+ assert.equal(app.heading(),"Today");assert.ok(app.focused("today-goals-heading"));assert.deepEqual(app.writes,[]);
+});
+
+test("Today refuses to open a stale goal editor before loading latest",()=>{
+ const a=goal("a",{milestone:""}),sharedStore=new Map([["quick-capture-v1",JSON.stringify([a])]]),app=load([a],{sharedStore});
+ sharedStore.set("quick-capture-v1",JSON.stringify([{...a,nextStep:"External saved step"}]));
+ app.entryNode("today-edit-goal-a").onclick();
+ assert.equal(app.heading(),"Today");assert.equal(app.refreshVisible(),true);assert.deepEqual(app.writes,[]);
+ app.refresh();app.entryNode("today-edit-goal-a").onclick();
+ assert.equal(app.entryNode("next-a").value,"External saved step");
+});

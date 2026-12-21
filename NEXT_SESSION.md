@@ -69,7 +69,8 @@
 - [v370](https://github.com/Papasmurf0098/quick-capture/pull/200) live at 501ca39, Pages 50794727237. Narrow Chrome verified closing windows for an otherwise empty preview; 1,341 tests per zone.
 - [v371](https://github.com/Papasmurf0098/quick-capture/pull/201) live at 31a1c9f, Pages 50799705857. Phone-width Chrome verified synthetic milestone-history comparison and Cancel; 1,344 tests per zone.
 - [v372](https://github.com/Papasmurf0098/quick-capture/pull/202) live at 7666847, Pages 50804780520. Narrow Chrome verified startup and capture; 1,347 tests per zone; cache damage was simulated.
-- v373 stages unfinished follow-up edits locally in the same tab. Verify Pages and the followups fixture before reporting live.
+- [v373](https://github.com/Papasmurf0098/quick-capture/pull/203) live at 2e7da56, Pages 50810375656. Chrome verified three draft fields after Back; 1,352 tests per zone.
+- v374 returns from Edit goal or Choose next step to the same Today goal. Verify Pages and the goal-return fixture.
 - Developer-only offline rehearsal serves two exact releases on local loopback with normal, 503 and blank phases. HTTP fixture verified; [browser procedure](tests/browser/README.md#real-browser-offline-upgrade-rehearsal-local-and-synthetic-only) awaits a browser on the same computer. No app release bump.
 - v303 makes Fresh start show the soonest closing window; missed overnight leave times for future-date events are folded separately while the arrival is upcoming. It does not change priorities.
 - v302 defers building folded progress history; exact note Search was verified in phone-width Chrome. v301 keeps the opt-in Last opened cue tied to the original task and protects recent cues from an older tab’s Forget action. Local task data and backup format are unchanged.

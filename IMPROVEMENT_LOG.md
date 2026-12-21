@@ -828,3 +828,7 @@ The worker already checked core asset media types when choosing a saved shell, b
 ## v373: follow-up edits survive an interruption
 
 The existing Waiting on a reply editor restores its three exact draft fields in the same browser session. A newer saved follow-up remains visible until the user explicitly reviews the older draft; resolving requires saving or discarding unfinished changes. If tab storage fails, typed wording remains in memory with a reload warning. Save keeps the deadline, priority and original return path. Reminders and backup schema are unchanged. Avoiding re-entry follows the existing cognitive-offloading design, not a clinical claim.
+
+## v374: return from goal editing to the same morning goal
+
+Today’s existing Edit goal and Choose next step actions now share the return behavior already used by milestones. The same goal and launcher regain focus, including after save, expansion, or a new day; if the exact origin is gone, the goals heading takes focus. Old saved bytes cannot launch a stale editor. Existing drafts and three manually chosen priorities are unchanged.
