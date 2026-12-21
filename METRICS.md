@@ -572,3 +572,7 @@ In a synthetic group of 37 tomorrow deadlines, opening overflow used to mount al
 - v366: with 65 synthetic active goals, initial full goal cards fell from 65 to 20. One reveal adds 20; Jump to the last initially shows 21 while leaving the other editors unmounted. These are DOM counts, not iPhone timing.
 
 - v367 synthetic milestone interruption restored exact raw wording after reload, from zero restored fields to one. Staging, Keep draft, and expanding the full goal list write zero entries. Physical iPhone lifecycle and storage behavior remain untested.
+
+### v368 milestone continuity
+
+Synthetic regression: blanking a reached milestone previously recorded zero history rows for that completion; the new explicit preserve action records exactly one. Damaged history: zero writes, original and draft intact. These are fixture counts, not user outcomes.
