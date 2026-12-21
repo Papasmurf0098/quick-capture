@@ -812,3 +812,7 @@ Synthetic review found that blanking a reached milestone removed its only comple
 ## v369: open a past milestone from Search
 
 A Search result already showed matched historical wording but still opened the generic goal card with history folded. The same Open item action now focuses the matching row when it can identify one, including on completed goals. Search ranking is unchanged; words across different milestones still find the goal but do not imply an exact row. Stale storage requests a reload, and navigation writes nothing. Reuses the existing focus and Search return design informed by W3C COGA guidance; no new menu or clinical claims.
+
+## v370: close-time cues travel with the morning plan
+
+The copyable plan now includes actionable closing windows in cutoff order, even when the actual deadline is beyond the next week. Uses the same validated window as Today, including prior-day start, passed start and later local cutoff. The clipboard still copies the exact preview; crossing a time boundary asks the user to review before copying. Priorities and entries are unchanged. Externalizing the existing cue follows the previously documented COGA and prospective-memory guidance; no effectiveness claim.

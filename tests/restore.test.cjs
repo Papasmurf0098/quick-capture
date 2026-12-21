@@ -6643,3 +6643,45 @@ test('the saved important date shortcut will not open a stale entry after anothe
  assert.equal(app.entryNode('open-saved-important-date'),undefined);
  assert.equal(app.writes.length,1);
 });
+
+test("portable Today opens when a task closing today is the only reason to plan",()=>{
+ const due='2026-12-20';
+ const task=row('Submit the synthetic form',{bucket:'short',due,windowEnd:{day:today,time:'15:00',cost:45,due}});
+ const app=load([task]);const {value}=openPortableToday(app);
+ assert.match(value,/Closing windows to act on today\n- Submit the synthetic form · due Sun, Dec 20\n   Start by: .*2:15.*\n   Closes: .*3:00/);
+ assert.match(value,/No priorities picked yet/);
+ assert.deepEqual(app.stored(),[task]);assert.deepEqual(app.writes,[]);
+});
+
+test("portable Today orders active cutoffs and separates passed start times from future starts",()=>{
+ const task=(id,day,time,cost=20,extra={})=>row(id,{bucket:'short',due:'2026-12-16',windowEnd:{day,time,cost,due:'2026-12-16'},...extra});
+ const rows=[task('Later slot',today,'16:00'),task('Start time passed',today,'12:10'),task('Already closed',today,'11:59'),
+  task('Not yet near', '2026-12-10','15:00'),task('Changed deadline',today,'14:00',20,{due:'2026-12-17'}),task('Done already',today,'13:00',20,{done:true})];
+ const app=load(rows);const {value}=openPortableToday(app);
+ const block=value.split('Closing windows to act on today\n')[1]?.split('\n\n')[0]??'';
+ assert.match(block,/Start time passed.*\n   Planned start time passed: .*11:50.*\n   Closes: .*12:10/);
+ assert.match(block,/Later slot.*\n   Start by: .*3:40.*\n   Closes: .*4:00/);
+ assert.ok(block.indexOf('Start time passed')<block.indexOf('Later slot'));
+ assert.doesNotMatch(block,/Already closed|Not yet near|Changed deadline|Done already/);
+});
+
+test("portable Today includes an overnight start only when its cutoff has not passed",async()=>{
+ const due='2026-12-20',now=[2026,11,9,22,30],copied=[];
+ const rowA=row('Synthetic overnight closing',{bucket:'short',due,windowEnd:{day:'2026-12-10',time:'00:15',cost:90,due}});
+ const app=load([rowA],{now,clipboard:{writeText:async value=>copied.push(value)}});
+ const field=openPortableToday(app);
+ assert.match(field.value,/Start by: .*10:45.*\n   Closes: Thu, Dec 10 · .*12:15/);
+ await app.entryNode('today-plan-copy-button').onclick();
+ assert.deepEqual(copied,[field.value]);assert.deepEqual(app.writes,[]);
+});
+
+test("portable Today asks for review before copying a preview with a newly closed window",async()=>{
+ const due='2026-12-16',now=[2026,11,9,12,0],copied=[];
+ const task=row('Review copy boundary',{bucket:'short',due,windowEnd:{day:today,time:'12:10',cost:20,due}});
+ const app=load([task],{now,clipboard:{writeText:async value=>copied.push(value)}});
+ const field=openPortableToday(app);assert.match(field.value,/Closing windows to act on today/);
+ now[4]=11;await app.entryNode('today-plan-copy-button').onclick();
+ assert.deepEqual(copied,[]);assert.doesNotMatch(field.value,/Closing windows to act on today/);
+ assert.match(app.entryNode('today-plan-copy-status').textContent,/closing times changed.*review/i);
+ await app.entryNode('today-plan-copy-button').onclick();assert.deepEqual(copied,[field.value]);assert.deepEqual(app.writes,[]);
+});

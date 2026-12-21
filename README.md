@@ -350,3 +350,5 @@ If you leave **Plan my departure** before saving, **Date tools → Resume depart
 In Focus, use **Edit workspace** to update the existing link, starting point, or idea reference without leaving your task. **Read selected reference** shows the full idea before you save. An archived or missing reference stays attached unless you choose another or select **None**.
 
 If you step away while editing a milestone, **Resume milestone draft** brings back the unfinished wording in the same browser session. From Today’s milestone editor, **Keep draft and go back** leaves the saved goal unchanged.
+
+**Copy today’s plan** includes closing windows that need attention today, even if the task deadline is farther away. It shows both the planned start and the actual cutoff, and asks you to review the preview again if those times have passed.
