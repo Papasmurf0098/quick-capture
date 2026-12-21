@@ -1,6 +1,6 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const version=364;
+const version=365;
 const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
@@ -58,11 +58,15 @@ async function olderCaches(){
 async function activate(){
  try{
   const older=await olderCaches();
-  let keep;
+  let keep,partial;
   for(const key of older){
-   // An interrupted install can leave an empty cache. Do not prefer it to a complete shell.
-   if(!keep&&await caches.match(shell,{cacheName:key}))keep=key;
+   const lookup=url=>caches.match(url,{cacheName:key});
+   const page=await lookup(shell);
+   if(!page)continue;
+   partial??=key; // Keep assets for old open clients if no complete snapshot survives.
+   if(await completeSavedShell(page,Number(key.slice(prefix.length+1)),lookup)){keep=key;break}
   }
+  keep??=partial;
   await Promise.all(older.filter(key=>key!==keep).map(key=>caches.delete(key)));
  }catch{/* Cache maintenance must not prevent the worker from claiming clients. */}
  await self.clients.claim();
@@ -81,23 +85,28 @@ async function assetResponse(request,older){
  }catch{/* Fall back to the network when storage cannot be read. */}
  return fetch(request);
 }
-async function cachedShell(){
- try{return await (await caches.open(cacheName)).match(shell)}
- catch{return undefined}
+async function completeSavedShell(page,n,lookup){
+ try{
+  if(!page?.ok||mediaType(page)!=="text/html"||!hasReleaseShell(await page.clone().text(),n))return;
+  const complete=await Promise.all(files.map(async path=>usableAsset(path,await lookup(assetUrl(path,n)))));
+  if(complete.every(Boolean))return page;
+ }catch{/* A partial cache should not mask the network or the compatible saved copy. */}
 }
-// v364 changes workspace editing without changing stored formats without changing any saved entries. Do not
-// automatically open old code against newer local data, or carry approval
-// into the next release without a new compatibility review.
-const compatibleRollback=363;
+async function cachedShell(){
+ try{
+  const cache=await caches.open(cacheName);
+  return await completeSavedShell(await cache.match(shell),version,url=>cache.match(url));
+ }catch{return undefined}
+}
+// v365 only checks saved app files; the prior release reads the same local data.
+// Review compatibility anew before changing this rollback release.
+const compatibleRollback=364;
 async function rollbackShell(){
  if(compatibleRollback!==version-1)return;
  const n=compatibleRollback,cacheName=prefix+"v"+n;
  try{
-  const page=await caches.match(shell,{cacheName});
-  if(!page?.ok||mediaType(page)!=="text/html"||!hasReleaseShell(await page.clone().text(),n))return;
-  const complete=await Promise.all(files.map(async path=>usableAsset(path,
-   await caches.match(assetUrl(path,n),{cacheName}))));
-  if(complete.every(Boolean))return page;
+  const lookup=url=>caches.match(url,{cacheName});
+  return await completeSavedShell(await lookup(shell),n,lookup);
  }catch{/* No usable, storage-compatible rollback. */}
 }
 async function readHomeRelease(response){

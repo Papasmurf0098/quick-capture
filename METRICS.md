@@ -566,3 +566,5 @@ In a synthetic group of 37 tomorrow deadlines, opening overflow used to mount al
 - v363 synthetic interruption: previously four edited departure fields reverted when the sheet closed. All four now resume in the same session, with zero writes to the entry store until explicit Save. Same-session reload verified in Node; native iPhone time picker and storage behavior not measured.
 
 - v364: an existing workspace edit opens from Focus in one action instead of three (Task tools → Work on this task → Open my workspace). Previewing a full selected idea and returning to Focus before Save performs zero entry writes. Counts from synthetic paths, not observed user timings.
+
+- v365 simulated selective cache loss: missing script previously caused the current cached HTML to win navigation; now a complete compatible saved copy wins if available, otherwise the original network result is retained. The fallback makes five dependency presence/type checks; healthy matching network launches make zero. This is not a measured launch-speed or installed-device recovery result.
