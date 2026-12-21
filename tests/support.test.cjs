@@ -2985,3 +2985,47 @@ test("midnight refresh never opens a follow-up changed in another tab",()=>{
  assert.equal(ui.get("title").textContent,"Waiting & follow-ups");
  assert.deepEqual(ui.app.writes,[]);
 });
+
+test("a related-note choice previews the selected full wording before a write",()=>{
+ const text="Synthetic matching opening ".repeat(9), tail="Second note\nBring the blue folder";
+ const first=row("ref-one",{bucket:"ideas",text:text+"First note\nBring the red folder"});
+ const second=row("ref-two",{bucket:"ideas",text:text+tail});
+ const ui=run([task(),first,second]);ui.tools();ui.press("Related note");
+ const picker=fields(ui.body,"Always show a specific idea")[0];
+ assert.notEqual(picker.childNodes[1].textContent,picker.childNodes[2].textContent);
+ ui.set("Always show a specific idea",second.id);
+ const preview=ui.get("related-choice-preview");
+ assert.equal(preview.hidden,false);
+ assert.ok(preview.childNodes.some(n=>n.textContent===second.text));
+ assert.deepEqual(ui.app.writes,[]);
+ ui.press("Save link");
+ assert.equal(ui.item().noteId,second.id);
+ assert.equal(ui.app.writes.length,1);
+});
+
+test("an archived related note stays linked until automatic suggestions are chosen explicitly",()=>{
+ const old=row("old",{bucket:"ideas",done:true,text:"Synthetic archived idea"}),e=task({noteId:old.id});
+ const ui=run([e,old]);ui.tools();ui.press("Related note");
+ assert.equal(fields(ui.body,"Always show a specific idea")[0].value,old.id);
+ assert.match(contents(ui.body),/archived or unavailable/);
+ assert.equal(tree(ui.body).find(n=>n.tag==="button"&&n.textContent==="Save link").disabled,true);
+ ui.click("back");assert.deepEqual(ui.app.stored(),[e,old]);assert.deepEqual(ui.app.writes,[]);
+ ui.press("Related note");ui.set("Always show a specific idea","");ui.press("Save link");
+ assert.equal(ui.item().noteId,undefined);assert.deepEqual(ui.item(old.id),old);
+});
+
+test("a stale related-note selection cannot save after the idea changes in another tab",()=>{
+ const idea=row("ref",{bucket:"ideas"}),e=task(),shared=store([e,idea]);
+ const ui=run([],{sharedStore:shared});ui.tools();ui.press("Related note");ui.set("Always show a specific idea",idea.id);
+ shared.set(key,JSON.stringify([e,{...idea,done:true}]));
+ ui.press("Save link");assert.match(ui.note(),/load latest entries/i);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("changing the related-note choice back to the saved one does not rewrite the task",()=>{
+ const idea=row("ref",{bucket:"ideas"}),e=task({noteId:idea.id,skipNote:idea.id});
+ const ui=run([e,idea]);ui.tools();ui.press("Related note");
+ ui.set("Always show a specific idea","");ui.set("Always show a specific idea",idea.id);
+ assert.equal(tree(ui.body).find(n=>n.tag==="button"&&n.textContent==="Save link").disabled,true);
+ assert.deepEqual(ui.item(),e);assert.deepEqual(ui.app.writes,[]);
+});

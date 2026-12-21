@@ -612,3 +612,7 @@ Synthetic query by accented office name and a different word from its saved arri
 ### v377 follow-up rollover
 
 Synthetic overnight fixture: 0 of 44 newly due replies were counted in an already-open review until a click or reopen; now all 44 are counted on foreground return, with the selected row restored and zero entry writes. The foreground timer and cross-tab guard are simulated, not verified on physical iPhone.
+
+### v378 related-idea choice
+
+Synthetic same-prefix ideas: two indistinguishable labels became two numbered choices with complete preview wording before save. One archived reference stayed linked without a write; changing away and back also produced zero writes. The explicit new link produced one task write. Native iPhone picker and VoiceOver behavior remain untested.

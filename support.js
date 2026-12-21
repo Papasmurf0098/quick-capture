@@ -2325,11 +2325,39 @@ function createSupport(P,refreshArrivals=()=>{}) {
   }
   function related(e) {
     sheet("Related note",label(e),taskMenu(e));
-    const list=entries.filter(a=>a.bucket==="ideas" && !a.done);
-    const opts=[["","Suggest automatically"],...list.map(i=>[i.id,label(i)])];
-    const f=select(body,"Always show a specific idea",opts,list.some(i=>i.id===e.noteId)?e.noteId:"");
-    main(actions(body),"Save link",()=>patch(e,{noteId:f.value||undefined,skipNote:undefined},"Related note updated."));
+    const page=currentPage;
+    const list=entries.filter(a=>a.bucket==="ideas" && !a.done && a.id);
+    const options=list.map(idea=>({idea,title:label(idea)})), counts=new Map(), seen=new Map();
+    const byId=new Map(list.map(idea=>[idea.id,idea]));
+    for(const {title} of options)counts.set(title,(counts.get(title)??0)+1);
+    const prior=typeof e.noteId==="string"?e.noteId:"";
+    const unavailable=prior&&!byId.has(prior);
+    const opts=[["","Suggest automatically"],...(unavailable?[[prior,"Keep unavailable idea"]]:[]),...options.map(({idea,title})=>{
+      if(counts.get(title)===1)return [idea.id,title];
+      const n=(seen.get(title)??0)+1;seen.set(title,n);
+      return [idea.id,"Option "+n+" · "+title];
+    })];
+    const f=select(body,"Always show a specific idea",opts,prior);
+    const preview=add(body,"details","qc-remember");preview.id=fieldId("related-choice-preview");
+    add(preview,"summary","","Read selected idea");
+    const quote=add(preview,"p","qc-quote");
+    const info=hint(body,"");info.setAttribute("role","status");
     const match=memoryFor(e);
+    const saveLink=main(actions(body),"Save link",()=>{
+      if(!box.open||page!==currentPage||f.value===prior||!fresh(true))return;
+      if(f.value&&!byId.has(f.value))return message("Choose an available idea.");
+      patch(e,{noteId:f.value||undefined,skipNote:undefined},"Related note updated.");
+    });
+    f.onchange=()=>{
+      const selected=byId.get(f.value);
+      preview.hidden=!selected||selected===match?.idea&&f.value===prior;
+      quote.textContent=preview.hidden?"":selected.text;
+      info.textContent=unavailable&&f.value===prior?"The linked idea is archived or unavailable. The link stays until you choose another option.":
+        prior&&!f.value?"Saving this choice removes the specific link and allows automatic suggestions.":"";
+      info.hidden=!info.textContent;
+      saveLink.disabled=f.value===prior;
+    };
+    f.onchange();
     if (match) notePreviewFor(body,e,match);
     else hint(body,"Save an idea in Inbox → Ideas or link one to this task’s goal. A two-word match can also suggest a note.");
     if (e.skipNote) button(body,"Allow dismissed note again",()=>patch(e,{skipNote:undefined},"Note available again."),"qc-link");
