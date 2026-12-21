@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="351"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="352"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -304,7 +304,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .goal-step-state{flex-basis:100%;margin:0}.goal-step-done{min-height:44px}
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 </style>
-<link rel="stylesheet" href="./support.css?v=351">
+<link rel="stylesheet" href="./support.css?v=352">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -337,10 +337,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=351"></script>
-<script src="./routine-qr.js?v=351"></script>
-<script src="./extensions.js?v=351"></script>
-<script src="./support.js?v=351"></script>
+<script src="./planning.js?v=352"></script>
+<script src="./routine-qr.js?v=352"></script>
+<script src="./extensions.js?v=352"></script>
+<script src="./support.js?v=352"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -1621,22 +1621,45 @@ function reviewReadyLabel(e,today){
 }
 function reviewLaterButton(note,card,reviewDay=null){
  const source=reviewDay===null?"inbox":"today";
- const button=make("button","Review later");
+ const key="review:"+entryDraftKey(note),baseline=JSON.stringify([note.reviewOn??"",note.text]);
+ const draft=()=>{const stored=readDeadlineDraft(key);return stored?.baseline===baseline?stored:null};
+ const store=choice=>storeDeadlineDraft(key,choice,"review date");
+ const labelButton=()=>draft()?"Resume review date":"Review later";
+ const button=make("button",labelButton());
+ const refreshLabel=()=>{
+  button.textContent=labelButton();button.setAttribute("aria-label",labelButton()+": "+plannerTitle(note));
+ };
  button.type="button";button.id="review-later-open-"+note.id;button.className="review-later-control";
- button.setAttribute("aria-label","Review later: "+plannerTitle(note));
+ refreshLabel();
  button.onclick=()=>{
   if(button.disabled||button.isConnected===false||view!==source)return;
   if(reviewDay&&!confirmToday(reviewDay,"review-inbox-summary"))return;
   if(!reviewEligible(entries.find(e=>e===note),dayKey()))return;
+  if(readDeadlineDraft(key)&&!draft())store(null);
   const form=make("form");form.id="review-later-form-"+note.id;form.className="review-later-form";
   const label=make("label","Bring this back on");label.htmlFor="review-later-day-"+note.id;
-  const input=make("input");input.type="date";input.id=label.htmlFor;input.required=true;input.min=tomorrowKey();input.value=input.min;
+  const input=make("input");input.type="date";input.id=label.htmlFor;input.required=true;input.min=tomorrowKey();input.value=draft()?.value??input.min;
   const guide=make("p","This puts the note back in Inbox on that day. It isn’t a deadline or a notification.");guide.className="quiet";
-  const status=make("p");status.setAttribute("role","status");status.className="quiet";
+  const status=make("p");status.id="review-later-status-"+note.id;status.setAttribute("role","status");status.className="quiet";
+  input.setAttribute("aria-describedby",status.id);
+  function showDraftStatus(){
+   const expired=realDate(input.value)&&input.value<=dayKey()?"That draft date has passed or is today. Choose a future day.":"";
+   status.textContent=[expired,deadlineDraftWarnings.get(key)].filter(Boolean).join(" ");
+  }
+  input.oninput=input.onchange=()=>{
+   if(form.isConnected===false||view!==source)return;
+   input.min=tomorrowKey();
+   store(realDate(input.value)?{baseline,value:input.value}:null);
+   refreshLabel();showDraftStatus();
+  };
+  showDraftStatus();
   const actions=make("div");actions.className="actions";
   const confirm=make("button","Save review date");confirm.type="submit";confirm.className="primary";
   const cancel=make("button","Cancel");cancel.type="button";
-  const close=()=>{form.remove();button.disabled=false;button.focus()};
+  const close=()=>{
+   store(null);form.remove();button.disabled=false;refreshLabel();button.focus();
+   if(deadlineDraftWarnings.has(key))announce(deadlineDraftWarnings.get(key));
+  };
   cancel.onclick=close;
   form.onkeydown=event=>{if(event.key==="Escape"&&!composingKey(event)){event.preventDefault();close()}};
   form.onsubmit=event=>{
@@ -1652,6 +1675,8 @@ function reviewLaterButton(note,card,reviewDay=null){
    if(reviewDay)inboxReviewOpen=true;
    if(update(note.id,{reviewOn:input.value},"Set aside until "+humanDate(input.value)+". It hasn’t been given a deadline.",
     null,"Couldn’t set this note aside. It’s still in the Inbox.")){
+    store(null);
+    if(deadlineDraftWarnings.has(key))announce(get("status").textContent+" "+deadlineDraftWarnings.get(key));
     if(reviewDay)finishInboxReview(nextId);
     else (get("review-later-summary")??get("heading")).focus();
     support?.deferred(entries.find(e=>e.id===note.id));
@@ -1842,7 +1867,7 @@ function readDeadlineDraft(key){
   deadlineDrafts.set(key,draft);return draft;
  }catch{return null}
 }
-function storeDeadlineDraft(key,draft){
+function storeDeadlineDraft(key,draft,subject="deadline"){
  const old=deadlineDrafts.get(key);
  deadlineDrafts.set(key,draft);
  if(!draft&&!old&&!deadlineDraftWarnings.has(key))return;
@@ -1853,7 +1878,7 @@ function storeDeadlineDraft(key,draft){
   else storage.removeItem(deadlineDraftStorageKey(key));
   deadlineDraftWarnings.delete(key);
  }catch{
-  deadlineDraftWarnings.set(key,draft?"This date choice could disappear if you reload.":"An older date choice could appear after reload. It won’t change your saved deadline.");
+  deadlineDraftWarnings.set(key,draft?"This date choice could disappear if you reload.":"An older date choice could appear after reload. It won’t change your saved "+subject+".");
  }
 }
 // Keep unsaved wording separate from saved tasks and backups.
