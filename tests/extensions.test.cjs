@@ -1257,3 +1257,50 @@ test("a saved final cue prefills another detour from that task without starting 
  assert.equal(saved.get(key),baseline);
  assert.deepEqual(ui.app.writes,[]);
 });
+
+test("Focus edits an existing workspace directly and returns to the same control without changing priority",()=>{
+ const e=task({workspace:{line:"Old stopping point",link:"https://example.test/checklist"}}),ui=run([e]);
+ ui.start();ui.app.click("Edit workspace");
+ assert.equal(ui.get("title").textContent,"Open my workspace");
+ assert.equal(fields(ui.body,"Where to start")[0].value,"Old stopping point");
+ ui.set("Where to start","Open the finished checklist");
+ ui.press("Save workspace");
+ assert.match(focus(ui),/Open the finished checklist/);
+ assert.equal(ui.app.entryNode("qc-edit-focus-workspace").focused,true);
+ assert.equal(ui.item().plannedFor,today);
+ assert.deepEqual(ui.item().workspace,{line:"Open the finished checklist",link:"https://example.test/checklist",noteId:""});
+ assert.equal(ui.app.writes.length,1);
+});
+
+test("workspace preview distinguishes references with the same long opening without writing anything",()=>{
+ const opening="A shared sample opening ".repeat(8);
+ const a=row("same-a",{bucket:"ideas",text:opening+"BLUE binder"}),b=row("same-b",{bucket:"ideas",text:opening+"GREEN binder"});
+ const ui=run([task({workspace:{line:"Keep this"}}),a,b]);
+ ui.start();ui.app.click("Edit workspace");ui.set("Reference",b.id);
+ const preview=tree(ui.body).find(n=>n.id==="qc-workspace-reference-preview");
+ assert.match(contents(preview),/GREEN binder/);
+ assert.doesNotMatch(contents(preview),/BLUE binder/);
+ assert.deepEqual(ui.app.writes,[]);
+ ui.click("back");
+ assert.equal(ui.app.entryNode("qc-edit-focus-workspace").focused,true);
+ assert.equal(ui.item().workspace.noteId,undefined);
+});
+
+test("a workspace edit preserves an unavailable idea reference unless the user explicitly removes it",()=>{
+ const e=task({workspace:{noteId:"archived"}}),idea=row("archived",{bucket:"ideas",done:true,text:"Archived synthetic idea"});
+ const ui=run([e,idea]);ui.start();
+ assert.match(focus(ui),/Reference is archived or unavailable/);
+ ui.app.click("Edit workspace");assert.equal(fields(ui.body,"Reference")[0].value,"archived");
+ ui.set("Where to start","Keep the old reference");
+ ui.press("Save workspace");assert.equal(ui.item().workspace.noteId,"archived");
+ ui.app.click("Edit workspace");ui.set("Reference","");ui.press("Save workspace");
+ assert.equal(ui.item().workspace.noteId,"");assert.doesNotMatch(focus(ui),/Reference is archived or unavailable/);
+});
+
+test("clearing a workspace from Focus returns to the Focus heading instead of a removed control",()=>{
+ const ui=run([task({workspace:{line:"Draft outline"}})]);ui.start();
+ ui.app.click("Edit workspace");ui.press("Clear workspace");
+ assert.equal(ui.item().workspace,undefined);
+ assert.equal(ui.app.entryNode("qc-edit-focus-workspace"),undefined);
+ assert.equal(ui.app.entryNode("focus-task-heading").focused,true);
+});

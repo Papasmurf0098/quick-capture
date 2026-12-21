@@ -346,3 +346,5 @@ After saving an important date from Today, **Open saved date** takes you to the 
 In **Short-term → Important dates**, the agenda shows upcoming dates first and keeps recent past dates available below. **Show more** reveals the rest in batches. Dates you open from the calendar remain reachable even outside the first batch.
 
 If you leave **Plan my departure** before saving, **Date tools → Resume departure draft** restores the four timing fields in the same browser session. If the appointment or saved times changed, review or discard the older draft first. Only **Save departure** updates the appointment.
+
+In Focus, use **Edit workspace** to update the existing link, starting point, or idea reference without leaving your task. **Read selected reference** shows the full idea before you save. An archived or missing reference stays attached unless you choose another or select **None**.

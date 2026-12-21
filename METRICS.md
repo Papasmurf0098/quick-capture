@@ -564,3 +564,5 @@ In a synthetic group of 37 tomorrow deadlines, opening overflow used to mount al
 - v362: synthetic 106-date agenda mounts 30 cards initially, down from 106 (72% fewer mounted cards), while keeping both groups visible; 60 after one Show more. Node DOM simulation, not hardware or a measured latency improvement.
 
 - v363 synthetic interruption: previously four edited departure fields reverted when the sheet closed. All four now resume in the same session, with zero writes to the entry store until explicit Save. Same-session reload verified in Node; native iPhone time picker and storage behavior not measured.
+
+- v364: an existing workspace edit opens from Focus in one action instead of three (Task tools → Work on this task → Open my workspace). Previewing a full selected idea and returning to Focus before Save performs zero entry writes. Counts from synthetic paths, not observed user timings.

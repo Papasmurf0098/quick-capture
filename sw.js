@@ -1,11 +1,11 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const version=363;
+const version=364;
 const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
 const files=["planning.js","routine-qr.js","extensions.js","support.js","support.css"];
-const assetDigests={"planning.js":"b65312547bffa51565cc5ff87d9f9e73db70b8e9d2386bc263303cb81ed59e90","routine-qr.js":"f1b76a4e261a2884c3f387fb24b9b23f15c676ea32aba5ca905f857a9463a6b0","extensions.js":"6175e37a23759a93471603bc644dc7eb5f59e2fcd2acd59fc0f37e9487498add","support.js":"bc6caab72c688f57bcfcb88df84fcd8c9822d92a32c5157faaa75f689bd7d974","support.css":"0b950f20c69acb7d005de482283e37331e0b11458f88eb84e6d1e96ce8a7961f"};
+const assetDigests={"planning.js":"b65312547bffa51565cc5ff87d9f9e73db70b8e9d2386bc263303cb81ed59e90","routine-qr.js":"f1b76a4e261a2884c3f387fb24b9b23f15c676ea32aba5ca905f857a9463a6b0","extensions.js":"4f30a7d4ad6171d0803956a539a1d71a9a2aec70232dcaf91cc44e29d7a94686","support.js":"bc6caab72c688f57bcfcb88df84fcd8c9822d92a32c5157faaa75f689bd7d974","support.css":"0b950f20c69acb7d005de482283e37331e0b11458f88eb84e6d1e96ce8a7961f"};
 const versionedPaths=new Set(files.map(path=>new URL(path,base).href));
 const releaseMarker=n=>'<meta name="quick-capture-release" content="'+n+'">';
 const releaseHead=/<meta name="quick-capture-release" content="([1-9][0-9]{0,8})">/;
@@ -85,10 +85,10 @@ async function cachedShell(){
  try{return await (await caches.open(cacheName)).match(shell)}
  catch{return undefined}
 }
-// v363 adds a session-only departure draft without changing saved entries without changing any saved entries. Do not
+// v364 changes workspace editing without changing stored formats without changing any saved entries. Do not
 // automatically open old code against newer local data, or carry approval
 // into the next release without a new compatibility review.
-const compatibleRollback=362;
+const compatibleRollback=363;
 async function rollbackShell(){
  if(compatibleRollback!==version-1)return;
  const n=compatibleRollback,cacheName=prefix+"v"+n;
