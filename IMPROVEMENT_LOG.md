@@ -844,3 +844,7 @@ Local Search now matches the saved person or item and arrival action on an open 
 ## v377: refresh the open follow-up list after midnight
 
 On local midnight or foreground resume, an already-open read-only review moves newly due replies to Check now. It keeps expanded groups and restores the selected task even if the task moved beyond the first batch of its new group. This is not a background nudge. It does not interrupt an editor, write any entries, or bypass the stale-storage guard.
+
+## v378: identify related ideas before replacing a link
+
+Task tools → Related note numbers lookalike option labels and folds the selected full note, with its line breaks, under Read selected idea. An archived or missing linked idea stays linked unless the user chooses something else and saves. Choosing automatic suggestions explains that it removes the specific link. Changing the picker and changing it back does not write or reset a dismissal, and a stale tab cannot save its selection. The linked idea and priority plans are not edited.
