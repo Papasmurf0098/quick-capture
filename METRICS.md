@@ -584,3 +584,7 @@ Synthetic Search → completed milestone: two activations to open a result and u
 ### v370 portable plan
 
 Synthetic preview shows active closing windows even when there are zero priorities and zero deadlines this week (previously no copy panel). A crossed cutoff produces zero clipboard writes until the revised preview is reviewed; plan and entry writes stay at zero.
+
+### v371 backup comparison
+
+Synthetic tests cover five fields previously absent from preview; all five now show retained and skipped values. Identical records add no comparison, invalid metadata is not echoed, and confirming a duplicate-only preview performs zero entry writes. Native Files remains untested.

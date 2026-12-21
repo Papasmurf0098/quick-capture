@@ -66,7 +66,8 @@
 - [v367](https://github.com/Papasmurf0098/quick-capture/pull/197) live at 6f512de, Pages 50779429568. Phone-width Chrome verified keep-and-return; 1,330 tests per zone.
 - [v368](https://github.com/Papasmurf0098/quick-capture/pull/198) live at 09c3212, Pages 50784898610. Phone-width Chrome verified clear-and-keep with a dated history row; 1,333 tests per zone.
 - [v369](https://github.com/Papasmurf0098/quick-capture/pull/199) live at 1fceb04, Pages 50789638922. Chrome verified exact history focus and Search return; 1,337 tests per zone.
-- v370 adds active closing windows to the copyable plan. Verify Pages and portable-cutoffs at phone width.
+- [v370](https://github.com/Papasmurf0098/quick-capture/pull/200) live at 501ca39, Pages 50794727237. Narrow Chrome verified closing windows for an otherwise empty preview; 1,341 tests per zone.
+- v371 explains additional differences in skipped backup copies. Verify Pages and backup-compare at phone width.
 - Developer-only offline rehearsal serves two exact releases on local loopback with normal, 503 and blank phases. HTTP fixture verified; [browser procedure](tests/browser/README.md#real-browser-offline-upgrade-rehearsal-local-and-synthetic-only) awaits a browser on the same computer. No app release bump.
 - v303 makes Fresh start show the soonest closing window; missed overnight leave times for future-date events are folded separately while the arrival is upcoming. It does not change priorities.
 - v302 defers building folded progress history; exact note Search was verified in phone-width Chrome. v301 keeps the opt-in Last opened cue tied to the original task and protects recent cues from an older tab’s Forget action. Local task data and backup format are unchanged.

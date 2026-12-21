@@ -816,3 +816,7 @@ A Search result already showed matched historical wording but still opened the g
 ## v370: close-time cues travel with the morning plan
 
 The copyable plan now includes actionable closing windows in cutoff order, even when the actual deadline is beyond the next week. Uses the same validated window as Today, including prior-day start, passed start and later local cutoff. The clipboard still copies the exact preview; crossing a time boundary asks the user to review before copying. Priorities and entries are unchanged. Externalizing the existing cue follows the previously documented COGA and prospective-memory guidance; no effectiveness claim.
+
+## v371: see what a skipped backup copy would leave behind
+
+The existing comparison now recognizes five previously silent differences: appointment timing, task closing windows, Inbox review dates, completion notes, and past milestone history. Shows bounded, side-by-side excerpts; damaged timing/history is called out without quoting invalid values. Identical nested records still compare equal. The existing device copy wins, no merge or data format change.

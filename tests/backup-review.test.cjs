@@ -775,3 +775,41 @@ test("a non-calendar second plan field does not make structurally invalid backup
   assert.deepEqual(app.writes,[]);
  }
 });
+
+test("backup comparison shows retained and skipped appointment timing and task closing windows",async()=>{
+ const visit=row("clinic",{bucket:"short",kind:"date",due:today,departure:{at:"10:30",prep:10,travel:20,buffer:5}});
+ const task=row("renewal",{bucket:"short",due:today,windowEnd:{day:today,time:"16:30",cost:45,due:today}});
+ const app=load([visit,task]);
+ await app.previewRows([{...visit,departure:{...visit.departure,travel:35}},{...task,windowEnd:{...task.windowEnd,time:"15:00"}}]);
+ const detail=deepText(compare(app,true));
+ assert.match(detail,/Appointment timing.*On this device.*10:30.*Travel 20 min.*In this backup.*10:30.*Travel 35 min/s);
+ assert.match(detail,/Closing window.*On this device.*16:30.*45 min.*In this backup.*15:00/s);
+ app.confirmImport();assert.deepEqual(app.stored(),[visit,task]);assert.deepEqual(app.writes,[]);
+});
+
+test("backup comparison reports milestone history, review date, and completion note without merging",async()=>{
+ const e=row("repair",{bucket:"long",milestoneHistory:[{title:"Older completion"},{title:"Blue painting",date:today}]});
+ const inbox=row("parked",{reviewOn:today});
+ const done=row("finished",{bucket:"short",done:true,confirmation:"Blue receipt"});
+ const app=load([e,inbox,done]);
+ await app.previewRows([{...e,milestoneHistory:[e.milestoneHistory[0],{title:"Red painting",date:today}]},
+  {...inbox,reviewOn:"2026-12-10"},{...done,confirmation:"Red receipt"}]);
+ const detail=deepText(compare(app,true));
+ assert.match(detail,/Milestone history.*2 milestones.*Blue painting.*Red painting/s);
+ assert.match(detail,/Inbox review date.*Dec 9.*Dec 10/s);
+ assert.match(detail,/Completion note.*Blue receipt.*Red receipt/s);
+ app.confirmImport();assert.deepEqual(app.stored(),[e,inbox,done]);assert.deepEqual(app.writes,[]);
+});
+
+test("equal nested timings and history are not differences, and damaged metadata is not quoted",async()=>{
+ const visit=row("clinic",{bucket:"short",kind:"date",due:today,departure:{at:"09:00",prep:0,travel:0,buffer:0}});
+ const goal=row("repair",{bucket:"long",milestoneHistory:[{title:"Frame ready"}]});
+ const app=load([visit,goal]);
+ await app.previewRows([{...visit,departure:{...visit.departure}},{...goal,milestoneHistory:[{...goal.milestoneHistory[0]}]}]);
+ assert.equal(compareHost(app,true).childNodes.length,0);
+ await app.previewRows([{...visit,departure:{...visit.departure,at:"never render this"}},{...goal,milestoneHistory:[{title:"never render this",date:"bad"}]}]);
+ const detail=deepText(compare(app,true));
+ assert.match(detail,/Couldn’t read appointment timing/);
+ assert.match(detail,/Couldn’t read milestone history/);
+ assert.doesNotMatch(detail,/never render this/);assert.deepEqual(app.writes,[]);
+});

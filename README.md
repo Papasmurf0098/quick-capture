@@ -352,3 +352,5 @@ In Focus, use **Edit workspace** to update the existing link, starting point, or
 If you step away while editing a milestone, **Resume milestone draft** brings back the unfinished wording in the same browser session. From Today’s milestone editor, **Keep draft and go back** leaves the saved goal unchanged.
 
 **Copy today’s plan** includes closing windows that need attention today, even if the task deadline is farther away. It shows both the planned start and the actual cutoff, and asks you to review the preview again if those times have passed.
+
+**Compare skipped copies** includes appointment timing, closing windows, Inbox review dates, completion notes, and past milestone history. Comparing a backup does not replace entries already on this device.
