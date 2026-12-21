@@ -275,7 +275,7 @@ In **Today → Review Inbox**, use **Move to… → Important date…** on an un
 
 In Search, exact titles come first, then titles containing the phrase, then titles with the words in any order. Matches from next steps, milestones, or **Start with** still appear. Search can also find an open task by who you’re waiting on or what you plan to do when the reply arrives. When a result points to a specific past milestone, opening it takes you straight to that row in Milestone history. Within each group, newer entries come first.
 
-When you have at least five active long-term goals, **Long-term → Jump to a goal** takes you straight to the chosen card. It doesn’t reorder or hide goals, or change Today.
+When you have at least five active long-term goals, **Long-term → Jump to a goal** takes you straight to the chosen card. A pending preview stays in place while you reveal more cards or load updates in the same open app, unless that goal changed. It doesn’t reorder or hide goals, or change Today.
 
 If the app was left open across midnight, tapping an old Today priority control refreshes the view first. Nothing is added, removed, or reordered until you choose again.
 

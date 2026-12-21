@@ -121,3 +121,37 @@ test("Jump lists distinct options for clipped duplicate titles and previews thei
  assert.ok(app.nodes("p").includes("Milestone: Synthetic milestone"));
  assert.deepEqual(app.writes,[]);
 });
+
+test("opening more goal cards preserves a filtered pending goal and its expanded wording",()=>{
+ const rows=goals.map(g=>g.id==="g65"?{...g,text:"Synthetic exact wording ".repeat(8)+"tail",milestone:"Check after the break"}:g);
+ const app=load(rows);app.tab("Long-term · 65");
+ const filter=app.entryNode("goal-jump-filter"),pick=app.entryNode("goal-jump-pick");
+ filter.value="tail";filter.oninput();pick.value="g65";pick.onchange();
+ const note=app.entryNode("goal-jump-note");note.open=true;note.ontoggle?.();
+ app.click("Show 20 more goal cards");
+ assert.equal(app.entryNode("goal-jump-filter").value,"tail");
+ assert.equal(app.entryNode("goal-jump-pick").value,"g65");
+ assert.equal(app.entryNode("goal-jump-note").open,true);
+ assert.ok(app.nodes("p").includes("Milestone: Check after the break"));
+ app.entryNode("goal-jump").onsubmit({preventDefault(){}});
+ assert.ok(app.entryNode("entry-g65").focused);
+ assert.equal(app.entryNode("goal-jump-pick").value,"");
+ assert.deepEqual(app.writes,[]);
+});
+
+test("reloading saved entries retains the same pending goal but clears a changed or replaced goal",()=>{
+ const store=new Map([["quick-capture-v1",JSON.stringify(goals)]]);
+ const app=load(goals,{sharedStore:store});app.tab("Long-term · 65");
+ const choose=()=>{const filter=app.entryNode("goal-jump-filter"),pick=app.entryNode("goal-jump-pick");
+  filter.value="g65";filter.oninput();pick.value="g65";pick.onchange();};
+ const replace=rows=>{store.set("quick-capture-v1",JSON.stringify(rows));app.resume("focus");app.refresh();};
+ choose();
+ replace(goals.map(g=>g.id==="g1"?{...g,text:"Another tab changed a different goal"}:g));
+ assert.equal(app.entryNode("goal-jump-pick").value,"g65");
+ replace(goals.map(g=>g.id==="g65"?{...g,created:100,milestone:"Replacement goal milestone"}:g));
+ assert.equal(app.entryNode("goal-jump-pick").value,"");
+ assert.equal(app.entryNode("goal-jump-go").disabled,true);
+ assert.equal(app.entryNode("goal-jump-note-text"),undefined);
+ assert.equal(app.entryNode("goal-jump-filter").value,"g65");
+ assert.deepEqual(app.writes,[]);
+});
