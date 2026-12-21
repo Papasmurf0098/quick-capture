@@ -354,3 +354,5 @@ If you step away while editing a milestone, **Resume milestone draft** brings ba
 **Copy today’s plan** includes closing windows that need attention today, even if the task deadline is farther away. It shows both the planned start and the actual cutoff, and asks you to review the preview again if those times have passed.
 
 **Compare skipped copies** includes appointment timing, closing windows, Inbox review dates, completion notes, and past milestone history. Comparing a backup does not replace entries already on this device.
+
+**Waiting on a reply** keeps unfinished edits in the same browser session, including the check-in day and what to do when the reply comes. If the saved reply changed, review or discard the draft before editing. Save explicitly to change the check-in.
