@@ -872,3 +872,7 @@ Mark done and continue now returns focus to the same review rather than the page
 ### v384 — Keep completion Undo through an unrelated overdue deadline edit
 
 In the one-at-a-time overdue review, moving or clearing the next task's date silently removed Undo for the task just completed. The existing named Undo remains in the review through that unrelated save. It still reverts only the completion, including its untouched generated occurrence for a repeat, without reverting the different task's date or writing any new priorities. No new control or persistent field. Two synthetic regressions reproduced the missing control and now assert exact stored rows after Undo for ordinary and repeating tasks.
+
+### v385 — Update visible Fresh start cues without moving the list
+
+Fresh start used to freeze “get ready,” leave, arrival, and closing-window labels at the time it opened. Visible cues now update in place at scheduled boundaries and on foreground return. An arrival with no preparation or travel gets one time instead of three. Appointment order, focused button, disclosures, and the three manual priorities are kept; actionable suggestions are reselected when Fresh start is reopened. No entry or notification writes. Simulated tests exercise preparation elapsed, leave elapsed, arrival elapsed and closed windows.

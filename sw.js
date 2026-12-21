@@ -1,11 +1,11 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const version=384;
+const version=385;
 const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
 const files=["planning.js","routine-qr.js","extensions.js","support.js","support.css"];
-const assetDigests={"planning.js":"b65312547bffa51565cc5ff87d9f9e73db70b8e9d2386bc263303cb81ed59e90","routine-qr.js":"f1b76a4e261a2884c3f387fb24b9b23f15c676ea32aba5ca905f857a9463a6b0","extensions.js":"4f30a7d4ad6171d0803956a539a1d71a9a2aec70232dcaf91cc44e29d7a94686","support.js":"f8a172147f195c12565fc1908bdfad4ca9d3ba45114a9032c299c3acd88b16de","support.css":"0b950f20c69acb7d005de482283e37331e0b11458f88eb84e6d1e96ce8a7961f"};
+const assetDigests={"planning.js":"b65312547bffa51565cc5ff87d9f9e73db70b8e9d2386bc263303cb81ed59e90","routine-qr.js":"f1b76a4e261a2884c3f387fb24b9b23f15c676ea32aba5ca905f857a9463a6b0","extensions.js":"4f30a7d4ad6171d0803956a539a1d71a9a2aec70232dcaf91cc44e29d7a94686","support.js":"28107632a6ebaf3e8f3777dbe79d956b18d66754fa2e383e4269870e790235d6","support.css":"0b950f20c69acb7d005de482283e37331e0b11458f88eb84e6d1e96ce8a7961f"};
 const versionedPaths=new Set(files.map(path=>new URL(path,base).href));
 const releaseMarker=n=>'<meta name="quick-capture-release" content="'+n+'">';
 const releaseHead=/<meta name="quick-capture-release" content="([1-9][0-9]{0,8})">/;
@@ -107,7 +107,7 @@ async function cachedShell(){
 }
 // v383 preserves focus during overdue review without changing entry or backup formats.
 // Review compatibility anew before changing this rollback release.
-const compatibleRollback=383;
+const compatibleRollback=384;
 async function rollbackShell(){
  if(compatibleRollback!==version-1)return;
  const n=compatibleRollback,cacheName=prefix+"v"+n;
