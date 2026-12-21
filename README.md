@@ -82,6 +82,8 @@ GitHub Pages hosts the app code. Entries live in browser storage. No account, re
 
 ## Pick up where you stopped
 
+In Long-term, **Resume related task draft** brings back unfinished wording after reloading the same browser session. Review the task list again before saving. No task, next step, or priority is selected or saved automatically.
+
 **Resume in Focus** opens an earlier paused task at its saved note, even if all three Today priorities are picked. It doesn’t add the task to your plan or start a timer. **Open task** still opens the original list. A paused priority says **Resume** instead of **Focus**, even in Compact Today.
 
 [Open Quick Capture](https://papasmurf0098.github.io/quick-capture/). The first save still needs just one thought. Everything below is optional.

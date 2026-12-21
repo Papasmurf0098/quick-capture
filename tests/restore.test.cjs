@@ -6469,3 +6469,53 @@ test('moving a deadline to Today reveals its exact row without rendering the int
  app.entryNode('today-due-more').onclick();app.entryNode('today-due-more').onclick();
  assert.equal(app.entryNode('today-due-count').textContent,'32 of 32 due today');
 });
+
+test('same-session reload restores exact related-task wording but not the preview or selected next step',()=>{
+ const goal=row('g',{bucket:'long',nextStep:'Keep original'}),tabStore=new Map();
+ const first=load([goal],{tabStore});first.tab('Long-term · 1');
+ const wording='  Measure opening\n\nBuy brackets ';
+ reviewGoalTaskList(first,'g',wording).pick.value='2';
+ const reopened=load([goal],{tabStore});reopened.tab('Long-term · 1');
+ assert.equal(reopened.entryNode('related-task-add-g').textContent,'Resume related task draft');
+ reopened.entryNode('related-task-add-g').onclick();
+ assert.equal(reopened.entryNode('related-task-text-g').value,wording);
+ assert.equal(reopened.entryNode('related-task-batch-g').hidden,true);
+ reopened.entryNode('related-task-review-g').onclick();
+ assert.equal(reopened.entryNode('related-task-batch-next-g').value,'');
+ assert.deepEqual(reopened.writes,[]);
+ reopened.entryNode('related-task-batch-save-g').onclick();
+ const saved=load(reopened.stored(),{tabStore});saved.tab('Long-term · 1');
+ assert.equal(saved.entryNode('related-task-add-g').textContent,'Add related task');
+ assert.deepEqual(saved.stored().find(e=>e.id==='g'),goal);
+});
+
+test('related task drafts stay with their original goal and browser session; Cancel clears only that draft',()=>{
+ const goal=row('g',{bucket:'long',created:1}),other=row('other',{bucket:'long'}),tabStore=new Map();
+ const first=load([goal,other],{tabStore});first.tab('Long-term · 2');
+ goalTaskListDraft(first,'g','Original goal only');goalTaskListDraft(first,'other','Keep this draft');
+ for(const app of [load([{...goal,created:2},other],{tabStore}),load([goal,other])]){
+  app.tab('Long-term · 2');
+  assert.equal(app.entryNode('related-task-add-g').textContent,'Add related task');
+ }
+ const resumed=load([goal,other],{tabStore});resumed.tab('Long-term · 2');
+ resumed.entryNode('related-task-add-g').onclick();
+ resumed.entryNode('related-task-form-g').onkeydown({key:'Escape',preventDefault(){}});
+ const final=load([goal,other],{tabStore});final.tab('Long-term · 2');
+ assert.equal(final.entryNode('related-task-add-g').textContent,'Add related task');
+ assert.equal(final.entryNode('related-task-add-other').textContent,'Resume related task draft');
+ assert.deepEqual(resumed.writes,[]);
+});
+
+test('failed save keeps related task wording recoverable; blocked session storage warns and keeps it in memory',()=>{
+ const goal=row('g',{bucket:'long'}),tabStore=new Map();
+ const failed=load([goal],{tabStore,failPrimary:true});failed.tab('Long-term · 1');
+ goalTaskListDraft(failed,'g','Preserve on save failure').form.onsubmit({preventDefault(){}});
+ const reopened=load([goal],{tabStore});reopened.tab('Long-term · 1');
+ assert.equal(reopened.entryNode('related-task-text-g').value,'Preserve on save failure');
+ const blocked=load([goal],{failTabDraft:true});blocked.tab('Long-term · 1');
+ goalTaskListDraft(blocked,'g','Keep in memory');
+ assert.match(blocked.entryNode('related-task-recovery-g').textContent,/could disappear if you reload/);
+ blocked.tab('Today');blocked.tab('Long-term · 1');
+ assert.equal(blocked.entryNode('related-task-text-g').value,'Keep in memory');
+ assert.deepEqual(blocked.writes,[]);
+});

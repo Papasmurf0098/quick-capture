@@ -1,5 +1,7 @@
 # Verification and usability metrics
 
+- v349 simulated reload: exact related-task wording recovered (previously lost); zero entry writes before confirmation. Browser-session harness measurement, not a claim about physical iPhone retention.
+
 ## v337 goal step initiation
 
 A synthetic text-only goal step with all three slots filled previously had no direct route to Focus that kept the plan unchanged. Now one explicit action creates one linked task, zero added priority or deadline values, and opens Focus. Reopening the linked task creates zero duplicates. Synthetic failure, stale tab, midnight and Undo paths passed. Not a claim about goal completion rates.
