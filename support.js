@@ -499,7 +499,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
     sheet("Fresh start","Pick one thing. Everything else stays where you left it.",()=>hub("fresh"));
     const today=dayKey(),now=new Date(),page=currentPage;
     const timingRows=new Map();
-    let mounted=false,rolloverPlace;
+    let mounted=false,rolloverPlace,advanceWindow;
     if(clockRefresh){openedDay=today;revision=entries;}
     const cueFor=(timing,instant)=>timing?.trip?restartTripText(timing.trip,instant):timing?.window?windowText(timing.window,instant):null;
     function timingCaption(row,timing,caption) {
@@ -521,6 +521,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
         return refreshFresh?.(instant)??Infinity;
       }
       if(revision!==entries)return Infinity;
+      if(mounted)advanceWindow?.(instant);
       let boundary=+new Date(instant.getFullYear(),instant.getMonth(),instant.getDate()+1);
       for(const [row,{caption,changes}] of timingRows){
         if(!body.contains(row)){timingRows.delete(row);continue;}
@@ -585,30 +586,58 @@ function createSupport(P,refreshArrivals=()=>{}) {
     const saved=P.open(recent)?P.checkpoint(recent):null;
     const overdueRecent=fallback&&fallback.e===recent&&(!saved||recent===clockTask);
     const covered=new Set([...visible.map(({e})=>e),fallback?.e,recent]);
-    let timingRow, timingId, nextWindow, lateDeparture;
+    let timingRow, timingId, lateDeparture;
+    const windows=[];
+    const closesFirst=(a,b)=>a.timing.cutoff-b.timing.cutoff||a.timing.start-b.timing.start;
     for(const e of entries){
       if(covered.has(e))continue;
       const timing=restartTiming(e,today,now);
       if(!timing)continue;
-      // Don't promote a second same-day trip solely to repeat a later leave time.
-      if(trips.has(e)&&appointment?.trip?.leave>now&&timing.cutoff>=appointment.trip.leave)continue;
-      if(timing.cutoff>now){
-        if(!nextWindow||timing.cutoff<nextWindow.timing.cutoff||
-          +timing.cutoff===+nextWindow.timing.cutoff&&timing.start<nextWindow.timing.start)nextWindow={e,timing};
-      }else if(timing.arrival&&shownDate(e,today)>today&&(!lateDeparture||timing.arrival<lateDeparture.timing.arrival)){
+      if(timing.cutoff>now)windows.push({e,timing});
+      else if(timing.arrival&&shownDate(e,today)>today&&(!lateDeparture||timing.arrival<lateDeparture.timing.arrival))
         lateDeparture={e,timing};
-      }
     }
+    function nextTiming(instant,excluded){
+      let best=null;
+      for(const option of windows){
+        const {e,timing}=option;
+        if(timing.cutoff<=instant||excluded?.has(e))continue;
+        // Don't promote another same-day trip just to repeat a later leave time.
+        if(trips.has(e)&&appointment?.trip?.leave>instant&&timing.cutoff>=appointment.trip.leave)continue;
+        if(!best||closesFirst(option,best)<0)best=option;
+      }
+      return best;
+    }
+    let nextWindow=nextTiming(now);
     if (nextWindow) {
-      const {e,timing}=nextWindow;
       section(body,"Time window");
-      timingId={id:e.id,created:e.created};
-      timingRow=menu(body,label(e),cueFor(timing,now),go(()=>{
-        const currentTime=new Date(),current=entries.includes(e)&&restartTiming(e,today,currentTime);
-        if (!current || current.cutoff<=currentTime) return restart({timing:timingId});
-        current.open(e,()=>restart({timing:timingId}));
-      }));
-      timingCaption(timingRow,timing,time=>cueFor(timing,time));
+      const host=add(body,"div","");
+      function showWindow({e,timing},instant) {
+        const id={id:e.id,created:e.created};timingId=id;
+        const control=menu(host,label(e),cueFor(timing,instant),go(()=>{
+          if(timingRow!==control||control.isConnected===false)return;
+          const currentTime=new Date(),current=entries.includes(e)&&restartTiming(e,today,currentTime);
+          if(!current||current.cutoff<=currentTime)return restart({timing:id});
+          current.open(e,()=>restart({timing:id}));
+        }));
+        timingRow=control;
+        timingCaption(control,timing,time=>cueFor(timing,time));
+      }
+      showWindow(nextWindow,now);
+      advanceWindow=instant=>{
+        // Keep due-today tasks and missed departures in their existing review routes.
+        if(!nextWindow.timing.window||shownDate(nextWindow.e,today)===today||instant<nextWindow.timing.cutoff)return;
+        const candidate=nextTiming(instant,extraDueEntries);
+        if(!candidate){advanceWindow=null;return;} // Keep the final closed caption.
+        if(!diskFresh()){advanceWindow=null;return;}
+        const restoreFocus=document.activeElement===timingRow;
+        timingRows.delete(timingRow);timingRow.remove();
+        nextWindow=candidate;showWindow(candidate,instant);
+        if(restoreFocus){
+          timingRow.focus({preventScroll:true});
+          message("The previous window closed. Here’s the next time window.");
+        }
+      };
     }
     if(lateDeparture){
       const {e}=lateDeparture,id={id:e.id,created:e.created};
@@ -636,6 +665,7 @@ function createSupport(P,refreshArrivals=()=>{}) {
     // Show only obligations not already visible as an event, deadline, restart or time window.
     const extraDue=[...appointments,...dates.filter(({e})=>e.kind!=="date")]
       .filter(({e,day})=>day===today&&!covered.has(e)&&nextWindow?.e!==e);
+    const extraDueEntries=new Set(extraDue.map(({e})=>e));
     if(extraDue.length){
       const more=moreDue=add(body,"details","qc-remember");more.id=fieldId("restart-due-more");
       add(more,"summary","","More due today · "+extraDue.length);

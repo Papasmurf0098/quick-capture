@@ -258,27 +258,33 @@ document.querySelector("footer").prepend(qaBackupTools);
    seed.push(["quick-capture-v1-support-routines",JSON.stringify([{name:"Synthetic leaving routine",code:"9876543210abcdef",steps,run:{steps,events:["done"]}}])]);
   }
   const shortMidnight=modes.get("scenario")==="short-midnight";
+  const freshWindow=modes.get("scenario")==="fresh-window";
+  if(freshWindow)seed.push(["quick-capture-v1",JSON.stringify([
+   note(0,"Synthetic first office",{bucket:"short",due:tomorrowKey,windowEnd:{day,time:"17:00",cost:10,due:tomorrowKey}}),
+   note(1,"Synthetic second office",{bucket:"short",due:tomorrowKey,windowEnd:{day,time:"18:00",cost:10,due:tomorrowKey}})
+  ])]);
+
   if(shortMidnight)seed.push(["quick-capture-v1",JSON.stringify([
    note(0,"Synthetic closing deadline",{bucket:"short",due:day}),
    note(1,"Synthetic next deadline",{bucket:"short",due:tomorrowKey})
   ])]);
-  const clockShim=shortMidnight?`<script>
+  const clockShim=shortMidnight||freshWindow?`<script>
 const rehearsalDate=Date;
-let trialDate=new rehearsalDate(${JSON.stringify(day+"T23:59:00")});
+let trialDate=new rehearsalDate(${JSON.stringify(day+(freshWindow?"T16:55:00":"T23:59:00"))});
 Date=class extends rehearsalDate{
  constructor(...args){super(...(args.length?args:[+trialDate]))}
  static now(){return +trialDate}
 };
 <\/script>`:"";
-  const midnightButton=shortMidnight?`<script>
+  const midnightButton=shortMidnight||freshWindow?`<script>
 const advanceDay=document.createElement("button");
-advanceDay.type="button";advanceDay.textContent="Simulate returning after midnight";
+advanceDay.type="button";advanceDay.textContent=${JSON.stringify(freshWindow?"Simulate the first window closing":"Simulate returning after midnight")};
 let advanced=false;
 advanceDay.onclick=()=>{
- if(!advanced){trialDate.setMinutes(trialDate.getMinutes()+2);advanced=true}
+ if(!advanced){trialDate.setMinutes(trialDate.getMinutes()+${freshWindow?5:2});advanced=true}
  window.dispatchEvent(new Event("focus"));
 };
-document.querySelector("footer").prepend(advanceDay);
+document.querySelector(${JSON.stringify(freshWindow?"#qc-dialog":"footer")}).prepend(advanceDay);
 <\/script>`:"";
   if(modes.get("scenario")==="linked-task-window")seed.push(["quick-capture-v1",JSON.stringify([
    note(0,"Synthetic workshop goal",{bucket:"long"}),

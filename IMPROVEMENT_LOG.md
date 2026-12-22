@@ -920,3 +920,7 @@ Ordinary results opened stale notes while progress, historical and waiting hits 
 ## v396 · Change your mind when tomorrow is full
 
 Choosing a replacement used to require committing a removal before even previewing the new task. The existing Plan tomorrow panel now offers an explicit swap: choose the incoming and outgoing items, review their exact notes as needed, and confirm once. The new item takes the outgoing rank; Today, deadlines, and both original items stay intact. Undo only applies to the same saved snapshot and planning day. No new settings, inferred priorities or backup fields. Synthetic regressions cover cancel, midnight, second-tab conflicts at both confirmation and Undo, and plan-date capacity.
+
+## v397 · Keep the extra time window useful after a closing time
+
+Fresh start used to update the closed caption but leave the next still-open window hidden until reopening the sheet. It now advances the extra window in place for a closing task that is not due today, skips windows elapsed while away, and never duplicates an obligation retained elsewhere in the sheet. A focused replaced control moves to the new control; all other controls stay put. Stale storage blocks the change without writes, and older click callbacks cannot open the replacement. Due-today tasks, missed departures and the final closed caption still remain visible in their existing review paths.
