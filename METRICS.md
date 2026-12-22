@@ -694,3 +694,7 @@ A picked note with no separate deadline row has a direct path (0 to 1 launch con
 ### Completion identity (v401)
 Five legacy synthetic cases each changed saved bytes before the fix and did zero writes after it. A separate unique task, in a collection also containing a duplicate pair, still completed and undid in one action each. No change to ordinary control count or user data.
 An additional legacy text-link test verified zero writes rather than completing a separate goal mistaken for a task.
+
+### Deep prerequisite chains (v402)
+Reproduction: `git show 33b7e78:planning.js > /tmp/q401-planning.js`; `node scripts/profile-deep-prerequisites.cjs 2000 /tmp/q401-planning.js`; `node scripts/profile-deep-prerequisites.cjs 2000`.
+Node v24.24.0, same 2,000-task chain, 5 timed samples after warmup: graph build + all task state queries 574.68ms → 4.39ms median; prerequisite property reads 4,011,993 → 13,995. Synthetic stress case, not normal operation or native iPhone. All 150 seeded mixed fixture classifications and unlock orders matched the previous implementation.

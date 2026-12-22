@@ -280,3 +280,5 @@ Vectors use the directive’s eight weights in order; scores are weighted estima
 | Keep a return cue useful after changing shifts; hypothesis | 8/8/6/9/7/8/6/4; .35 | Existing Pause, detour, departure previews, and return reminder suffice unless a scripted resumption reveals a missing cue. Reproduce before adding UI. | M/L/M |
 
 Scenario replay: rushed mornings and due dates use Today/Fresh start; overload and weeks away use Quiet/Fresh start; five minutes uses What fits; interruptions use Pause/return; depleted motivation uses first move; forgotten obligations use waiting/check; shifting work uses departure preview; major projects use goals; exhaustion and bedtime use capture; delaying tasks uses Review later; uncertainty about completion uses Done; iPhone/Mac switching uses manual transfer. No actual personal data or clinical outcomes tested.
+
+**v401–402 follow-through:** Completion/Restore/linked-step identity checks are shipped; the deep-chain profile is addressed without changing dependency semantics. Do not reintroduce the same candidates. Next audit the remaining local batch/shelf identity paths and contextual feedback; leave existing IDs untouched.

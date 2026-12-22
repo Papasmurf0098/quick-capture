@@ -101,12 +101,32 @@ const Planning = (() => {
       }
       return false;
     }
+    // A graph belongs to one immutable saved-entry snapshot. For its actual
+    // indexed records, a walk reaching a repeated ID makes every preceding
+    // record circular too. Remember that result for each visited record.
+    // Keep the original walk for proposed links and noncanonical legacy rows:
+    // their starting ID can differ from the object in the index.
+    const circular=new Map();
+    function savedCycle(e) {
+      if(index.get(e.id)!==e)return cycle(e,e.needs);
+      const path=[],seen=new Set();
+      let current=e,result=false;
+      while(current) {
+        if(circular.has(current)){result=circular.get(current);break}
+        if(seen.has(current)){result=true;break}
+        seen.add(current);path.push(current);
+        const id=current.needs,prior=id?index.get(id):null;
+        current=related(e,prior)&&!prior.done?prior:null;
+      }
+      for(const step of path)circular.set(step,result);
+      return result;
+    }
     function state(e) {
       if (!open(e) || !e.needs) return null;
       const previous=index.get(e.needs);
       if (!related(e,previous)) return {warning:"Review missing or unlinked prerequisite"};
       if (previous.done) return null;
-      if (cycle(e,e.needs)) return {warning:"Review circular prerequisite"};
+      if (savedCycle(e)) return {warning:"Review circular prerequisite"};
       return {previous};
     }
     function trace(e) {
