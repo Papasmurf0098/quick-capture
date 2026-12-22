@@ -680,3 +680,7 @@ Synthetic scenario: three Tomorrow picks and two independent Today picks. Previo
 ### v397 · Keep upcoming closing windows visible
 
 Synthetic 16:45 → 17:00 foreground scenario: before, reopening Fresh start was required to see the second office window; after, zero navigation actions. The unrelated All dates control remains mounted. A 15:00 → 17:30 simulated return moves past two elapsed windows. No entry writes or priority changes. These are browser-harness flows, not measured iPhone background scheduling.
+
+### v398 · Tomorrow planning while staying set aside
+
+Synthetic inbox with two set-aside notes: 0 eligible before; 1 eligible after because it returns tomorrow. Selecting it writes once, leaves the note set aside today and occupies one of tomorrow’s three slots. The second note, returning later, is not eligible. Bringing the first back early is still an explicit separate choice.

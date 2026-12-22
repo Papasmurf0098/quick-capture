@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="397"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="398"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -307,7 +307,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 .saved-date-actions{flex-basis:100%;min-width:0}
 </style>
-<link rel="stylesheet" href="./support.css?v=397">
+<link rel="stylesheet" href="./support.css?v=398">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -343,10 +343,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=397"></script>
-<script src="./routine-qr.js?v=397"></script>
-<script src="./extensions.js?v=397"></script>
-<script src="./support.js?v=397"></script>
+<script src="./planning.js?v=398"></script>
+<script src="./routine-qr.js?v=398"></script>
+<script src="./extensions.js?v=398"></script>
+<script src="./support.js?v=398"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -815,7 +815,7 @@ const MAX_PRIORITIES=3;
 const isOpenGoalPreview=e=>!e.done&&e.bucket==="long"&&e.hideGoalPreview!==true;
 const canPlan=(e,today)=>e.bucket!=="ideas"&&e.kind!=="date"&&!reviewWaiting(e,today);
 const planDays=e=>[...new Set([e.plannedFor,e.extraPlanFor].filter(Boolean))];
-const isPriorityOn=(e,day)=>Boolean(e&&!e.done&&canPlan(e)&&planDays(e).includes(day));
+const isPriorityOn=(e,day)=>Boolean(e&&!e.done&&planDays(e).includes(day)&&canPlan(e,day));
 const priorityCount=(day,list=entries)=>list.filter(e=>isPriorityOn(e,day)).length;
 const rankOn=(e,day)=>(e.plannedFor===day?e.todayRank:e.extraPlanRank)??Number.MAX_SAFE_INTEGER;
 function prioritiesOn(day){
@@ -939,7 +939,7 @@ function restore(e){
 }
 function plan(id,day=dayKey(),diskError=""){
  const item=entries.find(e=>e.id===id),today=dayKey(),tomorrow=tomorrowKey();
- if(!item||item.done||!canPlan(item))return;
+ if(!item||item.done||!canPlan(item,day))return;
  if(day!==today&&day!==tomorrow){render();return}
  const label=day===today?"Today":"tomorrow";
  if(isPriorityOn(item,day)){update(id,removePlan(item,day),"Removed from "+label+". The original item is still saved.",null,diskError);return}
@@ -1768,7 +1768,7 @@ function tomorrowSwap(day,order,candidates,describe){
    if(entries!==revision||current.length!==MAX_PRIORITIES||current.some((e,i)=>e!==order[i]))
     return returnToPlan("Tomorrow changed. Nothing was swapped.");
    if(confirm.disabled||!next||!previous)return;
-   if(!entries.includes(next)||next.done||!canPlan(next)||isPriorityOn(next,day)||
+   if(!entries.includes(next)||next.done||!canPlan(next,day)||isPriorityOn(next,day)||
       entries.filter(e=>e.id===next.id).length!==1||entries.filter(e=>e.id===previous.id).length!==1)
     return returnToPlan("That priority couldn’t be identified safely. Nothing was swapped.");
    const patch=addPlan(next,day,dayKey());if(!patch)return;
@@ -1802,9 +1802,10 @@ function tomorrowPanel(day){
  const picks=prioritiesOn(day);
  const todayPicks=prioritiesOn(dayKey()).filter(e=>!isPriorityOn(e,day));
  const preferred=new Set(todayPicks);
- const other=entries.filter(e=>!e.done&&canPlan(e)&&!isPriorityOn(e,day)&&!preferred.has(e)).sort((a,b)=>b.created-a.created);
+ const other=entries.filter(e=>!e.done&&canPlan(e,day)&&!isPriorityOn(e,day)&&!preferred.has(e)).sort((a,b)=>b.created-a.created);
  const candidates=[...todayPicks,...other];
  const context=tomorrowContext([...picks,...candidates]);
+ const describe=e=>(reviewWaiting(e)&&e.reviewOn===day?"Returns tomorrow · ":preferred.has(e)?"On Today · ":"")+context(e);
  const summary=make("summary","Plan tomorrow · "+picks.length+"/"+MAX_PRIORITIES);
  summary.id="tomorrow-summary";summary.className="tomorrow-summary";
  const body=make("div");body.className="tomorrow-plan";
@@ -1813,7 +1814,7 @@ function tomorrowPanel(day){
  if(picks.length){
   const list=make("ol");
   for(const [index,e] of picks.entries()){
-   const display=context(e,true);
+   const display=(reviewWaiting(e)&&e.reviewOn===day?"Returns tomorrow · ":"")+context(e,true);
    const item=make("li",display),remove=make("button","Remove "+display+" from tomorrow");
    item.id="tomorrow-order-"+e.id;item.tabIndex=-1;
    const note=fullPlanningNote(e);if(note)item.append(note);
@@ -1842,7 +1843,7 @@ function tomorrowPanel(day){
  }
  if(picks.length>=MAX_PRIORITIES||!candidates.length)delete stagedPlanChoices.tomorrow;
  if(picks.length>=MAX_PRIORITIES){
-  if(picks.length===MAX_PRIORITIES&&candidates.length)body.append(tomorrowSwap(day,picks,candidates,e=>(preferred.has(e)?"On Today · ":"")+context(e)));
+  if(picks.length===MAX_PRIORITIES&&candidates.length)body.append(tomorrowSwap(day,picks,candidates,describe));
   else body.append(make("p","Tomorrow is full. Remove a priority to pick another."));
  }else if(candidates.length){
   const form=make("form");form.id="tomorrow-pick-form";
@@ -1856,7 +1857,7 @@ function tomorrowPanel(day){
    add.disabled=!choice;
    move.hidden=!isPriorityOn(choice,dayKey());
   });
-  const more=planPickerOptions("tomorrow",day,candidates,picker,field,e=>(preferred.has(e)?"On Today · ":"")+(context(e)),staged);
+  const more=planPickerOptions("tomorrow",day,candidates,picker,field,describe,staged);
   function apply(moveOnly){
    const id=picker.value;if(!id||form.isConnected===false)return;
    tomorrowOpen=true;
@@ -1865,7 +1866,7 @@ function tomorrowPanel(day){
     (get(summary.id)??get("heading")).focus();return;
    }
    const current=entries.find(e=>e.id===id);
-   if(!candidates.some(e=>e.id===id)||!current||current.done||!canPlan(current)||isPriorityOn(current,day))return;
+   if(!candidates.some(e=>e.id===id)||!current||current.done||!canPlan(current,day)||isPriorityOn(current,day))return;
    if(!moveOnly)plan(id,day,"Couldn’t save tomorrow’s plan. Try again.");
    else{
     const today=dayKey();
@@ -1913,12 +1914,17 @@ function undatedPicker(day){
  field.append(label,picker);if(more)field.append(more);field.append(preview);form.append(field,add);panel.append(summary,form);return panel;
 }
 let reviewLaterOpen=false,viewedInboxDay=dayKey();
+function canSetAside(e){
+ return Boolean(e&&!e.done&&e.bucket==="inbox"&&!e.kind&&!e.due&&!e.goalId&&!e.goalStep);
+}
 function reviewEligible(e,today){
- return Boolean(e&&!e.done&&e.bucket==="inbox"&&!e.kind&&!e.due&&!e.goalId&&!e.goalStep&&
-  !planDays(e).some(day=>day>=today));
+ return canSetAside(e)&&!planDays(e).some(day=>day>=today);
 }
 function reviewWaiting(e,today=dayKey()){
- return realDate(e?.reviewOn)&&e.reviewOn>today&&reviewEligible(e,today);
+ // A plan on/after the return date does not bring a note back early.
+ // Keep the old visible behavior for an existing plan before its return date.
+ return realDate(e?.reviewOn)&&e.reviewOn>today&&canSetAside(e)&&
+  !planDays(e).some(day=>day>=today&&day<e.reviewOn);
 }
 function reviewReady(e,today=dayKey()){
  return realDate(e?.reviewOn)&&e.reviewOn<=today&&reviewEligible(e,today);
@@ -2043,7 +2049,7 @@ function reviewLaterShelf(waiting){
   const card=make("article");card.id="entry-"+e.id;card.tabIndex=-1;card.className="entry";
   if(e.id===searchReturnId)card.append(searchReturnButton());
   card.append(make("p",e.text));
-  const date=make("div","Returns "+humanDate(e.reviewOn));date.className="meta";
+  const date=make("div","Returns "+humanDate(e.reviewOn)+(isPriorityOn(e,tomorrowKey())?" · In tomorrow’s plan":""));date.className="meta";
   const restore=make("button","Bring back now");restore.type="button";restore.id="review-later-return-"+e.id;
   restore.setAttribute("aria-label","Bring back now: "+plannerTitle(e));
   restore.onclick=()=>{
@@ -6973,10 +6979,12 @@ function planImport(data,today){
  });
  function countPlans(counts,e,relevant=null){
   const first=e.plannedFor,second=e.extraPlanFor;
-  if(e.done||!(first>=today||second>=today)||!canPlan(e,today))return false;
-  if(first>=today&&(!relevant||relevant.has(first)))counts.set(first,(counts.get(first)??0)+1);
-  if(second!==first&&second>=today&&(!relevant||relevant.has(second)))counts.set(second,(counts.get(second)??0)+1);
-  return true;
+  if(e.done||!(first>=today||second>=today)||e.bucket==="ideas"||e.kind==="date")return false;
+  const firstCounts=first>=today&&(!relevant||relevant.has(first));
+  const secondCounts=second!==first&&second>=today&&(!relevant||relevant.has(second));
+  if(firstCounts)counts.set(first,(counts.get(first)??0)+1);
+  if(secondCounts)counts.set(second,(counts.get(second)??0)+1);
+  return firstCounts||secondCounts;
  }
  const incoming=new Map(),locals=new Map(),planned=[];
  fresh.forEach((e,i)=>{if(countPlans(incoming,e))planned.push(i)});
