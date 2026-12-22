@@ -94,7 +94,7 @@
 - [v395](https://github.com/Papasmurf0098/quick-capture/pull/225) live at 3a738cc (Pages 50929682360), 1,430 tests per zone. Phone-width Chrome restored the exact revised match without opening it; native iPhone remains unverified.
 - [v396](https://github.com/Papasmurf0098/quick-capture/pull/226) live at 424c4b7 (Pages 50934885306), 1,437 tests per zone. Phone-width Chrome verified a second-slot swap, unchanged Today plan and deadline, and exact Undo focus.
 - [v397](https://github.com/Papasmurf0098/quick-capture/pull/227) live at bd6ae21 (Pages 50939382736), 1,441 tests per zone. In phone-width Chrome the extra Fresh start window advanced on a simulated clock without reopening.
-- v398 lets an Inbox note already set to return tomorrow be explicitly picked or swapped into that day’s plan, without bringing it back early. Check published `returning-tomorrow` at phone width. Legacy plans before a saved review date still take precedence; no migration, reminder, or auto-pick.
+- v398 lets an Inbox note already set to return tomorrow be explicitly picked or swapped into that day’s plan, without bringing it back early. Verified live at a187bd1 (Pages 50944013037), 1,446 tests per zone. Phone-width desktop Chrome verified the `returning-tomorrow` workflow. Legacy plans before a saved review date still take precedence; no migration, reminder, or auto-pick.
 - Developer-only offline rehearsal serves two exact releases on local loopback with normal, 503 and blank phases. HTTP fixture verified; [browser procedure](tests/browser/README.md#real-browser-offline-upgrade-rehearsal-local-and-synthetic-only) awaits a browser on the same computer. No app release bump.
 - v303 makes Fresh start show the soonest closing window; missed overnight leave times for future-date events are folded separately while the arrival is upcoming. It does not change priorities.
 - v302 defers building folded progress history; exact note Search was verified in phone-width Chrome. v301 keeps the opt-in Last opened cue tied to the original task and protects recent cues from an older tab’s Forget action. Local task data and backup format are unchanged.
@@ -110,3 +110,5 @@
 
 ## History and architecture
 [Implementation](IMPLEMENTATION.md) · [Release log](IMPROVEMENT_LOG.md) · [Metrics](METRICS.md) · [Research](RESEARCH.md) · [Roadmap](ROADMAP.md). The [complete earlier handoff](https://github.com/Papasmurf0098/quick-capture/blob/39616abffd969f4fd44562e3b20c3f07f160605d/NEXT_SESSION.md) remains in Git. Keep this file a current checkpoint rather than copying every release into it.
+
+- v399 guards Add/Move/Remove/Put first against ambiguous saved identifiers. The v398 baseline retained 1,446 passing tests per zone; four synthetic failing cases now verify zero writes. Do not attempt automatic repair of existing identities. Verify GitHub Pages after merge; native iPhone remains untested.
