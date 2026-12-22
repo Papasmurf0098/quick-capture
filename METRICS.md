@@ -684,3 +684,6 @@ Synthetic 16:45 → 17:00 foreground scenario: before, reopening Fresh start was
 ### v398 · Tomorrow planning while staying set aside
 
 Synthetic inbox with two set-aside notes: 0 eligible before; 1 eligible after because it returns tomorrow. Selecting it writes once, leaves the note set aside today and occupies one of tomorrow’s three slots. The second note, returning later, is not eligible. Bringing the first back early is still an explicit separate choice.
+
+### Priority actions on ambiguous saved identifiers (v399)
+Four synthetic shared-identifier attempts went from one unintended entries write each to zero (Add, Move, Put first, Remove). No change in taps on an unambiguous item. This is a deterministic Node harness result, not observed data corruption on a user's phone.

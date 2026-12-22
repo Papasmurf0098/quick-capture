@@ -928,3 +928,8 @@ Fresh start used to update the closed caption but leave the next still-open wind
 ## v398 · Plan around notes that come back tomorrow
 
 The planner used today's Inbox visibility to decide what could be picked tomorrow, so an item due to return then could not be planned without bringing it back early. Both Add and Swap now offer the exact returning note with a clear label, leave its review date intact and keep later notes out of the picker. Existing plans made before a review date continue to override that conflicting deferral. Backup capacity counts saved target days as before; no format change or migration.
+
+## v399 · Keep priority actions attached to one saved item
+- A synthetic legacy collection with shared entry identifiers reproduced four unintended multi-record writes: adding a returning note, moving a Today priority to Tomorrow, reordering Tomorrow, and removing Tomorrow. Keeping the original stored records takes precedence over choosing a rank.
+- Add, Move, Remove and Put first now reject a shared target identifier with a status message. Other unique entries are still usable; ranking a valid target updates only records participating in that visible order. Existing identifiers, dates, overlays and backups are not migrated.
+- Acceptance: no writes for all four reproduced cases; selecting a distinct item still works; existing Tomorrow returning-note and swap behavior passes.

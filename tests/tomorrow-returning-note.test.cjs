@@ -71,3 +71,36 @@ test('the Review later card shows a planned return and Bring back now does not r
  assert.equal(planned(app,old.id).plannedFor,day);
  assert.equal(planned(app,old.id).todayRank,1);assert.equal(app.entryNode('review-later-shelf'),undefined);
 });
+
+test('a legacy shared identity cannot add two notes through one Tomorrow choice',()=>{
+ const rows=[returning,{...returning,text:'A different saved note',created:4},row('safe')];
+ const app=load(rows);
+ app.pickTomorrow(returning.id);
+ assert.deepEqual(app.stored(),rows);
+ assert.deepEqual(app.writes,[]);
+ assert.match(app.status(),/couldn’t be identified safely/i);
+ app.pickTomorrow('safe');
+ assert.equal(planned(app,'safe').plannedFor,day);
+});
+
+test('moving a legacy shared identity to Tomorrow leaves both original notes alone',()=>{
+ const rows=[row('shared',{plannedFor:today,text:'Chosen Today'}),row('shared',{text:'Other saved entry',created:4})];
+ const app=load(rows);app.chooseTomorrow('shared');
+ app.entryNode('tomorrow-move').onclick();
+ assert.deepEqual(app.stored(),rows);
+ assert.deepEqual(app.writes,[]);
+});
+
+test('putting a Tomorrow priority first cannot change the rank of its same-ID sibling',()=>{
+ const rows=[row('first',{plannedFor:day,todayRank:0}),row('shared',{plannedFor:day,todayRank:1}),row('shared',{created:4})];
+ const app=load(rows);app.entryNode('tomorrow-first-shared').onclick();
+ assert.deepEqual(app.stored(),rows);
+ assert.deepEqual(app.writes,[]);
+});
+
+test('removing a Tomorrow priority does not remove the other same-ID note’s saved date',()=>{
+ const rows=[row('shared',{plannedFor:day,text:'Tomorrow’s choice'}),row('shared',{plannedFor:today,text:'Today’s different note',created:4})];
+ const app=load(rows);app.click('Remove Tomorrow’s choice from tomorrow');
+ assert.deepEqual(app.stored(),rows);
+ assert.deepEqual(app.writes,[]);
+});
