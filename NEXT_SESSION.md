@@ -118,3 +118,6 @@
 
 - [v400](https://github.com/Papasmurf0098/quick-capture/pull/230) live at e00c881 (Pages 50953740244), 1,454 tests per zone. In phone-width Chrome the selected note stayed in Review later and Back focused its original launcher.
 - v401 refuses ambiguous single-item completion/archive/restore, linked step completion and repeat Undo; no changes to stored IDs. Verify published `completion-identity` with synthetic entries. Next: profile and optimize cold prerequisite builds against exact edge semantics, or independently audit shared-ID shelf/batch filing mutations. Actual iPhone remains unverified.
+
+- [v401](https://github.com/Papasmurf0098/quick-capture/pull/231) live at 33b7e78 (Pages 50958128387), 1,461 tests per zone. Phone-width Chrome blocked duplicate completion (Done 0), then completed and undid a distinct task (Done 1 → 0).
+- v402 caches circular classifications per graph snapshot and preserves the proposed-link and trace algorithms; synthetic 2k deep-chain benchmark 574.68 → 4.39ms, no user data. Verify published `prerequisite-choice` smoke. Next: investigate ambiguous shelf Bring back now and mixed Inbox batch identity paths, reproducing before changing. Native file/VoiceOver/dictation/offline upgrade still unverified.
