@@ -115,3 +115,6 @@
 
 - [v399](https://github.com/Papasmurf0098/quick-capture/pull/229) live at 8f28adf (Pages 50948778993), 1,450 tests per zone and eight byte-matched assets. Phone-width Chrome verified a normal return-tomorrow pick, not the ambiguous-ID fixture.
 - v400 connects picked Tomorrow priorities to their saved note and exact Back location; published smoke fixture: returning-tomorrow, select/add then Open note/Back. Next fix the reproduced ambiguous Mark done/Restore bug in the new audit; cover recurring completion and Undo, then profile cold prerequisite-chain rebuilds. Do not combine auto-repair of stored IDs with a reliability patch.
+
+- [v400](https://github.com/Papasmurf0098/quick-capture/pull/230) live at e00c881 (Pages 50953740244), 1,454 tests per zone. In phone-width Chrome the selected note stayed in Review later and Back focused its original launcher.
+- v401 refuses ambiguous single-item completion/archive/restore, linked step completion and repeat Undo; no changes to stored IDs. Verify published `completion-identity` with synthetic entries. Next: profile and optimize cold prerequisite builds against exact edge semantics, or independently audit shared-ID shelf/batch filing mutations. Actual iPhone remains unverified.
