@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="400"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="401"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -307,7 +307,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 .saved-date-actions{flex-basis:100%;min-width:0}
 </style>
-<link rel="stylesheet" href="./support.css?v=400">
+<link rel="stylesheet" href="./support.css?v=401">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -343,10 +343,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=400"></script>
-<script src="./routine-qr.js?v=400"></script>
-<script src="./extensions.js?v=400"></script>
-<script src="./support.js?v=400"></script>
+<script src="./planning.js?v=401"></script>
+<script src="./routine-qr.js?v=401"></script>
+<script src="./extensions.js?v=401"></script>
+<script src="./support.js?v=401"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -840,15 +840,17 @@ function confirmToday(day,focusId="heading"){
  (get(focusId)??get("heading")).focus();
  return false;
 }
-function unambiguousPriority(id){
+function uniqueSavedId(id,message){
  let found=false;
  for(const e of entries){
   if(e.id!==id)continue;
-  if(found){announce("That priority couldn’t be identified safely. The plan is unchanged.");return false}
+  if(found){announce(message);return false}
   found=true;
  }
  return found;
 }
+const unambiguousPriority=id=>uniqueSavedId(id,"That priority couldn’t be identified safely. The plan is unchanged.");
+const unambiguousCompletion=id=>uniqueSavedId(id,"Two saved items share an identifier. Nothing changed.");
 function movePriorityFirst(id,day,message,diskError=""){
  const order=prioritiesOn(day),at=order.findIndex(e=>e.id===id);
  if(at<1||!unambiguousPriority(id))return false;
@@ -912,12 +914,11 @@ function finishRepeatingTask(e){
   seriesId:typeof e.seriesId==="string" && e.seriesId ? e.seriesId : e.id,
   ...(typeof e.fallback==="string"?{fallback:e.fallback}:{}),...(step?{firstStep:step}:{}),...(cue?{startCue:cue}:{}),...(estimate?{estimateMinutes:estimate}:{})};
  const finished={...e,done:true,completedOn:today,completedAt:Date.now(),weeklyRepeat:undefined,monthlyRepeatDay:undefined};
- return save([next,...entries.map(item=>item.id===e.id?finished:item)],"Finished. Next due "+humanDate(due)+". Undo is available.",e.id,"Couldn’t finish this "+mode+" task. Nothing changed.",false,next.id);
+ return save([next,...entries.map(item=>item===e?finished:item)],"Finished. Next due "+humanDate(due)+". Undo is available.",e.id,"Couldn’t finish this "+mode+" task. Nothing changed.",false,next.id);
 }
 const stepDoneMessage="Next step completed. The goal is still active. Undo is available.";
 function markDone(e,after=null){
- e=entries.find(item=>item.id===e.id&&!item.done);
- if(!e)return false;
+ if(!entries.includes(e)||e.done||!unambiguousCompletion(e.id))return false;
  const focus=after??(()=>get("undo-completion").focus(view==="short"?{preventScroll:true}:undefined));
  if(repeatName(e)&&canRepeatTask(e)){
   if(!finishRepeatingTask(e))return false;
@@ -937,7 +938,7 @@ function protectCompletionConfirmation(e,action){
  return true;
 }
 function restore(e){
- if(protectCompletionConfirmation(e,"restoring"))return false;
+ if(!entries.includes(e)||!e.done||!unambiguousCompletion(e.id)||protectCompletionConfirmation(e,"restoring"))return false;
  if(e.kind==="date"&&e.repeatYearly){
   return update(e.id,{done:false,completedOn:undefined},"Restored yearly date for "+restoredOccurrence(e)+".",null,"Couldn’t restore this date. It’s still archived.");
  }
@@ -1008,9 +1009,11 @@ function pickNextStep(goal,focusId="heading"){
  (get(focusId)??get("heading")).focus();
 }
 function recordStepDone(goal){
- const step=goal.nextStep;if(!step)return;
+ const step=goal.nextStep;if(!step||!entries.includes(goal)||!unambiguousCompletion(goal.id))return;
  const linked=linkedStep(goal);
  if(linked?.done||goal.nextStepTaskId&&!linked)return;
+ if(linked&&!goalTask(linked,goal)){announce("The linked item isn’t a saved task. Nothing changed.");return}
+ if(linked&&!unambiguousCompletion(linked.id))return;
  const today=dayKey();
  const completed=linked?{...linked,done:true,completedOn:today,completedAt:Date.now()}:
   {id:newId(),text:step,bucket:"short",done:true,created:Date.now(),due:"",completedOn:today,completedAt:Date.now(),goalId:goal.id,goalStep:step};
@@ -6270,7 +6273,7 @@ function focusRestoredCompletion(item){
 }
 function undoCompletion(after=focusRestoredCompletion,retry=()=>get("undo-completion").focus({preventScroll:true})){
  const item=entries.find(e=>e.id===undoDoneId&&e.done);
- if(!item||protectCompletionConfirmation(item,"undoing completion"))return;
+ if(!item||!unambiguousCompletion(item.id)||protectCompletionConfirmation(item,"undoing completion"))return;
  if(view==="today"&&laterDatesOpen&&item.due)keepLaterDate(item);
  if(view==="short")shortWindowLastAction={id:item.id,created:item.created};
  if(view==="long"&&item.bucket==="long")pinFullGoal(item);
@@ -6278,6 +6281,7 @@ function undoCompletion(after=focusRestoredCompletion,retry=()=>get("undo-comple
  if(undoRepeatId){
   const next=entries.find(e=>e.id===undoRepeatId);
   if(!next){announce("Couldn’t find the future occurrence. Nothing changed.");return}
+  if(!unambiguousCompletion(next.id))return;
   if(JSON.stringify(next)!==undoRepeatSignature){
    announce("The next occurrence was edited, so Undo left both occurrences unchanged. You can review the original in Done.");
    return;
@@ -6285,7 +6289,7 @@ function undoCompletion(after=focusRestoredCompletion,retry=()=>get("undo-comple
   const mode=repeatName(next);
   if(!mode){announce("The future occurrence changed. Nothing was undone.");return}
   const repeat=mode==="Monthly"?{monthlyRepeatDay:next.monthlyRepeatDay}:{weeklyRepeat:true};
-  if(save(entries.filter(e=>e.id!==next.id).map(e=>e.id===item.id?{...e,done:false,completedOn:undefined,completedAt:undefined,confirmation:undefined,...repeat}:e),
+  if(save(entries.filter(e=>e!==next).map(e=>e===item?{...e,done:false,completedOn:undefined,completedAt:undefined,confirmation:undefined,...repeat}:e),
    mode+" completion undone.",null,"Couldn’t undo the "+mode.toLowerCase()+" completion. Nothing changed.")){
    after(item);
   }else retry();

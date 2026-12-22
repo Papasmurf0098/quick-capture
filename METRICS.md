@@ -690,3 +690,7 @@ Four synthetic shared-identifier attempts went from one unintended entries write
 
 ### Tomorrow note retrieval (v400)
 A picked note with no separate deadline row has a direct path (0 to 1 launch controls in its selected row). Back takes one action and returns to the exact launcher or the new day’s summary. Four new synthetic checks cover existing deadline duplication, deferred shelf, midnight, and changed disk. No change to capture taps.
+
+### Completion identity (v401)
+Five legacy synthetic cases each changed saved bytes before the fix and did zero writes after it. A separate unique task, in a collection also containing a duplicate pair, still completed and undid in one action each. No change to ordinary control count or user data.
+An additional legacy text-link test verified zero writes rather than completing a separate goal mistaken for a task.

@@ -938,3 +938,8 @@ The planner used today's Inbox visibility to decide what could be picked tomorro
 - Tomorrow’s picked notes previously offered reordering and removal, but only a separate due/date row provided navigation. Reused saved-note and return navigation in the chosen-priority list, including the deferred shelf. The note remains set aside, and neither plan changes.
 - The opener requires the current day, exact visible record, unique identifier, and matching disk snapshot. Explicit reload does not replay an open. Back distinguishes a priority from a second deadline launcher for the same task, and falls back to the plan heading after rollover.
 - W3C cognitive accessibility guidance supports making existing actions findable and retaining place; this is not evidence of health benefits. One explicit action replaces manually finding a note in another list.
+
+## v401 · One completion action cannot change two saved records
+- Reproduced five ambiguity cases with existing legacy rows: deadline completion, restoring a completed task, creating the next repeat, yearly date archive, and recording a linked goal step. Multiple rows could change or an Undo receipt could refer to the wrong row.
+- These paths now reject shared identifiers before saving; Repeat Undo checks both occurrences and writes by exact record. No migration, deletion, or changes to valid backup formats. Unique IDs in the same collection remain usable. Unrelated ID-based editing and batch filing are separate audits.
+- Independent review found a legacy text link to a separate long-term goal could also be completed as a task. Completion now verifies that the linked record is a task, while legacy display and records remain unchanged.

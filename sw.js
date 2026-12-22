@@ -1,6 +1,6 @@
 "use strict";
 const prefix="quick-capture:"+self.registration.scope+":";
-const version=400;
+const version=401;
 const cacheName=prefix+"v"+version;
 const base=self.registration.scope;
 const shell=new URL("index.html",base).href;
@@ -107,7 +107,7 @@ async function cachedShell(){
 }
 // v383 preserves focus during overdue review without changing entry or backup formats.
 // Review compatibility anew before changing this rollback release.
-const compatibleRollback=399;
+const compatibleRollback=400;
 async function rollbackShell(){
  if(compatibleRollback!==version-1)return;
  const n=compatibleRollback,cacheName=prefix+"v"+n;
