@@ -256,3 +256,27 @@ Scenario review against source and existing synthetic coverage: rushed morning/n
 **v396 planning follow-through:** Replace a Tomorrow priority explicitly in one write instead of removing it before considering another task. No automatic movement from Today. A separate hypothesis remains for whether Inbox notes scheduled to return by the next day's plan should be eligible without ending their deferral. Check date semantics and existing backup behavior before any change.
 
 **v398 follow-through:** A note scheduled to return tomorrow is now eligible for an explicit Add or Swap without ending today’s deferral. This does not change notification behavior or reclassify older plans that were saved before a review date.
+
+## Dec 21 · Tomorrow continuity and data audit at v399
+
+Vectors use the directive’s eight weights in order; scores are weighted estimates less the stated penalty. All software candidates are local and GitHub Pages compatible; no additional services. Risk shorthand: effort / new cognitive burden / regression. Source findings are not user observations.
+
+| Candidate and evidence | Vector; penalty | Proposed benefit and acceptance measurement | Risk |
+|---|---|---|---|
+| One chosen Tomorrow note opens its original; reproduced missing link (v400) | 9/9/7/10/7/8/8/4; .20 | Reuse the detail and Back paths, including Review later; score one action each direction, no writes, preserve origin and old plan on midnight. COGA findability. | M/L/M |
+| Complete or restore one ambiguous record; reproduced, next data priority | 9/7/4/8/10/7/9/3; .15 | Refuse duplicate stored IDs for Done, Restore and recurrence/Undo before any write; exact before/after bytes and receipt counts, unaffected valid records. | M/0/M |
+| Cold dependency graph on deep valid chain; reproduced at 2,000 | 7/7/4/8/8/5/6/3; .35 | Reuse path classification within a single rebuild rather than repeatedly walking; benchmark median cold builds and seeded parity of every dependency state. | H/0/H |
+| Explain why an ambiguous priority action was blocked; source | 7/8/3/8/8/9/8/3; .25 | Text adjacent to the control and a safe backup suggestion; one announcement, same focus, 0 writes, no additional normal-state control. WCAG status guidance. | M/0/L |
+| Duplicate IDs in shelf bring-back; source pattern | 8/7/3/8/9/7/8/3; .20 | Reproduce two same-ID notes; guard exact selected record, verify a real unrelated note returns unchanged. | L/0/M |
+| Mixed Inbox batch identity audit; hypothesis | 8/7/4/8/9/7/6/3; .30 | Check UID vs object comparisons before filing; same ID/different text or creation should not be silently filed as a pair. Test exact writes and Undo. | M/0/M |
+| Compare mismatched native picker wording; hardware hypothesis | 7/8/6/7/5/9/6/3; .25 | Current full wording preview exists; verify its placement on actual iPhone at larger text; count taps to distinguish two identical prefixes. | M/0/L |
+| Review authoring return date without disturbing plan; hypothesis | 7/8/5/8/7/7/6/4; .40 | Shelf currently offers Bring back now, not independent date editing. Test demand and decide explicit plan conflict behavior before implementing. | H/M/H |
+| Preserve full swap choices after explicit disk reload; hypothesis | 7/8/5/8/7/8/6/4; .35 | Compare retained references and show changes; never replay swap. Count repeated selections, require zero writes on reload. WCAG redundant entry. | M/L/M |
+| Explain why tomorrow is full when a hidden task can't be edited; hypothesis | 7/7/4/7/6/7/8/3; .30 | Reassess now that priority originals open; verify archived/removed task cases before adding labels. Measure correct slot identification. | L/0/L |
+| Daylight-saving boundary around next-day departures; hypothesis | 8/7/3/8/8/7/5/4; .30 | Compare next-day visibility across a 25-hour day in ET; distinguish elapsed free-time limits from calendar date; preserve UTC order. | M/0/M |
+| Native dispatch after interrupted dictation; open check | 9/9/7/8/9/9/5/3; .45 | Re-entry with keyboard and app switch using synthetic draft; count missed words, duplicates and required actions. No keyboard service change without reproduction. | M/0/M |
+| Native installed offline release rehearsal; open check | 8/6/4/8/9/8/5/3; .30 | Compare read-only synthetic continuity across unreachable host and successful upgrade on a real device; no new settings. | M/0/L |
+| Native VoiceOver order for Tomorrow and hidden shelf; open check | 8/8/6/8/6/10/6/3; .30 | Check that numbered launchers and return are distinguishable in rotor and focus order with long notes; count stops, retain existing hierarchy. | M/0/L |
+| Keep a return cue useful after changing shifts; hypothesis | 8/8/6/9/7/8/6/4; .35 | Existing Pause, detour, departure previews, and return reminder suffice unless a scripted resumption reveals a missing cue. Reproduce before adding UI. | M/L/M |
+
+Scenario replay: rushed mornings and due dates use Today/Fresh start; overload and weeks away use Quiet/Fresh start; five minutes uses What fits; interruptions use Pause/return; depleted motivation uses first move; forgotten obligations use waiting/check; shifting work uses departure preview; major projects use goals; exhaustion and bedtime use capture; delaying tasks uses Review later; uncertainty about completion uses Done; iPhone/Mac switching uses manual transfer. No actual personal data or clinical outcomes tested.

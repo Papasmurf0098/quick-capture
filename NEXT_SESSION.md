@@ -112,3 +112,6 @@
 [Implementation](IMPLEMENTATION.md) · [Release log](IMPROVEMENT_LOG.md) · [Metrics](METRICS.md) · [Research](RESEARCH.md) · [Roadmap](ROADMAP.md). The [complete earlier handoff](https://github.com/Papasmurf0098/quick-capture/blob/39616abffd969f4fd44562e3b20c3f07f160605d/NEXT_SESSION.md) remains in Git. Keep this file a current checkpoint rather than copying every release into it.
 
 - v399 guards Add/Move/Remove/Put first against ambiguous saved identifiers. The v398 baseline retained 1,446 passing tests per zone; four synthetic failing cases now verify zero writes. Do not attempt automatic repair of existing identities. Verify GitHub Pages after merge; native iPhone remains untested.
+
+- [v399](https://github.com/Papasmurf0098/quick-capture/pull/229) live at 8f28adf (Pages 50948778993), 1,450 tests per zone and eight byte-matched assets. Phone-width Chrome verified a normal return-tomorrow pick, not the ambiguous-ID fixture.
+- v400 connects picked Tomorrow priorities to their saved note and exact Back location; published smoke fixture: returning-tomorrow, select/add then Open note/Back. Next fix the reproduced ambiguous Mark done/Restore bug in the new audit; cover recurring completion and Undo, then profile cold prerequisite-chain rebuilds. Do not combine auto-repair of stored IDs with a reliability patch.

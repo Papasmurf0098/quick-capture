@@ -364,3 +364,5 @@ If you step away while editing a milestone, **Resume milestone draft** brings ba
 When you choose **Edit goal** or **Choose next step** on Today, **Back to Today** returns to the same goal, even if you opened it from the expanded list. Returning doesn’t add a priority or save unfinished wording.
 
 **Last chance to act** remembers unfinished closing-day, time, and minutes edits in the same browser session. A changed deadline requires reviewing the draft, and the closing day still has to be on or before the saved deadline.
+
+For a priority you already picked under **Plan tomorrow**, tap **Open note** to see the original, even if it is still in Review later. Opening it does not bring it back early. **Back to Plan tomorrow** returns to that priority; if the day changed, it takes you to the updated plan instead.

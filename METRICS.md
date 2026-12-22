@@ -687,3 +687,6 @@ Synthetic inbox with two set-aside notes: 0 eligible before; 1 eligible after be
 
 ### Priority actions on ambiguous saved identifiers (v399)
 Four synthetic shared-identifier attempts went from one unintended entries write each to zero (Add, Move, Put first, Remove). No change in taps on an unambiguous item. This is a deterministic Node harness result, not observed data corruption on a user's phone.
+
+### Tomorrow note retrieval (v400)
+A picked note with no separate deadline row has a direct path (0 to 1 launch controls in its selected row). Back takes one action and returns to the exact launcher or the new day’s summary. Four new synthetic checks cover existing deadline duplication, deferred shelf, midnight, and changed disk. No change to capture taps.
