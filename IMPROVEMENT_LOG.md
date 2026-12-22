@@ -916,3 +916,7 @@ Weekly Review already kept large groups folded, but opening it still formatted d
 ## v395 · Recover the same Search result after another tab changes it
 
 Ordinary results opened stale notes while progress, historical and waiting hits already checked storage. Every saved-entry hit now checks before opening. The existing Load latest entries button reuses the result return mechanism, keeping the search, filters and expanded list intact; it focuses the same item, a nearby match, or the search box. This does not automatically open or save anything. New regression coverage includes a changed expanded result, a vanished match, a failed reload, a new query and a duplicate legacy ID. Native iPhone behavior is not measured.
+
+## v396 · Change your mind when tomorrow is full
+
+Choosing a replacement used to require committing a removal before even previewing the new task. The existing Plan tomorrow panel now offers an explicit swap: choose the incoming and outgoing items, review their exact notes as needed, and confirm once. The new item takes the outgoing rank; Today, deadlines, and both original items stay intact. Undo only applies to the same saved snapshot and planning day. No new settings, inferred priorities or backup fields. Synthetic regressions cover cancel, midnight, second-tab conflicts at both confirmation and Undo, and plan-date capacity.

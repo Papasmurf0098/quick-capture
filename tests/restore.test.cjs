@@ -435,7 +435,8 @@ test('the tomorrow cap refuses a fourth choice; removing one never alters Today'
  const day='2026-12-10';
  const app=load([row('A',{plannedFor:today,extraPlanFor:day}),row('B',{extraPlanFor:day}),row('C',{extraPlanFor:day}),row('D')]);
  assert.equal(app.entryNode('tomorrow-pick'),undefined);
- assert.ok(app.nodes('p').includes('Tomorrow is full. Remove a priority to pick another.'));
+ assert.ok(app.entryNode('tomorrow-swap-start'));
+ assert.equal(app.entryNode('tomorrow-swap-form'),undefined);
  assert.ok(!app.stored().at(-1).extraPlanFor);
  app.click('Remove A from tomorrow');
  assert.deepEqual(app.order(),['A']);

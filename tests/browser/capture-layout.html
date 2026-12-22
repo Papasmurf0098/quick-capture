@@ -346,6 +346,12 @@ document.querySelector("footer").prepend(advanceDay);
   if(modes.get("scenario")==="important-date-draft")sessionSeed.push(["quick-capture-v1-important-date-draft",JSON.stringify({
    id:"qa-important-draft",title:"Synthetic leap-day appointment",day:"2028-02-29",repeat:true
   })]);
+  if(modes.get("scenario")==="tomorrow-swap")seed.push(["quick-capture-v1",JSON.stringify([
+   note(0,"Synthetic tomorrow first",{bucket:"short",plannedFor:day,todayRank:0,extraPlanFor:tomorrowKey,extraPlanRank:0}),
+   note(1,"Synthetic tomorrow second",{bucket:"short",plannedFor:tomorrowKey,todayRank:1,due:tomorrowKey}),
+   note(2,"Synthetic tomorrow third",{bucket:"short",plannedFor:tomorrowKey,todayRank:2}),
+   note(3,"Synthetic replacement",{bucket:"short",plannedFor:day,todayRank:1})
+  ])]);
   if(modes.get("scenario")==="goal-priority-jump")seed.push(["quick-capture-v1",JSON.stringify([
    note(0,"Synthetic workshop goal",{bucket:"long",nextStep:"Measure frame",nextStepTaskId:"qa-backup-note-2"}),
    note(1,"Prepare lumber",{bucket:"short",plannedFor:day,todayRank:0}),

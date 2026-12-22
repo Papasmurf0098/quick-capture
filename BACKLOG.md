@@ -252,3 +252,5 @@ Scenario review against source and existing synthetic coverage: rushed morning/n
 **v393 follow-through:** The goal-to-priority cue now describes and jumps to the exact current manual slot. Direct Focus, due date and Tomorrow remain separate; no automatic ranking. A synthetic comparison verifies one explicit jump rather than scanning Today’s selected cards.
 
 **v394 follow-through:** Addressed folded Weekly Review caption work, confirmed by formatter counts and synthetic desktop profile. Don't remove the up-front sort/count work unless another clear profile identifies it and exact ordering can be preserved.
+
+**v396 planning follow-through:** Replace a Tomorrow priority explicitly in one write instead of removing it before considering another task. No automatic movement from Today. A separate hypothesis remains for whether Inbox notes scheduled to return by the next day's plan should be eligible without ending their deferral. Check date semantics and existing backup behavior before any change.
