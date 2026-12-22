@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="395"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="396"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -307,7 +307,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 .saved-date-actions{flex-basis:100%;min-width:0}
 </style>
-<link rel="stylesheet" href="./support.css?v=395">
+<link rel="stylesheet" href="./support.css?v=396">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -343,10 +343,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=395"></script>
-<script src="./routine-qr.js?v=395"></script>
-<script src="./extensions.js?v=395"></script>
-<script src="./support.js?v=395"></script>
+<script src="./planning.js?v=396"></script>
+<script src="./routine-qr.js?v=396"></script>
+<script src="./extensions.js?v=396"></script>
+<script src="./support.js?v=396"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -1691,6 +1691,108 @@ function planPickerOptions(key,day,candidates,picker,field,describe,staged,noun=
  draw();
  return more;
 }
+let lastTomorrowSwap=null;
+function tomorrowSwap(day,order,candidates,describe){
+ const shell=make("div"),start=make("button","Swap a tomorrow priority");
+ start.type="button";start.id="tomorrow-swap-start";
+ start.setAttribute("aria-expanded","false");start.setAttribute("aria-controls","tomorrow-swap-form");
+ shell.append(start);let form=null;
+ function returnToPlan(message){
+  tomorrowOpen=true;render();announce(message);
+  (get("tomorrow-summary")??get("heading")).focus();
+ }
+ const swap=lastTomorrowSwap;
+ if(swap?.day===day&&swap.after===entries){
+  const receipt=make("div");receipt.className="today-swap-receipt";
+  const line=make("p","Tomorrow updated. Both tasks are still saved.");
+  const undo=make("button","Undo tomorrow swap");undo.type="button";undo.id="tomorrow-swap-undo";
+  undo.onclick=()=>{
+   if(undo.isConnected===false||view!=="today"||lastTomorrowSwap!==swap||entries!==swap.after)return;
+   if(day!==tomorrowKey())return returnToPlan("The date changed. Nothing was undone.");
+   tomorrowOpen=true;
+   if(save(swap.before,"Tomorrow swap undone.",null,"Couldn’t undo the swap. Both plans are unchanged.")){
+    (get("tomorrow-order-"+swap.outgoing.id)??get("tomorrow-summary")).focus();
+   }else if(!get("refresh-entries").hidden)get("refresh-entries").focus();
+  };
+  receipt.append(line,undo);shell.append(receipt);
+ }
+ start.onclick=()=>{
+  if(start.isConnected===false||view!=="today")return;
+  if(day!==tomorrowKey())return returnToPlan("The date changed. Review the updated plan.");
+  const close=expected=>{
+   if(!expected||form!==expected||expected.isConnected===false)return;
+   expected.remove();form=null;delete stagedPlanFilters["tomorrow-swap"];
+   start.setAttribute("aria-expanded","false");start.focus();
+  };
+  if(form){close(form);return}
+  const revision=entries,active=make("form");form=active;
+  const cancel=()=>close(active);
+  form.id="tomorrow-swap-form";form.className="deadline-editor priority-swap";
+  start.setAttribute("aria-expanded","true");
+  const field=make("div");field.className="undated-field";
+  const incomingLabel=make("label","Add to tomorrow"),outgoingLabel=make("label","Replace tomorrow priority");
+  const incoming=make("select"),outgoing=make("select");
+  incoming.id=incomingLabel.htmlFor="tomorrow-swap-incoming";
+  outgoing.id=outgoingLabel.htmlFor="tomorrow-swap-outgoing";
+  const blank=make("option","Choose a priority to replace");blank.value="";outgoing.append(blank);
+  for(const [index,e] of order.entries()){
+   const option=make("option",(index+1)+". "+describe(e));option.value=e.id;outgoing.append(option);
+  }
+  outgoing.value="";
+  const incomingNote=make("div"),outgoingNote=make("div");
+  incomingNote.id="tomorrow-swap-incoming-preview";outgoingNote.id="tomorrow-swap-outgoing-preview";
+  const hint=make("p","Only tomorrow changes. Today and both deadlines stay as they are.");hint.className="quiet";
+  const status=make("p");status.setAttribute("role","status");
+  const controls=make("div");controls.className="actions";
+  const confirm=make("button","Confirm tomorrow swap"),discard=make("button","Cancel");
+  confirm.type="submit";confirm.id="tomorrow-swap-confirm";confirm.className="primary";confirm.disabled=true;
+  discard.type="button";discard.id="tomorrow-swap-cancel";discard.onclick=cancel;
+  const selected=(list,id)=>list.find(e=>e.id===id);
+  function sync(picker,list,pane,noun){
+   const choice=selected(list,picker.value);
+   updatePlanningNote(pane,choice,picker.id+"-note",noun);
+   const next=selected(candidates,incoming.value),previous=selected(order,outgoing.value);
+   const busy=next&&!addPlan(next,day,dayKey());
+   confirm.disabled=!next||!previous||Boolean(busy);
+   status.textContent=busy?"This task already has two planned dates. Choose a different task.":"";
+  }
+  incoming.onchange=()=>{if(form===active)sync(incoming,candidates,incomingNote,"incoming task")};
+  outgoing.onchange=()=>{if(form===active)sync(outgoing,order,outgoingNote,"outgoing priority")};
+  const more=planPickerOptions("tomorrow-swap",day,candidates,incoming,field,describe,"");
+  active.onkeydown=event=>{if(event.key==="Escape"&&!composingKey(event)){event.preventDefault();cancel()}};
+  active.onsubmit=event=>{
+   event.preventDefault();
+   if(view!=="today"||form!==active||active.isConnected===false)return;
+   if(day!==tomorrowKey())return returnToPlan("The date changed. Nothing was swapped.");
+   const current=prioritiesOn(day),next=selected(candidates,incoming.value),previous=selected(order,outgoing.value);
+   if(entries!==revision||current.length!==MAX_PRIORITIES||current.some((e,i)=>e!==order[i]))
+    return returnToPlan("Tomorrow changed. Nothing was swapped.");
+   if(confirm.disabled||!next||!previous)return;
+   if(!entries.includes(next)||next.done||!canPlan(next)||isPriorityOn(next,day)||
+      entries.filter(e=>e.id===next.id).length!==1||entries.filter(e=>e.id===previous.id).length!==1)
+    return returnToPlan("That priority couldn’t be identified safely. Nothing was swapped.");
+   const patch=addPlan(next,day,dayKey());if(!patch)return;
+   const picked={...next,...patch},slot=current.indexOf(previous);
+   const ranks=new Map(current.map((e,index)=>[e,index]));
+   const after=entries.map(e=>e===next?{...picked,...rankPatch(picked,day,slot)}:
+    e===previous?{...e,...removePlan(e,day)}:ranks.has(e)?{...e,...rankPatch(e,day,ranks.get(e))}:e);
+   const oldSwap=lastTomorrowSwap;lastTomorrowSwap={day,before:entries,after,outgoing:previous};
+   tomorrowOpen=true;
+   if(!save(after,"Tomorrow priority swapped. Today is unchanged.",null,"Couldn’t save the swap. Both plans are unchanged.")){
+    lastTomorrowSwap=oldSwap;status.textContent=get("status").textContent;
+    if(!get("refresh-entries").hidden)get("refresh-entries").focus();
+    return;
+   }
+   delete stagedPlanFilters["tomorrow-swap"];
+   (get("tomorrow-swap-undo")??get("tomorrow-summary")).focus();
+  };
+  controls.append(confirm,discard);
+  field.append(incomingLabel,incoming);if(more)field.append(more);
+  field.append(incomingNote,outgoingLabel,outgoing,outgoingNote);
+  form.append(field,hint,controls,status);shell.append(form);incoming.focus();
+ };
+ return shell;
+}
 function tomorrowPanel(day){
  const panel=make("details");panel.open=tomorrowOpen;panel.ontoggle=()=>{
   if(panel.isConnected===false)return;
@@ -1738,9 +1840,11 @@ function tomorrowPanel(day){
   }
   body.append(list);
  }
- if(picks.length===MAX_PRIORITIES||!candidates.length)delete stagedPlanChoices.tomorrow;
- if(picks.length===MAX_PRIORITIES){body.append(make("p","Tomorrow is full. Remove a priority to pick another."))}
- else if(candidates.length){
+ if(picks.length>=MAX_PRIORITIES||!candidates.length)delete stagedPlanChoices.tomorrow;
+ if(picks.length>=MAX_PRIORITIES){
+  if(picks.length===MAX_PRIORITIES&&candidates.length)body.append(tomorrowSwap(day,picks,candidates,e=>(preferred.has(e)?"On Today · ":"")+context(e)));
+  else body.append(make("p","Tomorrow is full. Remove a priority to pick another."));
+ }else if(candidates.length){
   const form=make("form");form.id="tomorrow-pick-form";
   const field=make("div");field.className="undated-field";
   const label=make("label","Choose a task for tomorrow");label.htmlFor="tomorrow-pick";

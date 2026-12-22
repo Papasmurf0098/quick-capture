@@ -672,3 +672,7 @@ Synthetic completion and Undo: focus at the existing review heading after each s
 ### v395 · Search re-entry after conflicting saved entries
 
 In the synthetic harness, an outdated match at row 32 previously opened an old copy and left Search. It now stays in Search, requests one reload, and restores focus to the updated match within the same 60 visible results. A deliberate subsequent open is required; the normal current-result path still opens in one tap. Zero entry writes in the regression fixtures.
+
+### v396 · Replacing a full Tomorrow priority
+
+Synthetic scenario: three Tomorrow picks and two independent Today picks. Previous remove-then-add made two entry writes and temporarily reduced Tomorrow to two. Explicit replacement makes one write; Cancel makes zero. Confirmed order preserved the outgoing slot and Today remained 2/3 throughout. Undo restores exact saved rows if they are still current.
