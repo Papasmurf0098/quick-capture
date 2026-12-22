@@ -676,3 +676,7 @@ In the synthetic harness, an outdated match at row 32 previously opened an old c
 ### v396 · Replacing a full Tomorrow priority
 
 Synthetic scenario: three Tomorrow picks and two independent Today picks. Previous remove-then-add made two entry writes and temporarily reduced Tomorrow to two. Explicit replacement makes one write; Cancel makes zero. Confirmed order preserved the outgoing slot and Today remained 2/3 throughout. Undo restores exact saved rows if they are still current.
+
+### v397 · Keep upcoming closing windows visible
+
+Synthetic 16:45 → 17:00 foreground scenario: before, reopening Fresh start was required to see the second office window; after, zero navigation actions. The unrelated All dates control remains mounted. A 15:00 → 17:30 simulated return moves past two elapsed windows. No entry writes or priority changes. These are browser-harness flows, not measured iPhone background scheduling.

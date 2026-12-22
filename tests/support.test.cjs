@@ -3155,3 +3155,49 @@ test("Fresh start does not reuse an outdated list after the day and another tab 
  assert.match(ui.note(),/changed in another window/);assert.equal(ui.app.refreshVisible(),true);
  assert.deepEqual(ui.app.writes,[]);
 });
+
+test("Fresh start shows the next useful window after the first closes without refreshing the whole sheet",()=>{
+ const now=[2026,11,9,16,45],early=row("early",{text:"Sample first office",bucket:"short",due:"2026-12-13",windowEnd:{day:today,time:"17:00",cost:10,due:"2026-12-13"}}),
+ later=row("later",{text:"Sample second office",bucket:"short",due:"2026-12-13",windowEnd:{day:today,time:"18:00",cost:10,due:"2026-12-13"}});
+ const ui=run([early,later],{now});ui.plan("Fresh start");
+ const control=name=>tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent===name);
+ const first=control(early.text),allDates=tree(ui.body).find(n=>n.textContent==="All dates");assert.ok(first);
+ ui.app.setActive(first);now[3]=17;now[4]=0;ui.app.resume("focus");
+ const second=control(later.text);assert.ok(second?.focused);assert.equal(control(early.text),undefined);
+ assert.ok(tree(ui.body).includes(allDates));
+ first.onclick();assert.equal(ui.get("title").textContent,"Fresh start");
+ now[3]=18;ui.app.tick();assert.match(contents(second),/Window closed/);
+ assert.deepEqual(ui.app.writes,[]);
+});
+
+test("a closing window does not promote an outdated candidate from storage or steal unrelated focus",()=>{
+ const now=[2026,11,9,16,45],early=row("early",{text:"Sample close",bucket:"short",due:"2026-12-13",windowEnd:{day:today,time:"17:00",cost:10,due:"2026-12-13"}}),
+ later=row("later",{text:"Sample next",bucket:"short",due:"2026-12-13",windowEnd:{day:today,time:"18:00",cost:10,due:"2026-12-13"}});
+ const shared=store([early,later]),ui=run([],{now,sharedStore:shared});ui.plan("Fresh start");
+ ui.app.setActive(ui.get("close"));
+ shared.set(key,JSON.stringify([early,{...later,text:"Different text saved elsewhere"}]));
+ now[3]=17;now[4]=0;ui.app.resume("focus");
+ assert.doesNotMatch(contents(ui.body),/Sample next|Different text saved elsewhere/);
+ assert.match(ui.note(),/load latest entries/i);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("foreground return skips already elapsed windows and keeps a different active control in place",()=>{
+ const now=[2026,11,9,15,0],windows=["16:00","17:00","18:00"].map((time,i)=>row("w"+i,{text:"Synthetic office "+(i+1),bucket:"short",due:"2026-12-13",windowEnd:{day:today,time,cost:10,due:"2026-12-13"}}));
+ const ui=run(windows,{now});ui.plan("Fresh start");
+ const date=tree(ui.body).find(n=>n.tag==="button"&&n.textContent==="All dates");ui.app.setActive(date);
+ now[3]=17;now[4]=30;ui.app.resume("focus");
+ const next=tree(ui.body).find(n=>n.tag==="button"&&n.childNodes[0]?.textContent===windows[2].text);
+ assert.ok(next);assert.notEqual(next.focused,true);assert.ok(tree(ui.body).includes(date));
+ assert.doesNotMatch(contents(ui.body),/Synthetic office [12]/);assert.deepEqual(ui.app.writes,[]);
+});
+
+test("Fresh start keeps a due-today closing task visible when its window ends",()=>{
+ const now=[2026,11,9,16,45],lead=row("lead",{text:"Synthetic due lead",bucket:"short",due:today}),
+ due=row("due",{text:"Synthetic due window",bucket:"short",due:today,windowEnd:{day:today,time:"17:00",cost:10,due:today}}),
+ next=row("next",{text:"Synthetic future window",bucket:"short",due:"2026-12-13",windowEnd:{day:today,time:"18:00",cost:10,due:"2026-12-13"}});
+ const ui=run([lead,due,next],{now});ui.plan("Fresh start");
+ now[3]=17;now[4]=0;ui.app.resume("focus");
+ assert.match(contents(ui.body),/Synthetic due window.*Window closed/);
+ assert.doesNotMatch(contents(ui.body),/Synthetic future window/);
+ assert.deepEqual(ui.app.writes,[]);
+});
