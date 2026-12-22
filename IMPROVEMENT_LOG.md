@@ -924,3 +924,7 @@ Choosing a replacement used to require committing a removal before even previewi
 ## v397 · Keep the extra time window useful after a closing time
 
 Fresh start used to update the closed caption but leave the next still-open window hidden until reopening the sheet. It now advances the extra window in place for a closing task that is not due today, skips windows elapsed while away, and never duplicates an obligation retained elsewhere in the sheet. A focused replaced control moves to the new control; all other controls stay put. Stale storage blocks the change without writes, and older click callbacks cannot open the replacement. Due-today tasks, missed departures and the final closed caption still remain visible in their existing review paths.
+
+## v398 · Plan around notes that come back tomorrow
+
+The planner used today's Inbox visibility to decide what could be picked tomorrow, so an item due to return then could not be planned without bringing it back early. Both Add and Swap now offer the exact returning note with a clear label, leave its review date intact and keep later notes out of the picker. Existing plans made before a review date continue to override that conflicting deferral. Backup capacity counts saved target days as before; no format change or migration.

@@ -187,6 +187,8 @@ Use **Add important date** under **Deadlines & dates** on Today for an appointme
 
 Use **Today → Plan & review → Plan tomorrow** to choose up to three saved tasks. Select a task, then tap **Add to tomorrow** to confirm. When two choices look alike, their labels show the list or goal and any due date. Those choices appear on Today when that local date arrives. You can choose the same task for both days, and changing one plan doesn’t change the other. Imports preserve your existing plans if there isn’t room for more picks.
 
+A note set aside until tomorrow appears in the picker as **Returns tomorrow**. If you pick it, it stays in **Review later** today. You can still bring it back early without removing your choice for tomorrow.
+
 When tomorrow already has three picks, use **Swap a tomorrow priority**. Choose the incoming task and the slot it replaces, then confirm. Both items and deadlines stay saved, and Today stays as you chose it. Use **Undo tomorrow swap** immediately if you picked the wrong slot.
 
 In Today’s **Review Inbox**, use **Move to…** to file a thought under Short-term, Long-term, or Ideas without leaving Today. Moving to a task list preserves existing plans. Moving to Ideas takes the item off your plans, but keeps its text and date.

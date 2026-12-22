@@ -352,6 +352,10 @@ document.querySelector(${JSON.stringify(freshWindow?"#qc-dialog":"footer")}).pre
   if(modes.get("scenario")==="important-date-draft")sessionSeed.push(["quick-capture-v1-important-date-draft",JSON.stringify({
    id:"qa-important-draft",title:"Synthetic leap-day appointment",day:"2028-02-29",repeat:true
   })]);
+  if(modes.get("scenario")==="returning-tomorrow")seed.push(["quick-capture-v1",JSON.stringify([
+   note(0,"Synthetic review returning tomorrow",{reviewOn:tomorrowKey}),
+   note(1,"Synthetic review returning later",{reviewOn:fixtureDay(2)})
+  ])]);
   if(modes.get("scenario")==="tomorrow-swap")seed.push(["quick-capture-v1",JSON.stringify([
    note(0,"Synthetic tomorrow first",{bucket:"short",plannedFor:day,todayRank:0,extraPlanFor:tomorrowKey,extraPlanRank:0}),
    note(1,"Synthetic tomorrow second",{bucket:"short",plannedFor:tomorrowKey,todayRank:1,due:tomorrowKey}),

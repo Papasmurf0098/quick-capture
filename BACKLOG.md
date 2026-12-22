@@ -254,3 +254,5 @@ Scenario review against source and existing synthetic coverage: rushed morning/n
 **v394 follow-through:** Addressed folded Weekly Review caption work, confirmed by formatter counts and synthetic desktop profile. Don't remove the up-front sort/count work unless another clear profile identifies it and exact ordering can be preserved.
 
 **v396 planning follow-through:** Replace a Tomorrow priority explicitly in one write instead of removing it before considering another task. No automatic movement from Today. A separate hypothesis remains for whether Inbox notes scheduled to return by the next day's plan should be eligible without ending their deferral. Check date semantics and existing backup behavior before any change.
+
+**v398 follow-through:** A note scheduled to return tomorrow is now eligible for an explicit Add or Swap without ending today’s deferral. This does not change notification behavior or reclassify older plans that were saved before a review date.
