@@ -323,3 +323,55 @@ test("a forward day change waits for review before filing even if all selections
  submitInbox(app);
  assert.equal(app.stored().find(e=>e.id==="a").bucket,"ideas");
 });
+
+function filingControls(app,tag){
+ const walk=n=>n.childNodes.flatMap(c=>[...(c.tag===tag?[c]:[]),...walk(c)]);
+ return walk(app.entryNode('inbox-batch-form'));
+}
+for(const mode of ['mixed','one list'])test(`batch filing in ${mode} cannot move an unselected record sharing a saved ID`,()=>{
+ const rows=[row('shared',{text:'Synthetic Inbox note'}),row('ordinary'),row('shared',{created:4,bucket:'ideas',text:'Separate idea',reviewOn:yesterday})];
+ const app=load(rows);openMixedInbox(app,2);
+ if(mode==='one list'){
+  app.entryNode('inbox-batch-mode').onclick();const dest=app.entryNode('inbox-batch-destination');dest.value='short';dest.onchange();
+  const box=filingControls(app,'input').find(n=>n.getAttribute('aria-label')?.includes('Synthetic Inbox note'));box.checked=true;box.onchange();
+ }else{
+  const route=filingControls(app,'select').find(n=>n.getAttribute('aria-label')?.includes('Synthetic Inbox note'));route.value='short';route.onchange();
+ }
+ submitInbox(app);
+ assert.deepEqual(app.writes,[]);assert.deepEqual(app.stored(),rows);
+ assert.match(app.entryNode('inbox-batch-note').textContent,/share.*identifier/i);
+ assert.equal(app.entryNode('inbox-batch-submit').disabled,true);
+});
+
+test('batch filing keeps ambiguous rows visible but blocks their controls; unique note still files and undoes',()=>{
+ const rows=[row('shared',{text:'Synthetic first note'}),row('shared',{created:4,text:'Synthetic second note'}),row('ordinary',{text:'Synthetic unique note'}),row('shared',{created:9,bucket:'short',done:true,text:'Separate completion'})];
+ const app=load(rows);openMixedInbox(app,3);
+ const ambiguous=filingControls(app,'select').filter(n=>/Synthetic (first|second) note/.test(n.getAttribute('aria-label')??''));
+ assert.equal(ambiguous.length,2);assert.equal(new Set(ambiguous.map(n=>n.id)).size,2);assert.ok(ambiguous.every(n=>n.disabled));
+ routeInbox(app,'ordinary','ideas');submitInbox(app);
+ assert.deepEqual(app.stored(),rows.map(e=>e.id==='ordinary'?{...e,bucket:'ideas'}:e));
+ app.entryNode('inbox-batch-undo').onclick();assert.deepEqual(app.stored(),rows);
+});
+
+test('reload drops a staged route if a different saved record now shares its ID',()=>{
+ const rows=[row('a'),row('b')],key='quick-capture-v1',sharedStore=new Map([[key,JSON.stringify(rows)]]),app=load(rows,{sharedStore});
+ openMixedInbox(app,2);routeInbox(app,'a','ideas');routeInbox(app,'b','long');
+ const latest=[...rows,row('a',{created:9,bucket:'ideas',text:'Separate idea'})];
+ sharedStore.set(key,JSON.stringify(latest));submitInbox(app);app.refresh();app.entryNode('inbox-batch-resume').onclick();
+ const disabled=filingControls(app,'select').find(n=>n.getAttribute('aria-label')?.includes('note 1:'));
+ assert.equal(disabled.disabled,true);assert.equal(disabled.value,'');assert.equal(app.entryNode('inbox-route-b').value,'long');
+ assert.deepEqual(app.writes,[]);submitInbox(app);
+ assert.deepEqual(app.stored(),latest.map(e=>e.id==='b'?{...e,bucket:'long'}:e));
+});
+
+test('finding an ambiguous same-ID note beyond the first page shows the exact wording and no usable route',()=>{
+ const rows=Array.from({length:40},(_,i)=>row('safe'+i,{text:'Synthetic note '+i}));
+ rows[0]=row('same',{text:'First synthetic copy'});rows[39]=row('same',{text:'Second synthetic copy'});
+ const app=load(rows);openMixedInbox(app,40);
+ const matches=searchFiling(app,'second synthetic copy');assert.equal(matches.childNodes.length,1);matches.childNodes[0].onclick();
+ const field=filingControls(app,'select').find(n=>n.getAttribute('aria-label')?.includes('Second synthetic copy'));
+ assert.ok(field);assert.equal(field.disabled,true);
+ app.entryNode('inbox-batch-more').onclick();
+ assert.equal(filingControls(app,'select').filter(n=>n.getAttribute('aria-label')?.includes('Second synthetic copy')).length,1);
+ assert.deepEqual(app.writes,[]);
+});

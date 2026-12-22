@@ -61,3 +61,13 @@ test('batch expansion does not change what the user captured or persist across a
  assert.equal(app.nodes('article').length,30);
  assert.deepEqual(app.stored(),items);assert.deepEqual(app.writes,[]);
 });
+
+test('Bring back now cannot clear a second set-aside record with the same saved identifier',()=>{
+ const rows=[note(1,{id:'shared',reviewOn:'2026-12-20'}),note(2,{id:'shared',reviewOn:'2026-12-21'}),note(3,{reviewOn:'2026-12-22'})];
+ const app=load(rows);app.tab('Inbox · 0');
+ app.entryNode('review-later-return-shared').onclick();
+ assert.deepEqual(app.writes,[]);assert.deepEqual(app.stored(),rows);assert.match(app.status(),/share an identifier.*nothing changed/i);
+ app.entryNode('review-later-return-sample-3').onclick();
+ assert.equal(app.stored()[2].reviewOn,undefined);assert.deepEqual(app.stored().slice(0,2),rows.slice(0,2));
+ assert.equal(app.writes.length,1);
+});

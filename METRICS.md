@@ -698,3 +698,6 @@ An additional legacy text-link test verified zero writes rather than completing 
 ### Deep prerequisite chains (v402)
 Reproduction: `git show 33b7e78:planning.js > /tmp/q401-planning.js`; `node scripts/profile-deep-prerequisites.cjs 2000 /tmp/q401-planning.js`; `node scripts/profile-deep-prerequisites.cjs 2000`.
 Node v24.24.0, same 2,000-task chain, 5 timed samples after warmup: graph build + all task state queries 574.68ms → 4.39ms median; prerequisite property reads 4,011,993 → 13,995. Synthetic stress case, not normal operation or native iPhone. All 150 seeded mixed fixture classifications and unlock orders matched the previous implementation.
+
+### Inbox filing and shelf identity (v403)
+Both batch-filing modes and one early-return case went from one unintended entries write per action to no writes in synthetic shared-identifier fixtures. Unique filing and Undo still take one save each; a uniquely identified set-aside note returns with one save. No change to ordinary selection taps or user data. A finder test also checks the exact ambiguous note beyond the first page without duplicating its visible row. This is deterministic simulated-browser behavior, not a physical iPhone or a measured symptom outcome.

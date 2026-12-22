@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="402"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="quick-capture-release" content="403"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf2f6"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101923"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Quick Capture</title>
 <style>
 :root{
  color-scheme:light;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--page);
@@ -307,7 +307,7 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
 .today-date-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;margin-top:8px}.today-date-actions details{margin-top:0;min-width:0;max-width:100%}.today-date-actions details[open]{flex-basis:100%}.today-date-actions button{min-height:44px}.today-date-actions .date-agenda-shortcut{border:0;background:transparent;color:var(--blue);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 .saved-date-actions{flex-basis:100%;min-width:0}
 </style>
-<link rel="stylesheet" href="./support.css?v=402">
+<link rel="stylesheet" href="./support.css?v=403">
 </head><body><main>
 <header class="masthead"><h1>Quick Capture</h1><button id="jump-capture" class="primary" type="button" aria-expanded="false" aria-controls="capture">New capture</button></header>
 <div id="refresh-panel" hidden><p id="refresh-notice" role="status"></p><button id="refresh-entries" type="button" hidden>Load latest entries</button></div>
@@ -343,10 +343,10 @@ button.date-month-cell[aria-expanded="true"]{color:var(--paper);background:var(-
   <div id="qc-body"></div>
   <p id="qc-message" role="status" aria-live="polite"></p>
 </dialog>
-<script src="./planning.js?v=402"></script>
-<script src="./routine-qr.js?v=402"></script>
-<script src="./extensions.js?v=402"></script>
-<script src="./support.js?v=402"></script>
+<script src="./planning.js?v=403"></script>
+<script src="./routine-qr.js?v=403"></script>
+<script src="./extensions.js?v=403"></script>
+<script src="./support.js?v=403"></script>
 <script>
 "use strict";
 const CAPTURE_LIMIT=4000;
@@ -2084,10 +2084,10 @@ function reviewLaterShelf(waiting){
   restore.setAttribute("aria-label","Bring back now: "+plannerTitle(e));
   restore.onclick=()=>{
    const current=entries.find(note=>note===e);
-   if(!current)return;
+   if(!current||!uniqueSavedId(e.id,"Two saved items share an identifier. Nothing changed."))return;
    inboxActionTarget={id:e.id,created:e.created};
    if(!reviewWaiting(current)){render();(get(card.id)??get("heading")).focus();return}
-   if(update(e.id,{reviewOn:undefined},"Back in the Inbox.",null,"Couldn’t bring this note back. It’s still set aside.")){
+   if(save(entries.map(note=>note===current?{...note,reviewOn:undefined}:note),"Back in the Inbox.",null,"Couldn’t bring this note back. It’s still set aside.")){
     (get(card.id)??get("heading")).focus();
    }
   };
@@ -5685,9 +5685,12 @@ function goalJump(goals){
  field.append(label,select);if(more)field.append(more);field.append(preview);form.append(field,go);return form;
 }
 let inboxBatch=null,lastInboxFiling=null,resumableFiling=null,parkedFiling=null;
+function filingIdCounts(rows){
+ const counts=new Map();for(const e of rows)counts.set(e.id,(counts.get(e.id)??0)+1);return counts;
+}
 function prepareFilingResume(filing,before){
- const originals=new Map(before.map(e=>[e.id,e]));
- const unchanged=new Set(batchCandidates().filter(e=>originals.has(e.id)&&JSON.stringify(originals.get(e.id))===JSON.stringify(e)).map(e=>e.id));
+ const originals=new Map(before.map(e=>[e.id,e])),oldCounts=filingIdCounts(before),newCounts=filingIdCounts(entries);
+ const unchanged=new Set(batchCandidates().filter(e=>oldCounts.get(e.id)===1&&newCounts.get(e.id)===1&&originals.has(e.id)&&JSON.stringify(originals.get(e.id))===JSON.stringify(e)).map(e=>e.id));
  const selected=new Set([...filing.ids,...filing.routes.keys()]);
  const changed=[...selected].filter(id=>!unchanged.has(id)).length;
  const ids=new Set([...filing.ids].filter(id=>unchanged.has(id)));
@@ -5739,7 +5742,12 @@ const protectsTask=e=>protectsIdea(e)||taskToolsToKeep(e);
 const allowsRoute=(e,dest)=>dest==="short"||(["ideas","long"].includes(dest)&&!protectsTask(e));
 const FILING_PAGE=30;
 function inboxBatchForm(){
- const state=inboxBatch,mixed=state.mixed,day=dayKey(),candidates=batchCandidates();
+ const state=inboxBatch,mixed=state.mixed,day=dayKey(),candidates=batchCandidates(),counts=filingIdCounts(entries);
+ const ambiguous=e=>counts.get(e.id)!==1;
+ const blockedCount=candidates.filter(ambiguous).length;
+ for(const e of candidates)if(ambiguous(e)){state.ids.delete(e.id);state.routes.delete(e.id);state.expanded.delete(e.id)}
+ const filingKey=(e,index)=>ambiguous(e)?"blocked:"+index:entryDraftKey(e);
+ const warning=blockedCount?" "+blockedCount+(blockedCount===1?" note stays":" notes stay")+" in Inbox because saved items share an identifier.":"";
  if(state.day&&state.day!==day){
   const eligible=new Set(candidates.map(e=>e.id)),dropped=new Set();
   for(const id of new Set([...state.ids,...state.routes.keys()]))if(!eligible.has(id)){
@@ -5779,44 +5787,47 @@ function inboxBatchForm(){
   const row=make("label");row.className="inbox-batch-row"+(mixed?" inbox-route-row":"");
   const text=make("span"),line=make("span",e.text);line.className="inbox-note-text";
   const excerpt=Array.from(e.text.trim().replace(/\s+/g," ")).slice(0,65).join("");
-  const description="note "+(index+1)+": "+excerpt;
+  const blocked=ambiguous(e),description="note "+(index+1)+": "+excerpt;
+  const rowId=blocked?"inbox-batch-blocked-"+index:null;
   const disclosureLabel=open=>(open?"Show less of ":"Read full ")+description;
-  const preview=notePreview(e,line,true,state.expanded.has(e.id),"inbox-batch",open=>{
-   if(open)state.expanded.add(e.id);else state.expanded.delete(e.id);
+  const preview=notePreview(e,line,true,!blocked&&state.expanded.has(e.id),rowId??"inbox-batch",open=>{
+   if(!blocked){if(open)state.expanded.add(e.id);else state.expanded.delete(e.id)}
    preview.setAttribute("aria-label",disclosureLabel(open));
   });
   if(preview){
-   preview.id="inbox-batch-read-"+e.id;
-   preview.setAttribute("aria-label",disclosureLabel(state.expanded.has(e.id)));
+   preview.id=blocked?rowId+"-read":"inbox-batch-read-"+e.id;
+   preview.setAttribute("aria-label",disclosureLabel(!blocked&&state.expanded.has(e.id)));
   }
   text.append(line);
   const tags=[...(e.due?["Has a due date"]:[]),...(planDays(e).length?["In a plan"]:[]),...(e.goalId||e.goalStep?["Goal-linked"]:[])];
   if(taskToolsToKeep(e))tags.push("Has task details");
+  if(blocked)tags.push("Cannot file: another saved item shares this identifier");
   if(tags.length)text.append(make("small",tags.join(" · ")));
   if(mixed){
-   const route=make("select");route.id="inbox-route-"+e.id;row.htmlFor=route.id;route.setAttribute("aria-label","File "+description);
+   const route=make("select");route.id=blocked?rowId+"-route":"inbox-route-"+e.id;route.disabled=blocked;row.htmlFor=route.id;route.setAttribute("aria-label","File "+description);
    addOption(route,"","Leave in Inbox");
    for(const dest of mixedRoutes)if(allowsRoute(e,dest))addOption(route,dest,labels[dest]);
    route.value=state.routes.get(e.id)??"";
    route.onchange=()=>{
-    if(route.value&&allowsRoute(e,route.value))state.routes.set(e.id,route.value);
+    if(!blocked&&route.value&&allowsRoute(e,route.value))state.routes.set(e.id,route.value);
     else{state.routes.delete(e.id);route.value=""}
     refresh();
    };
    row.append(text,route);editor=route;
   }else{
-   const box=make("input");box.type="checkbox";box.id="inbox-batch-pick-"+e.id;box.checked=state.ids.has(e.id);box.setAttribute("aria-label","Select "+description);
-   box.onchange=()=>{if(box.checked)state.ids.add(e.id);else state.ids.delete(e.id);refresh()};
+   const box=make("input");box.type="checkbox";box.id=blocked?rowId+"-pick":"inbox-batch-pick-"+e.id;box.disabled=blocked;box.checked=!blocked&&state.ids.has(e.id);box.setAttribute("aria-label","Select "+description);
+   box.onchange=()=>{if(!blocked&&box.checked)state.ids.add(e.id);else{state.ids.delete(e.id);box.checked=false}refresh()};
    row.append(box,text);editor=box;
   }
   item.append(row);if(preview)item.append(preview);
+  if(blocked){text.tabIndex=-1;editor=text}
   return {item,editor};
  }
  function showWindow(){
   const limit=Math.min(state.limit??FILING_PAGE,candidates.length);
   let target=null;
   while(mounted<limit){
-   const e=candidates[mounted],key=entryDraftKey(e);
+   const e=candidates[mounted],key=filingKey(e,mounted);
    const row=visibleByKey.get(key)??filingRow(e,mounted);
    visibleByKey.set(key,row);foundKeys.delete(key);
    target??=row.editor;list.append(row.item);mounted++;
@@ -5848,11 +5859,11 @@ function inboxBatchForm(){
   showWindow()?.focus();
  };
  function showFound(e,index){
-  const key=entryDraftKey(e);
+  const key=filingKey(e,index);
   let row=visibleByKey.get(key);
   if(!row){
    row=filingRow(e,index);visibleByKey.set(key,row);
-   foundKeys.add(key);foundItems.append(row.item);found.hidden=false;
+   if(!ambiguous(e))foundKeys.add(key);foundItems.append(row.item);found.hidden=false;
   }
   return row;
  }
@@ -5893,7 +5904,7 @@ function inboxBatchForm(){
   if(root.open)update();
   return root;
  }
- const chosen=()=>batchCandidates().filter(e=>mixed?state.routes.has(e.id):state.ids.has(e.id));
+ const chosen=()=>batchCandidates().filter(e=>!ambiguous(e)&&(mixed?state.routes.has(e.id):state.ids.has(e.id)));
  function refresh(){
   const selected=chosen(),n=selected.length,dest=state.destination;
   if(mixed){
@@ -5901,11 +5912,11 @@ function inboxBatchForm(){
    const parts=mixedRoutes.filter(bucket=>count(bucket)).map(bucket=>count(bucket)+" to "+labels[bucket]);
    const stays=batchCandidates().length-n;
    if(stays)parts.push(stays+(stays===1?" stays":" stay")+" in Inbox");
-   readout.textContent=parts.join(" · ")+(parts.length?".":"");go.disabled=!n;
+   readout.textContent=parts.join(" · ")+(parts.length?".":"")+warning;go.disabled=!n;
    go.textContent=n?"Move "+n+(n===1?" note":" notes"):"Move selected";return;
   }
   const blocked=dest==="ideas"?selected.filter(protectsTask).length:0;
-  readout.textContent=blocked?blocked+" selected "+(blocked===1?"item has":"items have")+" a due date, plan, goal link, or task details. Uncheck them or choose Short-term.":n+" selected.";
+  readout.textContent=(blocked?blocked+" selected "+(blocked===1?"item has":"items have")+" a due date, plan, goal link, or task details. Uncheck them or choose Short-term.":n+" selected.")+warning;
   go.disabled=!n||!dest||Boolean(blocked);
   go.textContent=n&&dest?"Move "+n+" to "+labels[dest]:"Move selected";
  }
@@ -5917,9 +5928,9 @@ function inboxBatchForm(){
   const selected=chosen(),dest=state.destination;
   const valid=mixed?selected.length===state.routes.size&&selected.every(e=>allowsRoute(e,state.routes.get(e.id))):selected.length===state.ids.size&&["short","ideas"].includes(dest)&&!(dest==="ideas"&&selected.some(protectsTask));
   if(!selected.length||!valid){refresh();return}
-  const picked=new Map(selected.map(e=>[e.id,mixed?state.routes.get(e.id):dest]));
+  const picked=new Map(selected.map(e=>[e,mixed?state.routes.get(e.id):dest]));
   const message=mixed?"Filed "+selected.length+(selected.length===1?" note.":" notes."):"Moved "+selected.length+" to "+labels[dest]+".";
-  const before=entries,after=entries.map(e=>picked.has(e.id)?{...e,bucket:picked.get(e.id),reviewOn:undefined}:e);
+  const before=entries,after=entries.map(e=>picked.has(e)?{...e,bucket:picked.get(e),reviewOn:undefined}:e);
   const previous=lastInboxFiling;
   lastInboxFiling={before,after};inboxBatch=null;
   if(!save(after,message,undoDoneId,"Couldn’t save this move. Nothing was moved.",undoAddedStep,undoRepeatId)){inboxBatch=state;lastInboxFiling=previous;return}
@@ -5930,7 +5941,7 @@ function inboxBatchForm(){
  if(candidates.length>FILING_PAGE)form.append(finder());
  form.append(found,list,windowCount,more,readout,actions);
  showWindow();
- if(foundKeys.size)candidates.forEach((e,i)=>{if(i>=mounted&&foundKeys.has(entryDraftKey(e)))showFound(e,i)});
+ if(foundKeys.size)candidates.forEach((e,i)=>{if(i>=mounted&&foundKeys.has(filingKey(e,i)))showFound(e,i)});
  refresh();return form;
 }
 function render(openNoteId=null){
