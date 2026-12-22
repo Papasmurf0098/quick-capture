@@ -933,3 +933,8 @@ The planner used today's Inbox visibility to decide what could be picked tomorro
 - A synthetic legacy collection with shared entry identifiers reproduced four unintended multi-record writes: adding a returning note, moving a Today priority to Tomorrow, reordering Tomorrow, and removing Tomorrow. Keeping the original stored records takes precedence over choosing a rank.
 - Add, Move, Remove and Put first now reject a shared target identifier with a status message. Other unique entries are still usable; ranking a valid target updates only records participating in that visible order. Existing identifiers, dates, overlays and backups are not migrated.
 - Acceptance: no writes for all four reproduced cases; selecting a distinct item still works; existing Tomorrow returning-note and swap behavior passes.
+
+## v400 · Open a planned note and return to the same place
+- Tomorrow’s picked notes previously offered reordering and removal, but only a separate due/date row provided navigation. Reused saved-note and return navigation in the chosen-priority list, including the deferred shelf. The note remains set aside, and neither plan changes.
+- The opener requires the current day, exact visible record, unique identifier, and matching disk snapshot. Explicit reload does not replay an open. Back distinguishes a priority from a second deadline launcher for the same task, and falls back to the plan heading after rollover.
+- W3C cognitive accessibility guidance supports making existing actions findable and retaining place; this is not evidence of health benefits. One explicit action replaces manually finding a note in another list.
